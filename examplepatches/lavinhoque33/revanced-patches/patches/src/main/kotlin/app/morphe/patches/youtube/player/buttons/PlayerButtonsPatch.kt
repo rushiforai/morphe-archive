@@ -23,6 +23,8 @@ import app.morphe.patches.youtube.utils.fix.bottomui.cfBottomUIPatch
 import app.morphe.patches.youtube.utils.inflateControlsGroupLayoutStubFingerprint
 import app.morphe.patches.youtube.utils.layoutConstructorFingerprint
 import app.morphe.patches.youtube.utils.patch.PatchList.HIDE_PLAYER_BUTTONS
+import app.morphe.patches.youtube.utils.playercontrols.onTopControlsInflated
+import app.morphe.patches.youtube.utils.playercontrols.playerControlsPatch
 import app.morphe.patches.youtube.utils.playservice.is_18_31_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_19_26_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_28_or_greater
@@ -124,6 +126,7 @@ val playerButtonsPatch = bytecodePatch(
     dependsOn(
         cfBottomUIPatch,
         centerPlaybackButtonResourcesPatch,
+        playerControlsPatch,
         sharedResourceIdPatch,
         settingsPatch,
         versionCheckPatch,
@@ -131,6 +134,7 @@ val playerButtonsPatch = bytecodePatch(
 
     execute {
         hookGlassHeatmap()
+        onTopControlsInflated("$PLAYER_CLASS_DESCRIPTOR->styleTopButtonBackgrounds")
 
         // region patch for hide autoplay button
 

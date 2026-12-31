@@ -30,10 +30,12 @@ import java.util.WeakHashMap;
  * way Hide chosen chats does, so a new message in another chat doesn't bring it back; search still finds every chat and
  * notifications are untouched. The folder's name takes the wordmark's place at the top of the list meanwhile, so it's
  * plain which one is up. Folders are kept per account on this phone, and nothing about them is sent. Off, Pause and safe
- * mode show every chat and keep the folders for later.
+ * mode show every chat and keep the folders for later. With Chat tags' Tags work as folders on (#448), the picker lists
+ * the tags too, and a tag shown keeps {@link ChatTags#FOLDER_PREFIX} and its id where a folder's id goes.
  *
  * <p>It has no hooks of its own. The menu row and the list ride Hide chosen chats' hooks, the logo's long press rides
- * the one that opens settings, and the name rides Your own home header's wordmark call.
+ * the one that opens settings, and the name rides Your own home header's wordmark call. Its choice Folders in the inbox
+ * tabs ({@link FolderChips}, #447) has three, on Messenger's All, Unread and Groups row.
  */
 public final class ChatFolders {
     static final String KEY = "chat_folders";
@@ -123,7 +125,8 @@ public final class ChatFolders {
                 filed.name = parts.length >= 4 ? clean(parts[3]) : "";
                 shelf.chats.put(parts[1], filed);
             }
-            shelf.shown = shown != null && shelf.folder(shown) != null ? shown : null;
+            // #448: a tag can be the folder shown too, while Chat tags lets tags work as folders.
+            shelf.shown = shown != null && (shelf.folder(shown) != null || ChatTags.isFolder(shown)) ? shown : null;
             return shelf;
         }
     }
@@ -169,6 +172,8 @@ public final class ChatFolders {
             synchronized (ChatFolders.class) {
                 Shelf current = saved();
                 if (current.shown == null || !Settings.enabled(KEY)) return null;
+                // A tag shown as a folder: its chats, or every chat once tags stop working as folders.
+                if (ChatTags.isFolder(current.shown)) return ChatTags.chatsInFolder(current.shown);
                 Set<String> keys = new HashSet<>();
                 for (Map.Entry<String, Filed> chat : current.chats.entrySet()) {
                     if (chat.getValue().in.contains(current.shown)) keys.add(chat.getKey());
@@ -230,7 +235,7 @@ public final class ChatFolders {
         try {
             if (context == null || !Settings.wouldUse(KEY)) return false;
             synchronized (ChatFolders.class) {
-                if (asked().folders.isEmpty()) return false;
+                if (asked().folders.isEmpty() && ChatTags.folders().isEmpty()) return false;
             }
             context.startActivity(HostScreens.sheetIntentFor(context).putExtra(PICK_EXTRA, true));
             Settings.enabled(KEY);
@@ -250,10 +255,28 @@ public final class ChatFolders {
         }
     }
 
-    /** The folder the chat list shows, or null for every chat. */
+    /** The folder the chat list shows, or null for every chat. A tag shown as a folder counts only while tags work as folders. */
     static String shown() {
         synchronized (ChatFolders.class) {
-            return asked().shown;
+            String shown = asked().shown;
+            return ChatTags.isFolder(shown) && ChatTags.folder(shown) == null ? null : shown;
+        }
+    }
+
+    /**
+     * This account's folders, for the reads that come with each draw of Messenger's inbox tabs (#447): like the chat list's
+     * own reads, they ask for the account at most every RELOAD_MILLIS.
+     */
+    static List<Folder> listedFolders() {
+        synchronized (ChatFolders.class) {
+            return new ArrayList<>(saved().folders);
+        }
+    }
+
+    /** The folder the chat list shows, read the way {@link #listedFolders} reads, or null for every chat. */
+    static String listedShown() {
+        synchronized (ChatFolders.class) {
+            return saved().shown;
         }
     }
 
@@ -376,7 +399,7 @@ public final class ChatFolders {
     static boolean show(String folder) {
         synchronized (ChatFolders.class) {
             Shelf current = asked();
-            if (savedUnder == null || folder != null && current.folder(folder) == null) return false;
+            if (savedUnder == null || folder != null && current.folder(folder) == null && ChatTags.folder(folder) == null) return false;
             if (folder == null ? current.shown == null : folder.equals(current.shown)) return false;
             current.shown = folder;
             save();
@@ -390,6 +413,10 @@ public final class ChatFolders {
         if (!Settings.wouldUse(KEY)) return null;
         synchronized (ChatFolders.class) {
             Shelf current = saved();
+            if (ChatTags.isFolder(current.shown)) {
+                ChatTags.Tag tag = ChatTags.folder(current.shown);
+                return tag == null ? null : tag.name;
+            }
             Folder folder = current.shown == null ? null : current.folder(current.shown);
             return folder == null ? null : folder.name;
         }

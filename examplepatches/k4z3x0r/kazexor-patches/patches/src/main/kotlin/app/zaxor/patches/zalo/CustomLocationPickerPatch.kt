@@ -6,7 +6,6 @@ package app.zaxor.patches.zalo
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -289,7 +288,7 @@ internal val customLocationPickerPatch = patch {
 
         // 2. Wire CustomLocationBridge without hardcoded R8 names.
         val bridgeCls = mutableClassDefBy(CUSTOM_LOCATION_BRIDGE)
-        bridgeCls.methods.first { it.name == "isDispatchReady" }.replaceInstructions(
+        bridgeCls.methods.first { it.name == "isDispatchReady" }.addInstructions(
             0,
             """
             const/4 v0, 0x1
@@ -297,21 +296,24 @@ internal val customLocationPickerPatch = patch {
             """.trimIndent(),
         )
 
-        bridgeCls.methods.first { it.name == "dispatchLocation" }.replaceInstructions(
+        bridgeCls.methods.first { it.name == "dispatchLocation" }.addInstructions(
             0,
             """
             instance-of v0, p0, $LOCATION_PICKER_VIEW
             if-eqz v0, :fail
             check-cast p0, $LOCATION_PICKER_VIEW
             new-instance v0, ${model.itemType}
-            move-wide v1, p1
-            move-wide v3, p3
-            move-object v5, p5
-            move-object v6, p6
+            # Ln9f.<init>(DD, id, title, "", address) takes (longitude, latitude) in Zalo 26.12.x!
+            move-wide v1, p3
+            move-wide v3, p1
+            # Keep picker in p4 (upper half of longitude already copied to v2) before writing v5..v8.
+            move-object p4, p0
+            const-string v5, ""
+            move-object v6, p5
             const-string v7, ""
-            const-string v8, ""
+            move-object v8, p6
             invoke-direct/range {v0 .. v8}, ${model.itemType}-><init>(DDLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-            invoke-virtual {p0, v0}, $LOCATION_PICKER_VIEW->${model.sendMethodName}(${model.itemType})V
+            invoke-virtual {p4, v0}, $LOCATION_PICKER_VIEW->${model.sendMethodName}(${model.itemType})V
             const/4 v0, 0x1
             return v0
             :fail
@@ -321,7 +323,7 @@ internal val customLocationPickerPatch = patch {
         )
 
         if (model.currentItemFieldName != null) {
-            bridgeCls.methods.first { it.name == "readInitialCoordinates" }.replaceInstructions(
+            bridgeCls.methods.first { it.name == "readInitialCoordinates" }.addInstructions(
                 0,
                 """
                 instance-of v0, p0, $LOCATION_PICKER_VIEW
@@ -329,8 +331,9 @@ internal val customLocationPickerPatch = patch {
                 check-cast p0, $LOCATION_PICKER_VIEW
                 iget-object v0, p0, $LOCATION_PICKER_VIEW->${model.currentItemFieldName}:${model.itemType}
                 if-eqz v0, :fail
-                iget-wide v1, v0, ${model.itemType}->${model.latFieldName}:D
-                iget-wide v3, v0, ${model.itemType}->${model.lngFieldName}:D
+                # doubleFields[0] (f) is longitude, doubleFields[1] (g) is latitude in Ln9f.
+                iget-wide v1, v0, ${model.itemType}->${model.lngFieldName}:D
+                iget-wide v3, v0, ${model.itemType}->${model.latFieldName}:D
                 const/4 v5, 0x0
                 aput-wide v1, p1, v5
                 const/4 v5, 0x1
@@ -369,7 +372,7 @@ internal val customLocationPickerPatch = patch {
             val lngFieldName = latLngDoubleFields.getOrNull(1)?.name ?: "longitude"
 
             if (getGoogleMapMethod != null && moveCameraMethod != null && getCamPosMethod != null) {
-                bridgeCls.methods.first { it.name == "isMapBridgeReady" }.replaceInstructions(
+                bridgeCls.methods.first { it.name == "isMapBridgeReady" }.addInstructions(
                     0,
                     """
                     const/4 v0, 0x1
@@ -377,7 +380,7 @@ internal val customLocationPickerPatch = patch {
                     """.trimIndent(),
                 )
 
-                bridgeCls.methods.first { it.name == "createMapView" }.replaceInstructions(
+                bridgeCls.methods.first { it.name == "createMapView" }.addInstructions(
                     0,
                     """
                     new-instance v0, $ZALO_MAP_VIEW
@@ -397,7 +400,7 @@ internal val customLocationPickerPatch = patch {
                     """.trimIndent(),
                 )
 
-                bridgeCls.methods.first { it.name == "moveMapCamera" }.replaceInstructions(
+                bridgeCls.methods.first { it.name == "moveMapCamera" }.addInstructions(
                     0,
                     """
                     instance-of v0, p0, $ZALO_MAP_VIEW
@@ -417,7 +420,7 @@ internal val customLocationPickerPatch = patch {
                     """.trimIndent(),
                 )
 
-                bridgeCls.methods.first { it.name == "readMapCenter" }.replaceInstructions(
+                bridgeCls.methods.first { it.name == "readMapCenter" }.addInstructions(
                     0,
                     """
                     instance-of v0, p0, $ZALO_MAP_VIEW
@@ -575,7 +578,7 @@ internal val customLocationPickerPatch = patch {
                         return-void
                         """.trimIndent()
                     }
-                    bridgeCls.methods.first { it.name == "dispatchMapLifecycle" }.replaceInstructions(0, lifecycleBody)
+                    bridgeCls.methods.first { it.name == "dispatchMapLifecycle" }.addInstructions(0, lifecycleBody)
                 }
             }
         }

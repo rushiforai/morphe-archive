@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-29T10:00:14",
-  "description": "## [1.4.0](https://github.com/longhangoc/yoosee-morphe-patches/compare/v1.3.1...v1.4.0) (2026-12-29)\n\n### ✨ New Features\n\n* **perf,i18n:** add 4 smoothness optimizations, Hardware Decode/QPlayer controls, and VI/EN Debug page localization (v1.4.0) ([383fa65](https://github.com/longhangoc/yoosee-morphe-patches/commit/383fa65ad619856e671f8a4903c10601bc912eb1))",
-  "download_url": "https://github.com/longhangoc/yoosee-morphe-patches/releases/download/v1.4.0/patches-1.4.0.mpp",
+  "created_at": "2026-12-30T17:50:00",
+  "description": "## [1.4.1](https://github.com/longhangoc/yoosee-morphe-patches/compare/v1.4.0...v1.4.1) (2026-12-30)\n\n### 🐛 Bug Fixes\n\n* **yoosee:** fix HW decode hook, duplicate push permission, WebView multi-process safety, Debug dialogs & translator bugs ([1eab8bf](https://github.com/longhangoc/yoosee-morphe-patches/commit/1eab8bf2e53e1c7f478876746d4199eaea9a7f07))",
+  "download_url": "https://github.com/longhangoc/yoosee-morphe-patches/raw/v1.4.1/releases/patches-1.4.1.mpp",
   "signature_download_url": "",
-  "version": "1.4.0"
+  "version": "1.4.1"
 }

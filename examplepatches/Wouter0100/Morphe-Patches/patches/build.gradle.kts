@@ -15,7 +15,7 @@ group = "app.wouter0100"
 patches {
     about {
         name = "Wouter0100 Morphe patches"
-        description = "Personal patches, such as client certificate (mTLS) support for Donetick"
+        description = "Personal patches, such as client certificate (mTLS) support for Donetick and Dawarich"
         source = "git@github.com:Wouter0100/Morphe-Patches.git"
         author = "Wouter0100"
         contact = "na"

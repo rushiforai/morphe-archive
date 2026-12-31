@@ -35,7 +35,7 @@ public final class Upsells {
      */
     static final NamedViews OFFERS = new NamedViews(new String[] {"own_profile_turbo_button", "following_tab_turbo_button",
             "turbo_upsell_container", "promo_banner_container", "social_gift_subs_banner_compose"},
-            "other_user_action_container", "subscribe_button").testIds("channel-profile-turbo-button");
+            "other_user_action_container", "subscribe_button").testIds("channel-profile-turbo-button", "sda-upsell-overlay");
     private static final long RECHECK_MS = 350L;
     private static volatile WeakReference<Activity> current;
     private static volatile WeakReference<View> currentDecor;

@@ -2,6 +2,8 @@ package app.template.extension;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
@@ -14,11 +16,15 @@ import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
 
+import org.json.JSONArray;
+
 import java.io.File;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
@@ -84,17 +90,42 @@ public final class QuickIptvSearchChecker {
         }
     }
 
-    // Single sequential worker prevents tripping IPTV 1-2 connection account limits.
+    // Single sequential worker prevents tripping IPTV 1-2 connection account
+    // limits.
     private static final ExecutorService POOL = Executors.newSingleThreadExecutor(
-        new ThreadFactory() {
-            @Override
-            public Thread newThread(Runnable r) {
-                Thread t = new Thread(r, "QuickIptvHealth-Worker");
-                t.setDaemon(true);
-                return t;
-            }
-        }
-    );
+            new ThreadFactory() {
+                @Override
+                public Thread newThread(Runnable r) {
+                    Thread t = new Thread(r, "QuickIptvHealth-Worker");
+                    t.setDaemon(true);
+                    return t;
+                }
+            });
+
+    private static final String PREFS_NAME = "quickiptv_morphe_prefs";
+    private static final String KEY_RECENT_SEARCHES = "recent_searches";
+    private static final int MAX_RECENT_SEARCHES = 4;
+    private static final int RECENT_GROUP_KEY = 0x71a2b300;
+    private static final Object RECENT_LOCK = new Object();
+    private static List<String> recentSearchesCache = null;
+    private static volatile String programmaticSearchQuery = null;
+    private static volatile String immediateSearchQuery = null;
+    private static volatile boolean activeViaRecentChip = false;
+    private static volatile String lastRecentChipQuery = null;
+    private static String pendingManualQueryToRecord = null;
+    private static WeakReference<Context> appContextRef = new WeakReference<>(null);
+    private static WeakReference<Object> viewModelRef = new WeakReference<>(null);
+    private static WeakReference<Object> searchTextStateRef = new WeakReference<>(null);
+    private static WeakReference<Object> lastD63Ref = new WeakReference<>(null);
+    private static volatile List<?> lastFilteredChannels = null;
+
+    private static volatile boolean composeReflectionInit = false;
+    private static volatile Method pd0StartGroupMethod = null;
+    private static volatile Method pd0EndGroupMethod = null;
+    private static volatile Method lt4RenderItemMethod = null;
+    private static volatile Class<?> de1InterfaceClass = null;
+    private static volatile Object unitInstance = null;
+    private static volatile Object cachedHistoryIcon = null;
 
     private static volatile boolean bgScanLogged = false;
     private static volatile boolean playStoreBypassLogged = false;
@@ -129,12 +160,455 @@ public final class QuickIptvSearchChecker {
         onSearchOrFavoritesFiltered(d63Obj, rawQuery, false, filteredChannels);
     }
 
+    public static void registerSearchState(Object f63Obj, Object em2Obj) {
+        if (f63Obj != null) {
+            viewModelRef = new WeakReference<>(f63Obj);
+        }
+        if (em2Obj != null) {
+            searchTextStateRef = new WeakReference<>(em2Obj);
+        }
+    }
+
+    public static String filterSearchSubtitle(String defaultSubtitle) {
+        return activeViaRecentChip ? null : defaultSubtitle;
+    }
+
+    public static boolean shouldHighlightSearchButton(boolean defaultSelected) {
+        return defaultSelected && !activeViaRecentChip;
+    }
+
+    public static Object wrapSearchButtonOnClick(final Object origOnClick) {
+        if (origOnClick == null) {
+            return null;
+        }
+        try {
+            Class<?> de1Class = de1InterfaceClass;
+            if (de1Class == null) {
+                de1Class = Class.forName("de1", false, origOnClick.getClass().getClassLoader());
+                de1InterfaceClass = de1Class;
+            }
+            final Method invokeMethod = origOnClick.getClass().getMethod("invoke");
+            return Proxy.newProxyInstance(
+                    de1Class.getClassLoader(),
+                    new Class<?>[] { de1Class },
+                    new InvocationHandler() {
+                        @Override
+                        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+                            if ("invoke".equals(method.getName())) {
+                                if (activeViaRecentChip) {
+                                    activeViaRecentChip = false;
+                                    clearSearchQueryState();
+                                }
+                                return invokeMethod.invoke(origOnClick);
+                            }
+                            return null;
+                        }
+                    });
+        } catch (Throwable t) {
+            Log.w(TAG, "wrapSearchButtonOnClick failed: " + t.getMessage());
+            return origOnClick;
+        }
+    }
+
+    private static void clearSearchQueryState() {
+        programmaticSearchQuery = null;
+        immediateSearchQuery = null;
+        activeViaRecentChip = false;
+        lastRecentChipQuery = null;
+        synchronized (STATE_LOCK) {
+            pendingManualQueryToRecord = null;
+        }
+        Object em2Obj = searchTextStateRef.get();
+        if (em2Obj != null) {
+            try {
+                Method setValue = em2Obj.getClass().getMethod("setValue", Object.class);
+                setValue.invoke(em2Obj, "");
+            } catch (Throwable t) {
+                Log.w(TAG, "Failed clearing search text state (em2): " + t.getMessage());
+            }
+        }
+        Object f63Obj = viewModelRef.get();
+        if (f63Obj != null) {
+            try {
+                Field pField = f63Obj.getClass().getField("p");
+                Object w14Obj = pField.get(f63Obj);
+                if (w14Obj != null) {
+                    Method kMethod = w14Obj.getClass().getMethod("k", Object.class, Object.class);
+                    kMethod.invoke(w14Obj, null, "");
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Failed clearing search flow (f63.p): " + t.getMessage());
+            }
+        }
+    }
+
+    public static void renderRecentSearches(Object pd0Obj, String currentQuery, Object searchIconObj) {
+        renderRecentSearchesInternal(pd0Obj, currentQuery, searchIconObj, null);
+    }
+
+    public static void renderRecentSearchesInDialog(Object pd0Obj, String currentQuery, Object onDismissObj) {
+        renderRecentSearchesInternal(pd0Obj, currentQuery, null, onDismissObj);
+    }
+
+    private static void renderRecentSearchesInternal(
+            Object pd0Obj,
+            String currentQuery,
+            Object searchIconObj,
+            final Object onDismissObj) {
+        if (pd0Obj == null) {
+            return;
+        }
+        if (!ensureComposeReflection(pd0Obj)) {
+            return;
+        }
+        List<String> recent = getRecentSearches();
+        if (recent.isEmpty()) {
+            return;
+        }
+        ClassLoader cl = pd0Obj.getClass().getClassLoader();
+        Object itemIcon = getOrCreateHistoryIcon(cl, searchIconObj);
+        if (itemIcon == null) {
+            return;
+        }
+        try {
+            pd0StartGroupMethod.invoke(pd0Obj, RECENT_GROUP_KEY + (onDismissObj != null ? 100 : 0));
+            String trimmedCurrent = currentQuery == null ? "" : currentQuery.trim();
+            for (int i = 0; i < recent.size(); i++) {
+                final String query = recent.get(i);
+                boolean selected = onDismissObj == null
+                        && activeViaRecentChip
+                        && !trimmedCurrent.isEmpty()
+                        && trimmedCurrent.equalsIgnoreCase(query);
+                Object onClickProxy = Proxy.newProxyInstance(
+                        de1InterfaceClass.getClassLoader(),
+                        new Class<?>[] { de1InterfaceClass },
+                        new InvocationHandler() {
+                            @Override
+                            public Object invoke(Object proxy, Method method, Object[] args) {
+                                if ("invoke".equals(method.getName())) {
+                                    applyRecentSearch(query);
+                                    if (onDismissObj != null) {
+                                        try {
+                                            onDismissObj.getClass().getMethod("invoke").invoke(onDismissObj);
+                                        } catch (Throwable ignored) {
+                                        }
+                                    }
+                                    return unitInstance;
+                                }
+                                return null;
+                            }
+                        });
+                pd0StartGroupMethod.invoke(pd0Obj, RECENT_GROUP_KEY + (onDismissObj != null ? 101 : 1) + i);
+                lt4RenderItemMethod.invoke(
+                        null,
+                        itemIcon,
+                        query,
+                        null,
+                        null,
+                        selected,
+                        onClickProxy,
+                        pd0Obj,
+                        0,
+                        0x0c);
+                pd0EndGroupMethod.invoke(pd0Obj, false);
+            }
+            pd0EndGroupMethod.invoke(pd0Obj, false);
+        } catch (Throwable t) {
+            Log.w(TAG, "renderRecentSearches failed: " + t.getMessage());
+        }
+    }
+
+    private static Object getOrCreateHistoryIcon(ClassLoader cl, Object fallbackIcon) {
+        if (cachedHistoryIcon != null) {
+            return cachedHistoryIcon;
+        }
+        try {
+            Class<?> qp1Class = Class.forName("qp1", false, cl);
+            Class<?> jz3Class = Class.forName("jz3", false, cl);
+            Class<?> md1Class = Class.forName("md1", false, cl);
+            Class<?> a90Class = Class.forName("a90", false, cl);
+
+            Object builder = qp1Class.getConstructor(String.class, boolean.class)
+                    .newInstance("Filled.History", false);
+            long blackColor = a90Class.getField("b").getLong(null);
+            Object brush = jz3Class.getConstructor(long.class).newInstance(blackColor);
+
+            Object path = md1Class.getConstructor(byte.class).newInstance((byte) 2);
+            Method moveTo = md1Class.getMethod("s", float.class, float.class);
+            Method lineTo = md1Class.getMethod("q", float.class, float.class);
+            Method curveTo = md1Class.getMethod(
+                    "k", float.class, float.class, float.class, float.class, float.class, float.class);
+            Method close = md1Class.getMethod("j");
+
+            // Outer clock ring (center 12,12; r=9, CW)
+            float k = 0.55228475f;
+            float rOut = 9.0f;
+            float cOut = rOut * k;
+            moveTo.invoke(path, 12f, 12f - rOut);
+            curveTo.invoke(path, 12f + cOut, 12f - rOut, 12f + rOut, 12f - cOut, 12f + rOut, 12f);
+            curveTo.invoke(path, 12f + rOut, 12f + cOut, 12f + cOut, 12f + rOut, 12f, 12f + rOut);
+            curveTo.invoke(path, 12f - cOut, 12f + rOut, 12f - rOut, 12f + cOut, 12f - rOut, 12f);
+            curveTo.invoke(path, 12f - rOut, 12f - cOut, 12f - cOut, 12f - rOut, 12f, 12f - rOut);
+            close.invoke(path);
+
+            // Inner cutout (center 12,12; r=7, CCW)
+            float rIn = 7.0f;
+            float cIn = rIn * k;
+            moveTo.invoke(path, 12f, 12f - rIn);
+            curveTo.invoke(path, 12f - cIn, 12f - rIn, 12f - rIn, 12f - cIn, 12f - rIn, 12f);
+            curveTo.invoke(path, 12f - rIn, 12f + cIn, 12f - cIn, 12f + rIn, 12f, 12f + rIn);
+            curveTo.invoke(path, 12f + cIn, 12f + rIn, 12f + rIn, 12f + cIn, 12f + rIn, 12f);
+            curveTo.invoke(path, 12f + rIn, 12f - cIn, 12f + cIn, 12f - rIn, 12f, 12f - rIn);
+            close.invoke(path);
+
+            // Clock hands (12:00 -> center -> ~4:00)
+            moveTo.invoke(path, 11.1f, 7.0f);
+            lineTo.invoke(path, 12.9f, 7.0f);
+            lineTo.invoke(path, 12.9f, 11.6f);
+            lineTo.invoke(path, 16.4f, 13.7f);
+            lineTo.invoke(path, 15.5f, 15.2f);
+            lineTo.invoke(path, 11.1f, 12.6f);
+            close.invoke(path);
+
+            Object nodes = md1Class.getField("a").get(path);
+            Method addPath = qp1Class.getMethod("a", qp1Class, ArrayList.class, int.class, jz3Class);
+            addPath.invoke(null, builder, nodes, 0, brush);
+            Object built = qp1Class.getMethod("b").invoke(builder);
+            if (built != null) {
+                cachedHistoryIcon = built;
+                return built;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "getOrCreateHistoryIcon failed: " + t.getMessage());
+        }
+        return fallbackIcon;
+    }
+
+    private static boolean ensureComposeReflection(Object pd0Obj) {
+        if (composeReflectionInit) {
+            return lt4RenderItemMethod != null && pd0StartGroupMethod != null
+                    && pd0EndGroupMethod != null && de1InterfaceClass != null;
+        }
+        synchronized (QuickIptvSearchChecker.class) {
+            if (composeReflectionInit) {
+                return lt4RenderItemMethod != null && pd0StartGroupMethod != null
+                        && pd0EndGroupMethod != null && de1InterfaceClass != null;
+            }
+            composeReflectionInit = true;
+            try {
+                Class<?> pd0Class = pd0Obj.getClass();
+                ClassLoader cl = pd0Class.getClassLoader();
+                pd0StartGroupMethod = pd0Class.getMethod("V", int.class);
+                pd0EndGroupMethod = pd0Class.getMethod("p", boolean.class);
+                Class<?> lt4Class = Class.forName("lt4", false, cl);
+                Class<?> rp1Class = Class.forName("rp1", false, cl);
+                de1InterfaceClass = Class.forName("de1", false, cl);
+                Class<?> ih4Class = Class.forName("ih4", false, cl);
+                unitInstance = ih4Class.getField("a").get(null);
+                lt4RenderItemMethod = lt4Class.getMethod(
+                        "g",
+                        rp1Class,
+                        String.class,
+                        String.class,
+                        Integer.class,
+                        boolean.class,
+                        de1InterfaceClass,
+                        pd0Class,
+                        int.class,
+                        int.class);
+                return true;
+            } catch (Throwable t) {
+                Log.w(TAG, "ensureComposeReflection failed: " + t.getMessage());
+                return false;
+            }
+        }
+    }
+
+    private static void applyRecentSearch(final String query) {
+        if (query == null || query.trim().isEmpty()) {
+            return;
+        }
+        final String cleanQuery = query.trim();
+        promoteRecentSearch(cleanQuery);
+        Log.i(TAG, "Recent search clicked: \"" + cleanQuery + "\"");
+
+        programmaticSearchQuery = cleanQuery;
+        immediateSearchQuery = cleanQuery;
+        lastRecentChipQuery = cleanQuery;
+        activeViaRecentChip = true;
+
+        Object em2Obj = searchTextStateRef.get();
+        if (em2Obj != null) {
+            try {
+                Method setValue = em2Obj.getClass().getMethod("setValue", Object.class);
+                setValue.invoke(em2Obj, cleanQuery);
+            } catch (Throwable t) {
+                Log.w(TAG, "Failed updating search text state (em2): " + t.getMessage());
+            }
+        }
+
+        boolean triggeredFlow = false;
+        boolean sameAsCurrent = false;
+        Object f63Obj = viewModelRef.get();
+        if (f63Obj != null) {
+            try {
+                Field pField = f63Obj.getClass().getField("p");
+                Object w14Obj = pField.get(f63Obj);
+                if (w14Obj != null) {
+                    Method getValue = w14Obj.getClass().getMethod("getValue");
+                    Object curVal = getValue.invoke(w14Obj);
+                    if (curVal instanceof String && cleanQuery.equals(((String) curVal).trim())) {
+                        sameAsCurrent = true;
+                    }
+                    Method kMethod = w14Obj.getClass().getMethod("k", Object.class, Object.class);
+                    kMethod.invoke(w14Obj, null, cleanQuery);
+                    triggeredFlow = true;
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Failed updating search flow (f63.p): " + t.getMessage());
+            }
+        }
+
+        if (!triggeredFlow || sameAsCurrent) {
+            Object d63Obj = lastD63Ref.get();
+            List<?> channels = lastFilteredChannels;
+            if (d63Obj != null) {
+                synchronized (STATE_LOCK) {
+                    activeModeKey = "";
+                }
+                onSearchOrFavoritesFiltered(d63Obj, cleanQuery, false, channels);
+            }
+        }
+    }
+
+    private static Context resolveAppContext() {
+        Context cached = appContextRef.get();
+        if (cached != null) {
+            return cached;
+        }
+        Activity act = currentActivityRef.get();
+        if (act != null) {
+            Context app = act.getApplicationContext();
+            if (app != null) {
+                appContextRef = new WeakReference<>(app);
+                return app;
+            }
+        }
+        try {
+            Class<?> atClass = Class.forName("android.app.ActivityThread");
+            Object appObj = atClass.getMethod("currentApplication").invoke(null);
+            if (appObj instanceof Context) {
+                Context app = ((Context) appObj).getApplicationContext();
+                if (app != null) {
+                    appContextRef = new WeakReference<>(app);
+                    return app;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static List<String> getRecentSearches() {
+        synchronized (RECENT_LOCK) {
+            if (recentSearchesCache == null) {
+                recentSearchesCache = loadRecentSearchesFromPrefs();
+            }
+            return new ArrayList<>(recentSearchesCache);
+        }
+    }
+
+    private static void recordRecentSearch(String query) {
+        upsertRecentSearch(query);
+    }
+
+    private static void promoteRecentSearch(String query) {
+        upsertRecentSearch(query);
+    }
+
+    private static void upsertRecentSearch(String rawQuery) {
+        if (rawQuery == null) {
+            return;
+        }
+        String query = rawQuery.trim();
+        if (query.isEmpty()) {
+            return;
+        }
+        synchronized (RECENT_LOCK) {
+            if (recentSearchesCache == null) {
+                recentSearchesCache = loadRecentSearchesFromPrefs();
+            }
+            List<String> updated = new ArrayList<>(MAX_RECENT_SEARCHES);
+            updated.add(query);
+            for (String existing : recentSearchesCache) {
+                if (existing != null && !existing.equalsIgnoreCase(query)) {
+                    updated.add(existing);
+                    if (updated.size() >= MAX_RECENT_SEARCHES) {
+                        break;
+                    }
+                }
+            }
+            recentSearchesCache = updated;
+            saveRecentSearchesToPrefs(updated);
+        }
+    }
+
+    private static List<String> loadRecentSearchesFromPrefs() {
+        List<String> result = new ArrayList<>();
+        Context ctx = resolveAppContext();
+        if (ctx == null) {
+            return result;
+        }
+        try {
+            SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            String raw = prefs.getString(KEY_RECENT_SEARCHES, null);
+            if (raw == null || raw.isEmpty()) {
+                return result;
+            }
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length() && result.size() < MAX_RECENT_SEARCHES; i++) {
+                String item = arr.optString(i, "").trim();
+                if (!item.isEmpty()) {
+                    boolean dup = false;
+                    for (String existing : result) {
+                        if (existing.equalsIgnoreCase(item)) {
+                            dup = true;
+                            break;
+                        }
+                    }
+                    if (!dup) {
+                        result.add(item);
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "loadRecentSearchesFromPrefs failed: " + t.getMessage());
+        }
+        return result;
+    }
+
+    private static void saveRecentSearchesToPrefs(List<String> items) {
+        Context ctx = resolveAppContext();
+        if (ctx == null) {
+            return;
+        }
+        try {
+            JSONArray arr = new JSONArray();
+            for (String item : items) {
+                arr.put(item);
+            }
+            SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            prefs.edit().putString(KEY_RECENT_SEARCHES, arr.toString()).apply();
+        } catch (Throwable t) {
+            Log.w(TAG, "saveRecentSearchesToPrefs failed: " + t.getMessage());
+        }
+    }
+
     public static void onSearchOrFavoritesFiltered(
-        Object d63Obj,
-        String rawQuery,
-        boolean favoritesOnly,
-        List<?> filteredChannels
-    ) {
+            Object d63Obj,
+            String rawQuery,
+            boolean favoritesOnly,
+            List<?> filteredChannels) {
         ensureImeObserver();
 
         String query = rawQuery == null ? "" : rawQuery.trim();
@@ -143,11 +617,36 @@ public final class QuickIptvSearchChecker {
             Log.w(TAG, "Could not resolve x30 from d63");
             return;
         }
+        if (d63Obj != null) {
+            lastD63Ref = new WeakReference<>(d63Obj);
+        }
+        if (!favoritesOnly && !query.isEmpty()) {
+            lastFilteredChannels = filteredChannels;
+            String prog = programmaticSearchQuery;
+            String chipQuery = lastRecentChipQuery;
+            if (prog != null && prog.equalsIgnoreCase(query)) {
+                programmaticSearchQuery = null;
+                synchronized (STATE_LOCK) {
+                    pendingManualQueryToRecord = null;
+                }
+            } else if (activeViaRecentChip && chipQuery != null && chipQuery.equalsIgnoreCase(query)) {
+                // Keep activeViaRecentChip when Ld63 re-emits for the same recent-search chip.
+            } else {
+                activeViaRecentChip = false;
+                lastRecentChipQuery = null;
+                synchronized (STATE_LOCK) {
+                    pendingManualQueryToRecord = query;
+                }
+            }
+        }
 
         boolean active = favoritesOnly || !query.isEmpty();
         if (!active) {
+            activeViaRecentChip = false;
+            lastRecentChipQuery = null;
             synchronized (STATE_LOCK) {
                 pendingSearch = null;
+                pendingManualQueryToRecord = null;
                 if (!activeModeKey.isEmpty()) {
                     long gen = GENERATION.incrementAndGet();
                     activeModeKey = "";
@@ -178,7 +677,7 @@ public final class QuickIptvSearchChecker {
                 activeModeKey = modeKey;
                 queuedForGeneration.clear();
                 Log.i(TAG, "New " + modeLabel + " view query=\"" + query + "\" gen=" + gen
-                    + " matchingRows=" + (filteredChannels == null ? 0 : filteredChannels.size()));
+                        + " matchingRows=" + (filteredChannels == null ? 0 : filteredChannels.size()));
                 if (clearCacheOnNewPass) {
                     clearAllHealthState(x30Obj, false);
                 } else {
@@ -210,7 +709,16 @@ public final class QuickIptvSearchChecker {
                 return;
             }
 
-            if (favoritesOnly) {
+            boolean runImmediate = favoritesOnly;
+            if (!favoritesOnly) {
+                String imm = immediateSearchQuery;
+                if (imm != null && imm.equalsIgnoreCase(query)) {
+                    immediateSearchQuery = null;
+                    runImmediate = true;
+                }
+            }
+
+            if (runImmediate) {
                 queuedForGeneration.addAll(urlsToCheck);
                 markChecking(x30Obj, urlsToCheck);
             } else {
@@ -221,7 +729,7 @@ public final class QuickIptvSearchChecker {
                         triggerUiRefresh(x30Obj);
                     }
                     Log.i(TAG, "Keyboard open -> holding SEARCH checks ("
-                        + urlsToCheck.size() + " channels, gen=" + gen + ") until keyboard closes");
+                            + urlsToCheck.size() + " channels, gen=" + gen + ") until keyboard closes");
                     return;
                 }
                 queuedForGeneration.addAll(urlsToCheck);
@@ -358,7 +866,7 @@ public final class QuickIptvSearchChecker {
         decor.getViewTreeObserver().addOnGlobalLayoutListener(activeLayoutListener);
         imeCurrentlyVisible = isImeVisible(decor);
         Log.d(TAG, "Attached IME observer to " + activity.getClass().getSimpleName()
-            + " (imeVisible=" + imeCurrentlyVisible + ")");
+                + " (imeVisible=" + imeCurrentlyVisible + ")");
     }
 
     private static boolean refreshImeVisibilityNow() {
@@ -404,7 +912,12 @@ public final class QuickIptvSearchChecker {
         imeCurrentlyVisible = nowVisible;
         if (wasVisible && !nowVisible) {
             PendingSearch toLaunch = null;
+            String queryToRecord = null;
             synchronized (STATE_LOCK) {
+                if (pendingManualQueryToRecord != null && !pendingManualQueryToRecord.isEmpty()) {
+                    queryToRecord = pendingManualQueryToRecord;
+                    pendingManualQueryToRecord = null;
+                }
                 if (pendingSearch != null) {
                     if (GENERATION.get() == pendingSearch.gen && !pendingSearch.urls.isEmpty()) {
                         toLaunch = pendingSearch;
@@ -414,24 +927,27 @@ public final class QuickIptvSearchChecker {
                     pendingSearch = null;
                 }
             }
+            if (queryToRecord != null) {
+                recordRecentSearch(queryToRecord);
+                Log.i(TAG, "Keyboard closed -> saved recent search \"" + queryToRecord + "\"");
+            }
             if (toLaunch != null) {
                 Log.i(TAG, "Keyboard closed -> triggering SEARCH checks ("
-                    + toLaunch.urls.size() + " channels, gen=" + toLaunch.gen + ")");
+                        + toLaunch.urls.size() + " channels, gen=" + toLaunch.gen + ")");
                 dispatchChecks(toLaunch.x30Obj, toLaunch.urls, toLaunch.gen, "SEARCH");
             }
         }
     }
 
     private static void dispatchChecks(
-        final Object x30Obj,
-        final List<String> urlsToCheck,
-        final long gen,
-        final String modeLabel
-    ) {
+            final Object x30Obj,
+            final List<String> urlsToCheck,
+            final long gen,
+            final String modeLabel) {
         triggerUiRefresh(x30Obj);
         final BatchStats stats = new BatchStats(urlsToCheck.size());
         Log.i(TAG, "Queued " + urlsToCheck.size() + " sequential " + modeLabel
-            + " checks (gen=" + gen + ")");
+                + " checks (gen=" + gen + ")");
 
         for (final String url : urlsToCheck) {
             POOL.execute(new Runnable() {
@@ -454,7 +970,7 @@ public final class QuickIptvSearchChecker {
 
         if (!result.ready && result.retryable && GENERATION.get() == gen) {
             Log.i(TAG, "Retrying once after " + RETRY_DELAY_MS + "ms [gen=" + gen + "] ("
-                + result.detail + ") url=" + url);
+                    + result.detail + ") url=" + url);
             sleepQuietly(RETRY_DELAY_MS);
             if (GENERATION.get() == gen) {
                 result = probeStream(url, gen, RETRY_CONNECT_TIMEOUT_MS, RETRY_READ_TIMEOUT_MS);
@@ -477,13 +993,13 @@ public final class QuickIptvSearchChecker {
             stats.failedCount.incrementAndGet();
         }
         Log.i(TAG, "Check finished [gen=" + gen + "] " + elapsedMs + "ms status="
-            + (result.ready ? "Stream ready" : "Check failed")
-            + " (" + result.detail + ") url=" + url);
+                + (result.ready ? "Stream ready" : "Check failed")
+                + " (" + result.detail + ") url=" + url);
 
         if (stats.remaining.decrementAndGet() == 0 && GENERATION.get() == gen) {
             long totalMs = SystemClock.elapsedRealtime() - stats.startMs;
             Log.i(TAG, "Batch finished [gen=" + gen + "] total=" + totalMs + "ms (ready="
-                + stats.readyCount.get() + ", failed=" + stats.failedCount.get() + ")");
+                    + stats.readyCount.get() + ", failed=" + stats.failedCount.get() + ")");
         }
     }
 
@@ -533,10 +1049,10 @@ public final class QuickIptvSearchChecker {
 
                 int code = conn.getResponseCode();
                 if (code == HttpURLConnection.HTTP_MOVED_PERM
-                    || code == HttpURLConnection.HTTP_MOVED_TEMP
-                    || code == HttpURLConnection.HTTP_SEE_OTHER
-                    || code == 307
-                    || code == 308) {
+                        || code == HttpURLConnection.HTTP_MOVED_TEMP
+                        || code == HttpURLConnection.HTTP_SEE_OTHER
+                        || code == 307
+                        || code == 308) {
                     String location = conn.getHeaderField("Location");
                     if (location == null || location.isEmpty()) {
                         return new ProbeResult(false, false, "HTTP " + code + " without Location");
@@ -592,6 +1108,7 @@ public final class QuickIptvSearchChecker {
             if (f63Obj == null) {
                 return null;
             }
+            viewModelRef = new WeakReference<>(f63Obj);
             Field eField = f63Obj.getClass().getField("e");
             return eField.get(f63Obj);
         } catch (Throwable t) {

@@ -2,6 +2,69 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## A light from the finger (branch `claude/bloom-tap`, Dec 30, on 0.1.57, checks/60.js)
+- **Request (Max, Dec 30):** "I like the bloom. for the main menu cards make it 20% more intense", and five more parts "only if work overhead is negligible".
+- **Built:** `web/js/bloom.js`. A soft light opens from the finger behind the part's words, and the part gets up to 5% smaller for a moment. Morphe and Original: 60% of it. With reduced motion on there is none.
+- **The five:** drop-downs, tabs, "Group screens into tabs", card action buttons and "Take me there" all have it (cost: L-58). In Glass the tabs, the top bar and the design selectors keep their own lens, and the Group row does not shrink. The Original / Morphe switch and the design selectors never shrink: their pill landed with a jump.
+- **Text, contrast at rest and lit:** small words lose up to a third for about 0.2 s. Lowest: a menu card's "settings" in Original dark 4.9 to 4.0, a description in Morphe dark 3.9 to 3.4, "Open" in Original dark 5.8 to 4.0. The "Disable" button has 60% light: its red words in Glass dark fell from 5.9 to 3.5, now 4.3.
+- **Not in it:** what Max did not name: Reset order, Undo, plus and minus, colour swatches, the wheel, Hide and Show entries.
+- **Checked** (headless): the 29 new checks, and 328 existing ones for cards, tabs, menus, glass and pop-ups. Four of those failed at first and pass since their causes were fixed.
+- **Thread:** compacted twice (Dec 30). New work belongs in a fresh thread.
+- **Merged for test 0.1.59** (Max, Dec 30: "the bloom animation is nowhere to be seen...did you merge everything?"). Found on the way: the light carried into an opening screen was painted twice (checks/24.js); once now (motion.css, `#scroller > .bloom > i`).
+- **Not tried:** a phone.
+
+## The opening, round 2 (branch `claude/opening-round-2`, Dec 30, on 0.1.57, checks/57.js)
+- **Request (Max, Dec 30, on 0.1.57):** "The jump up and down when opening the redesign settings still happens"; the loading delay "is mostly fixed but...it sometimes happens anyway and it's hard to replicate".
+- **The jump:** likely the hidden gesture bar taking room for a moment (FAILED_APPROACHES.md). The room of the last visit now holds until 1.2 s after the editor shows. With such a bar simulated on the emulator the old
+  menu squeezes up and back, the new one stands still.
+- **The wait:** the menu's picture is there in more openings (L-57).
+- **A second candidate:** the phone's cutout is 103 px high, its status bar 120. A status bar told a moment late moves the whole screen 17 px up and down again, which is what Max describes. Simulated on the emulator:
+  0.1.57 moves so (-17, then back), the new one does not. The same hold covers both. (On the emulator's own screen the cutout and the status bar were not compared.)
+- **The first visit** on a screen or in a theme has no kept room: it takes what Android tells of the screen itself (`getCurrentWindowMetrics`), the same as the real one on the emulator.
+- **Not proven:** which of the two his phone does, or whether it is either.
+- **Not tried:** a phone. Waits for Max's yes to install and film there.
+
+## Menu cards kept ready after a change (branch `claude/menu-cards-ready`, Dec 30, on 0.1.56, checks/24.js)
+- **Request (Max, Dec 30):** some cards of the main menu wait between the tap and the animation; and, on the first fix, whether a moved lock has to drop every screen.
+- **Built:** a changed setting or lock drops only the screens drawn ahead that show it (L-56), about half the wait 0.4 s after Back.
+- **Found while merging** (checks/39.js on a busy machine, 0.1.56 too): the held main switch jumped in one frame instead of sliding away. A slow frame now counts as a short one (list-pin.js), and nothing is drawn ahead during that slide.
+- **Together** with the two entries below for test 0.1.57 (Max, Dec 30: "Yes merge and build new test release").
+- **Not tried:** a phone.
+
+## A smooth opening (branch `claude/smooth-opening`, Dec 30, on 0.1.56, checks/57.js)
+- **Request (Max, Dec 30, on test 0.1.56):** the first opening "is not a smooth, it needs a refinement pass"; later ones "hitch up the entire screen then down".
+- **The jump:** the menu grew from 95% at the start of its page. Android showed that drawing for about 0.15 s after the page took the picture's place. The menu now stands from the start.
+- **The first opening:** every update threw the kept picture away. The last build's picture now serves once. Without any picture the wallpaper and the cards come in together, drawn beforehand.
+- **Filmed on the emulator**, old and new: with the new build nothing moves after the slide in 4 of 4 openings, the one after the update included; before, the texts moved 1 px and back in every later one.
+- **Not tried:** a phone.
+
+## The first opening of a pop-up (branch `claude/first-open-stutter`, Dec 30, on 0.1.56, checks/27.js)
+- **Request (Max, Dec 30):** "customize captions stutters or loses performance at first open but not subsequent opens. Might be global. Optimize."
+- **Cause:** global. Only a dummy pop-up was rehearsed, so each real one made its glass, fonts and pill picture while it grew. Not the slider's glass: 0.1.55 did it too.
+- **Built:** the real pop-ups are rehearsed out of sight, and their glass costs a fifth to make (L-55).
+- **Not tried:** a phone. A pop-up opened within the first seconds still makes its own glass, sooner than before.
+
+## The page loaded ahead (Dec 30, checks/58.js)
+- **Request (Max, Dec 29):** "Implement 1 and 2 ideas": the scripts in one file, and the page loaded before the tap. **Max, Dec 30:** "Yes merge all and build new test release", on the advice to leave the one script out.
+- **Built:** the page loaded ahead (`EarlyPage.java`, L-52): about a quarter of a second sooner on the emulator. The one script gave nothing beside it (L-53) and stays on branch `claude/faster-opening` only.
+- **Reviewed** independently. Fixed: with a language chosen in Morphe the waiting page was thrown away at every tap; a second page under Take me; a wrong size on an external display.
+- **Not tried:** a phone, an external display, a phone with little memory. It costs about 80 MB while YouTube's settings are open.
+
+## The menu is there at once when the editor opens (Dec 29, checks/57.js)
+- **Request (Max, Dec 29):** the first opening in native code, the settings read while the page loads, the files unpacked ahead. No release, merge or pull request asked for.
+- **Built:** a kept picture of the menu on the settings screen (`MenuPicture.java`), and the settings read while the page loads. Unpacking ahead gained nothing and is left out (L-50, L-51).
+- **Tried on the emulator:** first and later openings, light and dark, Glass and Morphe, a design switched and left at once, a tap and Back while only the picture shows.
+- **Not tried:** a phone. Open there: whether taking the picture slows later openings until YouTube restarts, as on the emulator (L-50).
+- **This thread's context** was compacted three times on Dec 29; go on in a fresh thread from HANDOFF.md.
+
+## Glass for the slider pill (branch `claude/glass-slider`, Dec 29, on 0.1.55, checks/59.js)
+
+- **Done:** a slider's pill pops up, bends the bar, glides and lights the bar while used (`slider-glass.js`, docs/GLASS.md "The slider").
+- **Cause:** the pill had only a CSS press look, which `press.js` kept off once a finger dragged; it was never one of `liquid.js`'s controls.
+- **Second round (Max):** the glow sits beside the finger only and fades in and out; the pill at rest is a picture of the same glass (Full and Light; Flat keeps its painted pill).
+- **Bug and speed pass (Max):** a press away from the pill no longer shows it there, back and there again; a scroll begun on a slider keeps its value (every design, reduced motion too); a pill picture is never drawn with graphics the system took back (`glassGL`, all controls); a drag frame changes no layout (4.9 to about 3 ms at 4x slower CPU).
+- **Verified on the PC:** 5 of the 7 first checks fail on 0.1.55 and all pass now; the existing glass and caption checks pass. Not tried on a phone.
+
 ## Bug hunt: all 55 bugs and the ranked refactors (branch `claude/bug-hunt-fixes`, Dec 29, checks/45.js to 56.js)
 - **Request (Max, Dec 29):** every bug and refactor of the bug hunt report (https://claude.ai/artifact/YY1kLeZAoBK3qG3k4kWJi2), the "later" ones too. No release, no pull request asked for.
 - **Values and import** (45): Import / Export speaks Morphe's own format; every value from outside goes through `fitValue` (core.js); in the app Morphe's own steps after an import run

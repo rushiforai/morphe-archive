@@ -258,6 +258,8 @@ val openLinksExternallyPatch = patch(
     description = "Applies Zalo's \"Open in web browser\" link setting to all links, including video cards, feed, My Cloud and QR links. That setting must be selected.",
     default = true,
 ) {
+    category("App & system")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

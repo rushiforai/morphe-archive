@@ -43,6 +43,8 @@ public final class Features {
 
     private static Properties cachedProps = new Properties();
     private static long cachedAt;
+    /** The tests' override file: its path stays the same for the whole run, so the folder is asked for once. */
+    private static File devFile;
 
     /** A feature switch flipped from the player (the "..." menu): the same setting as Morphe's settings screen. */
     static void setSwitch(String key, boolean on) {
@@ -121,8 +123,12 @@ public final class Features {
         } catch (Exception e) {
             Log.w(TAG, "settings read failed", e);
         }
-        File f = new File(ctx.getExternalFilesDir(null), "spike.properties");
-        if (f.exists()) {
+        if (devFile == null) {
+            File d = ctx.getExternalFilesDir(null);
+            if (d != null) devFile = new File(d, "spike.properties");
+        }
+        File f = devFile;
+        if (f != null && f.exists()) {
             try (FileInputStream in = new FileInputStream(f)) {
                 Properties dev = new Properties();
                 dev.load(in);
@@ -497,6 +503,7 @@ public final class Features {
         final String pkg = activity.getPackageName();
         final int pageId = activity.getResources().getIdentifier("player_page", "id", pkg);
         final int barId = activity.getResources().getIdentifier("video_action_bar", "id", pkg);
+        final int artId = activity.getResources().getIdentifier("player_view_pager_container", "id", pkg);
         Log.i(TAG, "ids: player_page=" + pageId + " video_action_bar=" + barId);
         final TextView[] overlay = new TextView[1];
 
@@ -547,8 +554,8 @@ public final class Features {
                         failed("ui", t);
                     }
                     int want = expanded && !PlayerScreen.on() ? View.VISIBLE : View.INVISIBLE;
-                    View art = decor.findViewById(activity.getResources().getIdentifier("player_view_pager_container", "id", pkg));
-                    if (want == View.VISIBLE && art != null && art.getHeight() > 0) {
+                    View art = want == View.VISIBLE ? decor.findViewById(artId) : null;
+                    if (art != null && art.getHeight() > 0) {
                         int[] a = new int[2], b = new int[2];
                         art.getLocationInWindow(a);
                         box.getLocationInWindow(b);

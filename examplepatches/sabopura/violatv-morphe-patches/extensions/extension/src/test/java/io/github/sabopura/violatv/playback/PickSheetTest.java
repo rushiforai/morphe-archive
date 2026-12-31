@@ -64,10 +64,7 @@ public class PickSheetTest {
         dialogs = mockConstruction(Dialog.class, (dialog, made) -> when(dialog.getWindow()).thenReturn(window));
         layouts = mockConstruction(LinearLayout.class, (layout, made) -> {
             when(layout.animate()).thenReturn(animator);
-            when(layout.post(any(Runnable.class))).thenAnswer(call -> {
-                ((Runnable) call.getArgument(0)).run();
-                return true;
-            });
+            when(layout.getHeight()).thenReturn(720);
             doAnswer(call -> taps.add(call.getArgument(0))).when(layout).setOnClickListener(any());
         });
         texts = mockConstruction(TextView.class, (text, made) ->
@@ -85,25 +82,55 @@ public class PickSheetTest {
     public void theRowsRiseFromTheBottomWithTheOneInUseTicked() {
         try (MockedStatic<ValueAnimator> animators = mockStatic(ValueAnimator.class, CALLS_REAL_METHODS)) {
             animators.when(ValueAnimator::areAnimatorsEnabled).thenReturn(true);
-            PickSheet.show(context, Features.PLAYBACK_SLEEP_TIMER, "Sleep timer", new String[] {"Off", "15 minutes", "30 minutes"}, 1, picks::add);
+            try (MockedConstruction<android.graphics.drawable.RippleDrawable> ripples =
+                         mockConstruction(android.graphics.drawable.RippleDrawable.class, (ripple, made) -> {
+                             android.graphics.drawable.GradientDrawable mask =
+                                     (android.graphics.drawable.GradientDrawable) made.arguments().get(2);
+                             org.junit.Assert.assertNotNull(mask);
+                             verify(mask).setColor(android.graphics.Color.WHITE);
+                         });
+                 MockedConstruction<android.graphics.drawable.GradientDrawable> shapes =
+                         mockConstruction(android.graphics.drawable.GradientDrawable.class)) {
+                PickSheet.show(context, Features.PLAYBACK_SLEEP_TIMER, "Sleep timer",
+                        new String[] {"Off", "15 minutes", "30 minutes"}, 1, picks::add);
+                assertEquals(3, ripples.constructed().size());
+            }
         }
         Dialog dialog = dialogs.constructed().get(0);
         verify(dialog).show();
         verify(window).setGravity(Gravity.BOTTOM);
+        LinearLayout sheet = layouts.constructed().get(0);
+        org.mockito.ArgumentCaptor<View.OnLayoutChangeListener> firstLayout =
+                org.mockito.ArgumentCaptor.forClass(View.OnLayoutChangeListener.class);
+        verify(sheet).addOnLayoutChangeListener(firstLayout.capture());
+        firstLayout.getValue().onLayoutChange(sheet, 0, 0, 640, 720, 0, 0, 0, 0);
+        verify(sheet).removeOnLayoutChangeListener(firstLayout.getValue());
+        verify(sheet).setTranslationY(720f);
         verify(animator).setDuration(280);
         List<String> shown = new ArrayList<>();
         for (TextView text : texts.constructed()) shown.add(said.get(text));
         assertEquals(List.of("Sleep timer", "Off", "", "15 minutes", "✓", "30 minutes", ""), shown);
         assertEquals(3, taps.size());
         taps.get(2).onClick(null);
+        verify(sheet).performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
         verify(dialog).dismiss();
         assertEquals(List.of(2), picks);
     }
 
     @Test
     public void withAnimationsOffItShowsAtOnce() {
-        PickSheet.show(context, Features.PLAYBACK_SPEED, "Playback speed", new String[] {"1x"}, -1, picks::add);
+        try (MockedConstruction<android.widget.ScrollView> scrolls = mockConstruction(android.widget.ScrollView.class);
+             MockedStatic<android.graphics.Typeface> fonts = mockStatic(android.graphics.Typeface.class)) {
+            android.graphics.Typeface medium = mock(android.graphics.Typeface.class);
+            fonts.when(() -> android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)).thenReturn(medium);
+            PickSheet.show(context, Features.PLAYBACK_SPEED, "Playback speed", new String[] {"1x"}, 0, picks::add);
+            verify(scrolls.constructed().get(0)).addView(layouts.constructed().get(1));
+            verify(layouts.constructed().get(0)).addView(scrolls.constructed().get(0));
+            verify(texts.constructed().get(2)).setTypeface(medium);
+            verify(layouts.constructed().get(2)).setSelected(true);
+        }
         verify(dialogs.constructed().get(0)).show();
+        verify(layouts.constructed().get(0), never()).addOnLayoutChangeListener(any());
         verify(animator, never()).setDuration(280);
     }
 

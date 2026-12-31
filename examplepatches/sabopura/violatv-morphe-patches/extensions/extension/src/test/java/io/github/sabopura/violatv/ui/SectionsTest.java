@@ -26,6 +26,7 @@ public class SectionsTest {
             int[] times = new int[Features.COUNT];
             for (Sections section : sections) {
                 assertFalse(section.ja.isEmpty() || section.en.isEmpty());
+                assertFalse(section.hintJa.isEmpty() || section.hintEn.isEmpty());
                 for (int feature : section.features) {
                     assertEquals(Features.KEYS[feature] + " is on the page of its own group", group, Features.GROUP[feature]);
                     assertEquals(Features.KEYS[feature] + " has a switch", true, Features.SWITCH[feature]);

@@ -216,6 +216,8 @@ val translateWithGooglePatch = patch(
         "to Google. The service is unofficial and may block frequent use for a while. Off by default.",
     default = true,
 ) {
+    category("Chat")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

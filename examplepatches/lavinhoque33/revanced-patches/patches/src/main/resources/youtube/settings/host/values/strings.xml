@@ -799,6 +799,9 @@ Info: The next queued video only starts while YouTube is on screen"</string>
     <string name="morphe_player_transport_background_opacity_title">Playback buttons background opacity</string>
     <string name="morphe_player_other_overlay_background_opacity_summary">Adjust the opacity of the backgrounds behind the other player buttons and the timestamp</string>
     <string name="morphe_player_other_overlay_background_opacity_title">Other overlay background opacity</string>
+    <string name="morphe_player_top_buttons_background_title">Top player button backgrounds</string>
+    <string name="morphe_player_top_buttons_background_summary"
+        >Use the other overlay background opacity for buttons at the top of the player</string>
     <string name="morphe_player_icon_style_entry_auto">Automatic</string>
     <string name="morphe_player_icon_style_entry_bold">Bold</string>
     <string name="morphe_player_icon_style_entry_custom">Custom</string>
@@ -970,6 +973,9 @@ Not used while Unlock queue or Premium-style queue is on"</string>
     <string name="morphe_settings_new_indicator_clear_title">Mark all settings as seen</string>
     <string name="morphe_settings_new_indicator_days_summary">Maximum number of days new settings and options are highlighted. Dots fade after viewing</string>
     <string name="morphe_settings_new_indicator_days_title">Highlight new settings</string>
+    <string name="morphe_settings_new_indicator_shortcut_title">Show checkmark on settings home</string>
+    <string name="morphe_settings_new_indicator_shortcut_summary"
+        >Replace the language button with a checkmark that marks all settings as seen in one tap</string>
     <string name="morphe_shorts_download_flyout_title">Download</string>
     <string name="morphe_show_full_video_title_summary">Shows long video titles below the player on two lines instead of one</string>
     <string name="morphe_hide_playlist_shorts_hashtags_title">Hide hashtags in playlist Shorts</string>
@@ -1154,6 +1160,12 @@ The toolbar toggle reloads the page. After changing the filter here, refresh or 
     <string name="morphe_video_delay_title">Video delay</string>
     <string name="morphe_video_effect_title">Video effect</string>
     <string name="morphe_video_effect_entry_none">Off</string>
+    <string name="morphe_video_effect_preload_title">Preload video effects pipeline</string>
+    <string name="morphe_video_effect_preload_summary">Prepare effects when a video starts so you can turn them on
+        without reloading. This may use more battery even when effects are off.</string>
+    <string name="morphe_video_effect_remember_title">Remember video effect changes</string>
+    <string name="morphe_video_effect_remember_summary">Save the effect you choose in the player as the default.
+        When off, the choice applies only to the current video.</string>
     <string name="morphe_video_effect_button_flyout_title">Show Video effect menu</string>
     <string name="morphe_video_codec_title">Video codec</string>
     <string name="morphe_video_codec_button_flyout_title">Show Video codec menu</string>
@@ -3457,6 +3469,9 @@ Title
 Description
 ══════════════
 %3$s"</string>
+    <string name="revanced_quick_actions_background_opacity_title">Quick actions background opacity</string>
+    <string name="revanced_quick_actions_background_opacity_summary"
+        >Fade the backgrounds of Quick actions and More videos in fullscreen. 100% keeps the original look.</string>
     <string name="revanced_quick_actions_top_margin_invalid_toast">Quick actions top margin must be between 0-32</string>
     <string name="revanced_quick_actions_top_margin_summary">Configure the spacing from the seekbar to the quick action container, between 0-32</string>
     <string name="revanced_quick_actions_top_margin_title">Quick actions top margin</string>

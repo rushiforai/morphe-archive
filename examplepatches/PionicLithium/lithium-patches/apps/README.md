@@ -11,6 +11,10 @@
 3. Declare the package and tested versions in the patch compatibility metadata. Document prerequisites, patch interactions, device tests and limitations in the app README.
 4. Update this table and the [main README](../README.md).
 
+## Android extensions
+
+The [humidity extension](../extensions/humidity/src/main/java/app/morphe/extension/meteofrance/Humidity.java) contains the Android views and Open-Meteo client. The [Kotlin patch](meteofrance/src/main/kotlin/app/names/patches/meteofrance/HumidityPatch.kt) connects them to the forecast screen. Keep network access opt-in and document any data sent to third parties.
+
 ## Verify a change
 
 Run from the repository root using the [local build setup](../README.md#build-locally).
@@ -21,4 +25,6 @@ Run from the repository root using the [local build setup](../README.md#build-lo
 
 Check the generated [patch list](../patches-list.json) for names, defaults and supported versions. Import the main `patches-<version>.mpp` file. Gradle can also produce documentation and source archives with the same extension.
 
-Test patch matching on the intended input, then exercise the changed screens on a device. Record these results separately. The release workflow manages the published bundle manifest, version and changelog.
+Check both default and optional selections on the intended input. On a device, test current conditions and switch between hours with different numbers of weather rows. Verify that the percentage and source link fit when gusts, rain risk and UV are all visible.
+
+The release workflow generates the patch list, bundle manifest, version and changelog. Leave those files out of feature commits.

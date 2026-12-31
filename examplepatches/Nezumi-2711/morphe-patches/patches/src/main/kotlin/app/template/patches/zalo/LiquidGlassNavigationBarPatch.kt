@@ -46,6 +46,8 @@ val liquidGlassNavigationBarPatch = patch(
     description = "Turns the main-screen tab bar into a floating glass pill that content scrolls behind.",
     default = true,
 ) {
+    category("Appearance")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

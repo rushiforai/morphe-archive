@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * No hook of its own: the chat fragment's view handover Jump to uses tells it a chat opened, and a box in that view gets
  * a key listener of ours as it takes the focus. One Messenger already put there keeps getting every key ours leaves.
+ * The same focus watch hands the box to [ComposerBox], for the keyboard and cursor switches under this one.
  */
 public final class EnterSends {
     static final String KEY = "enter_sends";
@@ -43,11 +44,12 @@ public final class EnterSends {
 
     /**
      * From the chat fragment's view handover. While the chat's view is on screen, whichever box in it takes the focus
-     * gets the key listener. A chat opened while the switch was off is watched from the next time it opens.
+     * gets the key listener. A chat opened while the switch was off is watched from the next time it opens. The watch
+     * also runs for [ComposerBox]'s switches, with this one off.
      */
     static void chatShown(View chat) {
         try {
-            if (chat == null || !Settings.wouldUse(KEY) || chats.put(chat, Boolean.TRUE) != null) return;
+            if (chat == null || !(Settings.wouldUse(KEY) || ComposerBox.watching()) || chats.put(chat, Boolean.TRUE) != null) return;
             WeakReference<View> held = new WeakReference<>(chat);
             ViewTreeObserver.OnGlobalFocusChangeListener focus = (was, now) -> listen(held.get(), now);
             chat.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
@@ -70,10 +72,15 @@ public final class EnterSends {
         }
     }
 
-    /** Puts the key listener on [focused] when it's a box inside [chat] that doesn't have it yet. */
+    /**
+     * Hands [focused] to [ComposerBox] when it's a box inside [chat], and puts the key listener on it when it doesn't
+     * have it yet and this switch would be used.
+     */
     private static void listen(View chat, View focused) {
         try {
             if (chat == null || !(focused instanceof EditText) || !inside(focused, chat)) return;
+            ComposerBox.focused((EditText) focused);
+            if (!Settings.wouldUse(KEY)) return;
             Object had = keyListenerOf(focused);
             if (had instanceof Enter || had == UNREADABLE) return;
             focused.setOnKeyListener(new Enter((View.OnKeyListener) had));

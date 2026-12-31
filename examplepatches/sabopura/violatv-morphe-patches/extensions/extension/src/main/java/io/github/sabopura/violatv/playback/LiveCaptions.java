@@ -19,6 +19,7 @@ import android.widget.TextView;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -53,13 +54,13 @@ import io.github.sabopura.violatv.core.Settings;
  * [Translators] backends and a 2-tier rolling [CaptionLayer].
  *
  * Automatically pauses ASR when the screen turns off or the window is hidden, and applies a built-in
- * zero-toggle Thermal Guard on Android 10+. When switched off (the default), hooks exit immediately
- * with a single volatile read and nothing is bound, started, drawn, or sent (gate G6).
+ * zero-toggle Thermal Guard on Android 10+. When switched off, only the renderer's identity and
+ * audio session are retained weakly for enabling captions during playback (gate G6).
  */
 public final class LiveCaptions {
     private static final int FEATURE = Features.PLAYBACK_LIVE_CAPTIONS;
     static final String STYLE_BOTH = "both", STYLE_TRANSLATED = "translated", STYLE_ORIGINAL = "original";
-    static final String SVC_GOOGLE = "google", SVC_DEVICE = "device", SVC_DEEPL = "deepl", SVC_MYMEMORY = "mymemory";
+    static final String SVC_DEVICE = "device";
     static final int MAX_CACHE = 200;
     static final long MIN_BACKOFF_MS = 5_000L;
     static final long MAX_BACKOFF_MS = 120_000L;
@@ -73,14 +74,21 @@ public final class LiveCaptions {
     }
 
     static final class AudioSpec {
-        final int sampleRate;
-        final int channels;
         final int sessionId;
+        int sampleRate;
+        int channels;
+        WeakReference<AudioTrack> pending;
 
-        AudioSpec(int sampleRate, int channels, int sessionId) {
-            this.sampleRate = sampleRate;
-            this.channels = channels;
+        AudioSpec(AudioTrack track, int sessionId) {
             this.sessionId = sessionId;
+            if (on()) readFormat(track);
+            else pending = new WeakReference<>(track);
+        }
+
+        void readFormat(AudioTrack track) {
+            sampleRate = track.getSampleRate();
+            channels = track.getChannelCount();
+            pending = null;
         }
     }
 
@@ -111,12 +119,17 @@ public final class LiveCaptions {
     static volatile AsrClient client;
     private static volatile String lastAsrService = "";
     private static volatile String lastModelKey = "";
+    private static volatile long lastModelModified;
+    private static volatile boolean recognitionFailed;
     private static volatile int lastThreads = 4;
     private static volatile String lastApiKey = "";
     private static volatile String lastLang = "";
     private static volatile boolean lastClean = true;
     private static volatile boolean lastPartials = false;
     private static volatile long lastSeq;
+    private static volatile long displayedSeq;
+    private static volatile boolean recapPending;
+    private static volatile WeakReference<AlertDialog> recapDialog = new WeakReference<>(null);
     static volatile long retryAfter;
     static volatile long backoffMs = MIN_BACKOFF_MS;
 
@@ -124,7 +137,7 @@ public final class LiveCaptions {
     static Executor worker = OWN;
     static Consumer<Runnable> main = work -> new Handler(Looper.getMainLooper()).post(work);
     static LongSupplier clock = SystemClock::elapsedRealtime;
-    static TranslationBackend backend = LiveCaptions::callProvider;
+    static TranslationBackend backend = Translators::caption;
     static Predicate<Context> online = ctx -> ctx == null || Retry.online(ctx);
     static BiFunction<Context, String, String[]> detector = Translators::detect;
     static Supplier<String> phoneLang = Translators::phoneLanguage;
@@ -203,6 +216,7 @@ public final class LiveCaptions {
     /** Called when the viewer explicitly turns Live captions on in ViolaTV Settings. */
     public static void resumeFromSettings(Context context) {
         setMenuOff(context, false);
+        recognitionFailed = false;
         sessionTranslationOverride = 0;
     }
 
@@ -214,81 +228,78 @@ public final class LiveCaptions {
         try {
             sid = track.getAudioSessionId();
             called = true;
-            if (on() && renderer != null) {
-                int rate = track.getSampleRate();
-                int ch = track.getChannelCount();
-                if (rate > 0 && ch > 0) {
-                    RENDERER_SPECS.put(renderer, new AudioSpec(rate, ch, sid));
-                }
-            }
+            if (renderer != null) RENDERER_SPECS.put(renderer, new AudioSpec(track, sid));
         } catch (Throwable error) {
             if (!called) throw error;
             Guard.failed(FEATURE, error);
-            shutdown();
+            left();
         }
         return sid;
+    }
+
+    private static boolean owns(AudioSpec spec) {
+        if (spec == null || spec.sessionId <= 0) return false;
+        // A gap between two views is not permission to transcribe an unrelated preloading player.
+        return resolveTargetSessionId() == spec.sessionId;
     }
 
     public static boolean onRender(Object renderer, ByteBuffer buffer, int size, long timeUs) {
         try {
             if (!active || !on()) return false;
+            int gen = generation.get();
             if (renderer == null || buffer == null || size <= 0) return false;
-            if (StreamAds.covering()) return false;
+            if (StreamAds.covering() && StreamAds.covering(OnScreen.media(OnScreen.presenter()))) return false;
             AudioSpec spec = RENDERER_SPECS.get(renderer);
-            int targetSession = resolveTargetSessionId();
-            if (targetSession < 0 || (targetSession > 0 && spec != null && spec.sessionId > 0 && spec.sessionId != targetSession)) {
-                return false;
+            if (!owns(spec)) return false;
+            if (spec.pending != null) {
+                AudioTrack track = spec.pending.get();
+                if (track == null) return false;
+                spec.readFormat(track);
             }
-            int rate = spec != null ? spec.sampleRate : 48_000;
-            int ch = spec != null ? spec.channels : 2;
-            byte[] pcm16k;
             synchronized (RESAMPLER) {
-                pcm16k = RESAMPLER.resample(buffer, size, rate, ch);
-            }
-            AsrClient c = client;
-            if (pcm16k != null && c != null && c.isSessionOpen()) {
-                c.offerPcm(pcm16k);
+                AsrClient c = client;
+                if (!active || gen != generation.get() || c == null || !c.isSessionOpen()) return false;
+                byte[] pcm16k = RESAMPLER.resample(buffer, size, spec.sampleRate, spec.channels);
+                if (pcm16k != null) c.offerPcm(pcm16k);
             }
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
-            shutdown();
+            left();
         }
         return false;
     }
 
     public static boolean onFlush(Object renderer) {
         try {
-            if (!active || !on()) return false;
-            synchronized (RESAMPLER) {
-                RESAMPLER.reset();
-            }
-            AsrClient c = client;
-            if (c != null && c.isSessionOpen()) c.resetStream();
+            if (!active || !on() || !owns(RENDERER_SPECS.get(renderer))) return false;
+            resetStream();
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
-            shutdown();
+            left();
         }
         return false;
     }
 
     public static boolean onRelease(Object renderer) {
         try {
-            if (!active || !on()) return false;
-            if (renderer != null) {
-                RENDERER_SPECS.put(renderer, null);
+            AudioSpec spec = RENDERER_SPECS.get(renderer);
+            RENDERER_SPECS.remove(renderer);
+            if (active && on() && owns(spec)) {
+                activeSessionId = 0;
+                resetStream();
             }
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
-            shutdown();
+            left();
         }
         return false;
     }
 
     static int resolveTargetSessionId() {
+        Object presenter = OnScreen.presenter();
+        if (presenter == null) return -1;
         int sid = activeSessionId;
         if (sid > 0) return sid;
-        Object presenter = OnScreen.presenter();
-        if (presenter == null) return 0;
         Object media = OnScreen.media(presenter);
         if (media != null) {
             int resolved = sessionOfPlayer(media);
@@ -305,35 +316,35 @@ public final class LiveCaptions {
     static void attached(View player, ViewGroup theatre) {
         try {
             if (Guard.failed(FEATURE)) return;
+            syncStreamKey(OnScreen.presenter(), player);
             activeSessionId = 0;
             resolveTargetSessionId();
-            syncStreamKey(OnScreen.presenter(), player);
             CaptionLayer old = layer;
             layer = new CaptionLayer(player, theatre);
             if (old != null) old.leave();
-            lastSeq = 0;
             thermalPaused = false;
             thermalThrottled = false;
-            generation.incrementAndGet();
             if (on() && !isMenuOff(player.getContext()) && isViewerWatching(player)) ensureStarted(player.getContext());
             else pauseSession();
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
-            shutdown();
+            left();
         }
     }
 
-    static void resetSessionTranslationOverride() {
-        sessionTranslationOverride = ChannelMemory.UNSET;
-    }
-
     private static void syncStreamKey(Object presenter, View player) {
-        CaptionHistorySheet.onStreamAttached(streamHistoryKey(presenter, player), clock.getAsLong());
+        if (CaptionHistorySheet.onStreamAttached(streamHistoryKey(presenter, player), clock.getAsLong())) {
+            activeSessionId = 0;
+            if (active) pauseSession();
+            CACHE.clear();
+        }
     }
 
     private static String streamHistoryKey(Object presenter, View player) {
         if (presenter != null) {
             if (PlayerEvents.applied(Features.PLAYBACK_CHANNEL_MEMORY)) {
+                String video = ChannelMemory.videoId(presenter);
+                if (video != null && !video.isEmpty()) return "vod:" + video;
                 String ch = ChannelMemory.channelOf(presenter);
                 if (ch != null) return "ch:" + ch;
             }
@@ -350,62 +361,98 @@ public final class LiveCaptions {
                 return;
             }
             Object media = OnScreen.media(presenter);
-            if (media != null) {
-                int sid = sessionOfPlayer(media);
-                if (sid > 0) activeSessionId = sid;
-            }
+            activeSessionId = media == null ? 0 : sessionOfPlayer(media);
             ensureStarted(shown.getContext());
             CaptionLayer l = layer;
             if (l != null) l.refreshLook();
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
-            shutdown();
+            left();
         }
     }
 
-    static void left() {
-        try {
-            shutdown();
-        } catch (Throwable error) {
-            Guard.failed(FEATURE, error);
+    private static int resetRecognition() {
+        synchronized (RESAMPLER) {
+            int gen = generation.incrementAndGet();
+            CaptionHistorySheet.cancelPending();
+            lastSeq = 0;
+            displayedSeq = 0;
+            recapPending = false;
+            RESAMPLER.reset();
+            return gen;
         }
     }
 
-    private static void pauseSession() {
-        boolean wasOpen = active || (client != null && client.isSessionOpen());
-        active = false;
-        thermalThrottled = false;
-        if (wasOpen) {
-            generation.incrementAndGet();
-            synchronized (RESAMPLER) {
-                RESAMPLER.reset();
-            }
-            AsrClient c = client;
-            if (c != null) c.stopSession();
+    private static void resetStream() {
+        int gen = resetRecognition();
+        AsrClient c = client;
+        if (c != null && c.isSessionOpen()) {
+            if (recognitionFailed) c.stopSession();
+            else c.resetStream(gen);
         }
+    }
+
+    static void clearCaptionBuffers() {
+        resetStream();
+        CACHE.clear();
+        clearDisplay();
+    }
+
+    private static void clearDisplay() {
+        dismissRecap();
         CaptionLayer l = layer;
         if (l != null) l.clearText();
     }
 
-    static void shutdown() {
+    private static void pauseSession() {
+        if (active || client != null && client.isSessionOpen()) stopRecognition();
+        thermalThrottled = false;
+        clearDisplay();
+    }
+
+    private static void stopRecognition() {
+        active = false;
+        AsrClient c = client;
+        if (c != null) c.stopSession();
+        resetRecognition();
+    }
+
+    static void left() {
         active = false;
         activeSessionId = 0;
-        lastSeq = 0;
         lastAsrService = "";
+        lastApiKey = "";
+        recognitionFailed = false;
         sessionTranslationOverride = 0;
         thermalPaused = false;
         thermalThrottled = false;
-        generation.incrementAndGet();
-        CaptionHistorySheet.clear();
-        synchronized (RESAMPLER) {
-            RESAMPLER.reset();
-        }
         AsrClient c = client;
         client = null;
-        if (c != null) c.release();
+        resetRecognition();
+        CACHE.clear();
+        AlertDialog old = recapDialog.get();
+        recapDialog.clear();
         CaptionLayer l = layer;
         layer = null;
-        if (l != null) l.leave();
+        // A renderer hook may fail on MediaSink.audio. Release only the views of this session.
+        try {
+            if (c != null) c.release();
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+        try {
+            CaptionHistorySheet.clear();
+            if (old != null || l != null) main.accept(() -> {
+                try {
+                    if (old != null) old.dismiss();
+                    if (l != null) l.leave();
+                } catch (Throwable error) {
+                    Guard.failed(FEATURE, error);
+                }
+            });
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
     }
 
     private static void ensureStarted(Context context) {
@@ -448,15 +495,16 @@ public final class LiveCaptions {
 
         AsrClient c = client;
         if (c == null) {
-            c = new AsrClient(LISTENER);
+            c = new AsrClient(generation, LISTENER);
             client = c;
         }
 
         if (AsrClient.SVC_LOCAL.equals(svc)) {
             File modelFile = AsrModels.resolveActive(app, preferredModelId());
             int threads = thermalThrottled ? Math.min(2, threadCount()) : threadCount();
+            lastApiKey = "";
             if (modelFile == null) {
-                active = false;
+                if (active || c.isSessionOpen()) pauseSession();
                 CaptionLayer l = layer;
                 if (l != null && !lastAsrService.equals("missing_model")) {
                     lastAsrService = "missing_model";
@@ -466,28 +514,32 @@ public final class LiveCaptions {
                 }
                 return;
             }
-            AsrModels.ensureVadAsync(app);
             String modelKey = modelFile.getAbsolutePath();
             boolean needRestart = !AsrClient.SVC_LOCAL.equals(lastAsrService)
                     || !modelKey.equals(lastModelKey)
+                    || recognitionFailed && modelFile.lastModified() != lastModelModified
                     || threads != lastThreads;
-            if (needRestart || !c.isConnected()) {
+            if (recognitionFailed && !needRestart) return;
+            AsrModels.ensureVadAsync(app);
+            if (needRestart || !c.isConnected() || !c.isSessionOpen()) {
+                active = false;
+                resetRecognition();
+                recognitionFailed = false;
                 lastAsrService = AsrClient.SVC_LOCAL;
                 lastModelKey = modelKey;
+                lastModelModified = modelFile.lastModified();
                 lastThreads = threads;
                 lastLang = lang;
                 lastClean = clean;
                 lastPartials = partials;
-                c.bindLocal(app);
+                if (needRestart || !c.isConnected()) c.bindLocal(app);
                 if (c.isConnected()) {
-                    startLocalSession(c, modelFile, threads, lang, clean, partials);
+                    active = c.startLocalSession(modelFile, threads, lang, clean, partials);
                 }
-            } else if (!c.isSessionOpen()) {
-                lastLang = lang;
-                lastClean = clean;
-                lastPartials = partials;
-                startLocalSession(c, modelFile, threads, lang, clean, partials);
             } else if (!lang.equals(lastLang) || clean != lastClean || partials != lastPartials) {
+                if (!lang.equals(lastLang)) {
+                    c.resetStream(resetRecognition());
+                }
                 lastLang = lang;
                 lastClean = clean;
                 lastPartials = partials;
@@ -496,7 +548,8 @@ public final class LiveCaptions {
         } else {
             String key = AsrClient.SVC_DEEPGRAM.equals(svc) ? deepgramKey() : openAiKey();
             if (key.isEmpty()) {
-                active = false;
+                if (active || c.isSessionOpen()) pauseSession();
+                lastApiKey = "";
                 CaptionLayer l = layer;
                 if (l != null && !lastAsrService.equals("missing_key:" + svc)) {
                     lastAsrService = "missing_key:" + svc;
@@ -506,25 +559,21 @@ public final class LiveCaptions {
                 }
                 return;
             }
-            boolean needRestart = !svc.equals(lastAsrService) || !key.equals(lastApiKey) || !c.isSessionOpen();
-            if (needRestart) {
+            boolean changed = !svc.equals(lastAsrService) || !key.equals(lastApiKey);
+            if (recognitionFailed && !changed) return;
+            if (changed || !c.isSessionOpen()) {
+                active = false;
+                resetRecognition();
+                recognitionFailed = false;
                 lastAsrService = svc;
                 lastApiKey = key;
                 lastLang = lang;
-                if (c.startCloud(svc, key, lang)) {
-                    active = true;
-                }
+                active = c.startCloud(svc, key, lang);
             } else if (!lang.equals(lastLang)) {
+                resetRecognition();
                 lastLang = lang;
                 c.updateConfig(lang, clean, partials);
             }
-        }
-    }
-
-    private static void startLocalSession(AsrClient c, File modelFile, int threads,
-                                          String lang, boolean clean, boolean partials) {
-        if (c.startLocalSession(modelFile, threads, lang, clean, partials)) {
-            active = true;
         }
     }
 
@@ -543,29 +592,47 @@ public final class LiveCaptions {
         @Override
         public void onDisconnected() {
             active = false;
+            resetRecognition();
         }
 
         @Override
-        public void onStateChanged(int state, String detail) {
-            main.accept(() -> handleStateChanged(state, detail));
+        public void onStateChanged(int gen, int state, String detail) {
+            if (terminal(state)) {
+                // A seek or a history clear can retire the queued notice before the main thread sees it.
+                synchronized (RESAMPLER) {
+                    if (generation.get() != gen) return;
+                    recognitionFailed = true;
+                    active = false;
+                }
+            }
+            main.accept(() -> {
+                if (generation.get() == gen) handleStateChanged(state, detail);
+            });
         }
 
         @Override
-        public void onCaption(String text, boolean isFinal, long seq) {
-            handleCaption(text, isFinal, seq);
+        public void onCaption(int gen, String text, boolean isFinal, long seq) {
+            if (active) handleCaption(gen, text, isFinal, seq);
         }
 
         @Override
-        public void onRecapResult(String text, long durationMs, String error) {
-            handleRecap(text, durationMs, error);
+        public void onRecapResult(int gen, String text, long durationMs, String error) {
+            if (active && recapPending) handleRecap(gen, text, durationMs, error);
         }
     };
 
+    private static boolean terminal(int state) {
+        return state == LocalAsrService.STATE_ERROR || state == LocalAsrService.STATE_NO_MODEL;
+    }
+
     static void handleStateChanged(int state, String detail) {
+        if (terminal(state)) {
+            stopRecognition();
+            clearDisplay();
+        }
         CaptionLayer l = layer;
         if (l == null || !on() || menuOffNow()) return;
         if (state == LocalAsrService.STATE_NO_MODEL) {
-            active = false;
             l.showHint(Notice.text(
                     "Download speech model in ViolaTV Settings",
                     "ViolaTV の設定から音声認識モデルをダウンロードしてください"));
@@ -582,123 +649,104 @@ public final class LiveCaptions {
         }
     }
 
-    static void handleCaption(String text, boolean isFinal, long seq) {
-        if (!on() || menuOffNow() || text == null || text.trim().isEmpty()) return;
-        String trimmed = text.trim();
-        if (seq < lastSeq) return;
-        lastSeq = seq;
+    static void handleCaption(int gen, String text, boolean isFinal, long seq) {
         CaptionLayer l = layer;
-        if (l == null) return;
-
+        if (l == null || !captionsActive() || text == null || text.trim().isEmpty()) return;
+        String original = text.trim();
         String style = displayStyle();
-        if (STYLE_ORIGINAL.equals(style)) {
-            if (isFinal) {
-                main.accept(() -> commitFinal(trimmed, ""));
-            } else {
-                main.accept(() -> showProvisionalOnLayer(trimmed));
-            }
+        if (!isFinal && !STYLE_ORIGINAL.equals(style)) return;
+        CaptionHistorySheet.Entry slot;
+        synchronized (RESAMPLER) {
+            if (gen != generation.get() || seq < lastSeq) return;
+            lastSeq = seq;
+            slot = isFinal ? CaptionHistorySheet.reserve(clock.getAsLong()) : null;
+        }
+        if (!isFinal) {
+            main.accept(() -> {
+                if (gen == generation.get() && seq == lastSeq && captionsActive() && layer != null) {
+                    displayedSeq = seq;
+                    layer.showProvisional(original);
+                }
+            });
             return;
         }
 
-        // Translation modes: never thrash or translate provisional partials; roll cleanly on final utterances only.
-        if (!isFinal) return;
+        translate(l.appContext(), original, style, gen, translated -> {
+            if (!captionsActive()) return;
+            String primary = translated == null ? original : translated;
+            String secondary = translated != null && STYLE_BOTH.equals(style) ? original : "";
+            if (CaptionHistorySheet.record(slot, primary, secondary) && seq >= displayedSeq && layer != null) {
+                displayedSeq = seq;
+                layer.pushFinal(primary, secondary);
+            }
+        });
+    }
 
-        Context app = l.appContext();
+    private static void translate(Context app, String original, String style, int gen, Consumer<String> display) {
+        Consumer<Translators.Answer> deliver = answer -> main.accept(() -> {
+            if (gen != generation.get()) return;
+            boolean translated = answer != null && answer.state == Translators.DONE
+                    && answer.text != null && !answer.text.isEmpty();
+            display.accept(translated ? answer.text : null);
+        });
+        if (STYLE_ORIGINAL.equals(style)) {
+            deliver.accept(null);
+            return;
+        }
         String target = targetLanguage();
         String service = translationService();
-        String[] detected = detector.apply(app, trimmed);
+        String[] detected = detector.apply(app, original);
         String from = detected == null ? null : detected[0];
         if (from != null && languagesMatch(from, target)) {
-            main.accept(() -> commitFinal(trimmed, ""));
+            deliver.accept(null);
             return;
         }
-
-        String key = service + ':' + target + ':' + trimmed;
+        String key = service + ':' + from + ':' + target + ':' + original;
         Translators.Answer cached = CACHE.get(key);
-        if (cached != null) {
-            deliverFinalCaption(trimmed, cached, style);
-            return;
-        }
-
-        if (clock.getAsLong() < retryAfter || (!SVC_DEVICE.equals(service) && !online.test(app))) {
-            main.accept(() -> commitFinal(trimmed, ""));
+        if (cached != null || clock.getAsLong() < retryAfter || (!SVC_DEVICE.equals(service) && !online.test(app))) {
+            deliver.accept(cached);
             return;
         }
 
         String apiKey = deepLKey();
-        int gen = generation.get();
         try {
             worker.execute(() -> {
-                if (generation.get() != gen || !on()) return;
-                Translators.Answer answer = translateOnce(app, trimmed, from, target, service, apiKey, key);
                 if (generation.get() != gen) return;
-                deliverFinalCaption(trimmed, answer, style);
+                Translators.Answer answer = on() ? translateOnce(app, original, from, target, service, apiKey, key, gen) : null;
+                if (generation.get() == gen) deliver.accept(answer);
             });
         } catch (RejectedExecutionException full) {
-            main.accept(() -> commitFinal(trimmed, ""));
-        }
-    }
-
-    private static void deliverFinalCaption(String original, Translators.Answer answer, String style) {
-        if (answer != null && answer.state == Translators.DONE && answer.text != null && !answer.text.isEmpty()) {
-            if (STYLE_TRANSLATED.equals(style)) {
-                main.accept(() -> commitFinal(answer.text, ""));
-            } else {
-                main.accept(() -> commitFinal(answer.text, original));
-            }
-        } else {
-            main.accept(() -> commitFinal(original, ""));
-        }
-    }
-
-    private static void commitFinal(String primary, String secondary) {
-        if (!on() || menuOffNow()) return;
-        CaptionHistorySheet.record(primary, secondary, clock.getAsLong());
-        CaptionLayer l = layer;
-        if (l != null) {
-            l.pushFinal(primary, secondary);
-        }
-    }
-
-    private static void showProvisionalOnLayer(String primary) {
-        CaptionLayer l = layer;
-        if (l != null && on() && !menuOffNow()) {
-            l.showProvisional(primary);
+            deliver.accept(null);
         }
     }
 
     private static Translators.Answer translateOnce(Context app, String text, String from, String target,
-                                                    String service, String apiKey, String cacheKey) {
+                                                    String service, String apiKey, String cacheKey, int gen) {
         Translators.Answer cached = CACHE.get(cacheKey);
         if (cached != null) return cached;
         try {
             Translators.Answer ans = backend.translate(app, text, from, target, service, apiKey);
             if (ans != null && (ans.state == Translators.DONE || ans.state == Translators.SAME)) {
-                backoffMs = MIN_BACKOFF_MS;
-                CACHE.put(cacheKey, ans);
+                synchronized (CACHE) {
+                    if (generation.get() != gen) return null;
+                    backoffMs = MIN_BACKOFF_MS;
+                    CACHE.put(cacheKey, ans);
+                }
             } else if (ans != null && (ans.state == Translators.OUT || ans.state == Translators.BAD_KEY)) {
-                tripBackoff();
+                tripBackoff(gen);
             }
             return ans;
-        } catch (IOException network) {
-            tripBackoff();
+        } catch (Throwable unavailable) {
+            // A device translation service can die mid-request. Keep the recognized words.
+            tripBackoff(gen);
             return null;
         }
     }
 
-    private static void tripBackoff() {
+    private static void tripBackoff(int gen) {
+        if (gen != generation.get()) return;
         retryAfter = clock.getAsLong() + backoffMs;
         backoffMs = Math.min(MAX_BACKOFF_MS, backoffMs * 2L);
-    }
-
-    static Translators.Answer callProvider(Context app, String text, String from, String target, String service, String key) throws IOException {
-        if (SVC_DEVICE.equals(service)) {
-            if (from == null) return new Translators.Answer(Translators.UNAVAILABLE, null, null);
-            return Translators.onPhone(app, text, from, target);
-        }
-        if (SVC_DEEPL.equals(service)) return Translators.deepL(text, target, key);
-        if (SVC_MYMEMORY.equals(service)) return Translators.myMemory(text, from, target);
-        return Translators.google(text, target);
     }
 
     // ---- Player gear menu rows & 30s recap dialog ----
@@ -721,13 +769,14 @@ public final class LiveCaptions {
             if (nextOff) {
                 thermalPaused = false;
                 pauseSession();
-            } else if (isViewerWatching(shown)) {
-                ensureStarted(ctx);
+            } else {
+                recognitionFailed = false;
+                if (isViewerWatching(shown)) ensureStarted(ctx);
             }
             PlayerMenu.refresh();
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
-            shutdown();
+            left();
         }
     }
 
@@ -745,7 +794,7 @@ public final class LiveCaptions {
             }
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
-            shutdown();
+            left();
         }
     }
 
@@ -770,76 +819,75 @@ public final class LiveCaptions {
         return Notice.text("Transcribe last 30s", "直前 30 秒を文字起こし");
     }
 
-    static boolean recapShown() {
-        return on() && !menuOffNow();
-    }
-
     static void requestRecapFromMenu() {
         try {
             View shown = OnScreen.view();
-            if (shown == null) return;
+            if (shown == null || !captionsActive() || recapPending) return;
             Context ctx = shown.getContext();
             AsrClient c = client;
             if (c == null || !c.isSessionOpen()) {
                 Notice.show(ctx, "Captions are not active yet", "まだ音声を受け取っていません");
                 return;
             }
+            recapPending = true;
             if (c.requestRecap30s()) {
                 Notice.show(ctx, "Transcribing last 30s…", "直前 30 秒を文字起こし中…");
             } else {
+                recapPending = false;
                 Notice.show(ctx, "Could not start 30s recap", "文字起こしを開始できませんでした");
             }
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
-            shutdown();
+            left();
         }
     }
 
-    static void handleRecap(String text, long durationMs, String error) {
+    static void handleRecap(int gen, String text, long durationMs, String error) {
+        if (gen != generation.get()) return;
         if (text == null || text.trim().isEmpty()) {
             main.accept(() -> {
+                if (gen != generation.get()) return;
+                recapPending = false;
                 View shown = OnScreen.view();
-                if (shown == null) return;
-                String msgEn = "NO_AUDIO".equals(error) ? "No recent audio buffered yet" : "No speech detected in the last 30s";
-                String msgJa = "NO_AUDIO".equals(error) ? "まだ直前の音声が溜まっていません" : "直前 30 秒に話し声が見つかりませんでした";
-                Notice.show(shown.getContext(), msgEn, msgJa);
+                if (shown == null || !captionsActive()) return;
+                Context ctx = shown.getContext();
+                if ("NO_AUDIO".equals(error)) {
+                    Notice.show(ctx, "No recent audio buffered yet", "まだ直前の音声が溜まっていません");
+                } else if ("HTTP_401".equals(error) || "HTTP_403".equals(error) || "AUTH_ERROR".equals(error)) {
+                    Notice.show(ctx, "Check your speech API key in Settings", "設定の音声認識 API キーを確認してください");
+                } else if ("HTTP_429".equals(error)) {
+                    Notice.show(ctx, "Speech API limit reached. Try again later.", "音声認識の利用上限に達しました。しばらくしてからお試しください");
+                } else if ("NETWORK".equals(error)) {
+                    Notice.show(ctx, "Could not connect to the speech service", "音声認識サービスに接続できませんでした");
+                } else if (error == null || error.isEmpty()) {
+                    Notice.show(ctx, "No speech detected in the last 30s", "直前 30 秒に話し声が見つかりませんでした");
+                } else {
+                    Notice.show(ctx, "Could not transcribe the last 30s", "直前 30 秒の文字起こしに失敗しました");
+                }
             });
             return;
         }
         String original = text.trim();
-        String style = displayStyle();
-        if (STYLE_ORIGINAL.equals(style)) {
-            main.accept(() -> showRecapDialog(original, null, durationMs));
-            return;
-        }
         View shown = OnScreen.view();
         Context app = shown == null ? null : shown.getContext().getApplicationContext();
-        String target = targetLanguage();
-        String service = translationService();
-        String[] detected = detector.apply(app, original);
-        String from = detected == null ? null : detected[0];
-        if (from != null && languagesMatch(from, target)) {
-            main.accept(() -> showRecapDialog(original, null, durationMs));
-            return;
-        }
-        String apiKey = deepLKey();
-        String key = service + ':' + target + ':' + original;
-        try {
-            worker.execute(() -> {
-                Translators.Answer ans = translateOnce(app, original, from, target, service, apiKey, key);
-                String translated = (ans != null && ans.state == Translators.DONE) ? ans.text : null;
-                main.accept(() -> showRecapDialog(original, translated, durationMs));
-            });
-        } catch (RejectedExecutionException full) {
-            main.accept(() -> showRecapDialog(original, null, durationMs));
-        }
+        translate(app, original, displayStyle(), gen, translated -> {
+            recapPending = false;
+            if (captionsActive()) showRecapDialog(original, translated, durationMs);
+        });
+    }
+
+    private static void dismissRecap() {
+        AlertDialog previous = recapDialog.get();
+        recapDialog.clear();
+        if (previous != null) previous.dismiss();
     }
 
     static void showRecapDialog(String original, String translated, long durationMs) {
         View shown = OnScreen.view();
         if (shown == null) return;
         Activity activity = Landscape.activityOf(shown.getContext());
-        if (activity == null || activity.isFinishing()) return;
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        dismissRecap();
         int sec = Math.max(1, Math.round(durationMs / 1000f));
         String title = Notice.text("Last " + sec + "s transcript", "直前 " + sec + " 秒の文字起こし");
         String body = translated != null && !translated.isEmpty()
@@ -857,6 +905,7 @@ public final class LiveCaptions {
                 .create();
         dialog.show();
         ScreenDialogs.keep(dialog, FEATURE);
+        recapDialog = new WeakReference<>(dialog);
     }
 
     // ---- Settings screen status & in-settings model manager ----
@@ -888,11 +937,20 @@ public final class LiveCaptions {
         }
 
         AsrModels.Spec spec = AsrModels.spec(preferredModelId());
-        boolean installed = AsrModels.isInstalled(context, spec);
+        AsrModels.Spec available = AsrModels.available(context, spec.id);
+        String ready = available == null ? "" : (japanese
+                ? "字幕に使用：" + available.displayName + "（" + AsrModels.formatMiB(available.sizeBytes) + "）"
+                : "Captions use " + available.displayName + " (" + AsrModels.formatMiB(available.sizeBytes) + " on device)");
+        String vadDownload = japanese ? "音声区間検出（VAD）をダウンロード中…" : "Downloading voice activity detection (VAD)…";
         if (AsrModels.isDownloading()) {
             int pct = AsrModels.progressPercent();
             String msg;
-            if (AsrModels.isVerifying()) {
+            boolean stopping = AsrModels.cancelling();
+            if (stopping) {
+                msg = japanese ? "ダウンロードを中止しています…" : "Cancelling download…";
+            } else if (AsrModels.downloadingVad()) {
+                msg = vadDownload;
+            } else if (AsrModels.isVerifying()) {
                 msg = japanese ? "SHA-256 検証中…" : "Verifying SHA-256…";
             } else {
                 String got = AsrModels.formatMiB(AsrModels.downloadedBytes());
@@ -901,9 +959,9 @@ public final class LiveCaptions {
                         ? "モデルをダウンロード中：" + pct + "%（" + got + " / " + tot + "）"
                         : "Downloading model: " + pct + "% (" + got + " / " + tot + ")";
             }
-            out.setText(msg);
+            out.setText(available == null ? msg : ready + "\n" + msg);
             if (actionButton != null) {
-                actionButton.setVisibility(View.VISIBLE);
+                actionButton.setVisibility(stopping ? View.GONE : View.VISIBLE);
                 actionButton.setText(japanese ? "ダウンロードを中止" : "Cancel download");
                 actionButton.setOnClickListener(v -> AsrModels.cancelDownload());
             }
@@ -911,10 +969,18 @@ public final class LiveCaptions {
         }
 
         String err = AsrModels.lastError();
-        if (installed) {
-            out.setText(japanese
-                    ? "準備完了：" + spec.displayName + "（" + AsrModels.formatMiB(spec.sizeBytes) + "・端末内保存済み）"
-                    : "Ready: " + spec.displayName + " (" + AsrModels.formatMiB(spec.sizeBytes) + " on device)");
+        if (available != null) {
+            String vad;
+            if (AsrModels.isInstalled(context, AsrModels.VAD)) {
+                vad = japanese ? "音声区間検出（VAD）は端末に保存済み" : "Voice activity detection (VAD) saved on device";
+            } else {
+                vad = AsrModels.downloadingVad() ? vadDownload : (japanese
+                        ? "音声区間検出（VAD）は未取得" : "Voice activity detection (VAD) not downloaded");
+            }
+            ready += "\n" + vad;
+        }
+        if (available == spec) {
+            out.setText(ready);
             if (actionButton != null) {
                 actionButton.setVisibility(View.VISIBLE);
                 actionButton.setText(japanese ? "モデルを削除" : "Delete model");
@@ -926,8 +992,10 @@ public final class LiveCaptions {
         } else {
             String sizeText = AsrModels.formatMiB(spec.sizeBytes);
             String base = japanese
-                    ? "モデル未取得：" + spec.displayName + "（" + sizeText + "）。初回のみダウンロードが必要です。"
-                    : "Model not downloaded: " + spec.displayName + " (" + sizeText + "). One-time download required.";
+                    ? "モデル未取得：" + spec.displayName + "（" + sizeText + "）"
+                    : "Model not downloaded: " + spec.displayName + " (" + sizeText + ")";
+            if (available != null) base = ready + "\n" + base;
+            else base += japanese ? "。初回のみダウンロードが必要です。" : ". One-time download required.";
             if (!err.isEmpty()) {
                 base = base + (japanese ? "\n前回のエラー：" : "\nLast error: ") + err;
             }

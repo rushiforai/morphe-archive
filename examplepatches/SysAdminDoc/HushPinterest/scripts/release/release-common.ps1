@@ -260,13 +260,13 @@ function Resolve-ReleasePython {
 }
 
 function Invoke-ReleaseText {
-    <# scripts/release/release_text.py with these arguments, on -Root. #>
+    <# tools/release_text.py with these arguments, on -Root. #>
     param([Parameter(Mandatory = $true)][string]$Root, [Parameter(Mandatory = $true)][string]$What,
         [Parameter(Mandatory = $true)][string[]]$Arguments)
 
     $python = Resolve-ReleasePython
     $prefix = @($python | Select-Object -Skip 1)
-    $script = Join-Path $PSScriptRoot 'release_text.py'
+    $script = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'tools/release_text.py'
     Invoke-ReleaseNative $What { & $python[0] @prefix $script --root $Root @Arguments }
 }
 

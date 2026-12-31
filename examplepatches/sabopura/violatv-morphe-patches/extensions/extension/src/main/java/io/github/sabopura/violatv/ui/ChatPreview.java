@@ -24,6 +24,7 @@ import android.text.style.StyleSpan;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.sabopura.violatv.appearance.CustomFonts;
 import io.github.sabopura.violatv.chat.ChatSample;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Settings;
@@ -41,7 +42,7 @@ final class ChatPreview extends PreviewFrame {
     ChatPreview(Context context, Palette palette, TwitchStyle style, boolean japanese) {
         super(context, palette, style, japanese);
         kappa = style.image("golden_kappa");
-        paint.setTypeface(style.chat);
+        paint.setTypeface(CustomFonts.displayFace(style.chat));
     }
 
     /** The least height of the lines' box; the box grows when the lines need more room. */

@@ -178,6 +178,8 @@ val passcodeRelockGracePatch = patch(
     description = "Adds 5, 10 and 30 minute passcode lock timeouts, plus an option to lock only when Zalo closes or the screen turns off.",
     default = false,
 ) {
+    category("Privacy & security")
+
     compatibleWith(passcodeRelockGraceCompatibility)
 
     dependsOn(nativeSignaturePatch, passcodeGraceOptionsPatch)

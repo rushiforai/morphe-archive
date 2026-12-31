@@ -269,11 +269,10 @@ public class SettingsAccessibilityTest {
 
     /**
      * Not paused, no card is drawn, so the keyboard skips the first group's name and stops on its
-     * first section row with its ring, Enter opens that page, and the toolbar's Pause is a real
-     * focusable button.
+     * first section row with its ring, and Enter opens that page.
      */
     @Test
-    public void aDpadStopsOnTheFirstSectionWhereEnterOpensItAndPauseSitsInTheToolbar() throws Exception {
+    public void aDpadStopsOnTheFirstSectionWhereEnterOpensIt() throws Exception {
         SettingsDialog dialog = SettingsL10nTest.show(controller.get());
         ListView list = dialog.getView().findViewById(android.R.id.list);
         leaveTouchMode(list);
@@ -288,15 +287,9 @@ public class SettingsAccessibilityTest {
         HushTelegramPreferenceFragment page = (HushTelegramPreferenceFragment) dialog.getChildFragmentManager().findFragmentById(SettingsDialog.CONTAINER_ID);
         String id = first.getKey().substring("section_".length());
         assertFalse(page.navigation.showing(id));
-        assertEquals("the main page's toolbar has no Pause", View.VISIBLE, dialog.pauseAction.getVisibility());
-        assertTrue("a keyboard can't reach Pause", dialog.pauseAction.isFocusable());
         press(root, android.view.KeyEvent.KEYCODE_ENTER);
         assertTrue("Enter didn't open the page", page.navigation.showing(id));
         assertEquals("Enter moved the keyboard out of the list", list, root.findFocus());
-        // A section's page keeps only Back in its bar, and Pause comes back with the main page.
-        assertEquals("the page's bar has more than Back", View.GONE, dialog.pauseAction.getVisibility());
-        assertTrue(page.navigation.back());
-        assertEquals(View.VISIBLE, dialog.pauseAction.getVisibility());
     }
 
     /**

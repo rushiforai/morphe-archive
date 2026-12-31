@@ -1,5 +1,5 @@
 {
-  "about": "What each hiding feature (gates/tour_check.hide_kind) must keep off Twitch's screens while it is on, for the tour (gates/tour.py). A rule names Twitch's resource ids, Twitch's string resources (looked up in the app, English and Japanese) and literal texts; a node matches by id, or by its whole text or description. 'when' limits a rule to one of the feature's checks, 'screens' to the tour's screens (patterns). A feature with nothing the tour can see says why in 'skip'. gates/tests/test_tour.py checks every hiding feature of the registry is here.",
+  "about": "What each hiding feature (gates/tour_check.hide_kind) must keep off Twitch's screens while it is on, for the tour (gates/tour.py). A rule names Twitch's resource ids, React Native test ids, Twitch's string resources (looked up in the app, English and Japanese) and literal texts; a node matches by id, or by its whole text or description. 'when' limits a rule to one of the feature's checks, 'screens' to the tour's screens (patterns). A feature with nothing the tour can see says why in 'skip'. gates/tests/test_tour.py checks every hiding feature of the registry is here.",
   "features": {
     "interface.upsells": {
       "rules": [
@@ -40,6 +40,7 @@
       "rules": [
         {"name": "leaderboard", "screens": ["stream.*"],
          "ids": ["leaderboards_container", "leaderboards_condensed_view", "leaderboards_flat_view", "contribution_suggestion", "top_contributor_badge"],
+         "testIds": ["channel-leaderboard-strip-pressable"],
          "strings": ["leaderboard_top_contribution_gift_sub_suggestion_text"]}
       ]
     },

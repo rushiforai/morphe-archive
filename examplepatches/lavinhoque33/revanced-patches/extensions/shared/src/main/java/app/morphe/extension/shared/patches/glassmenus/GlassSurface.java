@@ -30,6 +30,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -85,6 +86,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private final Shape shape;
     private final boolean windowBackground;
     private final int[] menuColors;
+    private final int sheetListId;
+    @Nullable private SheetRows sheetRows;
     /** The translucent fill of a menu that is shown over a video, when it is a popup; transparent otherwise. */
     private final int overlayColor;
     private final int[] viewLocation = new int[2];
@@ -283,6 +286,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
                 && window.getContext().getTheme().resolveAttribute(android.R.attr.windowIsTranslucent, value, true)
                 && value.data != 0;
         menuColors = themeColors(view.getContext());
+        sheetListId = shape == Shape.BOTTOM_SHEET && AppCheckPatch.IS_YOUTUBE ? GlassMenusPatch.sheetListId(view) : 0;
         overlayColor = overlayColor(view.getContext());
         snapshotHold = new SnapshotHold(view);
         contentClip = new ContentClip(view);
@@ -391,6 +395,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         stock = null;
         stockColor = Color.TRANSPARENT;
         viewFills.clear();
+        sheetRows = null;
         lithoFills.clear();
         firstFillGuessed = false;
         guessedPanel = false;
@@ -624,15 +629,19 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             layoutChanged = false;
             if (windowManager != null) windowBottom = windowManager.getCurrentWindowMetrics().getBounds().bottom;
             viewFills.clear();
+            if (sheetRows != null) sheetRows.list = null;
             collectViewFills(view);
         }
         int version = LithoFills.changes();
         boolean newLitho = layout || lithoChanged || lithoChanges != version;
         if (newLitho) {
+            // Elements can report the row color before it has a callback linking it to this window.
+            if (sheetRows != null) sheetRows.collect();
             lithoChanged = false;
             // A new mounted fill is reconciled before draw, even if the host did not request layout.
             lithoChanges = version;
             lithoFills.clear();
+            if (sheetRows != null) sheetRows.mountedPaints.clear();
             LithoFills.visitInside(view, this::collectLithoFill);
         }
 
@@ -703,7 +712,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         if (changeRenderer) {
             install(next);
             updateHiddenFills();
-        } else if (newLitho || boundsChanged) {
+        } else if (newLitho || boundsChanged || sheetRows != null && sheetRows.stateChanged(hidden)) {
             updateHiddenFills();
         } else {
             hideMovedInFills(viewFills);
@@ -870,6 +879,13 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             } else if (knownStock) {
                 basis = SolidColors.leafOf(stock);
                 setStockPanel(basis);
+            } else if (sheetRows != null && sheetRows.list != null && sheetRows.hasPaint()) {
+                // Some sheets have no painted wrapper: use the viewport, not an individual row's bounds.
+                View list = sheetRows.list;
+                list.getLocationOnScreen(hostLocation);
+                panel.set(0, 0, list.getWidth(), list.getHeight());
+                panel.offset(hostLocation[0] - viewLocation[0], hostLocation[1] - viewLocation[1]);
+                if (!panel.intersect(0, 0, view.getWidth(), view.getHeight())) panel.setEmpty();
             } else if (isAwaitingFirstFill()) {
                 // The mounted fills of an Elements sheet report their color only once they are first drawn, so
                 // the first scan of a new sheet cannot see them. Frost the whole host for that frame; each fill
@@ -908,7 +924,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private Drawable largestFill(List<Fill> fills, @Nullable Drawable largest) {
         long area = (long) panel.width() * panel.height();
         for (Fill fill : fills) {
-            if (!boundsOf(fill) || !isPanelWide() || fillBounds.height() < Dim.dp8) continue;
+            if (!isPanelFill(fill) || fillBounds.height() < Dim.dp8) continue;
 
             long candidate = (long) fillBounds.width() * fillBounds.height();
             if (candidate > area) {
@@ -920,9 +936,16 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         return largest;
     }
 
+    private boolean isPanelFill(Fill fill) {
+        // Actionable rows sit on the sheet. Their press targets must not define its outline.
+        if (!fill.litho && fill.host.getBackground() instanceof RippleDrawable) return false;
+
+        return boundsOf(fill) && isPanelWide();
+    }
+
     private void extendPanel(List<Fill> fills) {
         for (Fill fill : fills) {
-            if (boundsOf(fill) && isPanelWide()) extendJoinedPanel(panel, fillBounds);
+            if (isPanelFill(fill)) extendJoinedPanel(panel, fillBounds);
         }
     }
 
@@ -940,7 +963,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         Drawable drawable = fill.drawable;
         if (!host.isShown() || !LithoFills.isInside(host, view)
                 || (fill.litho ? LithoFills.hostOf(drawable) != host
-                        : SolidColors.leafOf(host.getBackground()) != drawable)) return false;
+                        : rowFill(shape, host.getBackground()) != drawable)) return false;
 
         if (!fill.litho) sizeBackground(host);
 
@@ -964,8 +987,19 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
      * keeps its fill.
      */
     private boolean isHiddenBehindGlass(Fill fill) {
-        return boundsOf(fill) && panel.contains(fillBounds)
+        return boundsOf(fill) && coversFill(shape, panel, fillBounds, view.getWidth())
                 && hidesFill(fillBounds.width(), view.getWidth(), colorOf(fill), panelColor);
+    }
+
+    static boolean coversFill(Shape shape, Rect panel, Rect fill, int hostWidth) {
+        if (panel.contains(fill)) return true;
+
+        // Notification options can paint through one side inset up to the window edge. Remove the row's
+        // paint without growing the lens into that margin or swallowing separate decorations.
+        if (shape != Shape.BOTTOM_SHEET || fill.top < panel.top || fill.bottom > panel.bottom) return false;
+
+        return (fill.left == panel.left && fill.right == hostWidth)
+                || (fill.right == panel.right && fill.left == 0);
     }
 
     static boolean hidesFill(int fillWidth, int viewWidth, int fillColor, int panelColor) {
@@ -993,6 +1027,145 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         }
     }
 
+    /** A clickable sheet row can carry its own solid paint underneath the press effect. Never clear the mask. */
+    @Nullable
+    static Drawable rowFill(Shape shape, @Nullable Drawable background) {
+        if (shape != Shape.BOTTOM_SHEET || !(background instanceof RippleDrawable ripple)) {
+            return SolidColors.leafOf(background);
+        }
+
+        Drawable content = null;
+        for (int index = 0; index < ripple.getNumberOfLayers(); index++) {
+            if (ripple.getId(index) == android.R.id.mask) continue;
+            if (content != null) return null;
+
+            content = ripple.getDrawable(index);
+        }
+        return SolidColors.leafOf(content);
+    }
+
+    /**
+     * The RecyclerView clips its own content. In a ScrollView the mounted row can extend below the glass
+     * even though every visible pixel is inside it. Match in list coordinates, not against the panel rect.
+     * A row must never enlarge the lens or turn a divider, icon or selection marker into panel paint.
+     */
+    static final class SheetRows {
+        private final int[] menuColors;
+        private final int minHeight;
+        private final Map<Drawable, View> paints = new IdentityHashMap<>();
+        private final Map<Drawable, View> mountedPaints = new IdentityHashMap<>();
+        private final List<Drawable> selectors = new ArrayList<>();
+        private final Consumer<Drawable> mounted = this::visit;
+        private final Consumer<Drawable> leaf = this::collectPaint;
+        @Nullable private View host;
+        @Nullable private Drawable root;
+        @Nullable ViewGroup list;
+
+        SheetRows(int[] menuColors, int minHeight) {
+            this.menuColors = menuColors;
+            this.minHeight = minHeight;
+        }
+
+        boolean hasPaint() {
+            return !paints.isEmpty() || !mountedPaints.isEmpty();
+        }
+
+        void collect() {
+            paints.clear();
+            selectors.clear();
+            if (list == null) return;
+
+            collect(list);
+            host = null;
+            root = null;
+        }
+
+        private void collect(View child) {
+            if (child.getVisibility() != View.VISIBLE) return;
+
+            if (isRowSize(child.getWidth(), child.getHeight())) {
+                host = child;
+                Drawable background = child.getBackground();
+                if (background != null) {
+                    sizeBackground(background, child);
+                    visit(background);
+                }
+                if (child instanceof GlassMenusPatch.SheetDrawableHost mount) {
+                    mount.rvxVisitSheetDrawables(mounted);
+                }
+            }
+
+            if (child instanceof ViewGroup group) {
+                for (int index = 0; index < group.getChildCount(); index++) collect(group.getChildAt(index));
+            }
+        }
+
+        private boolean isRowSize(int width, int height) {
+            return list != null && width > 0 && height >= minHeight
+                    && width >= list.getWidth() - list.getPaddingStart() - list.getPaddingEnd();
+        }
+
+        boolean contains(View child) {
+            return list != null && LithoFills.isInside(child, list);
+        }
+
+        // The color hook also sees paints nested in app-specific wrappers that Android cannot unwrap.
+        boolean isMountedPaint(Drawable drawable) {
+            Rect bounds = drawable.getBounds();
+            if (!isRowSize(bounds.width(), bounds.height())) return false;
+
+            Drawable.Callback callback = drawable.getCallback();
+            while (callback instanceof Drawable wrapper) {
+                // The row visitor handles the resting branch, without clearing a mask or pressed branch.
+                if (wrapper.isStateful() || wrapper instanceof RippleDrawable) return false;
+                callback = wrapper.getCallback();
+            }
+            return !drawable.isStateful();
+        }
+
+        private void visit(Drawable drawable) {
+            Rect bounds = drawable.getBounds();
+            if (!isRowSize(bounds.width(), bounds.height())) return;
+
+            root = drawable;
+            SolidColors.visitRowPaint(drawable, leaf);
+        }
+
+        private void collectPaint(Drawable drawable) {
+            // A selector that is currently pressed may not yet have sized its resting child.
+            Rect bounds = drawable.getBounds().isEmpty() ? root.getBounds() : drawable.getBounds();
+            if (!isRowSize(bounds.width(), bounds.height())) return;
+
+            // The mounted item gives us the host even for paints that have no Drawable.Callback.
+            int color = SolidColors.restingColor(drawable);
+            if (!matchesThemeColor(menuColors, color)) return;
+
+            paints.put(drawable, host);
+            if (drawable.isStateful()) selectors.add(drawable);
+        }
+
+        private static boolean resting(Drawable drawable) {
+            return !drawable.isStateful() || SolidColors.leafColor(drawable) == SolidColors.restingColor(drawable);
+        }
+
+        boolean stateChanged(Map<Drawable, ColorFilter> hidden) {
+            for (int index = 0; index < selectors.size(); index++) {
+                Drawable drawable = selectors.get(index);
+                if (hidden.containsKey(drawable) != resting(drawable)) return true;
+            }
+            return false;
+        }
+
+        void addWanted(Map<Drawable, View> wanted) {
+            wanted.putAll(mountedPaints);
+            wanted.putAll(paints);
+            for (int index = 0; index < selectors.size(); index++) {
+                Drawable selector = selectors.get(index);
+                if (!resting(selector)) wanted.remove(selector);
+            }
+        }
+    }
+
     private void collectViewFills(View parent) {
         if (!(parent instanceof ViewGroup group)) return;
 
@@ -1000,7 +1173,13 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             View child = group.getChildAt(index);
             if (child.getVisibility() != View.VISIBLE) continue;
 
-            Drawable leaf = SolidColors.leafOf(child.getBackground());
+            if (sheetListId != 0 && child.getId() == sheetListId && child instanceof ViewGroup list) {
+                if (sheetRows == null) sheetRows = new SheetRows(menuColors, Dim.dp24);
+                sheetRows.list = list;
+                continue;
+            }
+
+            Drawable leaf = rowFill(shape, child.getBackground());
             if (leaf != null && isMenuColor(SolidColors.leafColor(leaf))) {
                 viewFills.add(new Fill(child, leaf, false));
             }
@@ -1009,7 +1188,11 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     }
 
     private void collectLithoFill(Drawable drawable, int color, View host) {
-        if (drawable != stock && !drawable.isStateful() && isMenuColor(color)) {
+        if (drawable == stock || !isMenuColor(color)) return;
+
+        if (sheetRows != null && sheetRows.contains(host)) {
+            if (sheetRows.isMountedPaint(drawable)) sheetRows.mountedPaints.put(drawable, host);
+        } else if (!drawable.isStateful()) {
             lithoFills.add(new Fill(host, drawable, true));
         }
     }
@@ -1045,10 +1228,14 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         if (drawable == stock || drawable.isStateful() || hidden.containsKey(drawable)) return "not hideable";
         if (!isMenuColor(color)) return "not a menu color";
 
-        Fill fill = new Fill(host, drawable, true);
-        if (!isHiddenBehindGlass(fill)) return "outside the glass panel, or narrower and not its color";
-
-        lithoFills.add(fill);
+        if (sheetRows != null && sheetRows.contains(host)) {
+            if (!sheetRows.isMountedPaint(drawable)) return "not row paint";
+            sheetRows.mountedPaints.put(drawable, host);
+        } else {
+            Fill fill = new Fill(host, drawable, true);
+            if (!isHiddenBehindGlass(fill)) return "outside the glass panel, or narrower and not its color";
+            lithoFills.add(fill);
+        }
         hidden.put(drawable, drawable.getColorFilter());
         wanted.put(drawable, host);
         drawable.setColorFilter(CLEAR);
@@ -1102,6 +1289,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         wanted.clear();
         addWanted(viewFills);
         addWanted(lithoFills);
+        if (sheetRows != null) sheetRows.addWanted(wanted);
 
         Iterator<Map.Entry<Drawable, ColorFilter>> iterator = hidden.entrySet().iterator();
         while (iterator.hasNext()) {

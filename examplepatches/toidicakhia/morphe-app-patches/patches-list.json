@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.4",
+  "version": "1.16.5",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -79,7 +79,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -113,7 +113,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -147,7 +147,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -181,7 +181,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -313,12 +313,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -356,7 +356,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -390,7 +390,41 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Auto-Brightness Boost on Camera Open",
+      "description": "Sets a chosen screen brightness while composing in the camera and restores the previous level on exit.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -424,7 +458,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -458,7 +492,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -514,6 +548,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.6.13.1224",
+              "versionCodes": {
+                "ARM64_V8A": 2336,
+                "ARMEABI_V7A": 2336,
+                "X86_64": 2336,
+                "X86": 2336
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "7.6.12.1208",
               "versionCodes": {
@@ -618,15 +664,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block product ad banners",
+      "description": "Blocks in-player shopping/product ad overlays and banners. Promotional rows returned by content APIs are not affected.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -652,12 +732,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.7.8.345",
+              "version": "7.8.4.99",
               "versionCodes": {
-                "ARM64_V8A": 20261210,
-                "ARMEABI_V7A": 20261210,
-                "X86_64": 20261210,
-                "X86": 20261210
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -677,12 +757,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.7.8.345",
+              "version": "7.8.4.99",
               "versionCodes": {
-                "ARM64_V8A": 20261210,
-                "ARMEABI_V7A": 20261210,
-                "X86_64": 20261210,
-                "X86": 20261210
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -703,7 +783,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -711,15 +791,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -793,6 +873,40 @@
     },
     {
       "name": "Bypass PairIP",
+      "description": "Removes the PairIP VM and Play licensing checks so the re-signed app starts without its signature, installer and \"Get this app from Play\" checks. Restores the VM-extracted lifecycle methods from the startup asset and bakes the captured VM strings into the dex.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP",
       "description": "Bypasses the PairIP license check so the repacked app starts without its signature and installer checks.",
       "default": true,
       "category": null,
@@ -851,6 +965,14 @@
       "options": []
     },
     {
+      "name": "Bypass PairIP (universal)",
+      "description": "Universal PairIP bypass: stubs Play licensing, signature and VM checks, restores the VM-extracted bridge methods from the embedded startup dex and bakes the captured VM strings. Opt-in; app-specific Bypass PairIP patches are preferred for supported apps.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
       "name": "Bypass Play Integrity",
       "description": "Skips the doomed Play Integrity exchange on modified builds by answering App Check token requests with the placeholder token, and resolves friendship status through fetchUserV2 when no App Check token is available. Server-enforced endpoints such as sending friend requests still require a valid verdict.",
       "default": true,
@@ -877,7 +999,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -911,7 +1033,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -975,6 +1097,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.6.13.1224",
+              "versionCodes": {
+                "ARM64_V8A": 2336,
+                "ARMEABI_V7A": 2336,
+                "X86_64": 2336,
+                "X86": 2336
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "7.6.12.1208",
               "versionCodes": {
@@ -1054,7 +1188,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1130,7 +1264,7 @@
           "packageName": "com.dubox.drive",
           "name": "TeraBox",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#226DF6",
           "signatures": [
             "b75fd2b70084d7e0813b8f74dd74b62ab79b2aa0ce1372331a1841bd88eed993"
@@ -1138,12 +1272,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.31.0",
+              "version": "4.32.5",
               "versionCodes": {
-                "ARM64_V8A": 714,
-                "ARMEABI_V7A": 714,
-                "X86_64": 714,
-                "X86": 714
+                "ARM64_V8A": 716,
+                "ARMEABI_V7A": 716,
+                "X86_64": 716,
+                "X86": 716
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -1206,15 +1340,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass client-side plan checks",
+      "description": "Treats the account as subscribed for client-side preview quotas, source gating and premium prompts. Entitlements enforced by the VTV server are unchanged.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -1240,16 +1408,84 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass forced updates",
+      "description": "Reports the server's forced-update and update-prompt flags as off so TV360 never blocks on or asks about a newer release.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass forced updates",
+      "description": "Reports the server's forced-update and update-prompt flags as off so TV360 SmartTV never blocks on or asks about a newer release.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
             }
           ]
         }
@@ -1274,15 +1510,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass forced updates",
+      "description": "Prevents the remote force-update check from showing soft or blocking update screens.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -1383,7 +1653,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1405,6 +1675,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.6.13.1224",
+              "versionCodes": {
+                "ARM64_V8A": 2336,
+                "ARMEABI_V7A": 2336,
+                "X86_64": 2336,
+                "X86": 2336
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "7.6.12.1208",
               "versionCodes": {
@@ -1492,6 +1774,40 @@
       "options": []
     },
     {
+      "name": "Camera EXIF watermark badge",
+      "description": "Burns a compact camera model, exposure and date badge from source JPEG EXIF into new photo drafts. Controlled in Locket Extra; off by default.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Camera Styles",
       "description": "Adds film, digital, instant and specialty camera effects (including a live Fisheye preview warp), picked from the small button in the preview's bottom-left corner or Locket Extra. Preview framing on front/rear cameras still needs on-device verification.",
       "default": true,
@@ -1518,41 +1834,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Camera brightness boost",
-      "description": "Raises screen brightness to full while Locket is open (selfie fill-light / QR helper). A Locket Extra switch controls it.",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1586,7 +1868,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1620,7 +1902,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1654,7 +1936,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1688,7 +1970,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1722,7 +2004,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1756,7 +2038,109 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Chat Bubble Custom Colors",
+      "description": "Set separate colors for sent and received text bubbles in Locket Extra. Each color can be returned to the stock style.",
+      "default": false,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Chat Export to TXT / JSON",
+      "description": "Save full direct and group chat logs to a TXT or JSON file. Open a conversation and tap the export button to load older messages and choose where to save.",
+      "default": false,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Chat Wallpaper Background",
+      "description": "Set a custom image, AMOLED black, or the conversation's latest snap as a blurred chat wallpaper in Locket Extra.",
+      "default": false,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -1790,7 +2174,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1824,7 +2208,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1920,7 +2304,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -1942,6 +2326,59 @@
           "required": true,
           "type": "kotlin.String",
           "default": "Locket Clone",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Clone app",
+      "description": "Install T2S alongside the original with separate app data. Use a unique package name for each clone. Play Store purchases, deep links and TTS engine selection may not work as expected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Use a unique Android package name. Keep it unchanged to update an existing clone.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "hesoft.T2S.morphe",
+          "values": null
+        },
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Name shown in the launcher for the cloned T2S app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "T2S Clone",
           "values": null
         }
       ]
@@ -2012,6 +2449,40 @@
       ]
     },
     {
+      "name": "Compact UI Density / DPI Override",
+      "description": "Sets the density of Locket's main UI. Choose System, Compact (85% of system density), or a custom value from 120 to 640 DPI in Locket Extra → Gold & Appearance. Defaults to System and applies after restart.",
+      "default": false,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Compact camera layout for cover screens",
       "description": "Adapts the camera screen to short cover-screen viewports: the preview moves to the left and the capture buttons stack in a side rail so they stay on-screen. Tall screens are unchanged.",
       "default": false,
@@ -2038,7 +2509,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2072,7 +2543,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2114,6 +2585,40 @@
       "options": []
     },
     {
+      "name": "Countdown / Milestone Sticker",
+      "description": "Adds a draggable date sticker to photos on the review screen.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Crop & rotate photos",
       "description": "Adds a Crop button to the photo review screen with rotate and straighten.",
       "default": true,
@@ -2140,7 +2645,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2199,6 +2704,40 @@
       ]
     },
     {
+      "name": "Custom Theme Studio",
+      "description": "Native palette editor with saved palettes, native window gradients/fades and selected Compose colors. Not whole-app/server theming. Opt in from Theme Studio; recomposition/restart may be needed. Other stock native controls stay original.",
+      "default": false,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Custom captions studio",
       "description": "Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.",
       "default": true,
@@ -2225,7 +2764,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2269,7 +2808,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2364,7 +2903,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2373,7 +2912,7 @@
     },
     {
       "name": "Custom home screen widget",
-      "description": "Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget, and optionally adds a frosted privacy blur. Configure in Locket Extra.",
+      "description": "Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget. Locket Extra also offers timestamp formatting, frosted privacy blur, and scheduled photo dimming.",
       "default": false,
       "category": "Widget",
       "compatiblePackages": [
@@ -2398,7 +2937,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2432,7 +2971,41 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Custom send-confirmation whoosh SFX",
+      "description": "Plays a short custom whoosh when a Locket finishes sending. Toggleable in Locket Extra.",
+      "default": false,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -2670,6 +3243,65 @@
       "options": []
     },
     {
+      "name": "Dark mode / AMOLED theme",
+      "description": "Adds an opt-in runtime dark / AMOLED (#000000) theme for Shopee native surfaces (navigation bars, lists, cards, settings, search, chat and native dialogs) while preserving product images, banners and text contrast. Switch between Off, Dark and AMOLED from the Shopee Theme launcher shortcut. WebView pages are left unchanged.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee VN",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.18",
+              "versionCodes": {
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.shopee.ph",
+          "name": "Shopee PH",
+          "description": "Shopee Philippines shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC5830",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.88.18",
+              "versionCodes": {
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Data saver",
       "description": "Lowers outgoing upload thumbnail size and quality to save mobile data (overrides HQ Thumbnails while on). Applies after restart. Toggleable in Locket Extra.",
       "default": false,
@@ -2696,7 +3328,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2713,7 +3345,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -2721,15 +3353,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2740,6 +3372,51 @@
           "key": "mapsPackageName",
           "title": "Maps package",
           "description": "The de-Googled Maps clone package G Navigation should use in place of stock Google Maps.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "org.ungoogled.android.apps.maps.microg",
+          "values": {
+            "microG Maps (org.ungoogled.android.apps.maps.microg)": "org.ungoogled.android.apps.maps.microg",
+            "Ungoogled Maps (org.ungoogled.android.apps.maps)": "org.ungoogled.android.apps.maps"
+          }
+        }
+      ]
+    },
+    {
+      "name": "De-Googled Maps support",
+      "description": "Points NetMonster at the de-Googled Google Maps clone instead of stock Google Maps: the navigation deep link and map-link intents target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "cz.mroczis.netmonster",
+          "name": "NetMonster",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0A995B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.5.0",
+              "versionCodes": {
+                "ARM64_V8A": 289,
+                "ARMEABI_V7A": 289,
+                "X86_64": 289,
+                "X86": 289
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": "Requires Android 12L+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "mapsPackageName",
+          "title": "Maps package",
+          "description": "The de-Googled Maps clone package NetMonster should use in place of stock Google Maps.",
           "required": false,
           "type": "kotlin.String",
           "default": "org.ungoogled.android.apps.maps.microg",
@@ -2777,7 +3454,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2862,7 +3539,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -2887,12 +3564,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.7.8.345",
+              "version": "7.8.4.99",
               "versionCodes": {
-                "ARM64_V8A": 20261210,
-                "ARMEABI_V7A": 20261210,
-                "X86_64": 20261210,
-                "X86": 20261210
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -2912,12 +3589,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.7.8.345",
+              "version": "7.8.4.99",
               "versionCodes": {
-                "ARM64_V8A": 20261210,
-                "ARMEABI_V7A": 20261210,
-                "X86_64": 20261210,
-                "X86": 20261210
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -2955,7 +3632,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -3014,12 +3691,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -3057,7 +3734,41 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched T2S, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -3100,6 +3811,74 @@
     },
     {
       "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched TV360, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched TV360 SmartTV, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
       "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched VTVGo, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
@@ -3116,15 +3895,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched VTV Go for Smart TV, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -3184,12 +3997,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -3268,7 +4081,7 @@
     },
     {
       "name": "Disable ad SDK components",
-      "description": "Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions.",
+      "description": "Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions, skips FairBid mediation startup so the bundled ad SDKs do not initialize at runtime, and makes the app's ad request engines fail fast instead of crashing on the unstarted SDKs.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -3359,7 +4172,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -3416,12 +4229,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -3527,6 +4340,108 @@
     },
     {
       "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics event logging and Crashlytics crash reporting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics, CleverTap and Facebook event logging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase Analytics, Crashlytics and Performance collection, TV360 KPI/API-error log uploads and Bitmovin player analytics while keeping Firebase Cloud Messaging notifications.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
       "description": "Disables Firebase, Sentry and Facebook analytics and telemetry.",
       "default": true,
       "category": null,
@@ -3543,15 +4458,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables the app event tracker, Sentry crash/trace reporting and Firebase Analytics collection while keeping Firebase Cloud Messaging push notifications.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -3637,7 +4586,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -3645,15 +4594,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -3676,6 +4625,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.6.13.1224",
+              "versionCodes": {
+                "ARM64_V8A": 2336,
+                "ARMEABI_V7A": 2336,
+                "X86_64": 2336,
+                "X86": 2336
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "7.6.12.1208",
               "versionCodes": {
@@ -3789,7 +4750,7 @@
     },
     {
       "name": "Disable background daemon",
-      "description": "Stops the native keep-alive daemon and JobScheduler/Firebase job registration that keep the app process alive.",
+      "description": "Stops the native keep-alive daemon, the persistent foreground service process, JobScheduler content jobs, Firebase job registration and the background account sync that keep the app process alive, and cancels any of those jobs left behind by an earlier installation.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -3880,7 +4841,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -3914,7 +4875,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -3923,7 +4884,41 @@
     },
     {
       "name": "Disable in-app update check",
-      "description": "Skips the Play Core update check and update prompts on startup.",
+      "description": "Skips the GitHub-hosted latest-version check and hides the update-available prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable in-app update check",
+      "description": "Skips the Play Core update check and update prompts on startup, including the AppUpdateManager listener registration and the onResume/Latest Version update-info calls.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -3991,7 +4986,7 @@
     },
     {
       "name": "Disable push notification prompts",
-      "description": "Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> W3Schools patches.",
+      "description": "Prevents startup push notification permission prompts, native FCM device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. The native token block is applied at APK build time; prompt and reminder suppression can be toggled in Settings -> W3Schools patches.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -4118,7 +5113,7 @@
     },
     {
       "name": "Disable signature & license verification",
-      "description": "Disables APK signing certificate verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.",
+      "description": "Disables APK signing certificate verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists, and pairs GT/FIT Huawei watches through the HarmonyOS Next watch app.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -4126,7 +5121,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -4134,15 +5129,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -4187,7 +5182,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4212,12 +5207,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -4243,6 +5238,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.6.13.1224",
+              "versionCodes": {
+                "ARM64_V8A": 2336,
+                "ARMEABI_V7A": 2336,
+                "X86_64": 2336,
+                "X86": 2336
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "7.6.12.1208",
               "versionCodes": {
@@ -4305,7 +5312,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -4313,15 +5320,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -4450,7 +5457,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4484,7 +5491,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4493,7 +5500,7 @@
     },
     {
       "name": "Download without login",
-      "description": "Opens the download quality chooser for login-gated songs while signed out instead of showing the login sheet. Save downloaded files as song title - author - quality instead of a random URL/ID filename.",
+      "description": "Opens the download quality chooser for login-gated songs while signed out instead of showing the login sheet. Save downloaded files as song title - author - quality [track ID] instead of a random URL/ID filename.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -4509,12 +5516,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -4552,7 +5559,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4621,12 +5628,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -4713,7 +5720,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4754,7 +5761,7 @@
         {
           "key": "warpEndpoint",
           "title": "WARP endpoint override",
-          "description": "Optional https:// endpoint written to AppConfiguration.override_warp_endpoint. Blank leaves the server value.",
+          "description": "Optional host:port written to AppConfiguration.override_warp_endpoint. Blank leaves the server value.",
           "required": false,
           "type": "kotlin.String",
           "default": "",
@@ -4763,7 +5770,7 @@
         {
           "key": "dohEndpoint",
           "title": "DoH endpoint override",
-          "description": "Optional https:// endpoint written to AppConfiguration.override_doh_endpoint. Blank leaves the server value.",
+          "description": "Optional HTTPS resolver host and port, with optional /dns-query. A configured Custom DNS resolver host takes precedence. Blank leaves the server value.",
           "required": false,
           "type": "kotlin.String",
           "default": "",
@@ -4772,7 +5779,7 @@
         {
           "key": "apiEndpoint",
           "title": "API base URL",
-          "description": "Base URL used by the Retrofit API client and base URL interceptor.",
+          "description": "Base URL without a path, used by the Retrofit API client and base URL interceptor.",
           "required": false,
           "type": "kotlin.String",
           "default": "https://api.cloudflareclient.com",
@@ -4807,7 +5814,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4841,7 +5848,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -4882,7 +5889,7 @@
     },
     {
       "name": "Fake clean Sift device signals",
-      "description": "Reports clean values for Sift's risk signals (no root evidence, no emulator artefacts, no VPN/proxy/ADB/debugger, release build tags) while keeping the real device identity in Sift events.",
+      "description": "Reports clean values for Sift's device-properties model (no root evidence, release build tags) while keeping the real device identity in Sift events.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -4898,15 +5905,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fallback to OSRM when routing returns 401",
+      "description": "Routes calculations through public OpenStreetMap OSRM when G Navigation's routing gateway rejects a route request with HTTP 401 (for example after a single-device sign-out or an unverified session), so initial route calculation and Recalculate route still work.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2",
+              "versionCodes": {
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -5093,7 +6134,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5127,7 +6168,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5161,7 +6202,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5186,12 +6227,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -5262,6 +6303,62 @@
       "options": []
     },
     {
+      "name": "Fix Firebase API key",
+      "description": "Restores Google Sign-In on Azota Student 9.7.3, whose published APK ships the redacted placeholder \"***REMOVED***\" instead of the Firebase API key: replaces that placeholder with the real project key when Firebase Auth builds its ?key= request URL.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "firebaseApiKey",
+          "title": "Firebase API key",
+          "description": "Firebase project API key used only when the app ships the redacted \"***REMOVED***\" placeholder. Defaults to the key embedded in Azota Student 9.7.2 (same Firebase project).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "AIzaSyCWkdtZ69PPywDclhxnDbpUkySQAMP7juw",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Fix Google Maps",
       "description": "Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.",
       "default": true,
@@ -5330,7 +6427,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5426,7 +6523,75 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix speech engine initialization loop",
+      "description": "Prevents T2S from staying stuck on \"Speech engine initializing…\" forever. If the speech engine does not finish initializing within T2S's 5-second watchdog plus a 10-second grace period, the stuck engine is torn down and T2S is moved to its normal initialization-failed state instead of hanging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix text rule conflicts",
+      "description": "Applies overlapping custom text rules in a single independent pass: the most specific match wins (longer match first, literal rules before regex rules on equal spans, earlier rule breaks remaining ties), replacements are not re-scanned, duplicate rules run once. Reports conflicting rules and previews the result in the rule edit test area.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -5460,7 +6625,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5469,7 +6634,7 @@
     },
     {
       "name": "Follow system dark mode",
-      "description": "Removes the forced light-mode override so the app follows the system dark mode setting.",
+      "description": "Lets the app follow the system dark mode setting: forces the AppCompat night mode to FOLLOW_SYSTEM, swaps the Compose Material and extended colour schemes to dark palettes and recolours native views, custom backgrounds and dialog windows while dark mode is enabled (restoring the stock light colours when the system switches back).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -5565,12 +6730,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -5608,7 +6773,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5642,7 +6807,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5676,7 +6841,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5710,7 +6875,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5744,7 +6909,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5778,7 +6943,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5812,7 +6977,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5846,7 +7011,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5880,7 +7045,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5914,7 +7079,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -5948,7 +7113,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6016,7 +7181,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6050,7 +7215,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6072,6 +7237,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.6.13.1224",
+              "versionCodes": {
+                "ARM64_V8A": 2336,
+                "ARMEABI_V7A": 2336,
+                "X86_64": 2336,
+                "X86": 2336
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "7.6.12.1208",
               "versionCodes": {
@@ -6139,6 +7316,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.6.13.1224",
+              "versionCodes": {
+                "ARM64_V8A": 2336,
+                "ARMEABI_V7A": 2336,
+                "X86_64": 2336,
+                "X86": 2336
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "7.6.12.1208",
               "versionCodes": {
@@ -6218,7 +7407,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6252,7 +7441,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6286,7 +7475,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6308,6 +7497,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.6.13.1224",
+              "versionCodes": {
+                "ARM64_V8A": 2336,
+                "ARMEABI_V7A": 2336,
+                "X86_64": 2336,
+                "X86": 2336
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "7.6.12.1208",
               "versionCodes": {
@@ -6387,7 +7588,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6455,7 +7656,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6480,12 +7681,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -6637,7 +7838,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6671,7 +7872,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6680,7 +7881,7 @@
     },
     {
       "name": "History search, filters & bookmarks",
-      "description": "Adds live History & Grid search/filters (caption, overlay, friend, media type, date range), an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills.",
+      "description": "Adds live History & Grid search/filters (caption, overlay, friend, media type, date range), Jump to Date in the History viewer, an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills.",
       "default": true,
       "category": "History",
       "compatiblePackages": [
@@ -6705,7 +7906,41 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hold shutter for video",
+      "description": "In Photo mode, tap the shutter for a photo or hold to record video and release to stop. Toggle in Locket Extra. Requires video to be available in the camera.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -6756,7 +7991,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -6764,15 +7999,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -6841,7 +8076,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6875,7 +8110,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6909,7 +8144,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -6952,6 +8187,40 @@
     },
     {
       "name": "Keep screen awake",
+      "description": "Keeps the screen on while TV360 is open so playback is not interrupted by the display timeout.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep screen awake",
       "description": "Keeps the screen on while VTVGo is open so playback is not interrupted by the display timeout.",
       "default": true,
       "category": null,
@@ -6968,12 +8237,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -7045,7 +8314,41 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Landscape Mode Unlock",
+      "description": "Lets the History viewer and the Crop & rotate photo editor follow system Auto-Rotate. Restores the previous orientation when you leave them. Applied at APK build time.",
+      "default": false,
+      "category": "System",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -7079,7 +8382,109 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local account archive",
+      "description": "Exports non-secret account and observed friend data plus available own photos to a local ZIP. New completed captures can be retained separately; missing remote photos are explicitly listed.",
+      "default": false,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local friend birthday tracker",
+      "description": "Save friends' birthdays in Locket Extra → Friends & Network. Stores the month and day on this device and shows a cake badge on their friend rows on their birthday.",
+      "default": false,
+      "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local unread count spoofer",
+      "description": "Locally replaces only the bottom-pill count int. It never changes unread, readAt, messages, or server state.",
+      "default": false,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -7113,7 +8518,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7147,7 +8552,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7285,7 +8690,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7331,11 +8736,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7354,7 +8760,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7370,12 +8776,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -7388,11 +8794,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7411,7 +8818,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services, Firebase Cloud Messaging, and AndroidX Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services, Firebase Cloud Messaging, and AndroidX Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7419,7 +8826,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -7427,15 +8834,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -7445,11 +8852,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7468,7 +8876,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7484,12 +8892,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -7502,11 +8910,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7525,7 +8934,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7584,11 +8993,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7607,7 +9017,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7623,12 +9033,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -7641,11 +9051,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7664,7 +9075,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": "Integrations",
       "compatiblePackages": [
@@ -7698,11 +9109,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7712,7 +9124,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -7746,11 +9158,12 @@
         {
           "key": "gmsCoreVendorGroupId",
           "title": "GmsCore vendor group ID",
-          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "description": "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 (app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
           "required": true,
           "type": "kotlin.String",
           "default": "app.revanced",
           "values": {
+            "Morphe MicroG 8 (app.morphe)": "app.morphe",
             "MicroG-RE (app.revanced)": "app.revanced",
             "Vanced microG (com.mgoogle)": "com.mgoogle",
             "Upstream microG (org.microg)": "org.microg"
@@ -7794,7 +9207,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7828,7 +9241,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7862,7 +9275,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7896,7 +9309,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7905,7 +9318,7 @@
     },
     {
       "name": "Music caption",
-      "description": "Brings back the Now Playing caption card on Android. Applies after restart.",
+      "description": "Controls the Now Playing music caption card in Locket Extra. Applies after restart.",
       "default": true,
       "category": "Captions",
       "compatiblePackages": [
@@ -7930,7 +9343,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -7981,7 +9394,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -7989,15 +9402,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -8060,7 +9473,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8158,6 +9571,40 @@
       ]
     },
     {
+      "name": "Photo Upload Size Viewer",
+      "description": "Shows the latest photo moment upload's file size and pixel dimensions in Locket Extra.",
+      "default": false,
+      "category": "Debug",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Pin friends & groups",
       "description": "Long-press a friend, or hold a chat, to pin them. Pinned friends and groups come first in the friend list, send row, History friend picker and chats. A Locket Extra switch controls it.",
       "default": true,
@@ -8184,7 +9631,75 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pocket shutter protection",
+      "description": "Blocks accidental camera captures while the proximity sensor is covered. Enable it in Locket Extra.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Post capture-time display",
+      "description": "Independent default-OFF past/future epoch editor and local preview for the selected History post's capture-time text. Changes only el7's formatter capture argument.",
+      "default": false,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -8264,7 +9779,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8298,7 +9813,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8332,7 +9847,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8366,7 +9881,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8400,7 +9915,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8434,7 +9949,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8534,7 +10049,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8568,7 +10083,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8680,7 +10195,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -8753,6 +10268,108 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "vn.vtv.vtvgo",
           "name": "VTVGo",
           "description": null,
@@ -8764,15 +10381,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and install-referrer permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -8795,6 +10446,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.6.13.1224",
+              "versionCodes": {
+                "ARM64_V8A": 2336,
+                "ARMEABI_V7A": 2336,
+                "X86_64": 2336,
+                "X86": 2336
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "7.6.12.1208",
               "versionCodes": {
@@ -8865,12 +10528,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -8976,6 +10639,108 @@
     },
     {
       "name": "Remove ads",
+      "description": "Removes the AdMob banner ads from the file, text, type-and-speak and dialog screens.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes Wiinvent in-stream video ads, display and overlay banner ads, and welcome video ads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes Wiinvent in-stream pre-roll/mid-roll video ads, the startup welcome video ad and Wiinvent banner ad slots.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
       "description": "Removes splash, interstitial, banner and native ads, including ads triggered from WebView pages.",
       "default": true,
       "category": null,
@@ -9072,12 +10837,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -9174,6 +10939,108 @@
       "options": []
     },
     {
+      "name": "Remove legacy storage permissions",
+      "description": "Removes READ_EXTERNAL_STORAGE and WRITE_EXTERNAL_STORAGE, which are not needed on Android 10+.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove legacy storage permissions",
+      "description": "Removes the legacy READ/WRITE_EXTERNAL_STORAGE permissions. Some storage features may be affected on older Android versions.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove phone-state and legacy storage permissions",
+      "description": "Removes READ_PHONE_STATE and the legacy external-storage permissions. Some carrier or storage features may be affected on older Android versions.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove phone-state and legacy storage permissions",
       "description": "Removes READ_PHONE_STATE and the legacy external-storage permissions, which are not needed on Android 12L+.",
       "default": false,
@@ -9191,12 +11058,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -9234,7 +11101,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -9259,15 +11126,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove video ads",
+      "description": "Removes the startup video ad and in-player pre-roll/mid-roll ads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -9290,6 +11191,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.6.13.1224",
+              "versionCodes": {
+                "ARM64_V8A": 2336,
+                "ARMEABI_V7A": 2336,
+                "X86_64": 2336,
+                "X86": 2336
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "7.6.12.1208",
               "versionCodes": {
@@ -9377,6 +11290,40 @@
       "options": []
     },
     {
+      "name": "Save captions on cancel",
+      "description": "Restores your typed caption on the next Moment when you cancel a capture.",
+      "default": false,
+      "category": "Captions",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Save downloads to internal storage",
       "description": "Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there.",
       "default": true,
@@ -9394,12 +11341,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -9437,7 +11384,75 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Search rules",
+      "description": "Adds a search box to the Speaking text process screen to filter pre-made and custom rules by title, match text or replacement.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Shake to flip camera",
+      "description": "Flick your wrist to switch between the front and back cameras. Enable it in Locket Extra.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
             }
           ]
         }
@@ -9530,7 +11545,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -9564,7 +11579,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -9598,7 +11613,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -9778,7 +11793,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -9812,6 +11827,40 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Speedometer / Altitude Overlay",
+      "description": "Shows live GPS speed and altitude on the camera viewfinder. A Locket Extra switch controls it.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
               "description": null
             }
           ]
@@ -9893,12 +11942,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -9946,7 +11995,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -9970,6 +12019,138 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of T2S's original signing certificate, sent as X-Android-Cert.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "2D93AEACFB5350F1CD27BE724AB1E23CF03D9A90",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase and Facebook certificate checks after repackaging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of TV360's original signing certificate, sent as X-Android-Cert.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "C7E1E476CBC1AB070EAE801654D3A064853F4AD3",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of TV360 SmartTV's original signing certificate, sent as X-Android-Cert.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "AF4428B83277DA55A5183541CEA64029F3D704FF",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "vn.vtv.vtvgo",
           "name": "VTVGo",
           "description": null,
@@ -9981,12 +12162,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -10000,6 +12181,50 @@
           "key": "originalCertSha1",
           "title": "Original Firebase SHA-1",
           "description": "SHA-1 of VTVGo's original signing certificate, sent as X-Android-Cert.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "4A659E758C7170C3A2252F21FAC6362DFA353FF5",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of VTV Go for Smart TV's original signing certificate, sent as X-Android-Cert.",
           "required": true,
           "type": "kotlin.String",
           "default": "4A659E758C7170C3A2252F21FAC6362DFA353FF5",
@@ -10144,7 +12369,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10271,7 +12496,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10305,7 +12530,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10339,7 +12564,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10373,7 +12598,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10407,7 +12632,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10429,6 +12654,18 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.6.13.1224",
+              "versionCodes": {
+                "ARM64_V8A": 2336,
+                "ARMEABI_V7A": 2336,
+                "X86_64": 2336,
+                "X86": 2336
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "7.6.12.1208",
               "versionCodes": {
@@ -10508,7 +12745,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10533,16 +12770,118 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261225.19",
+              "version": "1.261228.19",
               "versionCodes": {
-                "ARM64_V8A": 26122519,
-                "ARMEABI_V7A": 26122519,
-                "X86_64": 26122519,
-                "X86": 26122519
+                "ARM64_V8A": 26122819,
+                "ARMEABI_V7A": 26122819,
+                "X86_64": 26122819,
+                "X86": 26122819
               },
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and WebView) for TLS inspection.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360",
+          "name": "TV360",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E30613",
+          "signatures": [
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.7.4",
+              "versionCodes": {
+                "ARM64_V8A": 692,
+                "ARMEABI_V7A": 692,
+                "X86_64": 692,
+                "X86": 692
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Requires Android 7.0+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for app traffic (OkHttp and WebView) for TLS inspection.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.viettel.tv360.tv",
+          "name": "TV360 SmartTV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#EC2C28",
+          "signatures": [
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "6.5",
+              "versionCodes": {
+                "ARM64_V8A": 653,
+                "ARMEABI_V7A": 653,
+                "X86_64": 653,
+                "X86": 653
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": "Requires Android 6.0+."
             }
           ]
         }
@@ -10567,15 +12906,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for native and WebView traffic so HTTPS traffic can be inspected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -10630,6 +13003,38 @@
       ]
     },
     {
+      "name": "Turn-off action",
+      "description": "Adds a Turn-off action row in 1.1.1.1 Settings > Advanced to choose what happens when the VPN is switched off. Choosing Pause for 15 minutes, Pause for 1 hour, Switch to DNS only mode or Until I turn it back on skips the pause dialog and applies that action directly; Ask every time keeps the stock dialog.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Ultrawide camera",
       "description": "Enables the standalone ultrawide lens mode where the device offers one. Applies after restart.",
       "default": true,
@@ -10656,7 +13061,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10690,7 +13095,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10749,15 +13154,49 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.12.18",
+              "version": "12.12.27",
               "versionCodes": {
-                "ARM64_V8A": 260950,
-                "ARMEABI_V7A": 260950,
-                "X86_64": 260950,
-                "X86": 260950
+                "ARM64_V8A": 260952,
+                "ARMEABI_V7A": 260952,
+                "X86_64": 260952,
+                "X86": 260952
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock 1080p quality",
+      "description": "Unlocks the player's FullHD/2K/4K quality options without a premium plan and removes the low-RAM 720p cap.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgotv",
+          "name": "VTV Go for Smart TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F42020",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "12.12.28",
+              "versionCodes": {
+                "ARM64_V8A": 260945,
+                "ARMEABI_V7A": 260945,
+                "X86_64": 260945,
+                "X86": 260945
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -10824,7 +13263,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10841,7 +13280,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -10849,15 +13288,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -10892,7 +13331,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -10909,7 +13348,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -10917,15 +13356,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -10960,7 +13399,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11011,7 +13450,7 @@
           "packageName": "com.gnavigation.mobile",
           "name": "G Navigation",
           "description": "Smartwatch navigation & companion.",
-          "apkFileType": "APKS",
+          "apkFileType": "XAPK",
           "appIconColor": "#1E88E5",
           "signatures": [
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
@@ -11019,15 +13458,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.1",
+              "version": "3.2",
               "versionCodes": {
-                "ARM64_V8A": 2213,
-                "ARMEABI_V7A": 2213,
-                "X86_64": 2213,
-                "X86": 2213
+                "ARM64_V8A": 2227,
+                "ARMEABI_V7A": 2227,
+                "X86_64": 2227,
+                "X86": 2227
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -11122,12 +13561,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.7.8.345",
+              "version": "7.8.4.99",
               "versionCodes": {
-                "ARM64_V8A": 20261210,
-                "ARMEABI_V7A": 20261210,
-                "X86_64": 20261210,
-                "X86": 20261210
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -11147,12 +13586,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.7.8.345",
+              "version": "7.8.4.99",
               "versionCodes": {
-                "ARM64_V8A": 20261210,
-                "ARMEABI_V7A": 20261210,
-                "X86_64": 20261210,
-                "X86": 20261210
+                "ARM64_V8A": 20261229,
+                "ARMEABI_V7A": 20261229,
+                "X86_64": 20261229,
+                "X86": 20261229
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -11228,6 +13667,40 @@
       "options": []
     },
     {
+      "name": "Unlock Pro",
+      "description": "Treats T2S Pro as purchased and disables the Google Play billing checks, unlocking the Pro features and hiding upgrade prompts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "hesoft.T2S",
+          "name": "T2S: Text to Voice/Read Aloud",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35AE6A",
+          "signatures": [
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.2.5",
+              "versionCodes": {
+                "ARM64_V8A": 1326,
+                "ARMEABI_V7A": 1326,
+                "X86_64": 1326,
+                "X86": 1326
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock VIP",
       "description": "Unlocks paid VIP and base VIP features and reports a far-future VIP expiry.",
       "default": true,
@@ -11245,12 +13718,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.5.04",
+              "version": "8.5.05",
               "versionCodes": {
-                "ARM64_V8A": 297,
-                "ARMEABI_V7A": 297,
-                "X86_64": 297,
-                "X86": 297
+                "ARM64_V8A": 298,
+                "ARMEABI_V7A": 298,
+                "X86_64": 298,
+                "X86": 298
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -11320,7 +13793,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11354,7 +13827,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11554,7 +14027,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11588,7 +14061,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11622,7 +14095,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11656,7 +14129,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11690,7 +14163,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11724,7 +14197,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11733,7 +14206,7 @@
     },
     {
       "name": "Upload videos from camera roll",
-      "description": "Lets Locket's gallery button pick videos and sends them through the recorded-video crop, preview and upload pipeline.",
+      "description": "Lets Locket's gallery button pick and trim videos and sends them through the recorded-video crop, preview and upload pipeline.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -11758,7 +14231,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11792,7 +14265,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11826,7 +14299,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11860,7 +14333,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11894,7 +14367,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -11981,7 +14454,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -12015,7 +14488,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }
@@ -12049,7 +14522,7 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": "Requires Android 8.1+."
+              "description": null
             }
           ]
         }

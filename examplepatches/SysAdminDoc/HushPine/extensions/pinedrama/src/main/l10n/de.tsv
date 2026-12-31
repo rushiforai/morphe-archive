@@ -2101,3 +2101,101 @@ Makes PineDrama's whole interface smaller, text and buttons alike, so more fits 
 TikTok can see the switches with a red !, so leave those off if you'd rather play it safe.	TikTok sieht die Schalter mit einem roten !, also lass sie aus, wenn du auf Nummer sicher gehen willst.
 # context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
 See them	Anzeigen
+
+Hide TikTok's sticker sets	TikToks Sticker-Sets ausblenden
+TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.	TikToks eigene Sticker-Sets werden im Sticker-Bereich in Kommentaren und Chats nicht mehr angezeigt, die, die es für dich hinzufügt, und die aus dem Sticker-Shop. Sets, die du erstellt hast, bleiben.
+
+Hide the hashtag page button	Schaltfläche auf Hashtag-Seiten ausblenden
+Hide the button at the bottom of a hashtag page that opens the camera to post a video with that hashtag.	Blende die Schaltfläche unten auf einer Hashtag-Seite aus, die die Kamera öffnet, um ein Video mit diesem Hashtag zu posten.
+
+Hide search words in captions	Suchwörter in Beschreibungen ausblenden
+PineDrama puts a dotted line under some words in a caption, and tapping one opens a search. With this on they're plain text, and a tap on them does what it does on the rest of the caption.	PineDrama setzt unter manche Wörter einer Beschreibung eine gepunktete Linie, und Antippen öffnet eine Suche. Hiermit sind sie normaler Text, und Antippen bewirkt dasselbe wie im Rest der Beschreibung.
+Hide hashtags in captions	Hashtags in Beschreibungen ausblenden
+Leave the hashtags out of captions, on videos and photo posts. The rest of the text stays, and a caption with nothing but hashtags takes no room.	Lässt die Hashtags in Beschreibungen weg, bei Videos und Fotobeiträgen. Der übrige Text bleibt, und eine Beschreibung nur aus Hashtags braucht keinen Platz.
+Hide See translation under captions	„Übersetzung anzeigen“ unter Beschreibungen ausblenden
+Hide the See translation link under captions, on videos and photo posts, and the Translating and See original texts that take its place. A caption PineDrama translates by itself still shows translated.	Blendet den Link „Übersetzung anzeigen“ unter Beschreibungen aus, bei Videos und Fotobeiträgen, und auch die Texte „Wird übersetzt“ und „Original anzeigen“, die an seine Stelle treten. Eine Beschreibung, die PineDrama von selbst übersetzt, bleibt übersetzt.
+
+Split the Activity page	Aktivitätsseite teilen
+Show your newest comments at the top of the Activity page and likes below, each scrolling on its own. The bar between them swaps the two lists or hides the lower one until you bring it back. Picking another list from Activity still shows just that list. Applies the next time the page opens.	Zeigt deine neuesten Kommentare oben auf der Aktivitätsseite und Likes darunter, beide getrennt scrollbar. Die Leiste dazwischen tauscht die beiden Listen oder blendet die untere aus, bis du sie wieder einblendest. Wählst du unter Aktivität eine andere Liste, siehst du weiterhin nur diese. Gilt beim nächsten Öffnen der Seite.
+Swap lists	Listen tauschen
+Likes	Likes
+Hide comments	Kommentare ausblenden
+Hide likes	Likes ausblenden
+Show comments	Kommentare einblenden
+Show likes	Likes einblenden
+
+Smaller text sizes	Kleinere Textgrößen
+Adds three stops below the smallest size on PineDrama's own Text size slider, in Settings and privacy > Accessibility. Pick one there, then restart PineDrama.	Fügt PineDramas eigenem Regler Textgröße unter Einstellungen und Datenschutz > Barrierefreiheit drei Stufen unterhalb der kleinsten Größe hinzu. Wähle dort eine aus und starte PineDrama neu.
+Some episodes didn't load. Try again.	Einige Folgen wurden nicht geladen. Versuch es erneut.
+Translate	Übersetzen
+Show original	Original anzeigen
+Translating…	Übersetzung läuft…
+Couldn't translate this message. Try again.	Nachricht nicht übersetzt. Versuch es erneut.
+PineDrama has no translation for this comment.	PineDrama hat keine Übersetzung für diesen Kommentar.
+Comment translation languages	Sprachen für Kommentarübersetzungen
+Enter codes like es, en. Tap Translate under a comment or reply to see each language. Leave blank to turn it off.	Gib Sprachcodes wie es, en ein. Tippe unter einem Kommentar oder einer Antwort auf Übersetzen, um jede Sprache zu sehen. Zum Ausschalten leer lassen.
+Group likes per comment	Likes pro Kommentar bündeln
+Show one row for each comment or video people liked, with everyone who liked it counted, instead of a new row for every few likes. Applies the next time the Likes list loads.	Zeigt eine Zeile pro Kommentar oder Video, das Leuten gefällt, und zählt alle mit, die es geliked haben, statt alle paar Likes eine neue Zeile. Gilt beim nächsten Laden der Likes-Liste.
+Show Translate on paused videos	„Übersetzen“ auf pausierten Videos anzeigen
+The picture couldn't be read. Try again.	Bild nicht lesbar. Versuch es noch mal.
+No app here reads pictures. Install the Google app.	Keine App hier liest Bilder. Installiere die Google-App.
+Add a Translate button beside the play icon while a video is paused. The picture opens in Google Translate or Google Lens, so it goes to Google.	Fügt neben dem Wiedergabesymbol eine Schaltfläche „Übersetzen“ hinzu, solange ein Video pausiert ist. Das Bild öffnet sich in Google Übersetzer oder Google Lens und geht damit an Google.
+Sign in to PineDrama first	Melde dich zuerst bei PineDrama an
+A removal is already running	Es läuft bereits eine Entfernung
+Stop	Stopp
+Removing reposts in %1$d	Reposts werden entfernt in %1$d
+Removing notifications in %1$d	Benachrichtigungen werden entfernt in %1$d
+Removing Favorites in %1$d	Favoriten werden entfernt in %1$d
+Removing all reposts in %1$d	Reposts werden entfernt in %1$d
+Removing all notifications in %1$d	Benachrichtigungen werden entfernt in %1$d
+Clearing Favorites in %1$d	Favoriten werden geleert in %1$d
+Reposts removed: %1$d	Entfernte Reposts: %1$d
+Notifications removed: %1$d	Entfernte Benachrichtigungen: %1$d
+Favorites removed: %1$d	Aus Favoriten entfernt: %1$d
+Removed: %1$s	Entfernt: %1$s
+Skipped %1$s: %2$s	Ausgelassen %1$s: %2$s
+PineDrama refused it (code %1$d)	PineDrama hat abgelehnt (Code %1$d)
+PineDrama refused it	PineDrama hat abgelehnt
+Left %1$s: no date	Behalten %1$s: kein Datum
+Done. %1$d removed, %2$d skipped.	Fertig. %1$d entfernt, %2$d ausgelassen.
+Stopped. %1$d removed, %2$d skipped.	Gestoppt. %1$d entfernt, %2$d ausgelassen.
+PineDrama refused. %1$d removed, %2$d skipped.	PineDrama lehnte ab. %1$d entfernt, %2$d ausgelassen.
+Network error. %1$d removed, %2$d skipped.	Netzwerkfehler. %1$d entfernt, %2$d ausgelassen.
+Not available on this PineDrama version	In dieser PineDrama-Version nicht verfügbar
+Skipped one with no date	Einer ohne Datum übersprungen
+Skipped %1$s with no date	%1$s ohne Datum übersprungen
+Nothing to remove	Nichts zu entfernen
+Done. %1$d removed.	Fertig. %1$d entfernt.
+Stopped. %1$d removed.	Gestoppt. %1$d entfernt.
+PineDrama refused. %1$d removed.	PineDrama hat abgelehnt. %1$d entfernt.
+Network error. %1$d removed.	Netzwerkfehler. %1$d entfernt.
+Cancelled	Abgebrochen
+Paused while PineDrama wasn't on screen	Pausiert, solange PineDrama nicht auf dem Bildschirm war
+PineDrama's answer: %1$s	Antwort von PineDrama: %1$s
+It keeps going if you close this box, and pauses while PineDrama isn't on screen.	Es läuft weiter, wenn du dieses Feld schließt, und pausiert, solange PineDrama nicht auf dem Bildschirm ist.
+Remove all reposts	Alle Reposts entfernen
+Remove all notifications	Alle Benachrichtigungen entfernen
+Clear Favorites	Favoriten leeren
+Checked: %1$d	Geprüft: %1$d
+Older than %1$s	Älter als %1$s
+Newer than %1$s	Neuer als %1$s
+From %1$s to %2$s	Vom %1$s bis %2$s
+Everything	Alles
+Only videos posted before %1$s	Nur Videos, die vor dem %1$s gepostet wurden
+Only ones older than %1$s	Nur die vor dem %1$s
+Only videos posted after %1$s	Nur Videos, die nach dem %1$s gepostet wurden
+Only ones newer than %1$s	Nur die nach dem %1$s
+Only videos posted %1$s to %2$s	Nur Videos, die vom %1$s bis %2$s gepostet wurden
+Only ones from %1$s to %2$s	Nur die vom %1$s bis %2$s
+Removes every repost from your account one after another.	Löscht alle Reposts deines Kontos nacheinander.
+Deletes every notification on your Activity page one after another.	Löscht alle Benachrichtigungen auf deiner Aktivitätsseite nacheinander.
+Removes every video from Favorites one after another. A date range goes by the video's post date.	Entfernt alle Videos nacheinander aus den Favoriten. Ein Zeitraum richtet sich nach dem Veröffentlichungsdatum des Videos.
+Older than a date	Älter als ein Datum
+Newer than a date	Neuer als ein Datum
+Between two dates	Zwischen zwei Daten
+Date range	Zeitraum
+Pick a day	Tag auswählen
+Pick the first day	Ersten Tag auswählen
+Pick the last day	Letzten Tag auswählen
+Clean up your account	Konto aufräumen
+Reposts and notifications go by when they were made. Favorites go by the video's post date, since PineDrama doesn't say when you saved one.	Reposts und Benachrichtigungen zählen nach dem Zeitpunkt, an dem sie entstanden sind. Favoriten zählen nach dem Veröffentlichungsdatum des Videos, da PineDrama nicht angibt, wann du ein Video gespeichert hast.

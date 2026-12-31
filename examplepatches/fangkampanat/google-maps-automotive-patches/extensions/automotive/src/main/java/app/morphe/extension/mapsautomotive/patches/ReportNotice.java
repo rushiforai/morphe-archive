@@ -22,19 +22,22 @@ final class ReportNotice {
     }
 
     static void crash(Context context, boolean safeModeStarts) {
-        boolean thai = UiDensityPatch.isThai(context);
-        post(context, thai ? "แอปปิดตัวผิดปกติ" : "The app closed unexpectedly", safeModeStarts
-                ? (thai ? "เด้ง 2 ครั้งใน 10 นาที เปิดครั้งหน้าจะอยู่ใน safe mode (ปิดฟีเจอร์เสริม) แตะเพื่อส่งรายงาน"
-                : "It crashed twice in 10 minutes, so it starts in safe mode (extra features off). Tap to send a report.")
-                : (thai ? "แตะเพื่อส่งรายงานปัญหา คุณจะเห็นข้อมูลทั้งหมดก่อนส่ง"
-                : "Tap to send a problem report. You see everything before it is sent."));
+        AppLanguage.Language language = UiDensityPatch.language(context);
+        post(context, language.choose("The app closed unexpectedly", "แอปปิดตัวผิดปกติ", "La app se cerró inesperadamente"), safeModeStarts
+                ? language.choose("It crashed twice in 10 minutes, so it starts in safe mode (extra features off). Tap to send a report.",
+                "เด้ง 2 ครั้งใน 10 นาที เปิดครั้งหน้าจะอยู่ใน safe mode (ปิดฟีเจอร์เสริม) แตะเพื่อส่งรายงาน",
+                "Se cerró dos veces en 10 minutos, así que se inicia en modo seguro (funciones extra desactivadas). Toca para enviar un informe.")
+                : language.choose("Tap to send a problem report. You see everything before it is sent.",
+                "แตะเพื่อส่งรายงานปัญหา คุณจะเห็นข้อมูลทั้งหมดก่อนส่ง",
+                "Toca para enviar un informe de problema. Verás todo antes de enviarlo."));
     }
 
     static void safeMode(Context context) {
-        boolean thai = UiDensityPatch.isThai(context);
-        post(context, thai ? "อยู่ใน safe mode" : "Safe mode is on", thai
-                ? "ฟีเจอร์เสริมปิดอยู่หลังเด้ง 2 ครั้ง แตะเพื่อส่งรายงาน หรือเปิดฟีเจอร์กลับ"
-                : "Extra features are off after 2 crashes. Tap to send a report or turn them back on.");
+        AppLanguage.Language language = UiDensityPatch.language(context);
+        post(context, language.choose("Safe mode is on", "อยู่ใน safe mode", "Modo seguro activado"), language
+                .choose("Extra features are off after 2 crashes. Tap to send a report or turn them back on.",
+                "ฟีเจอร์เสริมปิดอยู่หลังเด้ง 2 ครั้ง แตะเพื่อส่งรายงาน หรือเปิดฟีเจอร์กลับ",
+                "Las funciones extra se desactivaron tras 2 cierres. Toca para enviar un informe o volver a activarlas."));
     }
 
     static void cancel(Context context) {
@@ -50,9 +53,9 @@ final class ReportNotice {
         try {
             NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (manager == null) return;
-            boolean thai = UiDensityPatch.isThai(context);
+            AppLanguage.Language language = UiDensityPatch.language(context);
             NotificationChannel channel = new NotificationChannel(CHANNEL,
-                    thai ? "ปัญหาของแอป" : "App problems", NotificationManager.IMPORTANCE_DEFAULT);
+                    language.choose("App problems", "ปัญหาของแอป", "Problemas de la app"), NotificationManager.IMPORTANCE_DEFAULT);
             channel.setSound(null, null);
             channel.enableVibration(false);
             manager.createNotificationChannel(channel);

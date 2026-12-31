@@ -90,6 +90,11 @@ registerLocalPatchRunnerTask(
     appLabel = "StabMag",
     runnerMainClass = "app.stabmag.PatchRunnerKt"
 )
+registerLocalPatchRunnerTask(
+    taskName = "runAsrPatchRunner",
+    appLabel = "ASR Voice Recorder",
+    runnerMainClass = "app.asr.PatchRunnerKt"
+)
 
 kotlin {
     compilerOptions {

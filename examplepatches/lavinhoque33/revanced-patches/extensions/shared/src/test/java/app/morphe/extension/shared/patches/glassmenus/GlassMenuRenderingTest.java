@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-30.
@@ -21,17 +22,21 @@ import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.ColorStateListDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableContainer;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -40,7 +45,9 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.function.Consumer;
 
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.utils.Utils;
@@ -223,6 +230,188 @@ public class GlassMenuRenderingTest {
         GlassSurface.extendJoinedPanel(panel, new Rect(0, 10, 300, 55));
         GlassSurface.extendJoinedPanel(panel, new Rect(0, 160, 300, 180));
         assertEquals(new Rect(18, 60, 282, 400), panel);
+    }
+
+    @Test
+    public void notificationRowsCanOverpaintEitherSideInsetWithoutEnlargingTheSheet() {
+        Rect panel = new Rect(23, 44, 1197, 958);
+        Rect options = new Rect(23, 394, 1220, 734);
+        Rect unsubscribe = new Rect(0, 800, 1197, 936);
+        GlassSurface.Shape sheet = GlassSurface.Shape.BOTTOM_SHEET;
+
+        assertTrue(GlassSurface.coversFill(sheet, panel, options, 1220));
+        assertTrue(GlassSurface.coversFill(sheet, panel, unsubscribe, 1220));
+        assertFalse(GlassSurface.coversFill(GlassSurface.Shape.POPUP, panel, options, 1220));
+        assertFalse(GlassSurface.coversFill(sheet, panel, new Rect(0, 400, 1220, 450), 1220));
+        assertFalse(GlassSurface.coversFill(sheet, panel, new Rect(23, 900, 1220, 980), 1220));
+        assertEquals(new Rect(23, 44, 1197, 958), panel);
+    }
+
+    @Test
+    public void clickableSheetRowsExposeOnlyTheSolidContentNotTheRippleOrMask() {
+        ColorStateList pressed = ColorStateList.valueOf(Color.GRAY);
+        ColorDrawable paint = new ColorDrawable(Color.BLACK);
+        ColorDrawable mask = new ColorDrawable(Color.WHITE);
+        RippleDrawable row = new RippleDrawable(pressed, paint, mask);
+
+        assertSame(paint, GlassSurface.rowFill(GlassSurface.Shape.BOTTOM_SHEET, row));
+        assertNull(GlassSurface.rowFill(GlassSurface.Shape.POPUP, row));
+        assertNull(GlassSurface.rowFill(GlassSurface.Shape.BOTTOM_SHEET,
+                new RippleDrawable(pressed, null, new ColorDrawable(Color.BLACK))));
+    }
+
+    @Test
+    public void notificationListClearsMountedRowsAndUnderlayEvenWhenTheLastRowIsClipped() {
+        Context context = RuntimeEnvironment.getApplication();
+        ScrollView viewport = new ScrollView(context);
+        FrameLayout list = new FrameLayout(context);
+        viewport.addView(list);
+        viewport.layout(21, 1616, 1059, 2316);
+        list.layout(0, 0, 1038, 784);
+
+        ColorDrawable underlay = new ColorDrawable(Color.WHITE);
+        list.setBackground(underlay);
+        ColorDrawable pressed = new ColorDrawable(Color.GRAY);
+        ColorDrawable resting = new ColorDrawable(Color.WHITE);
+        ColorDrawable mask = new ColorDrawable(Color.WHITE);
+        StateListDrawable selector = new StateListDrawable();
+        selector.addState(new int[]{android.R.attr.state_pressed}, pressed);
+        selector.addState(new int[0], resting);
+        RippleDrawable ripple = new RippleDrawable(ColorStateList.valueOf(Color.GRAY), selector, mask);
+        ripple.setBounds(0, 0, 1038, 126);
+        ripple.setState(new int[]{android.R.attr.state_pressed});
+
+        class MountedRow extends FrameLayout implements GlassMenusPatch.SheetDrawableHost {
+            MountedRow(Context context) {
+                super(context);
+            }
+
+            @Override
+            public void rvxVisitSheetDrawables(Consumer<Drawable> visitor) {
+                visitor.accept(ripple);
+            }
+        }
+        View row = new MountedRow(context);
+        list.addView(row);
+        row.layout(0, 655, 1038, 781);
+        View divider = new View(context);
+        list.addView(divider);
+        divider.layout(0, 652, 1038, 655);
+        divider.setBackgroundColor(Color.WHITE);
+        View checkmark = new View(context);
+        list.addView(checkmark);
+        checkmark.layout(933, 432, 996, 495);
+        checkmark.setBackgroundColor(Color.WHITE);
+
+        GlassSurface.SheetRows rows = new GlassSurface.SheetRows(new int[]{Color.WHITE}, 63);
+        rows.list = list;
+        rows.collect();
+        IdentityHashMap<Drawable, View> wanted = new IdentityHashMap<>();
+        rows.addWanted(wanted);
+        assertSame(list, wanted.get(underlay));
+        assertSame(row, wanted.get(resting));
+        assertSame(pressed, selector.getCurrent());
+        assertFalse(wanted.containsKey(pressed));
+        assertFalse(wanted.containsKey(mask));
+        assertFalse(wanted.containsKey(divider.getBackground()));
+        assertFalse(wanted.containsKey(checkmark.getBackground()));
+
+        list.removeView(row);
+        rows.collect();
+        wanted.clear();
+        rows.addWanted(wanted);
+        assertFalse(wanted.containsKey(resting));
+    }
+
+    @Test
+    public void notificationRowUsesItsMountedHostWhenElementsReportsTheColorBeforeAttachment() {
+        Context context = RuntimeEnvironment.getApplication();
+        Drawable direct = new BitmapDrawable(context.getResources());
+        Drawable nested = new BitmapDrawable(context.getResources());
+        class Feedback extends ColorDrawable implements GlassMenusPatch.SheetRowFeedback {
+            Feedback() {
+                super(Color.BLACK);
+            }
+
+            @Override
+            public Drawable rvxRowBackground() {
+                return nested;
+            }
+        }
+        Feedback feedback = new Feedback();
+        Drawable mounted = new DrawableContainer() {
+            @Override
+            public Drawable getCurrent() {
+                return feedback;
+            }
+        };
+        FrameLayout list = new FrameLayout(context);
+        class Row extends FrameLayout implements GlassMenusPatch.SheetDrawableHost {
+            Row(Context context) {
+                super(context);
+            }
+
+            @Override
+            public void rvxVisitSheetDrawables(Consumer<Drawable> visitor) {
+                visitor.accept(direct);
+                visitor.accept(mounted);
+            }
+        }
+        Row row = new Row(context);
+        list.addView(row);
+        list.layout(0, 0, 1040, 240);
+        row.layout(0, 0, 1040, 240);
+        direct.setBounds(0, 0, 1040, 120);
+        mounted.setBounds(0, 120, 1040, 240);
+        feedback.setBounds(0, 0, 1040, 120);
+        nested.setBounds(feedback.getBounds());
+        GlassSurface.SheetRows rows = new GlassSurface.SheetRows(new int[]{Color.BLACK}, 60);
+        rows.list = list;
+        rows.collect();
+        LithoFills.onColor(direct, Color.BLACK);
+        LithoFills.onColor(nested, Color.BLACK);
+        assertNull(LithoFills.hostOf(direct));
+        assertNull(LithoFills.hostOf(nested));
+        rows.collect();
+        IdentityHashMap<Drawable, View> wanted = new IdentityHashMap<>();
+        rows.addWanted(wanted);
+        assertSame(row, wanted.get(direct));
+        assertSame(row, wanted.get(nested));
+        assertFalse(wanted.containsKey(feedback));
+        assertFalse(wanted.containsKey(mounted));
+
+        LithoFills.onColor(direct, Color.TRANSPARENT);
+        LithoFills.onColor(nested, Color.TRANSPARENT);
+        rows.collect();
+        wanted.clear();
+        rows.addWanted(wanted);
+        assertTrue(wanted.isEmpty());
+    }
+
+    @Test
+    public void selectedRowColorIsRestoredWithoutWaitingForAnotherLayout() {
+        Context context = RuntimeEnvironment.getApplication();
+        FrameLayout list = new FrameLayout(context);
+        list.layout(0, 0, 320, 96);
+        ColorStateListDrawable fill = new ColorStateListDrawable(new ColorStateList(
+                new int[][]{{android.R.attr.state_selected}, {}}, new int[]{Color.GRAY, Color.WHITE}));
+        list.setBackground(fill);
+
+        GlassSurface.SheetRows rows = new GlassSurface.SheetRows(new int[]{Color.WHITE, Color.GRAY}, 24);
+        rows.list = list;
+        rows.collect();
+        IdentityHashMap<Drawable, View> wanted = new IdentityHashMap<>();
+        rows.addWanted(wanted);
+        assertSame(list, wanted.get(fill));
+
+        list.setSelected(true);
+        wanted.clear();
+        rows.addWanted(wanted);
+        assertFalse(wanted.containsKey(fill));
+        list.setSelected(false);
+        assertTrue(rows.stateChanged(new IdentityHashMap<>()));
+        rows.addWanted(wanted);
+        assertSame(list, wanted.get(fill));
     }
 
     @Test

@@ -49,6 +49,8 @@ val keepRecalledMessagesPatch = patch(
     description = "Keeps received messages and locally available photos after the sender recalls them, and shows them faded.",
     default = true,
 ) {
+    category("Chat")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

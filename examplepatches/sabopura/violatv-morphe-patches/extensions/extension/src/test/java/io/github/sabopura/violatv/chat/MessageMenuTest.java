@@ -155,6 +155,38 @@ public class MessageMenuTest {
     }
 
     @Test
+    public void theMessageIdAndTheSendersUserIdAreIndependent() {
+        Message message = new Message("sora");
+        message.tags.put("room-id", "42");
+        message.tags.put("user-id", "11");
+        Switches.set(Features.CHAT_USER_NOTES, true);
+        Switches.list(Features.LIST_CHAT_USER_NOTES_NOTES, "#11 before: friend", "#42 sora: another person");
+        with(() -> {
+            MessageMenu.bound("holder", message);
+            MessageMenu.Seen first = MessageMenu.ROWS.get(row);
+            assertEquals("id-1", first.id);
+            assertTrue(UserNotes.rows(first, context).get(0).text.endsWith("friend"));
+            message.tags.put("user-id", "22");
+            MessageMenu.bound("holder", message);
+            assertEquals("id-1", MessageMenu.ROWS.get(row).id);
+            assertFalse(UserNotes.rows(MessageMenu.ROWS.get(row), context).get(0).text.endsWith("friend"));
+        });
+    }
+
+    @Test
+    public void aMalformedSenderTagCannotBecomeAPersistedUserId() {
+        Message message = new Message("sora");
+        with(() -> {
+            for (String invalid : new String[]{null, "", "0", "011", "+11", " 11", "11a", "１１", "1".repeat(21)}) {
+                message.tags.put("user-id", invalid);
+                assertNull(MessageMenu.seen(message).userId);
+            }
+            message.tags.put("user-id", "1".repeat(20));
+            assertEquals("1".repeat(20), MessageMenu.seen(message).userId);
+        });
+    }
+
+    @Test
     public void theMenuNeverHoldsTheWordTwitchStarred() {
         // Copy, search and translate read what the row shows: the stars, not the word (QA 1.1.0, Q6-W1).
         Message starred = new Message("aoi", "TextToken(text=you )", ChatTextTest.censored("badword"));

@@ -1,6 +1,7 @@
 package io.github.sabopura.violatv.playback;
 
 import android.content.Context;
+import android.os.SystemClock;
 
 import java.lang.ref.WeakReference;
 
@@ -33,11 +34,11 @@ final class KeepPlace {
     private static WeakReference<Object> media = new WeakReference<>(null);
     private static String video;
     private static long place = -1;
-    /** When the place was kept (System.currentTimeMillis). */
+    /** When the place was kept (SystemClock.elapsedRealtime). */
     private static long keptAt;
     /** When the load of the kept video after its stream broke off began, or 0 while none is pending. */
     private static long reloaded;
-    /** When the place was last put back (System.currentTimeMillis), or 0. */
+    /** When the place was last put back (SystemClock.elapsedRealtime), or 0. */
     private static long putBack;
 
     private KeepPlace() {
@@ -56,12 +57,12 @@ final class KeepPlace {
             long position = PlayerEvents.positionOf(now);
             String id = videoId(player);
             if (reloaded != 0) {
-                if (System.currentTimeMillis() - reloaded > WAIT_MILLIS || !kept(player, now, id)) {
+                if (SystemClock.elapsedRealtime() - reloaded > WAIT_MILLIS || !kept(player, now, id)) {
                     reloaded = 0;
                 } else if (playing) {
                     reloaded = 0;
                     if (!reached(position)) {
-                        putBack = System.currentTimeMillis();
+                        putBack = SystemClock.elapsedRealtime();
                         seekTo(player, (int) place);
                         if (context != null) Notice.show(context, "Back to where the video was", "動画を見ていた位置に戻しました");
                         return;
@@ -80,7 +81,7 @@ final class KeepPlace {
      * landing): another feature's seek then would undo it.
      */
     static boolean puttingBack() {
-        return on() && (reloaded != 0 || putBack != 0 && System.currentTimeMillis() - putBack < SETTLE_MILLIS);
+        return on() && (reloaded != 0 || putBack != 0 && SystemClock.elapsedRealtime() - putBack < SETTLE_MILLIS);
     }
 
     /** Whether the video [id] in [player]'s presenter with the IVS player [now] is the one whose place is kept. */
@@ -90,7 +91,7 @@ final class KeepPlace {
 
     /** Whether [position] is where the video could have played to from its kept place by now (so it plays on as it was). */
     static boolean reached(long position) {
-        return position >= place - OFF_MILLIS && position <= place + System.currentTimeMillis() - keptAt + OFF_MILLIS;
+        return position >= place - OFF_MILLIS && position <= place + SystemClock.elapsedRealtime() - keptAt + OFF_MILLIS;
     }
 
     private static void keep(Object player, Object now, String id, long position) {
@@ -98,7 +99,7 @@ final class KeepPlace {
         media = new WeakReference<>(now);
         video = id;
         place = position;
-        keptAt = System.currentTimeMillis();
+        keptAt = SystemClock.elapsedRealtime();
     }
 
     /** A native player is about to load: if it holds the video whose place is kept, the place waits to be put back. */
@@ -109,11 +110,11 @@ final class KeepPlace {
             if (loading == null || loading != media.get()) return;
             String state = String.valueOf(PlayerEvents.stateOf(loading));
             if ("ERROR".equals(state) || "IDLE".equals(state)) {
-                reloaded = System.currentTimeMillis();
+                reloaded = SystemClock.elapsedRealtime();
             } else if ("PLAYING".equals(state)) {
                 // Twitch's own load while the video plays (a quality, say): the place is where it plays now.
                 place = PlayerEvents.positionOf(loading);
-                keptAt = System.currentTimeMillis();
+                keptAt = SystemClock.elapsedRealtime();
             }
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);

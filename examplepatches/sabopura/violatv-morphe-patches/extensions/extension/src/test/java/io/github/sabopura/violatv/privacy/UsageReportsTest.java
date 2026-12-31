@@ -11,7 +11,6 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -26,7 +25,7 @@ import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
-import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /** The Spade dispatcher's entry: every report but minute-watched dropped while on, its callback told it went. */
 public class UsageReportsTest {
@@ -34,18 +33,9 @@ public class UsageReportsTest {
 
     @Before
     @After
-    public void reset() throws ReflectiveOperationException {
-        Field failed = Guard.class.getDeclaredField("FAILED");
-        failed.setAccessible(true);
-        Arrays.fill((boolean[]) failed.get(null), false);
-        switches(Features.DEFAULT_ON.clone());
+    public void reset() {
+        Switches.resetFlags();
         completed.clear();
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
     }
 
     /** Whether the dispatcher drops [event]; the callbacks told it went land in [completed]. */
@@ -76,10 +66,8 @@ public class UsageReportsTest {
     }
 
     @Test
-    public void offEveryReportGoes() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.PRIVACY_USAGE_REPORTS] = false;
-        switches(values);
+    public void offEveryReportGoes() {
+        Switches.defaultsWithOff(Features.PRIVACY_USAGE_REPORTS);
         assertFalse(drops("screen_view", new Object(), false));
         assertTrue(completed.isEmpty());
     }
@@ -92,8 +80,8 @@ public class UsageReportsTest {
     }
 
     @Test
-    public void aFailureLetsTheReportGo() throws ReflectiveOperationException {
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.PRIVACY_USAGE_REPORTS));
+    public void aFailureLetsTheReportGo() {
+        Switches.truncateAt(Features.PRIVACY_USAGE_REPORTS);
         assertFalse(drops("screen_view", new Object(), false));
         assertTrue(Guard.failed(Features.PRIVACY_USAGE_REPORTS));
     }
@@ -145,9 +133,7 @@ public class UsageReportsTest {
 
     @Test
     public void offBatchesAreSentAsTheyWere() throws Exception {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.PRIVACY_USAGE_REPORTS] = false;
-        switches(values);
+        Switches.defaultsWithOff(Features.PRIVACY_USAGE_REPORTS);
         String all = batch("GZIP_B64", "pageview", "minute-watched");
         assertSame(all, read("string", all));
     }
@@ -162,7 +148,7 @@ public class UsageReportsTest {
 
     @Test
     public void aFailedSwitchReadSendsTheBatchAsItWas() throws Exception {
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.PRIVACY_USAGE_REPORTS));
+        Switches.truncateAt(Features.PRIVACY_USAGE_REPORTS);
         String all = batch("GZIP_B64", "pageview", "minute-watched");
         assertSame(all, read("string", all));
         assertTrue(Guard.failed(Features.PRIVACY_USAGE_REPORTS));

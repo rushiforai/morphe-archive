@@ -1,3 +1,32 @@
+## [1.28.4](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.3...v1.28.4) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **calm:** drop APKMirror source that always returns 403 ([6c69ac2](https://github.com/hyzor/hyzor-morphe-patches/commit/6c69ac23e078d7c86996cd856a959d32ffe506f0))
+
+### 🚀 Updated App Support
+
+* **notesnook:** support 3.4.19 ([dc9598e](https://github.com/hyzor/hyzor-morphe-patches/commit/dc9598efceaf3b1bbbf8abb1112a6887d7880984))
+* **sleep:** support 20261226 ([6599011](https://github.com/hyzor/hyzor-morphe-patches/commit/6599011ec8d1c9c27c7b76b4fcc1688f55ee0460))
+* **trakt:** support 3.34.3 ([3eaa3c4](https://github.com/hyzor/hyzor-morphe-patches/commit/3eaa3c4a12e785015ad62f39ce4bf4624d682658))
+
+## [1.28.4-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.4-dev.1...v1.28.4-dev.2) (2026-12-30)
+
+### 🚀 Updated App Support
+
+* **sleep:** support 20261226 ([6599011](https://github.com/hyzor/hyzor-morphe-patches/commit/6599011ec8d1c9c27c7b76b4fcc1688f55ee0460))
+* **trakt:** support 3.34.3 ([3eaa3c4](https://github.com/hyzor/hyzor-morphe-patches/commit/3eaa3c4a12e785015ad62f39ce4bf4624d682658))
+
+## [1.28.4-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.3...v1.28.4-dev.1) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **calm:** drop APKMirror source that always returns 403 ([6c69ac2](https://github.com/hyzor/hyzor-morphe-patches/commit/6c69ac23e078d7c86996cd856a959d32ffe506f0))
+
+### 🚀 Updated App Support
+
+* **notesnook:** support 3.4.19 ([dc9598e](https://github.com/hyzor/hyzor-morphe-patches/commit/dc9598efceaf3b1bbbf8abb1112a6887d7880984))
+
 ## [1.28.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.2...v1.28.3) (2026-12-27)
 
 ### 🚀 Updated App Support

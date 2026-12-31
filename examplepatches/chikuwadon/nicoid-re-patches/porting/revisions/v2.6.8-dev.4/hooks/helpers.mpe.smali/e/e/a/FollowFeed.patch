@@ -1,0 +1,27 @@
+--- a/e/e/a/FollowFeed.smali
++++ b/e/e/a/FollowFeed.smali
+@@ -229,6 +229,12 @@
+ .method public static appendSearch259(Landroid/app/Activity;Landroid/view/Menu;)V
+     .registers 7
+ 
++    invoke-static {p0}, Le/e/a/WatchStatsRoute269;->active(Landroid/app/Activity;)Z
++    move-result v0
++    if-eqz v0, :not_stats_search
++    return-void
++    :not_stats_search
++
+     if-eqz p1, :cond_33
+ 
+     invoke-static {p0}, Le/e/a/FollowFeed;->searchPageD11(Landroid/app/Activity;)Z
+@@ -2134,6 +2140,11 @@
+     .registers 14
+ 
+     .line 76
++    invoke-static {p0}, Le/e/a/WatchStatsRoute269;->page(Landroid/app/Activity;)Z
++    move-result v0
++    if-eqz v0, :not_stats
++    return-void
++    :not_stats
+     :try_start_0
+     invoke-virtual {p0}, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
+ 

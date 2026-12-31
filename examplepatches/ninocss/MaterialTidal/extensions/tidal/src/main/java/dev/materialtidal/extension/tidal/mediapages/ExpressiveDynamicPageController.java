@@ -419,12 +419,14 @@ final class ExpressiveDynamicPageController {
         }
         refreshToolbarStyling();
         if (recyclerView != null && MaterialYouConfig.isPlaylistTrackRowPolishEnabled()) {
+            int durationColor = MaterialYouColorEngine.withAlpha(headerPalette.onSurfaceVariant, 0xCC);
             for (int i = 0; i < recyclerView.getChildCount(); i++) {
                 View child = recyclerView.getChildAt(i);
                 View opts = ExpressiveMediaStyleKit.findView(child, idOptions);
                 if (opts != null) {
                     ExpressiveMediaStyleKit.styleCleanTrackRow(
                             child, headerPalette, density, idArtwork, idArtistName, idOptions);
+                    TrackRowDurationHelper.updateColor(child, idOptions, durationColor);
                 }
             }
         }
@@ -495,6 +497,13 @@ final class ExpressiveDynamicPageController {
                     idArtwork,
                     idArtistName,
                     idOptions
+            );
+            TrackRowDurationHelper.apply(
+                    recyclerView,
+                    child,
+                    idOptions,
+                    MaterialYouColorEngine.withAlpha(cur.onSurfaceVariant, 0xCC),
+                    density
             );
         } else if (!Boolean.TRUE.equals(STYLED_CHILD_ROWS.get(child)) && child.isClickable()) {
             STYLED_CHILD_ROWS.put(child, Boolean.TRUE);

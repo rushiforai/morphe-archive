@@ -45,6 +45,7 @@ public class ToastLengthTest {
         "own_chat_sounds_unreadable", "own_chat_sounds_not_saved", "own_chat_sounds_busy", "own_chat_sounds_timeout",
         "own_chat_sounds_silenced", "own_chat_sounds_silence_failed",
         "app_lock_failed",
+        "call_recording_list_deleted", "call_recording_list_gone", "call_recording_list_cant_open", "call_recording_list_cant_delete",
         "emoji_font_saved", "emoji_font_removed", "emoji_font_remove_failed", "emoji_font_no_emoji",
         "scheduled_messages_no_text", "scheduled_messages_too_soon", "scheduled_messages_full", "scheduled_messages_failed",
         "scheduled_messages_cancel_failed", "scheduled_messages_canceled", "scheduled_messages_removed", "scheduled_messages_exact_missing",
@@ -55,7 +56,9 @@ public class ToastLengthTest {
         "chat_lock_locked", "chat_lock_unlocked", "chat_lock_failed", "chat_lock_no_screen_lock", "chat_lock_prompt_failed",
         "chat_folders_made", "chat_folders_name_blank", "chat_folders_name_taken", "chat_folders_full", "chat_folders_failed",
         "chat_folders_showing_all",
-        UnsendPicking.NOTHING, StoryReactions.FAILED, "chats_background_saved",
+        "chat_tags_made", "chat_tags_name_blank", "chat_tags_name_taken", "chat_tags_full", "chat_tags_failed",
+        "mark_all_read_none", "mark_all_read_failed", "mark_all_read_cleared", "mark_all_read_nothing_counted",
+        UnsendPicking.NOTHING, StoryReactions.FAILED, "chats_background_saved", "message_effect_picked_none",
     };
 
     @Test public void everyToastFitsOnTwoLinesInEveryLanguage() {
@@ -80,6 +83,14 @@ public class ToastLengthTest {
         // The longest name a folder can have.
         check(cut, "chat_folders_showing", words.get("chat_folders_showing", "Weekend football friends"));
         check(cut, "chat_folders_deleted", words.get("chat_folders_deleted", "Weekend football friends"));
+        // The longest name a tag can have.
+        check(cut, "chat_tags_deleted", words.get("chat_tags_deleted", "Weekend football fan"));
+        check(cut, "chat_tags_recolored", words.get("chat_tags_recolored", "Weekend football fan"));
+        // A chat list loads a few dozen chats at a time, so three figures is more than Mark all as read gets to.
+        for (int count : new int[] {1, 3, 148}) {
+            check(cut, "mark_all_read_done " + count, words.count("mark_all_read_done", count));
+            check(cut, "mark_all_read_here " + count, words.count("mark_all_read_here", count));
+        }
         // The log's kept media is held to a few dozen megabytes, so three figures is more than it gets to.
         check(cut, "message_log_space_freed", words.get("message_log_space_freed", words.megabytes(999_900_000L)));
         check(cut, UnsendMore.DONE, words.get(UnsendMore.DONE, 148, 150));
@@ -113,6 +124,8 @@ public class ToastLengthTest {
             check(cut, "new_setting_mark_picked " + mark, words.get("new_setting_mark_picked", words.get("new_setting_mark_" + mark)));
         for (String level : StoryRowSize.LEVELS)
             check(cut, "story_row_size_picked " + level, words.get("story_row_size_picked", words.percent(Integer.parseInt(level))));
+        for (String name : MessageEffect.NAMES)
+            check(cut, "message_effect_picked " + name, words.get("message_effect_picked", words.get(name)));
         for (String level : Settings.THIN_RING_LEVELS)
             check(cut, "thin_story_rings_picked " + level, words.get("thin_story_rings_picked", words.percent(Integer.parseInt(level))));
         for (String wait : AutoReply.WAITS)
@@ -121,6 +134,8 @@ public class ToastLengthTest {
             check(cut, "auto_reply_wait_picked " + pick, words.get("auto_reply_wait_picked", words.get(AutoReply.PICK + "_" + pick)));
         for (String volume : OwnChatSounds.VOLUMES)
             check(cut, "own_chat_sounds_volume_picked " + volume, words.get("own_chat_sounds_volume_picked", words.get(OwnChatSounds.VOLUME + "_" + volume)));
+        for (String level : OwnChatSounds.LEVELS)
+            check(cut, "own_chat_sounds_level_picked " + level, words.get("own_chat_sounds_level_picked", words.get(OwnChatSounds.LEVEL + "_" + level)));
         for (String bitrate : CallRecordings.BITRATES)
             check(cut, "call_recording_bitrate_picked " + bitrate, words.get("call_recording_bitrate_picked",
                 CallRecordings.AUTOMATIC.equals(bitrate) ? words.format("call_recording_bitrate_auto")

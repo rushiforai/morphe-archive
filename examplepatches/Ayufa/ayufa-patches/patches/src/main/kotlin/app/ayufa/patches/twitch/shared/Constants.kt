@@ -15,6 +15,8 @@ internal const val TWITCH_HOLD_SPEED = "Lapp/ayufa/extension/twitch/TwitchHoldSp
 internal const val TWITCH_RELOAD_BUTTON = "Lapp/ayufa/extension/twitch/TwitchReloadButton;"
 internal const val TWITCH_STREAM_UI = "Lapp/ayufa/extension/twitch/TwitchStreamUi;"
 internal const val TWITCH_CHAT_ROOM_STATE = "Lapp/ayufa/extension/twitch/TwitchChatRoomState;"
+internal const val TWITCH_CHAT_HEADER_BAND = "Lapp/ayufa/extension/twitch/TwitchChatHeaderBand;"
+internal const val TWITCH_SEVEN_TV = "Lapp/ayufa/extension/twitch/SevenTvEmotes;"
 internal const val TWITCH_LANDING_ACTIVITY = "Ltv/twitch/android/feature/viewer/landing/ViewerLandingActivity;"
 
 object Constants {

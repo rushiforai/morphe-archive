@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  */
 
@@ -173,6 +174,7 @@ public final class VideoEffectMenuPatch {
                     activity,
                     getSheetColor(),
                     SHEET_ANIMATION_DURATION,
+                    Settings.VIDEO_EFFECT::save,
                     // The app has no way to load the video again.
                     dialog -> Utils.showToastLong(str("morphe_music_video_effect_next_video"))
             ).show();

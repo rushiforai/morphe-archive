@@ -124,6 +124,27 @@ class LocketThemeStoreTest {
     }
 
     @Test
+    void unicodeNamesUseTheSameComparisonOnSaveRenameAndReload() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        LocketThemeStore store = new LocketThemeStore(prefs);
+        store.savePalette("İ");
+        store.savePalette("i\u0307"); // Distinct under equalsIgnoreCase, despite identical ROOT lowercase.
+        store.savePalette("Σ");
+        String firstId = store.getState().palettes.get(0).id;
+        store.selectPalette(firstId);
+        store.setEnabled(true);
+
+        LocketThemeStore reloaded = new LocketThemeStore(prefs);
+        assertTrue(reloaded.getState().enabled);
+        assertEquals(3, reloaded.getState().palettes.size());
+        assertEquals("İ", reloaded.getState().getSelectedPalette().name);
+        assertThrows(IllegalArgumentException.class, () -> reloaded.savePalette("ς"));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.renamePalette(firstId, "σ"));
+        reloaded.renamePalette(firstId, "i");
+        assertEquals("i", new LocketThemeStore(prefs).getState().getSelectedPalette().name);
+    }
+
+    @Test
     void invalidSelectionDoesNotClearPaletteAndContextUsesApplicationPrefs() {
         InMemorySharedPreferences prefs = new InMemorySharedPreferences();
         Context context = new DirectPrefsContext(prefs);

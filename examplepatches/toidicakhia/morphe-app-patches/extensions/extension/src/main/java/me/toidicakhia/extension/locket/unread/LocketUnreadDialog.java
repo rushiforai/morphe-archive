@@ -6,7 +6,6 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -16,6 +15,7 @@ import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.FeatureIntSetting;
 import me.toidicakhia.extension.locket.ui.LocketBaseSheetDialog;
 import me.toidicakhia.extension.locket.ui.LocketTheme;
+import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /** Independent local-only sheet using existing Locket theme and sheet components. */
 final class LocketUnreadDialog extends LocketBaseSheetDialog {
@@ -59,9 +59,13 @@ final class LocketUnreadDialog extends LocketBaseSheetDialog {
         header.addView(ui.buildGrabber());
         TextView heading = text(tr("unread.title"), 21, LocketTheme.COLOR_WHITE);
         heading.setTypeface(theme.fontBold);
-        heading.setGravity(Gravity.CENTER);
-        header.addView(heading);
-        header.addView(ui.buildCloseButton(tr("unread.close"), this::dismiss));
+        LocketUiKit.setHeadingRole(heading);
+        LinearLayout titleRow = new LinearLayout(host);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.setPaddingRelative(theme.dp(16), 0, theme.dp(8), 0);
+        titleRow.addView(heading, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        titleRow.addView(ui.buildCloseButton(tr("unread.close"), this::dismiss));
+        header.addView(titleRow);
         attachSwipeToDismiss(header);
         sheet.addView(header);
 
@@ -83,22 +87,21 @@ final class LocketUnreadDialog extends LocketBaseSheetDialog {
                     enabled.set(host, checked);
                     refreshPreview();
                 }, null);
-        countInput = new EditText(host);
-        countInput.setHint(tr("unread.count_hint"));
-        countInput.setText(String.valueOf(UnreadCountSpoofer.clamp(count.get())));
+        countInput = LocketUiKit.createTextField(host, tr("unread.count_hint"),
+                String.valueOf(UnreadCountSpoofer.clamp(count.get())), InputType.TYPE_CLASS_NUMBER);
         countInput.setSelectAllOnFocus(true);
         countInput.setSingleLine(true);
-        countInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-        countInput.setTextColor(LocketTheme.COLOR_WHITE);
-        countInput.setHintTextColor(LocketTheme.COLOR_WHITE_60);
-        countInput.setTextSize(18f);
-        controls.addView(countInput, fullWidth());
-        Button apply = new Button(host);
-        apply.setText(tr("unread.count_apply"));
-        apply.setTextColor(LocketTheme.COLOR_WHITE);
-        apply.setOnClickListener(v -> applyCount());
+        LinearLayout.LayoutParams fieldParams = fullWidth();
+        fieldParams.setMarginStart(theme.dp(12));
+        fieldParams.setMarginEnd(theme.dp(12));
+        controls.addView(countInput, fieldParams);
+        TextView apply = LocketUiKit.buildModalButton(host, tr("unread.count_apply"),
+                LocketUiKit.BUTTON_PRIMARY, this::applyCount);
+        apply.setSingleLine(false);
         apply.setContentDescription(tr("unread.count_apply_description"));
-        controls.addView(apply, fullWidth());
+        LinearLayout.LayoutParams applyParams = fullWidth();
+        applyParams.setMargins(theme.dp(12), theme.dp(8), theme.dp(12), 0);
+        controls.addView(apply, applyParams);
         controls.addView(text(tr("unread.display_rule"), 12, LocketTheme.COLOR_WHITE_60));
         ui.syncCardDividers(controls);
         page.addView(controls, fullWidth());

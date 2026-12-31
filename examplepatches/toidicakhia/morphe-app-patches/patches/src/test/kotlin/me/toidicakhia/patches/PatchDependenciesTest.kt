@@ -11,6 +11,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import me.toidicakhia.patches.azota.allowScreenshotsPatch
+import me.toidicakhia.patches.azota.azotaFixFirebaseApiKeyPatch
 import me.toidicakhia.patches.azota.azotaMicroGSupportPatch
 import me.toidicakhia.patches.azota.azotaPairIpBypassPatch
 import me.toidicakhia.patches.azota.azotaPatchesSettingsPatch
@@ -52,6 +53,8 @@ import me.toidicakhia.patches.locket.privacy.locketHideBirthdayPromptPatch
 import me.toidicakhia.patches.locket.privacy.locketHideFromRecentsPatch
 import me.toidicakhia.patches.locket.ui.locketOledBlackPatch
 import me.toidicakhia.patches.netmonster.netMonsterBypassPairIpPatch
+import me.toidicakhia.patches.netmonster.netMonsterDeGoogledMapsManifestPatch
+import me.toidicakhia.patches.netmonster.netMonsterDeGoogledMapsPatch
 import me.toidicakhia.patches.netmonster.netMonsterFixGoogleMapsPatch
 import me.toidicakhia.patches.shared.Constants.TDTU_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.TDTU_PACKAGE_NAME
@@ -114,6 +117,8 @@ class PatchDependenciesTest {
     fun `standalone patches declare required PairIP, permission, and config dependencies`() {
         assertTrue(pairIpBypassPatch in disableAppLovinCrashReporterPatch.dependencies)
         assertTrue(netMonsterBypassPairIpPatch in netMonsterFixGoogleMapsPatch.dependencies)
+        assertTrue(netMonsterBypassPairIpPatch in netMonsterDeGoogledMapsPatch.dependencies)
+        assertTrue(netMonsterDeGoogledMapsManifestPatch in netMonsterDeGoogledMapsPatch.dependencies)
         assertTrue(bypassPairIpPatch in removeInternetPermissionPatch.dependencies)
         assertTrue(locketMicrophonePermissionPatch in locketRecordVideoPatch.dependencies)
         assertTrue(locketCameraZoomClampPatch in locketVolumeZoomPatch.dependencies)
@@ -339,6 +344,7 @@ class PatchDependenciesTest {
             allowScreenshotsPatch,
             azotaPatchesSettingsPatch,
             azotaSpoofFirebaseCertPatch,
+            azotaFixFirebaseApiKeyPatch,
             azotaMicroGSupportPatch,
         ).forEach { patch ->
             assertTrue(
@@ -359,6 +365,7 @@ class PatchDependenciesTest {
         assertFalse(azotaPatchesSettingsPatch in removeAppLeaveWatcherPatch.dependencies)
         assertFalse(azotaPatchesSettingsPatch in allowScreenshotsPatch.dependencies)
         assertFalse(azotaSettingsInitPatch in azotaSpoofFirebaseCertPatch.dependencies)
+        assertFalse(azotaSettingsInitPatch in azotaFixFirebaseApiKeyPatch.dependencies)
         assertFalse(azotaSettingsInitPatch in azotaMicroGSupportPatch.dependencies)
         listOf(
             "src/main/kotlin/me/toidicakhia/patches/azota/AzotaSpoofFirebaseCertPatch.kt",

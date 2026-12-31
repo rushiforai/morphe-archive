@@ -157,6 +157,9 @@ public final class PatchSettingsBottomSheet {
             PatchSettingsPrefs.OPT_HIDE_UPLOAD_TAB,
             PatchSettingsPrefs.OPT_MINI_PLAYER_SWIPE,
             PatchSettingsPrefs.OPT_NAVBAR_PROGRESSIVE_BLUR,
+            PatchSettingsPrefs.OPT_COMPACT_DOCK_ENABLED,
+            PatchSettingsPrefs.OPT_COMPACT_DOCK_HAPTICS,
+            PatchSettingsPrefs.OPT_COMPACT_DOCK_SENSITIVITY,
     };
     private static final int[] OPT_IDS_NAV_SWIPE = {
             PatchSettingsPrefs.OPT_SWIPE_RIGHT_ACTION,
@@ -501,6 +504,7 @@ public final class PatchSettingsBottomSheet {
                     if (restart) {
                         restartTidalApp(activity, dialog);
                     } else {
+                        pendingReloadLevel = RELOAD_NONE;
                         reloadActivityUi(activity, dialog);
                     }
                 });
@@ -948,6 +952,7 @@ public final class PatchSettingsBottomSheet {
                         de ? "Neustart nötig, um alle Texte neu zu laden"
                                 : "Restart needed to reload all typography",
                         new Choice[]{
+                                new Choice(MaterialYouConfig.FONT_GOOGLE_SANS_ROUNDED, "GS Rounded"),
                                 new Choice(MaterialYouConfig.FONT_SYSTEM, "System"),
                                 new Choice(MaterialYouConfig.FONT_SANS_SERIF, "Roboto"),
                                 new Choice(MaterialYouConfig.FONT_SERIF, "Serif"),
@@ -1334,6 +1339,47 @@ public final class PatchSettingsBottomSheet {
                     null
             ));
             addGroupedSection(navGroup);
+            if (MaterialYouConfig.isCompactDockPatchInstalled()) {
+                addSectionHeader(de ? "Kompaktes Scroll-Dock" : "Compact Scrolling Dock");
+                List<View> compactGroup = new ArrayList<>();
+                compactGroup.add(createToggleRow(
+                        PatchSettingsIcons.ICON_NAVBAR,
+                        de ? "Mini-Player beim Scrollen einrücken" : "Dock mini-player on scroll",
+                        de ? "Rückt den Mini-Player wie bei Apple Music zwischen Menü und Suche"
+                                : "Moves the mini-player between Menu and Search while scrolling",
+                        MaterialYouConfig::isCompactDockEnabled,
+                        v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_COMPACT_DOCK_ENABLED, v),
+                        RELOAD_NONE,
+                        false,
+                        null
+                ));
+                compactGroup.add(createToggleRow(
+                        PatchSettingsIcons.ICON_SWIPE,
+                        de ? "Haptisches Feedback" : "Haptic feedback",
+                        de ? "Subtiles haptisches Feedback beim Ein- und Ausrücken"
+                                : "Subtle haptic feedback when docking or expanding",
+                        MaterialYouConfig::isCompactDockHapticsEnabled,
+                        v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_COMPACT_DOCK_HAPTICS, v),
+                        RELOAD_NONE,
+                        false,
+                        null
+                ));
+                compactGroup.add(createChoiceRow(
+                        PatchSettingsIcons.ICON_SLIDER,
+                        de ? "Scroll-Empfindlichkeit" : "Scroll sensitivity",
+                        null,
+                        new Choice[]{
+                                new Choice(MaterialYouConfig.COMPACT_DOCK_SENS_RESPONSIVE, de ? "Direkt" : "Responsive"),
+                                new Choice(MaterialYouConfig.COMPACT_DOCK_SENS_BALANCED, de ? "Normal" : "Balanced"),
+                                new Choice(MaterialYouConfig.COMPACT_DOCK_SENS_CALM, de ? "Ruhig" : "Calm"),
+                        },
+                        MaterialYouConfig::getCompactDockSensitivity,
+                        v -> PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_COMPACT_DOCK_SENSITIVITY, v),
+                        RELOAD_NONE,
+                        true
+                ));
+                addGroupedSection(compactGroup);
+            }
         }
 
         private void populateNavSwipePage() {
@@ -3589,6 +3635,7 @@ public final class PatchSettingsBottomSheet {
         private String fontSummaryLabel() {
             int f = MaterialYouConfig.getFontFamily();
             switch (f) {
+                case MaterialYouConfig.FONT_GOOGLE_SANS_ROUNDED: return "Google Sans Rounded";
                 case MaterialYouConfig.FONT_SANS_SERIF: return "Roboto";
                 case MaterialYouConfig.FONT_SERIF: return "Serif";
                 case MaterialYouConfig.FONT_MONOSPACE: return "Mono";
@@ -3835,6 +3882,11 @@ public final class PatchSettingsBottomSheet {
                         if (MaterialYouConfig.isHideUploadTab() != MaterialYouConfig.defaultHideUploadTab()) c++;
                         if (MaterialYouConfig.isMiniPlayerSwipeEnabled() != MaterialYouConfig.defaultMiniPlayerSwipeEnabled()) c++;
                         if (MaterialYouConfig.isNavbarProgressiveBlurEnabled() != MaterialYouConfig.defaultNavbarProgressiveBlurEnabled()) c++;
+                    }
+                    if (MaterialYouConfig.isCompactDockPatchInstalled()) {
+                        if (MaterialYouConfig.isCompactDockEnabled() != MaterialYouConfig.defaultCompactDockEnabled()) c++;
+                        if (MaterialYouConfig.isCompactDockHapticsEnabled() != MaterialYouConfig.defaultCompactDockHapticsEnabled()) c++;
+                        if (MaterialYouConfig.getCompactDockSensitivity() != MaterialYouConfig.defaultCompactDockSensitivity()) c++;
                     }
                     return c;
                 }

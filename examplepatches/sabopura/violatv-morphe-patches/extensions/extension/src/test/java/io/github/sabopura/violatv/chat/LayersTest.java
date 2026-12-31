@@ -40,7 +40,7 @@ public class LayersTest {
         Message(String id, String from, long sent, String text) {
             this.id = id;
             this.from = from;
-            this.tokens = Collections.singletonList("TextToken(text=" + text + "" + ChatTextTest.FLAGS + ")");
+            this.tokens = Arrays.asList("TextToken(text=" + text + ChatTextTest.FLAGS + ")");
             tags.put("room-id", "77");
             tags.put("tmi-sent-ts", String.valueOf(sent));
         }
@@ -85,7 +85,7 @@ public class LayersTest {
         });
         layers = mockStatic(Layers.class, CALLS_REAL_METHODS);
         search = mockStatic(ChatSearch.class);
-        danmaku = mockStatic(Danmaku.class);
+        danmaku = mockStatic(Danmaku.class, CALLS_REAL_METHODS);
         danmaku.when(Danmaku::flying).thenAnswer(call -> flying);
         strip = mockStatic(Strip.class);
         strip.when(Strip::canShow).thenAnswer(call -> canShow);
@@ -248,6 +248,31 @@ public class LayersTest {
         assertTrue(counted.isEmpty());
         flying = true;
         assertTrue("it flies instead", live(new Message("c2", "aoi", now, "LUL"), now));
+    }
+
+    @Test
+    public void aCheerRejectedByTheDanmakuFilterStaysInChat() {
+        flying = true;
+        long now = flow(0, 80, 200, "talk");
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_FILTER, "emoji_only");
+        Message laugh = new Message("words", "aoi", now, "www");
+        assertFalse(live(laugh, now));
+        assertFalse(Layers.flies(laugh));
+        assertFalse(Layers.folds(new Row(laugh), true));
+        assertTrue(live(new Message("emoji", "aoi", now, "😂"), now));
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_FILTER, "text_only");
+        assertFalse(live(new Message("emoji2", "aoi", now, "😂"), now));
+        assertTrue(live(new Message("words2", "aoi", now, "www"), now));
+        Message emote = new Message("kappa", "aoi", now, "");
+        emote.tokens.set(0, "EmoteToken(id=25, text=Kappa)");
+        assertFalse(live(emote, now));
+        Switches.set(Features.CHAT_EMOTES_AS_TEXT, true);
+        Message plain = new Message("kappa-alt", "aoi", now, "");
+        plain.tokens.set(0, emote.tokens.get(0));
+        assertTrue(live(plain, now));
+        canShow = false;
+        assertFalse(live(new Message("emoji3", "aoi", now, "😂"), now));
+        assertTrue(counted.isEmpty());
     }
 
     @Test

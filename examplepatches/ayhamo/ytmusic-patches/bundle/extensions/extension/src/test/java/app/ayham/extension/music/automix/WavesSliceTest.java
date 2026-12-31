@@ -143,27 +143,4 @@ public class WavesSliceTest {
             assertEquals(f[1][i], s[2 * i + 1] / 32768f, 0f);
         }
     }
-
-    /** Old vs new on a 150 s opening (the size Automix keeps), best of 5; printed, not asserted (JVM, not ART). */
-    @Test
-    public void benchmarkOldAndNewBandPass() throws Exception {
-        Analyzer.Pcm p = part("d.head", 0, 150, 6);
-        long bestOld = Long.MAX_VALUE, bestNew = Long.MAX_VALUE, bestOldRead = Long.MAX_VALUE, bestNewRead = Long.MAX_VALUE;
-        for (int rep = 0; rep < 5; rep++) {
-            long t = System.nanoTime();
-            oldBands(p);
-            bestOld = Math.min(bestOld, System.nanoTime() - t);
-            t = System.nanoTime();
-            Waves.bands(p);
-            bestNew = Math.min(bestNew, System.nanoTime() - t);
-            t = System.nanoTime();
-            for (double from = 0; from < 150; from += 8) oldRead(p, from, Math.min(150, from + 8));
-            bestOldRead = Math.min(bestOldRead, System.nanoTime() - t);
-            t = System.nanoTime();
-            for (double from = 0; from < 150; from += 8) p.readShorts(from, Math.min(150, from + 8));
-            bestNewRead = Math.min(bestNewRead, System.nanoTime() - t);
-        }
-        System.out.printf("WAVEBENCH 150 s: band pass old %d ms, new %d ms; reading alone old %d ms, new %d ms%n",
-                bestOld / 1_000_000, bestNew / 1_000_000, bestOldRead / 1_000_000, bestNewRead / 1_000_000);
-    }
 }

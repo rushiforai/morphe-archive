@@ -22,6 +22,7 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 
+import io.github.sabopura.violatv.appearance.CustomFonts;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
@@ -104,6 +105,8 @@ public final class Layer extends Drawable implements Runnable {
     static final class Flight {
         final String[] texts;
         final Bitmap[] images;
+        final CustomFonts.EmojiLine[] styled;
+        final android.graphics.Typeface face;
         final float[] lefts;
         final float[] widths;
         final float width;
@@ -115,8 +118,11 @@ public final class Layer extends Drawable implements Runnable {
         /** Lays [line] out with [paint] for text of [size]. */
         Flight(Line line, Paint paint, float size, int color, long start) {
             int pieces = line.texts.size();
+            face = CustomFonts.displayFace(null);
+            paint.setTypeface(face);
             texts = line.texts.toArray(new String[pieces]);
             images = new Bitmap[pieces];
+            CustomFonts.EmojiLine[] lines = null;
             lefts = new float[pieces];
             widths = new float[pieces];
             float at = 0;
@@ -127,11 +133,17 @@ public final class Layer extends Drawable implements Runnable {
                     images[i] = image;
                     widths[i] = size * IMAGE_HEIGHT * image.getWidth() / image.getHeight();
                 } else {
-                    widths[i] = paint.measureText(texts[i]);
+                    CustomFonts.EmojiLine mixed = CustomFonts.emojiLine(texts[i], paint);
+                    if (mixed != null) {
+                        if (lines == null) lines = new CustomFonts.EmojiLine[pieces];
+                        lines[i] = mixed;
+                    }
+                    widths[i] = mixed == null ? paint.measureText(texts[i]) : mixed.width;
                 }
                 lefts[i] = at;
                 at += widths[i];
             }
+            styled = lines;
             width = at;
             this.color = color;
             this.start = start;
@@ -327,6 +339,9 @@ public final class Layer extends Drawable implements Runnable {
             if (flight.lane >= count) continue;
             float x = x(width, flight.width, now - flight.start, duration);
             float y = band[0] + (flight.lane + 1) * size * 1.25f;
+            // Match the metrics the message had when it entered its lane.
+            outline.setTypeface(flight.face);
+            fill.setTypeface(flight.face);
             outline.setColor(outlineColor(flight.color));
             outline.setAlpha(alpha);
             fill.setColor(flight.color);
@@ -337,6 +352,8 @@ public final class Layer extends Drawable implements Runnable {
                 if (image != null) {
                     place.set(left, y - size * IMAGE_RISE, left + flight.widths[i], y - size * IMAGE_RISE + size * IMAGE_HEIGHT);
                     canvas.drawBitmap(image, null, place, picture);
+                } else if (flight.styled != null && flight.styled[i] != null) {
+                    flight.styled[i].draw(canvas, left, y, outline, fill);
                 } else {
                     canvas.drawText(flight.texts[i], left, y, outline);
                     canvas.drawText(flight.texts[i], left, y, fill);

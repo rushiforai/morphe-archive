@@ -35,6 +35,40 @@ class MissedLines(unittest.TestCase):
             self.assertEqual(coverage.missed_lines(path), ["io/github/sabopura/violatv/core/Startup.java:15"])
 
 
+class Appearance(unittest.TestCase):
+    def test_only_a_complete_instrumentation_run_provides_data(self):
+        result = "INSTRUMENTATION_RESULT: coverage=YWJjZA==\n"
+        self.assertEqual(b"abcd", coverage.appearance_data(result + "INSTRUMENTATION_CODE: -1\n"))
+        for invalid in (result, result + "INSTRUMENTATION_CODE: 0\n", "INSTRUMENTATION_CODE: -1\n"):
+            with self.assertRaises(SystemExit):
+                coverage.appearance_data(invalid)
+
+    def test_a_failed_check_removes_the_test_host_but_a_preexisting_install_is_untouched(self):
+        commands = []
+        existing = False
+
+        def adb(program, flag, serial, *args, **kwargs):
+            self.assertEqual((coverage.ADB, "-s", "emulator-5578"), (program, flag, serial))
+            commands.append(args)
+            if args[:3] == ("shell", "pm", "list"):
+                return f"package:{coverage.APPEARANCE}\n" if existing else ""
+            if args[0] == "install":
+                return "Success"
+            return "INSTRUMENTATION_RESULT: error=overlay survived detach\nINSTRUMENTATION_CODE: 0\n"
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(coverage, "run", side_effect=adb), \
+                mock.patch.object(coverage, "appearance_apk", return_value="appearance.apk"):
+            with self.assertRaisesRegex(SystemExit, "overlay survived detach"):
+                coverage.appearance_exec("emulator-5578", "classes.dex", pathlib.Path(folder))
+            self.assertEqual(("uninstall", coverage.APPEARANCE), commands[-1])
+            self.assertFalse((pathlib.Path(folder) / "appearance.exec").exists())
+            commands.clear()
+            existing = True
+            with self.assertRaisesRegex(SystemExit, "already installed"):
+                coverage.appearance_exec("emulator-5578", "classes.dex", pathlib.Path(folder))
+            self.assertEqual(1, len(commands))
+
+
 class KeptLatest(unittest.TestCase):
     def test_the_kept_version_is_read(self):
         self.assertEqual("1.0.0", coverage.kept_latest(UPDATE))
@@ -69,6 +103,32 @@ class Screen(unittest.TestCase):
         adb = self.device(lambda args: screen if args[:2] == ("shell", "cat") else "")
         coverage.tap("emulator-5578", adb, "Next > Player")
         self.assertIn(("shell", "input", "tap", "100", "200"), self.calls)
+
+    def test_self_repair_starts_undo_before_the_note_expires_and_checks_both_writes(self):
+        screen = dump(("Self-repair", "[0,0][100,100]"), ("Undo changes", "[0,100][100,200]"),
+                      ("Undo", "[0,200][100,300]"))
+        values = iter(["", "false", "false", "true"])
+
+        def answer(args):
+            if args[:2] == ("shell", "cat"):
+                if args[2].endswith("/violatv_settings.xml"):
+                    value = next(values)
+                    return f'<map><boolean name="core.self_repair" value="{value}"/></map>' if value else "<map"
+                return screen
+
+        coverage.undo_self_repair("emulator-5578", self.device(answer))
+        self.assertEqual([("50", "50"), ("50", "250")],
+                         [call[-2:] for call in self.calls if call[:3] == ("shell", "input", "tap")])
+        self.assertEqual([], list(values))
+        self.assertLess(sum(call.args[0] for call in coverage.time.sleep.call_args_list), 1)
+
+    def test_a_missed_switch_or_expired_undo_fails_even_if_the_button_was_visible(self):
+        screen = dump(("Self-repair", "[0,0][100,100]"), ("Undo", "[0,200][100,300]"))
+        for stuck, expected in (("true", "false"), ("false", "true")):
+            prefs = f'<map><boolean name="core.self_repair" value="{stuck}"/></map>'
+            adb = self.device(lambda args: prefs if args[-1].endswith("/violatv_settings.xml") else screen)
+            with self.assertRaisesRegex(SystemExit, f"core.self_repair={expected}"):
+                coverage.undo_self_repair("emulator-5578", adb)
 
     def test_the_search_is_typed_again_when_the_field_missed_the_keys(self):
         # Keys sent while the field still takes focus are lost: the field shows only its hint (2026-11-29).

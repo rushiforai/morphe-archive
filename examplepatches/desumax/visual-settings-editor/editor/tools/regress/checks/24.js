@@ -81,7 +81,7 @@ module.exports = [{
     const { p, ctx, errors } = await opened();
     try {
       const there = () => p.evaluate(() => [...ready.keys()]);
-      const rest = (want, what) => p.waitForFunction(w => w.every(id => ready.has(id)), want, { timeout: 15000 }).catch(async () => ok(false, `${what}: drawn ahead ${await there()} of ${want}`));
+      const rest = (want, what) => p.waitForFunction(w => w.every(id => readyValid(ready.get(id))), want, { timeout: 15000 }).catch(async () => ok(false, `${what}: drawn ahead ${await there()} of ${want}`));
       await p.evaluate(() => { window.testLists = []; const f = renderList; renderList = (...a) => { if (!document.querySelectorAll("#list")[1]) testLists.push(section); return f(...a); }; });
       const cards = () => p.evaluate(() => GROUPS.map(openingTab).filter(id => id && id !== section)), tabs = () => p.evaluate(() => tabsOf(groupOf(section)).map(([id]) => id).filter(id => id !== section));
       await rest(await cards(), "the menu at rest");
@@ -102,7 +102,7 @@ module.exports = [{
         const k = MEMBERS.feed.live.find(k => PREF[k].type === "boolean" && !PARENT_OF[k] && parentsOk(k)), out = [];
         for (const how of ["set", "commit"]) {
           readyDraw("feed"); if (!ready.has("feed")) out.push(how + ": Feed not drawn ahead");
-          setPref(k, !prefValues[k]); if (how === "commit") { commit(); if (ready.size) out.push("kept over a change"); readyDraw("feed"); }
+          setPref(k, !prefValues[k]); if (how === "commit") { commit(); if (readyValid(ready.get("feed"))) out.push("kept over a change of its own"); readyDraw("feed"); }
           const here = section; quickSection("feed"); growRelease();
           const sw = document.querySelector(`#list [data-row="${k}"] :is(.sw, .lt7)`), on = sw.getAttribute("aria-checked");
           const fresh = document.createElement("div"); fresh.innerHTML = rowHTML(k, true); const want = fresh.querySelector(".sw, .lt7").getAttribute("aria-checked");
@@ -112,6 +112,50 @@ module.exports = [{
         return out;
       });
       ok(!stale.length, stale.join("; ")); ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+  },
+}, {
+  name: "dec30-a-changed-setting-keeps-the-other-screens-drawn-ahead",
+  report: "Max: some cards of the main menu wait between the tap and the start of the animation. Any changed setting threw away every screen drawn ahead, so the next card was drawn in its tap; only the screens that read the setting may go.",
+  async run() {
+    const { p, ctx, errors } = await opened({ theme: "glass" });
+    try {
+      const out = await p.evaluate(() => {
+        const bad = [], k = MEMBERS.feed.live.find(k => PREF[k].type === "boolean" && !PARENT_OF[k] && !KIDS[k] && parentsOk(k));
+        quickSection("discord"); rehearseNext = () => false; readyNext = () => false; ready.clear();
+        for (const id of ["feed", "sponsorblock", "captions"]) readyDraw(id);
+        setPref(k, !prefValues[k]); commit();
+        let drawn = 0; const f = renderList; renderList = (...a) => { drawn++; return f(...a); };
+        const inTap = id => { drawn = 0; quickSection(id); return drawn > 0; };
+        if (!inTap("feed")) bad.push(k + ": Feed kept with the old value");
+        for (const id of ["sponsorblock", "captions"]) if (inTap(id)) bad.push(`${k}: ${id} thrown away, it does not show it`);
+        quickSection("discord"); readyDraw("feed"); buildMembers();
+        if (!inTap("feed")) bad.push("Feed kept after the tabs' settings were worked out anew");
+        return bad;
+      });
+      ok(!out.length, out.join("; ")); ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+  },
+}, {
+  name: "dec30-a-lock-from-morphe-drops-only-the-screens-that-show-it",
+  report: "Max: \"if a change makes Morphe lock or unlock other settings, all screens are prepared again [...] Possible to fix?\" A screen that shows the lock, or the reason for it, is still drawn anew.",
+  async run() {
+    const { p, ctx, errors } = await opened({ theme: "glass" });
+    try {
+      const out = await p.evaluate(async () => {
+        const bad = [], wait = ms => new Promise(y => setTimeout(y, ms)), ids = ["feed", "sponsorblock", "captions"];
+        const [k, by] = MEMBERS.feed.live.filter(k => PREF[k].type === "boolean" && !PARENT_OF[k] && !KIDS[k] && parentsOk(k) && ext.liveAvail[k]);
+        quickSection("discord"); rehearseNext = () => false; readyNext = () => false; ready.clear();
+        let drawn = 0; const f = renderList; renderList = (...a) => { drawn++; return f(...a); };
+        const inTap = id => { drawn = 0; quickSection(id); return drawn > 0; };
+        for (const [what, map, why] of [["a lock", { [k]: false }, {}], ["the reason of a lock", { [k]: false }, { [k]: { [by]: true } }], ["an unlock", { [k]: true }, {}]]) {
+          quickSection("discord"); ids.forEach(readyDraw); morpheAvailability(map, why); await wait(400);
+          if (!inTap("feed")) bad.push(what + ": Feed kept as it was");
+          for (const id of ids.slice(1)) if (inTap(id)) bad.push(`${what}: ${id} thrown away, it does not show it`);
+        }
+        return bad;
+      });
+      ok(!out.length, out.join("; ")); ok(!errors.length, errors.join("; "));
     } finally { await ctx.close(); }
   },
 }, {

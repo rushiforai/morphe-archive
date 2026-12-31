@@ -44,6 +44,7 @@ class PlayerControlButton(
     private val placeHolderRef: WeakReference<View?>
     private val visibilityCheck: PlayerControlButtonVisibility
     private var isVisible: Boolean
+    private var visibilityRevision = 0
     private var lastTimeSetVisible: Long = 0L
 
     init {
@@ -158,6 +159,7 @@ class PlayerControlButton(
             val shouldBeShown = visibilityCheck.shouldBeShown()
             if (!shouldBeShown) return
             val button = activeButton() ?: return
+            visibilityRevision++
             isVisible = false
 
             val placeholder = activePlaceholder()
@@ -192,7 +194,10 @@ class PlayerControlButton(
         if (visible) {
             // Fix button flickering, by pushing this call to the back of
             // the main thread and letting other layout code run first.
-            Utils.runOnMainThread { privateSetVisibility(visible = true, animated = false) }
+            val revision = ++visibilityRevision
+            Utils.runOnMainThread {
+                if (revision == visibilityRevision) privateSetVisibility(visible = true, animated = false)
+            }
         } else {
             privateSetVisibility(visible = false, animated = false)
         }
@@ -207,11 +212,14 @@ class PlayerControlButton(
 
     private fun privateSetVisibility(visible: Boolean, animated: Boolean) {
         try {
-            if (isVisible == visible) return
+            visibilityRevision++
+            val button = activeButton() ?: return
+
+            // A fade marks the button hidden before its end action actually removes it.
+            val finishFade = !visible && !animated && button.visibility == View.VISIBLE
+            if (isVisible == visible && !finishFade) return
 
             isVisible = visible
-
-            val button = activeButton() ?: return
             val placeholder = activePlaceholder()
             val shouldBeShown = visibilityCheck.shouldBeShown()
 
@@ -292,6 +300,7 @@ class PlayerControlButton(
     }
 
     fun hide() {
+        visibilityRevision++
         if (!isVisible) return
 
         Utils.verifyOnMainThread()
@@ -302,25 +311,6 @@ class PlayerControlButton(
 
         placeHolderRef.get()?.visibility = View.GONE
         isVisible = false
-    }
-
-    private fun prepareButton(
-        imageView: ImageView,
-        onClickListener: View.OnClickListener,
-        onLongClickListener: View.OnLongClickListener?,
-    ) {
-        imageView.visibility = View.GONE
-
-        if (Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.get()) {
-            imageView.background = null
-        } else {
-            PlayerPatch.styleOverlayButtonBackground(imageView)
-        }
-        applyIconShadow(imageView)
-        imageView.setOnClickListener(onClickListener)
-        if (onLongClickListener != null) {
-            imageView.setOnLongClickListener(onLongClickListener)
-        }
     }
 
     // Both player styles share the same scrollable row and animation placeholders.
@@ -412,6 +402,26 @@ class PlayerControlButton(
             iconShadowOffsetY = offsetY
             iconShadowBlurRadius = blurRadius
             iconShadowColor = color
+        }
+
+        @JvmStatic
+        fun prepareButton(
+            imageView: ImageView,
+            onClickListener: View.OnClickListener,
+            onLongClickListener: View.OnLongClickListener?,
+        ) {
+            imageView.visibility = View.GONE
+
+            if (Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.get()) {
+                imageView.background = null
+            } else {
+                PlayerPatch.styleOverlayButtonBackground(imageView)
+            }
+            applyIconShadow(imageView)
+            imageView.setOnClickListener(onClickListener)
+            if (onLongClickListener != null) {
+                imageView.setOnLongClickListener(onLongClickListener)
+            }
         }
 
         @JvmStatic

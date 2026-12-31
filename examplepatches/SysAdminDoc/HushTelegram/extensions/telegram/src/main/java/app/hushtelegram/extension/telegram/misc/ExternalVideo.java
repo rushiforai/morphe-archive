@@ -11,6 +11,7 @@ import android.net.Uri;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -52,8 +53,17 @@ public final class ExternalVideo {
 
     static VideoStreamServer.Timing timing = new VideoStreamServer.Timing();
 
+    /** Makes the stream server. A test holds a start back with its own. */
+    interface Servers {
+        VideoStreamServer make(VideoStreamServer.Timing timing, Runnable onStopped) throws IOException;
+    }
+
+    static Servers servers = VideoStreamServer::new;
+
     private static final Object lock = new Object();
     private static VideoStreamServer server;
+    /** The server on its way up, which a second video waits on instead of starting another. */
+    private static Start starting;
 
     /** First thing in the viewer's open. Non-zero means the video went to another app. */
     public static int open(Object message) {
@@ -233,36 +243,69 @@ public final class ExternalVideo {
 
     /**
      * The running server, or a new one. Binding a socket isn't allowed on the main thread, so it
-     * happens on its own, and a server that takes too long is left to stop by itself when nothing
-     * has come to it.
+     * happens on its own. Two videos opened at once wait on the same start, so only one server
+     * runs, and a start that takes too long is given up on: its server is stopped once it's up.
      */
     private static VideoStreamServer runningServer() throws IOException {
+        Start start;
         synchronized (lock) {
             if (server != null && !server.stopped()) return server;
+            start = starting;
+            if (start == null) {
+                start = new Start();
+                starting = start;
+                Thread thread = new Thread(start.task, "video stream start");
+                thread.setDaemon(true);
+                thread.start();
+            }
         }
-        AtomicReference<VideoStreamServer> self = new AtomicReference<>();
-        FutureTask<VideoStreamServer> starting = new FutureTask<>(() -> {
-            VideoStreamServer created = new VideoStreamServer(timing, () -> ended(self.get()));
-            self.set(created);
-            created.start();
-            return created;
-        });
-        Thread thread = new Thread(starting, "video stream start");
-        thread.setDaemon(true);
-        thread.start();
-        VideoStreamServer created;
         try {
-            created = starting.get(START_WAIT_MS, TimeUnit.MILLISECONDS);
+            return start.task.get(START_WAIT_MS, TimeUnit.MILLISECONDS);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
+            start.abandon();
             throw new IOException("interrupted while starting the stream server", interrupted);
         } catch (ExecutionException | TimeoutException failed) {
+            start.abandon();
             throw new IOException("the stream server didn't start", failed);
         }
-        synchronized (lock) {
-            server = created;
+    }
+
+    /** One start of the server. It becomes the server only while it's still the start wanted; otherwise it stops. */
+    private static final class Start implements Callable<VideoStreamServer> {
+        final FutureTask<VideoStreamServer> task = new FutureTask<>(this);
+
+        @Override
+        public VideoStreamServer call() throws IOException {
+            AtomicReference<VideoStreamServer> self = new AtomicReference<>();
+            VideoStreamServer created = null;
+            boolean kept = false;
+            try {
+                created = servers.make(timing, () -> ended(self.get()));
+                self.set(created);
+                created.start();
+                synchronized (lock) {
+                    if (starting == this) {
+                        server = created;
+                        kept = true;
+                    }
+                }
+            } finally {
+                synchronized (lock) {
+                    if (starting == this) starting = null;
+                }
+                if (!kept && created != null) created.stop();
+            }
+            if (!kept) throw new IOException("the stream server started after it was given up on");
+            return created;
         }
-        return created;
+
+        /** Nobody waits on this start any more: a server it still makes is stopped as soon as it's up. */
+        void abandon() {
+            synchronized (lock) {
+                if (starting == this) starting = null;
+            }
+        }
     }
 
     private static void ended(VideoStreamServer stopped) {
@@ -285,11 +328,13 @@ public final class ExternalVideo {
         synchronized (lock) {
             running = server;
             server = null;
+            starting = null;
         }
         if (running != null) running.stop();
         telegram = new Stubs();
         phone = new RealPhone();
         timing = new VideoStreamServer.Timing();
+        servers = VideoStreamServer::new;
     }
 
     /** A video read through Telegram's streaming loader, which fetches the parts asked for. */

@@ -2030,3 +2030,96 @@ UI size,Ukuran antarmuka
 "Makes PineDrama's whole interface smaller, text and buttons alike, so more fits on screen. 100 leaves it as it is. Restart PineDrama to see the change.","Membuat seluruh antarmuka PineDrama lebih kecil, teks maupun tombolnya, agar lebih banyak yang muat di layar. Nilai 100 membiarkannya seperti semula. Mulai ulang PineDrama untuk melihat perubahannya."
 "TikTok can see the switches with a red !, so leave those off if you'd rather play it safe.","TikTok bisa melihat sakelar bertanda ! merah, jadi biarkan mati kalau kamu ingin main aman."
 See them,Lihat
+Hide TikTok's sticker sets,Sembunyikan set stiker TikTok
+"TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.","Set stiker milik TikTok sendiri tidak ditampilkan lagi di panel stiker di komentar dan chat, baik yang ditambahkan untukmu maupun yang dari toko stiker. Set yang kamu buat tetap ada."
+Hide the hashtag page button,Sembunyikan tombol di halaman tagar
+Hide the button at the bottom of a hashtag page that opens the camera to post a video with that hashtag.,Sembunyikan tombol di bagian bawah halaman tagar yang membuka kamera untuk memposting video dengan tagar itu.
+Hide search words in captions,Sembunyikan kata pencarian di keterangan
+"PineDrama puts a dotted line under some words in a caption, and tapping one opens a search. With this on they're plain text, and a tap on them does what it does on the rest of the caption.","PineDrama memberi garis titik-titik di bawah beberapa kata dalam keterangan, dan mengetuknya membuka pencarian. Dengan ini aktif, kata-kata itu menjadi teks biasa, dan mengetuknya sama seperti mengetuk bagian lain dari keterangan."
+Hide hashtags in captions,Sembunyikan tagar di keterangan
+"Leave the hashtags out of captions, on videos and photo posts. The rest of the text stays, and a caption with nothing but hashtags takes no room.","Hilangkan tagar dari keterangan, di video dan postingan foto. Sisa teksnya tetap ada, dan keterangan yang hanya berisi tagar tidak memakan tempat."
+Hide See translation under captions,"Sembunyikan ""Lihat terjemahan"" di bawah keterangan"
+"Hide the See translation link under captions, on videos and photo posts, and the Translating and See original texts that take its place. A caption PineDrama translates by itself still shows translated.","Sembunyikan tautan ""Lihat terjemahan"" di bawah keterangan, di video dan postingan foto, beserta teks ""Menerjemahkan"" dan ""Lihat asli"" yang menggantikannya. Keterangan yang diterjemahkan PineDrama sendiri tetap tampil dalam terjemahan."
+Split the Activity page,Bagi halaman Aktivitas
+"Show your newest comments at the top of the Activity page and likes below, each scrolling on its own. The bar between them swaps the two lists or hides the lower one until you bring it back. Picking another list from Activity still shows just that list. Applies the next time the page opens.","Menampilkan komentar terbarumu di bagian atas halaman Aktivitas dan suka di bawahnya, masing-masing bisa digulir sendiri. Bilah di antaranya menukar kedua daftar atau menyembunyikan daftar bawah sampai kamu menampilkannya lagi. Memilih daftar lain dari Aktivitas tetap hanya menampilkan daftar itu. Berlaku saat halaman dibuka berikutnya."
+Swap lists,Tukar daftar
+Likes,Suka
+Hide comments,Sembunyikan komentar
+Hide likes,Sembunyikan suka
+Show comments,Tampilkan komentar
+Show likes,Tampilkan suka
+Smaller text sizes,Ukuran teks lebih kecil
+"Adds three stops below the smallest size on PineDrama's own Text size slider, in Settings and privacy > Accessibility. Pick one there, then restart PineDrama.","Menambahkan tiga tingkat di bawah ukuran terkecil pada penggeser Ukuran teks milik PineDrama, di Pengaturan dan privasi > Aksesibilitas. Pilih salah satunya di sana, lalu mulai ulang PineDrama."
+Some episodes didn't load. Try again.,Beberapa episode gagal dimuat. Coba lagi.
+Translate,Terjemahkan
+Show original,Tampilkan asli
+Translating…,Menerjemahkan…
+Couldn't translate this message. Try again.,Pesan tidak bisa diterjemahkan. Coba lagi.
+PineDrama has no translation for this comment.,PineDrama tidak punya terjemahan untuk komentar ini.
+Comment translation languages,Bahasa terjemahan komentar
+"Enter codes like es, en. Tap Translate under a comment or reply to see each language. Leave blank to turn it off.","Masukkan kode seperti es, en. Ketuk Terjemahkan di bawah komentar atau balasan untuk melihat setiap bahasa. Kosongkan untuk menonaktifkannya."
+Group likes per comment,Kelompokkan suka per komentar
+"Show one row for each comment or video people liked, with everyone who liked it counted, instead of a new row for every few likes. Applies the next time the Likes list loads.","Menampilkan satu baris untuk setiap komentar atau video yang disukai orang, dengan semua yang menyukainya terhitung, bukan baris baru setiap beberapa suka. Berlaku saat daftar Suka dimuat berikutnya."
+Show Translate on paused videos,Tampilkan Terjemahkan di video yang dijeda
+The picture couldn't be read. Try again.,Gambar tidak bisa dibaca. Coba lagi.
+No app here reads pictures. Install the Google app.,Tak ada pembaca gambar. Pasang aplikasi Google.
+"Add a Translate button beside the play icon while a video is paused. The picture opens in Google Translate or Google Lens, so it goes to Google.","Menambahkan tombol Terjemahkan di samping ikon putar saat video dijeda. Gambar dibuka di Google Terjemahan atau Google Lens, jadi gambarnya dikirim ke Google."
+Sign in to PineDrama first,Masuk ke PineDrama terlebih dahulu
+A removal is already running,Penghapusan sedang berjalan
+Stop,Berhenti
+Removing reposts in %1$d,Menghapus repost dalam %1$d
+Removing notifications in %1$d,Menghapus notifikasi dalam %1$d
+Removing Favorites in %1$d,Menghapus Favorit dalam %1$d
+Removing all reposts in %1$d,Menghapus semua repost dalam %1$d
+Removing all notifications in %1$d,Menghapus semua notifikasi dalam %1$d
+Clearing Favorites in %1$d,Mengosongkan Favorit dalam %1$d
+Reposts removed: %1$d,Repost dihapus: %1$d
+Notifications removed: %1$d,Notifikasi dihapus: %1$d
+Favorites removed: %1$d,Dihapus dari Favorit: %1$d
+Removed: %1$s,Dihapus: %1$s
+Skipped %1$s: %2$s,Dilewati %1$s: %2$s
+PineDrama refused it (code %1$d),PineDrama menolaknya (kode %1$d)
+PineDrama refused it,PineDrama menolaknya
+Left %1$s: no date,Dibiarkan %1$s: tanpa tanggal
+"Done. %1$d removed, %2$d skipped.","Selesai. %1$d dihapus, %2$d dilewati."
+"Stopped. %1$d removed, %2$d skipped.","Dihentikan. %1$d dihapus, %2$d dilewati."
+"PineDrama refused. %1$d removed, %2$d skipped.","PineDrama menolak. %1$d dihapus, %2$d dilewati."
+"Network error. %1$d removed, %2$d skipped.","Kesalahan jaringan. %1$d dihapus, %2$d dilewati."
+Not available on this PineDrama version,Tidak tersedia di versi PineDrama ini
+Skipped one with no date,Satu tanpa tanggal dilewati
+Skipped %1$s with no date,%1$s tanpa tanggal dilewati
+Nothing to remove,Tidak ada yang perlu dihapus
+Done. %1$d removed.,Selesai. %1$d dihapus.
+Stopped. %1$d removed.,Dihentikan. %1$d dihapus.
+PineDrama refused. %1$d removed.,PineDrama menolak. %1$d dihapus.
+Network error. %1$d removed.,Kesalahan jaringan. %1$d dihapus.
+Cancelled,Dibatalkan
+Paused while PineDrama wasn't on screen,Dijeda selama PineDrama tidak tampil di layar
+PineDrama's answer: %1$s,Jawaban PineDrama: %1$s
+"It keeps going if you close this box, and pauses while PineDrama isn't on screen.","Tetap berjalan jika kamu menutup kotak ini, dan berhenti sejenak selama PineDrama tidak tampil di layar."
+Remove all reposts,Hapus semua repost
+Remove all notifications,Hapus semua notifikasi
+Clear Favorites,Kosongkan Favorit
+Checked: %1$d,Diperiksa: %1$d
+Older than %1$s,Lebih lama dari %1$s
+Newer than %1$s,Lebih baru dari %1$s
+From %1$s to %2$s,Dari %1$s sampai %2$s
+Everything,Semua
+Only videos posted before %1$s,Hanya video yang diunggah sebelum %1$s
+Only ones older than %1$s,Hanya yang lebih lama dari %1$s
+Only videos posted after %1$s,Hanya video yang diunggah setelah %1$s
+Only ones newer than %1$s,Hanya yang lebih baru dari %1$s
+Only videos posted %1$s to %2$s,Hanya video yang diunggah dari %1$s sampai %2$s
+Only ones from %1$s to %2$s,Hanya yang dari %1$s sampai %2$s
+Removes every repost from your account one after another.,Menghapus semua repost dari akun Anda satu per satu.
+Deletes every notification on your Activity page one after another.,Menghapus setiap notifikasi di halaman Aktivitas satu per satu.
+Removes every video from Favorites one after another. A date range goes by the video's post date.,Menghapus setiap video dari Favorit satu per satu. Rentang tanggal mengikuti tanggal unggah video.
+Older than a date,Lebih lama dari tanggal
+Newer than a date,Lebih baru dari tanggal
+Between two dates,Di antara dua tanggal
+Date range,Rentang tanggal
+Pick a day,Pilih hari
+Pick the first day,Pilih hari pertama
+Pick the last day,Pilih hari terakhir
+Clean up your account,Bersihkan akun Anda
+"Reposts and notifications go by when they were made. Favorites go by the video's post date, since PineDrama doesn't say when you saved one.","Repost dan notifikasi dihitung dari kapan dibuat. Favorit dihitung dari tanggal unggah video, karena PineDrama tidak memberi tahu kapan kamu menyimpannya."

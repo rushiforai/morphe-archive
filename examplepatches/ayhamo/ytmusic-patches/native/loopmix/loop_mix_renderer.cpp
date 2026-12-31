@@ -58,7 +58,11 @@ void Renderer::prepare() {
     // The cheaper preset with its computation spread evenly: the mix is
     // written well ahead of the speaker, so latency costs nothing, and an even
     // load keeps the playback thread's blocks short.
-    deck.stretch.presetCheaper(2, float(sampleRate_), true);
+    // An empty deck never plays, so it gets no stretcher. One with knots does:
+    // firstFrame() asks for its latency.
+    if (!(deck.left.empty() && deck.knotTimes.empty())) {
+      deck.stretch.presetCheaper(2, float(sampleRate_), true);
+    }
     deck.started = false;
     deck.finished = deck.left.empty() || deck.knotTimes.size() < 2;
   }

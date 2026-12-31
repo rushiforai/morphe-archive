@@ -403,3 +403,7 @@ Android 17 の文字アイコンはキャッシュなしで再現し、写真取
 ## 2026-12-28　MicroG 更新通知と APK 監視
 
 [更新案内の再現・修正と Manager / Desktop の検証](docs/testing/microg-updates.md)。配布先改名の影響を受けた既存版は両アプリを再パッチする。Mac の監視は毎朝9時20分、登録元から次の正式版を準備するときに対応版を同期する。[監視の再登録と手動更新](docs/hook-analysis.md)。Google 17.86.11.ve.arm64・17.85.19.sa.arm64 は実ファイル未確認。
+
+## 2026-12-30 Google 17.88.13
+
+[ve・sa の検証記録と残作業](docs/testing/google-17.88.13.md)。Mac の毎朝 9:20 の監視に APKMirror を追加。次の確認はログイン済みテスト環境での送受信と会話継続。microG のログイン画面到達と区別して記録する。

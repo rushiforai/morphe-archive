@@ -9,6 +9,7 @@ import static org.junit.Assert.*;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.tiktok.settings.Settings;
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import com.ss.android.ugc.aweme.feed.model.AwemeRawAd;
 import java.util.ArrayList;
@@ -157,6 +158,24 @@ public class AdsFilterTest {
         assertNotEquals(before, AdsFilter.evidenceFingerprint(video));
     }
 
+    @Test public void theFingerprintReadsCommissionEvidenceOnlyWhileItsRuleIsOn() {
+        try {
+            Settings.HIDE_CREATOR_COMMISSION.save(false);
+            Video video = video(null);
+            int before = AdsFilter.evidenceFingerprint(video);
+            video.contentModel = new Content(new Business(new Alliance(1, "Creator earns commission")));
+            video.anchorsExtras = "{\"panel_top_disclosure_label\":{\"display_text\":\"Commission\"}}";
+            assertEquals("evidence of a rule that's off", before, AdsFilter.evidenceFingerprint(video));
+            AdsFilter.evidenceFingerprint(new VideoWithoutAnchors());
+            assertTrue("not read, so nothing is reported missing", HookStatus.missing("feed ad disclosures").isEmpty());
+
+            Settings.HIDE_CREATOR_COMMISSION.save(true);
+            assertNotEquals(before, AdsFilter.evidenceFingerprint(video));
+        } finally {
+            Settings.HIDE_CREATOR_COMMISSION.resetToDefault();
+        }
+    }
+
     @Test public void aBrokenLocationContractFailsOpen() {
         Video video = video(null);
         video.contentModel = new Content(new Business(new Object() {
@@ -285,6 +304,33 @@ public class AdsFilterTest {
             slot.is3rdAd = false;
             assertFalse(filter.getFiltered(slot));
             assertFalse(filter.getFiltered(new LiteVideo()));
+        } finally {
+            FeedItemsFilter.tiktokFeedItemListPresent = true;
+        }
+    }
+
+    /**
+     * The duplicate-list check compares this fingerprint, so evidence getFiltered reads that can
+     * arrive on an Aweme already delivered has to change it, and reading it must count nothing.
+     */
+    @Test public void theListFingerprintSeesLateAdEvidenceWithoutCountingIt() {
+        try {
+            FeedItemsFilter.tiktokFeedItemListPresent = false;
+            Video video = video(null);
+            video.commerceVideoAuthInfo = new Commerce();
+            int ordinary = AdsFilter.evidenceFingerprint(video);
+            Commerce filled = new Commerce();
+            filled.pseudoAd = true;
+            filled.pseudoAdData = new AwemeRawAd();
+            video.commerceVideoAuthInfo = filled;
+            assertNotEquals("a pseudo ad filled in later", ordinary, AdsFilter.evidenceFingerprint(video));
+
+            LiteAdSlot slot = new LiteAdSlot();
+            slot.is3rdAd = false;
+            int plain = AdsFilter.evidenceFingerprint(slot);
+            slot.is3rdAd = true;
+            assertNotEquals("a third-party ad slot", plain, AdsFilter.evidenceFingerprint(slot));
+            assertTrue("the fingerprint counted an ad signal", FeedFilterCounters.report().isEmpty());
         } finally {
             FeedItemsFilter.tiktokFeedItemListPresent = true;
         }

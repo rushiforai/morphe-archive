@@ -1,0 +1,7 @@
+--- e/e/a/AppBarPlacement202$Controller.smali
++++ e/e/a/AppBarPlacement202$Controller.smali
+@@ -675,0 +676,4 @@
++    invoke-static {v6, v9, v11}, Le/e/a/NgWidgets269;->searchFrameHeight(Landroid/view/View;II)I
++
++    move-result v9
++

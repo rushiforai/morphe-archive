@@ -4,7 +4,6 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.ApkFileType
@@ -16,7 +15,6 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
 
 private object ChatReactionEntitlementFingerprint : Fingerprint(
@@ -42,7 +40,7 @@ internal object ZaloSettingsFingerprint : Fingerprint(
     ),
 )
 
-/** The two reads of `cal.o`, the default reaction: a tap on the react button (`p6c.z1`) and the photo viewer's fallback (`n8g.F`). */
+/** The two reads of `cal.o`, the default reaction: a double tap on a message (`p6c.z1`) and the photo viewer's fallback (`n8g.F`). */
 private object DefaultReactionReadFingerprint : Fingerprint(
     returnType = "V",
     filters = listOf(
@@ -50,19 +48,11 @@ private object DefaultReactionReadFingerprint : Fingerprint(
     ),
 )
 
-/** `ff4.a(Canvas)`: draws the reaction control of a chat row, the react button included. */
-private object ReactButtonDrawFingerprint : Fingerprint(
-    definingClass = "Lff4;",
-    returnType = "V",
-    parameters = listOf("Landroid/graphics/Canvas;"),
-)
-
-/** `nsb.c()`: the three one-tap reactions of the photo viewer; both viewers read it. */
+/** The two photo viewers, where they read their three one-tap reactions (`nsb.c()`) while they build the buttons. */
 private object ViewerReactionsFingerprint : Fingerprint(
-    definingClass = "Lnsb;",
-    returnType = "Ljava/util/List;",
+    returnType = "V",
     parameters = emptyList(),
-    filters = listOf(methodCall(definingClass = "Lm9l;", name = "a")),
+    filters = listOf(methodCall(definingClass = "Lnsb;", name = "c", returnType = "Ljava/util/List;")),
 )
 
 /** `d2g.x0()`: sets the pictures of those three reactions, looked up among Zalo's own emoticons only. */
@@ -76,9 +66,11 @@ private object ViewerReactionIconsFingerprint : Fingerprint(
 @Suppress("unused")
 val chatReactionPickerPatch = patch(
     name = "Chat reaction picker",
-    description = "Enables the chat reaction picker without the matching subscription package, and lets you choose the default reaction.",
+    description = "Enables the chat reaction picker without the matching subscription package. Each chat has its own default reaction, chosen in the chat's options and sent by double-tapping a text message instead of the react button.",
     default = true,
 ) {
+    category("Chat")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",
@@ -87,7 +79,7 @@ val chatReactionPickerPatch = patch(
         targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, chatInfoRowsPatch, doubleTapReactPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -110,56 +102,47 @@ val chatReactionPickerPatch = patch(
 
         registerHooks(PatchId.CHAT_REACTION_PICKER, method)
         hookDefaultReaction()
+        registerChatInfoRowFeature(PatchId.CHAT_REACTION_PICKER, REACTION_CHAT_ROW)
         attachNezumiSettings("attachReaction")
     }
 }
 
-/** The default reaction: what is sent, the picture on the button, and the first one-tap reaction of the photo viewer. */
+/** The chat's default reaction: what is sent, and the first one-tap reaction of the photo viewers. */
 private fun hookDefaultReaction() {
     val any = "Ljava/lang/Object;"
     DefaultReactionReadFingerprint.matchAll(2..2).forEach { match ->
         val method = match.method
         val index = match.instructionMatches.single().index
         val register = method.getInstruction<OneRegisterInstruction>(index).registerA
+        // What is reacted to, still in its parameter register here: p6c.z1(row), static n8g.F(messageId, ...).
+        val target = when (method.parameterTypes.first().toString()) {
+            "Lzj4;" -> "p1"
+            "Lcom/zing/zalo/data/entity/chat/message/MessageId;" -> "p0"
+            else -> error("${method.name}: unexpected reader of the default reaction")
+        }
+        check(method.implementation!!.registerCount <= 16) { "${method.name}: registers too high" }
         method.addInstructions(index + 1, """
-            invoke-static/range {v$register .. v$register}, $DEFAULT_REACTION->reaction($any)$any
+            invoke-static {v$register, $target}, $DEFAULT_REACTION->reaction($any$any)$any
             move-result-object v$register
             check-cast v$register, Lm9l;
         """.trimIndent())
         registerTouched(PatchId.CHAT_REACTION_PICKER, method)
     }
 
-    // The button draws ff4.j (my reaction) when there is one, else the outlined heart: one null check, two uses.
-    check(ReactButtonDrawFingerprint.matchAll(1..1).size == 1) { "ff4.a did not match once" }
-    val draw = ReactButtonDrawFingerprint.method
-    val reads = draw.instructionList().withIndex().filter { (_, instruction) ->
-        instruction.opcode == Opcode.IGET_OBJECT &&
-            fieldOf(instruction)?.let { it.definingClass == "Lff4;" && it.name == "j" } == true
-    }
-    check(reads.size == 3) { "ff4.a: expected three reads of j, found ${reads.size}" }
-    reads.reversed().forEach { (index, instruction) ->
-        val read = instruction as TwoRegisterInstruction
-        check(read.registerA != read.registerB) { "ff4.a: j overwrites the control" }
-        draw.addInstructions(index + 1, """
-            invoke-static {v${read.registerB}, v${read.registerA}}, $DEFAULT_REACTION->icon($any$any)$any
-            move-result-object v${read.registerA}
-            check-cast v${read.registerA}, Lj8l;
+    ViewerReactionsFingerprint.matchAll(2..2).forEach { match ->
+        val method = match.method
+        val index = match.instructionMatches.single().index + 1
+        val result = method.getInstruction(index)
+        check(result.opcode == Opcode.MOVE_RESULT_OBJECT && method.implementation!!.registerCount <= 16) {
+            "${method.definingClass}: the reactions are not used as expected"
+        }
+        val list = (result as OneRegisterInstruction).registerA
+        method.addInstructions(index + 1, """
+            invoke-static {p0, v$list}, $DEFAULT_REACTION->viewerReactions(${any}Ljava/util/List;)Ljava/util/List;
+            move-result-object v$list
         """.trimIndent())
+        registerTouched(PatchId.CHAT_REACTION_PICKER, method)
     }
-    registerTouched(PatchId.CHAT_REACTION_PICKER, draw)
-
-    check(ViewerReactionsFingerprint.matchAll(1..1).size == 1) { "nsb.c did not match once" }
-    val viewer = ViewerReactionsFingerprint.method
-    val returns = viewer.instructionList().withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }
-    // The return is a branch target, so it is replaced by the call and re-added behind it.
-    val (end, result) = returns.single()
-    val list = (result as OneRegisterInstruction).registerA
-    viewer.replaceInstruction(end, "invoke-static {v$list}, $DEFAULT_REACTION->viewerReactions(Ljava/util/List;)Ljava/util/List;")
-    viewer.addInstructions(end + 1, """
-        move-result-object v$list
-        return-object v$list
-    """.trimIndent())
-    registerTouched(PatchId.CHAT_REACTION_PICKER, viewer)
 
     // tn8.j(size, code) answers null for a system emoji; the code register is still live behind the result.
     check(ViewerReactionIconsFingerprint.matchAll(1..1).size == 1) { "d2g.x0 did not match once" }

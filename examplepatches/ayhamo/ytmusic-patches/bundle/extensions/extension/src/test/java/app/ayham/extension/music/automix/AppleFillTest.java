@@ -45,7 +45,7 @@ public class AppleFillTest {
         assertArrayEquals(new boolean[]{false, false, false}, Analyzer.need(apple(), true, 200, true));
     }
 
-    /** No key from Apple: only the key runs, and so the native analyser, but not Beat This!. */
+    /** No key from Apple: only the key runs, and the native analyser when Essentia gives none, but not Beat This!. */
     @Test
     public void onlyTheKeyRunsForAMissingKey() {
         Analysis a = apple();
@@ -54,7 +54,7 @@ public class AppleFillTest {
         assertTrue(Analyzer.nativeRuns(true, false, new Analysis()));
     }
 
-    /** The native analyser: for the key, or for Beat This! finding no track; not when Beat This! found both. */
+    /** The native analyser: for a key Essentia did not give, or for Beat This! finding no track; not when Beat This! found both. */
     @Test
     public void theNativeAnalyserRunsOnlyWhenNeeded() {
         Analysis m = new Analysis();

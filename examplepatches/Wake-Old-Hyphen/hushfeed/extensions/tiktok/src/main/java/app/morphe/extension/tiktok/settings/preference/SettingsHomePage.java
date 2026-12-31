@@ -275,11 +275,12 @@ final class SettingsHomePage {
 
     /**
      * The list beside the open page on a wide screen (#856): the main page as it shows with no
-     * page open, less the open page's own rows, which the pane beside it shows.
+     * page open, less every category's own rows, which the pane beside it shows. Every category's,
+     * not only the open one's: the platform hands the rows over a message after a page changes,
+     * and the page left behind still had its rows in the list until then (#857).
      */
-    boolean showsInList(Object item, Section page, SettingsListAdapter adapter) {
-        SettingsMenuPreference menu = page == null ? null : sectionMenus.get(page);
-        if (menu != null && adapter != null && adapter.menuOf(item) == menu) return false;
+    boolean showsInList(Object item, SettingsListAdapter adapter) {
+        if (adapter != null && sectionMenus.containsValue(adapter.menuOf(item))) return false;
         return showsRow(item, null, adapter);
     }
 
@@ -543,10 +544,12 @@ final class SettingsHomePage {
         return row;
     }
 
-    void expandSection(Section section) {
+    /** Opens [section]'s rows under its row, building them the first time. True when it built them now. */
+    boolean expandSection(Section section) {
         SettingsMenuPreference menu = sectionMenus.get(section);
-        if (menu == null) return;
-        if (builtSections.add(section)) {
+        if (menu == null) return false;
+        boolean built = builtSections.add(section);
+        if (built) {
             PreferenceScreen scratch = fragment.getPreferenceManager().createPreferenceScreen(fragment.getActivity());
             PreferenceCategory category = section == Section.DIAGNOSTICS && !DebugPreferenceCategory.isAvailable()
                     ? null : createCategory(fragment.getActivity(), scratch, section);
@@ -566,6 +569,7 @@ final class SettingsHomePage {
         // Each time it opens: a row a section adds while it's closed gets its icon too.
         markRows(menu, SettingsIcons.forMenu(section.icon));
         menu.setExpanded(true);
+        return built;
     }
 
     void expandAbout() {

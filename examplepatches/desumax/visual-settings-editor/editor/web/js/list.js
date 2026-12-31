@@ -337,7 +337,7 @@ function paintList(list, parts, ...marks) {
   else if ((growHeld && growHeld !== tabHeld) || (selected && list.querySelector(`[data-row="${CSS.escape(selected)}"]`)?.closest(".growwait"))) growRelease();
   else if (growHeld) growRelease(true);
   listNote(listSeen.takeRecords());
-  if (same) list.getAnimations({ subtree: true }).forEach(a => { const t = a.effect && a.effect.target, c = t && cardOf(t); if (c) listTouched.add(c); });
+  if (same) list.getAnimations({ subtree: true }).forEach(a => { const t = a.id !== "bloom" && a.effect && a.effect.target, c = t && cardOf(t); if (c) listTouched.add(c); });
   else list.textContent = "";
   const fresh = [], tpl = document.createElement("template");
   const make = t => { tpl.innerHTML = t; const n = tpl.content.firstElementChild; n.__src = t; fresh.push(n); return n; };

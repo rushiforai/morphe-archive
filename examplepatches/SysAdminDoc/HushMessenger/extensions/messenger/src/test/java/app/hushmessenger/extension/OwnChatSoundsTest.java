@@ -54,7 +54,8 @@ public class OwnChatSoundsTest {
     private static final int SEND = 0x7f130101, SENT = 0x7f130102, IN_APP = 0x7f130103, OTHER = 0x7f130104,
         NOT_RAW = 0x7f080105, RENAMED = 0x7f130106, UNKNOWN = 0x7f130107, HUGE = 0x7f130108,
         SEEN = 0x7f130109, GROUP_SEEN = 0x7f13010a, TYPING = 0x7f13010b, RENAMED_GROUP_SEEN = 0x7f13010c,
-        RENAMED_TYPING = 0x7f13010d;
+        RENAMED_TYPING = 0x7f13010d, KEYBOARD = 0x7f13010e, RENAMED_KEYBOARD = 0x7f13010f;
+    private static final byte[] STOCK_KEYBOARD = "the stock keyboard pop".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] STOCK = "stock!!".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] RENAMED_SENT = "the stock sent sound".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] STOCK_GROUP_SEEN = "the stock group seen sound".getBytes(StandardCharsets.US_ASCII);
@@ -121,6 +122,8 @@ public class OwnChatSoundsTest {
             names.put(TYPING, "raw/sound_typing");
             files.put(RENAMED_GROUP_SEEN, STOCK_GROUP_SEEN);
             files.put(RENAMED_TYPING, STOCK_TYPING);
+            names.put(KEYBOARD, "raw/orca_composer_tab_selected");
+            files.put(RENAMED_KEYBOARD, STOCK_KEYBOARD);
         }
 
         private String part(int id, int index) {
@@ -258,6 +261,28 @@ public class OwnChatSoundsTest {
         assertArrayEquals(typing, played(OwnChatSounds.rawSound(resources, TYPING)));
         assertEquals(0, resources.stockOpens);
         assertArrayEquals("nothing picked for it", STOCK, played(OwnChatSounds.rawSound(resources, SEND)));
+    }
+
+    @Test public void theKeyboardPopIsKnownByNameOrStockFileAndCanBeYoursOrQuiet() throws Exception {
+        SoundResources resources = new SoundResources();
+        String[] hashes = new String[7];
+        Arrays.fill(hashes, "none");
+        hashes[6] = sha256(STOCK_KEYBOARD);
+        OwnChatSounds.stockHashes = hashes;
+        assertEquals("keyboard", sound(resources, KEYBOARD));
+        assertEquals("a renamed keyboard pop by its file", "keyboard", sound(resources, RENAMED_KEYBOARD));
+        assertEquals("delivered keeps its place", "delivered", OwnChatSounds.SOUNDS[6]);
+
+        Settings.preferences.edit().putBoolean(OwnChatSounds.KEY, true).commit();
+        assertArrayEquals("Messenger's own pop until one is picked", STOCK, played(OwnChatSounds.rawSound(resources, KEYBOARD)));
+        byte[] pop = ogg(" my keyboard pop");
+        pick("keyboard", pop);
+        assertArrayEquals(pop, played(OwnChatSounds.rawSound(resources, KEYBOARD)));
+        assertTrue(OwnChatSounds.silence(app, "keyboard"));
+        assertQuiet(played(OwnChatSounds.rawSound(resources, KEYBOARD)));
+        OwnChatSounds.resources = context -> resources;
+        Settings.preferences.edit().putString(OwnChatSounds.VOLUME, "media").commit();
+        assertEquals(android.media.AudioManager.STREAM_MUSIC, OwnChatSounds.stream(KEYBOARD, android.media.AudioManager.STREAM_SYSTEM));
     }
 
     @Test public void noSoundKeepsOneQuietAndUndoPutsBackWhatItHad() throws Exception {
@@ -614,6 +639,61 @@ public class OwnChatSoundsTest {
         assertNotNull(spec);
         assertEquals("media", ChoiceCodec.clean(spec, "media"));
         assertNull("a volume this build doesn't offer", ChoiceCodec.clean(spec, "ring"));
+    }
+
+    /** The level turns every listed sound down from the volume Messenger sets, and leaves every other sound alone. */
+    @Test public void theLevelTurnsDownEveryListedSoundAndNothingElse() throws Exception {
+        SoundResources resources = new SoundResources();
+        OwnChatSounds.resources = context -> resources;
+        Settings.preferences.edit().putString(OwnChatSounds.LEVEL, "25").commit();
+        assertEquals("off", 0.8f, OwnChatSounds.level(0.8f, SEND), 0f);
+
+        Settings.preferences.edit().putBoolean(OwnChatSounds.KEY, true).remove(OwnChatSounds.LEVEL).commit();
+        assertEquals("Full until one is picked", 0.8f, OwnChatSounds.level(0.8f, SEND), 0f);
+        assertTrue(Settings.activeAt.isEmpty());
+
+        Settings.preferences.edit().putString(OwnChatSounds.LEVEL, "50").commit();
+        assertEquals(0.4f, OwnChatSounds.level(0.8f, SEND), 1e-6f);
+        assertEquals("Messenger's own sound too", 0.5f, OwnChatSounds.level(1f, SENT), 1e-6f);
+        assertEquals(0.5f, OwnChatSounds.level(1f, KEYBOARD), 1e-6f);
+        assertEquals("another raw sound", 0.8f, OwnChatSounds.level(0.8f, OTHER), 0f);
+        assertTrue(Settings.activeAt.containsKey(OwnChatSounds.KEY));
+        Settings.preferences.edit().putString(OwnChatSounds.LEVEL, "75").commit();
+        assertEquals(0.75f, OwnChatSounds.level(1f, TYPING), 1e-6f);
+        Settings.preferences.edit().putString(OwnChatSounds.LEVEL, "10").commit();
+        assertEquals("a level this build doesn't offer", 1f, OwnChatSounds.level(1f, TYPING), 0f);
+        Settings.preferences.edit().putString(OwnChatSounds.LEVEL, "25").putBoolean("paused", true).commit();
+        assertEquals("paused", 1f, OwnChatSounds.level(1f, SEND), 0f);
+        Settings.preferences.edit().putBoolean("paused", false).commit();
+
+        resources.broken = new IllegalStateException("table gone");
+        assertEquals(1f, OwnChatSounds.level(1f, IN_APP), 0f);
+        assertTrue("the failure is recorded", Settings.hookErrors.containsKey(OwnChatSounds.KEY));
+    }
+
+    @Test public void theLevelChoiceSavesATapAndABackupCarriesIt() throws Exception {
+        Settings.preferences.edit().putBoolean(OwnChatSounds.KEY, true).commit();
+        OpenSections.all();
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = screen.get().getWindow().getDecorView();
+            android.widget.RadioGroup group = root.findViewWithTag("own_chat_sounds_level_choices");
+            assertEquals(OwnChatSounds.LEVELS.length, group.getChildCount());
+            android.widget.RadioButton full = root.findViewWithTag(OwnChatSounds.LEVEL + "_100");
+            assertTrue("Full shows until one is picked", full.isChecked());
+            android.widget.RadioButton quarter = root.findViewWithTag(OwnChatSounds.LEVEL + "_25");
+            assertEquals("A quarter", quarter.getText().toString());
+            quarter.performClick();
+            assertEquals("25", Settings.preferences.getString(OwnChatSounds.LEVEL, null));
+            assertTrue(quarter.isChecked());
+            assertFalse(full.isChecked());
+            assertEquals("Chat sound level: A quarter", ShadowToast.getTextOfLatestToast());
+        }
+        String backup = ChoiceCodec.encode(Settings.preferences, Set.of(OwnChatSounds.KEY));
+        assertEquals("25", ChoiceCodec.parse(backup).get(OwnChatSounds.LEVEL));
+        assertFalse(ChoiceCodec.encode(Settings.preferences, Set.of("stories")).contains(OwnChatSounds.LEVEL));
+        ChoiceCodec.Value spec = ChoiceCodec.value(OwnChatSounds.LEVEL);
+        assertEquals("75", ChoiceCodec.clean(spec, "75"));
+        assertNull("a level this build doesn't offer", ChoiceCodec.clean(spec, "10"));
     }
 
     /** The name of the sound the raw resource [id] is, or null. */

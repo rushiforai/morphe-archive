@@ -1,0 +1,10 @@
+--- e/e/a/r.smali
++++ e/e/a/r.smali
+@@ -171,5 +171,7 @@
+ 
+     invoke-virtual {p3, p1}, Landroid/widget/TextView;->setTextColor(I)V
+ 
++    invoke-static {p0, p2}, Le/e/a/CommentSearchUi268;->highlight(Ljava/lang/Object;Landroid/view/View;)V
++
+     return-object p2
+ .end method

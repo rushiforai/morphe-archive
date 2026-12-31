@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.2](https://github.com/assc0d3r/GLYPHCHEMY/compare/v2.0.1...v2.0.2) (2026-12-31)
+
+### Bug Fixes
+
+* **ci:** sync patch inventory and README feature registry ([af71172](https://github.com/assc0d3r/GLYPHCHEMY/commit/af71172d86ada4d654b20a82a0c1bce478d2fbd9))
+
+## [2.0.1](https://github.com/assc0d3r/GLYPHCHEMY/compare/v2.0.0...v2.0.1) (2026-12-31)
+
+### Bug Fixes
+
+* **gboard-18.8.3:** make all selected patches apply on 18.8.3 ([dd62ae0](https://github.com/assc0d3r/GLYPHCHEMY/commit/dd62ae0755801f400e85cfd90a3678b21a99c6da))
+
 ## [2.0.0](https://github.com/assc0d3r/GLYPHCHEMY/compare/v1.9.0...v2.0.0) (2026-12-29)
 
 ### ⚠ BREAKING CHANGES

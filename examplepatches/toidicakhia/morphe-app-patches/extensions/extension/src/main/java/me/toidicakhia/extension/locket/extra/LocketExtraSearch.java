@@ -154,13 +154,17 @@ final class LocketExtraSearch {
 
     void clearSearch(boolean dismissKeyboard) {
         if (self.searchInput != null) {
-            self.searchInput.setText("");
-            self.searchInput.clearFocus();
+            if (self.searchInput.length() == 0) {
+                applySearchFilter("", true);
+            } else {
+                self.searchInput.setText("");
+            }
             if (dismissKeyboard) {
+                self.searchInput.clearFocus();
                 hideSoftKeyboard(self.searchInput);
             }
         }
-        if (self.sheetContainer != null) {
+        if (dismissKeyboard && self.sheetContainer != null) {
             self.sheetContainer.requestFocus();
         }
     }
@@ -264,9 +268,9 @@ final class LocketExtraSearch {
             }
         }
         if (self.emptySearchBtn != null) {
-            self.emptySearchBtn.setText(queryActive
-                    ? LocketStrings.t("locket.clear_search")
-                    : LocketStrings.t("locket.show_all"));
+            self.emptySearchBtn.setText(categoryActive
+                    ? LocketStrings.t("locket.show_all")
+                    : LocketStrings.t("locket.clear_search"));
         }
         if (self.emptySearchView != null) {
             self.emptySearchView.setVisibility(filtering && visibleCount == 0 ? View.VISIBLE : View.GONE);

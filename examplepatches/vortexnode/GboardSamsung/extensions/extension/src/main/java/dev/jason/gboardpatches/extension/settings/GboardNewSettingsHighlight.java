@@ -85,6 +85,20 @@ public final class GboardNewSettingsHighlight {
     public static final String ITEM_WHATS_NEW_V427 = "whats_new_v427";
     public static final String ITEM_HISTORY_V427 = "history_v427";
 
+    // v4.28.0 new, updated, fixed & moved settings (all highlighted with teal dot)
+    public static final String ITEM_SYMBOL_FOOTER_V428 = "symbol_footer_v428";
+    public static final String ITEM_LANGUAGE_SPACEBAR_V428 = "language_spacebar_v428";
+    public static final String ITEM_BACKUP_RESTORE_V428 = "backup_restore_v428";
+    public static final String ITEM_CLIPBOARD_V428 = "clipboard_v428";
+    public static final String ITEM_AMOLED_BLACK_V428 = "amoled_black_v428";
+    public static final String ITEM_KEY_EFFECTS_V428 = "key_effects_v428";
+    public static final String ITEM_TEXT_SHORTCUTS_V428 = "text_shortcuts_v428";
+    public static final String ITEM_SECOND_TOOLBAR_V428 = "second_toolbar_v428";
+    public static final String ITEM_SPLIT_KEYBOARD_V428 = "split_keyboard_v428";
+    public static final String ITEM_ABOUT_V428 = "about_v428";
+    public static final String ITEM_WHATS_NEW_V428 = "whats_new_v428";
+    public static final String ITEM_HISTORY_V428 = "history_v428";
+
     public static final class Item {
         public final String id;
         public final String featureClassName;
@@ -122,9 +136,9 @@ public final class GboardNewSettingsHighlight {
                     0),
             new Item(
                     ITEM_DISABLE_ENTER_ONE_HANDED,
-                    "dev.jason.gboardpatches.extension.longpressquickactions.GboardLongPressQuickActionsSettingsFeature",
+                    "dev.jason.gboardpatches.extension.longpressquickactions.GboardDisableEnterOneHandedSettingsFeature",
                     "4.17.0",
-                    R.string.gboard_patches_long_press_quick_actions_disable_enter_one_handed_title),
+                    0),
             new Item(
                     ITEM_CLIPBOARD_BACKSPACE,
                     "dev.jason.gboardpatches.extension.clipboard.GboardClipboardSettingsFeature",
@@ -187,7 +201,7 @@ public final class GboardNewSettingsHighlight {
                     0),
             new Item(
                     ITEM_DISABLE_GIFS_STICKERS,
-                    "dev.jason.gboardpatches.extension.disablegifsstickers.GboardDisableGifsStickersSettingsFeature",
+                    "dev.jason.gboardpatches.extension.symbolfooter.GboardSymbolFooterOrderSettingsFeature",
                     "4.24.0",
                     0),
             new Item(
@@ -396,6 +410,67 @@ public final class GboardNewSettingsHighlight {
                     ITEM_HISTORY_V427,
                     "",
                     "4.27.0",
+                    0),
+            // v4.28.0 entries
+            new Item(
+                    ITEM_SYMBOL_FOOTER_V428,
+                    "dev.jason.gboardpatches.extension.symbolfooter.GboardSymbolFooterOrderSettingsFeature",
+                    "4.28.0",
+                    0),
+            new Item(
+                    ITEM_LANGUAGE_SPACEBAR_V428,
+                    "dev.jason.gboardpatches.extension.spacebargesture.GboardLanguageSettingsFeature",
+                    "4.28.0",
+                    0),
+            new Item(
+                    ITEM_BACKUP_RESTORE_V428,
+                    "dev.jason.gboardpatches.extension.backuprestore.GboardBackupRestoreSettingsFeature",
+                    "4.28.0",
+                    0),
+            new Item(
+                    ITEM_CLIPBOARD_V428,
+                    "dev.jason.gboardpatches.extension.clipboard.settings.GboardClipboardSettingsFeature",
+                    "4.28.0",
+                    0),
+            new Item(
+                    ITEM_AMOLED_BLACK_V428,
+                    "dev.jason.gboardpatches.extension.frostedglass.GboardAmoledBlackSettingsFeature",
+                    "4.28.0",
+                    0),
+            new Item(
+                    ITEM_KEY_EFFECTS_V428,
+                    "dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsSettingsFeature",
+                    "4.28.0",
+                    0),
+            new Item(
+                    ITEM_TEXT_SHORTCUTS_V428,
+                    "dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsSettingsFeature",
+                    "4.28.0",
+                    0),
+            new Item(
+                    ITEM_SECOND_TOOLBAR_V428,
+                    "dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarSettingsFeature",
+                    "4.28.0",
+                    0),
+            new Item(
+                    ITEM_SPLIT_KEYBOARD_V428,
+                    "dev.jason.gboardpatches.extension.splitkeyboard.GboardSplitKeyboardSettingsFeature",
+                    "4.28.0",
+                    0),
+            new Item(
+                    ITEM_ABOUT_V428,
+                    "",
+                    "4.28.0",
+                    0),
+            new Item(
+                    ITEM_WHATS_NEW_V428,
+                    "",
+                    "4.28.0",
+                    0),
+            new Item(
+                    ITEM_HISTORY_V428,
+                    "",
+                    "4.28.0",
                     0)
     ));
 

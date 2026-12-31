@@ -19,6 +19,7 @@ import app.morphe.util.names.origName
 import app.morphe.util.names.tgMutableClassDefBy
 import app.morphe.util.names.tgMutableClassDefByOrNull
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -38,7 +39,9 @@ private const val RANDOMS_LOOKUP = "SELECT mid, uid FROM randoms_v2 WHERE random
 
 /**
  * Keep self-destructing secret chat messages (#82): the self-destruct timer's two lists, handed over.
- * And the other person's deletes in a secret chat, handed over before Telegram carries them out (#120).
+ * And the other person's deletes in a secret chat, handed over before Telegram carries them out (#120),
+ * and the whole secret chat they delete, asked about before Telegram deletes it (#82), and the history
+ * they clear for both of you, asked about before Telegram empties the chat (#82).
  */
 class KeepSecretTimedFixtureTest {
     private fun shape(i: Instruction) = listOf(i.opcode, i.namedRegisters(), i.controlRef())
@@ -169,6 +172,133 @@ class KeepSecretTimedFixtureTest {
                 val context = secretContext(build)
                 mutate(context)
                 val plan = context.resolveKeepSecretDeletes()
+                assertNotNull("${build.name}: $change", plan.missing)
+                assertEquals("${build.name}: $change", null, plan.method)
+                val hooked = context.tgMutableClassDefBy(SECRET_HELPER).methods
+                    .filter { m -> m.controlBody().any { it.controlRef()?.startsWith(KEEP_SECRET_TIMED) == true } }
+                assertEquals("${build.name}: $change hooks nothing", emptyList<Any>(), hooked)
+            }
+        }
+    }
+
+    @Test fun `a secret chat the other person deletes asks first, right after its flag is read`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = secretContext(build)
+            val plan = context.resolveKeepSecretHistory()
+            assertEquals("$name: ${plan.missing}", null, plan.missing)
+            val update = plan.method!!
+            val before = update.controlBody()
+            // Read independently of the patch: the flag's one read, on a discarded chat, and the branch on it.
+            val reads = before.indices.filter { before[it].controlRef() == SECRET_HISTORY_DELETED }
+            assertEquals(name, 1, reads.size)
+            val read = reads.single()
+            val flag = (before[read] as TwoRegisterInstruction).registerA
+            assertEquals(name, Opcode.IF_EQZ, before[read + 1].opcode)
+            assertEquals("$name: the branch is on the flag", flag, (before[read + 1] as OneRegisterInstruction).registerA)
+            assertEquals(name, Opcode.INSTANCE_OF, before[read - 2].opcode)
+            assertEquals("$name: only for a discarded chat", SECRET_DISCARDED, before[read - 2].controlRef())
+
+            applyKeepSecretHistory(plan)
+
+            val after = update.controlBody()
+            assertEquals(name, before.size + 2, after.size)
+            assertEquals(name, SECRET_HISTORY_DELETED, after[read].controlRef())
+            assertEquals(name, Opcode.INVOKE_STATIC, after[read + 1].opcode)
+            assertEquals(name, SECRET_HISTORY, after[read + 1].controlRef())
+            val ask = after[read + 1] as FiveRegisterInstruction
+            assertEquals("$name: asked with the flag alone", 1, ask.registerCount)
+            assertEquals(name, flag, ask.registerC)
+            assertEquals(name, Opcode.MOVE_RESULT, after[read + 2].opcode)
+            assertEquals("$name: the answer is what's branched on", flag, (after[read + 2] as OneRegisterInstruction).registerA)
+            assertEquals("$name: the rest stays", before.map(::shape), after.filterIndexed { at, _ -> at != read + 1 && at != read + 2 }.map(::shape))
+        }
+    }
+
+    @Test fun `a moved deleted chat flag leaves it to Telegram before any edit`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val changes = linkedMapOf<String, (BytecodePatchContext) -> Unit>(
+                "no processUpdateEncryption" to { context ->
+                    context.tgMutableClassDefBy(SECRET_HELPER).methods.removeAll { it.origName == "processUpdateEncryption" }
+                },
+                "the flag isn't branched on right away" to { context ->
+                    val update = context.tgMutableClassDefBy(SECRET_HELPER).methods.single { it.origName == "processUpdateEncryption" }
+                    update.addInstructions(update.controlBody().indexOfFirst { it.controlRef() == SECRET_HISTORY_DELETED } + 1, "nop")
+                },
+            )
+            for ((change, mutate) in changes) {
+                val context = secretContext(build)
+                mutate(context)
+                val plan = context.resolveKeepSecretHistory()
+                assertNotNull("${build.name}: $change", plan.missing)
+                assertEquals("${build.name}: $change", null, plan.method)
+                val hooked = context.tgMutableClassDefBy(SECRET_HELPER).methods
+                    .filter { m -> m.controlBody().any { it.controlRef()?.startsWith(KEEP_SECRET_TIMED) == true } }
+                assertEquals("${build.name}: $change hooks nothing", emptyList<Any>(), hooked)
+            }
+        }
+    }
+
+    @Test fun `a secret chat history the other person clears asks first, and a yes goes straight to the return`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = secretContext(build)
+            val plan = context.resolveKeepSecretCleared()
+            assertEquals("$name: ${plan.missing}", null, plan.missing)
+            val decrypted = plan.method!!
+            val before = decrypted.controlBody()
+            // Read independently of the patch: the one check for a cleared history, and its arm.
+            val checks = before.indices.filter { before[it].opcode == Opcode.INSTANCE_OF && before[it].controlRef() == SECRET_FLUSH_ACTION }
+            assertEquals(name, 1, checks.size)
+            val arm = checks.single() + 2
+            val armShape = listOf(Opcode.IGET, Opcode.INT_TO_LONG, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_WIDE, Opcode.NEW_INSTANCE,
+                Opcode.INVOKE_DIRECT, Opcode.INVOKE_STATIC, Opcode.RETURN_OBJECT)
+            assertEquals(name, armShape, before.subList(arm, arm + armShape.size).map { it.opcode })
+            assertEquals(name, SECRET_DIALOG_ID, before[arm + 2].controlRef())
+            assertEquals(name, SECRET_ON_UI, before[arm + 6].controlRef())
+            val built = before[arm + 5] as FiveRegisterInstruction
+            val made = before[arm + 4]
+            val back = before[arm + 7]
+            assertEquals(name, arm + 4, plan.at)
+
+            applyKeepSecretCleared(plan)
+
+            val after = decrypted.controlBody()
+            assertEquals(name, before.size + 3, after.size)
+            val ask = after[arm + 4] as FiveRegisterInstruction
+            assertEquals(name, Opcode.INVOKE_STATIC, ask.opcode)
+            assertEquals(name, SECRET_CLEARED, after[arm + 4].controlRef())
+            assertEquals("$name: asked with the helper and the chat's dialog ID", listOf(built.registerD, built.registerE, built.registerE + 1),
+                after[arm + 4].namedRegisters())
+            assertEquals(name, Opcode.MOVE_RESULT, after[arm + 5].opcode)
+            val answer = (after[arm + 5] as OneRegisterInstruction).registerA
+            assertEquals("$name: the answer goes in the register the emptying is about to take", (made as OneRegisterInstruction).registerA, answer)
+            assertEquals(name, Opcode.IF_NEZ, after[arm + 6].opcode)
+            assertEquals(name, answer, (after[arm + 6] as OneRegisterInstruction).registerA)
+            val target = (decrypted.implementation!!.instructions.toList()[arm + 6] as BuilderOffsetInstruction).target.location
+            assertEquals("$name: a yes lands on the return", arm + 10, target.index)
+            assertEquals(name, shape(back), shape(after[arm + 10]))
+            assertEquals("$name: the rest stays", before.map(::shape), after.filterIndexed { at, _ -> at !in arm + 4..arm + 6 }.map(::shape))
+        }
+    }
+
+    @Test fun `a moved cleared history leaves it to Telegram before any edit`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val changes = linkedMapOf<String, (BytecodePatchContext) -> Unit>(
+                "no processDecryptedObject" to { context ->
+                    context.tgMutableClassDefBy(SECRET_HELPER).methods.removeAll { m -> m.clearsHistory() }
+                },
+                "the emptying isn't posted right after it's built" to { context ->
+                    val decrypted = context.tgMutableClassDefBy(SECRET_HELPER).methods.single { m -> m.clearsHistory() }
+                    val check = decrypted.controlBody().indexOfFirst { it.opcode == Opcode.INSTANCE_OF && it.controlRef() == SECRET_FLUSH_ACTION }
+                    val made = decrypted.controlBody().drop(check).indexOfFirst { it.opcode == Opcode.NEW_INSTANCE } + check
+                    decrypted.addInstructions(made + 2, "nop")
+                },
+            )
+            for ((change, mutate) in changes) {
+                val context = secretContext(build)
+                mutate(context)
+                val plan = context.resolveKeepSecretCleared()
                 assertNotNull("${build.name}: $change", plan.missing)
                 assertEquals("${build.name}: $change", null, plan.method)
                 val hooked = context.tgMutableClassDefBy(SECRET_HELPER).methods

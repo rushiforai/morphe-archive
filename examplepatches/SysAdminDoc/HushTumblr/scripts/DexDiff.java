@@ -314,7 +314,8 @@ public class DexDiff {
             Map.entry("blogHeaderImages", 1), Map.entry("forYouTab", 3), Map.entry("dashboardTabRow", 4), Map.entry("replyKeyboard", 2),
             Map.entry("readerName", 2),
             Map.entry("readableTabs", 2), Map.entry("plainPostText", 3), Map.entry("quickTags", 3), Map.entry("postTextSelection", 3),
-            Map.entry("nameBadges", 3), Map.entry("filteredCoverTags", 4), Map.entry("footerLayout", 4));
+            Map.entry("nameBadges", 3), Map.entry("filteredCoverTags", 4), Map.entry("footerLayout", 4),
+            Map.entry("avatarShapes", 4));
 
     /**
      * A start-call, next-call, sole-call or once-call line: its method reference, the next-call's
@@ -9084,6 +9085,105 @@ public class DexDiff {
             return answer;
         }
 
+        /** The names Tumblr's avatar shape enum gives its constants, which SquareAvatars reads. */
+        static final Set<String> AVATAR_SHAPE_NAMES = Set.of("UNKNOWN", "CIRCLE", "SQUARE");
+
+        /**
+         * Square avatars. Tumblr's avatar shape is the enum the rule's [backing] frame takes in its
+         * one instance (shape, I)V, the enum whose initializer names exactly UNKNOWN, CIRCLE and
+         * SQUARE. Two setters take a shape alone and store it in their own class's field of it right
+         * before returning themselves: the avatar builder's, which answers an interface its class
+         * implements, in a class one of whose methods reads that field beside the [corner] radius,
+         * and the accessory layer's, which answers its own class, a class keeping a [drawee] view.
+         * Each of the three hands its shape to [hook] first thing and casts the answer back into the
+         * same parameter, so a circle can come back square.
+         */
+        void avatarShapes(Contract c) {
+            String hook = c.strings.get(0), backing = c.strings.get(1), drawee = c.strings.get(2), corner = c.strings.get(3);
+            ClassDef frame = clean.classes.get(backing);
+            List<Method> backs = new ArrayList<>();
+            if (frame != null) for (Method m : frame.getMethods()) {
+                if (m.getImplementation() == null || isStatic(m) || m.getParameterTypes().size() != 2 || !m.getReturnType().equals("V")
+                        || !m.getParameterTypes().get(1).toString().equals("I")) continue;
+                if (avatarShape(m.getParameterTypes().get(0).toString())) backs.add(m);
+            }
+            Method back = unique(backs, "the avatar backing's shape method");
+            String shape = back == null ? null : back.getParameterTypes().get(0).toString();
+            List<Method> builders = new ArrayList<>(), layers = new ArrayList<>();
+            if (shape != null) for (Method m : tumblrMethods()) {
+                if (isStatic(m) || m.getParameterTypes().size() != 1 || !m.getParameterTypes().get(0).toString().equals(shape)) continue;
+                ClassDef owner = clean.classes.get(m.getDefiningClass());
+                String field = owner == null ? null : storedShape(owner, m, shape);
+                if (field == null) continue;
+                boolean keepsView = false;
+                for (Field f : owner.getFields()) keepsView |= f.getType().equals(drawee);
+                if (owner.getInterfaces().contains(m.getReturnType()) && readsBeside(owner, field, corner)) builders.add(m);
+                else if (m.getReturnType().equals(owner.getType()) && keepsView) layers.add(m);
+            }
+            Method builder = shape == null ? null : unique(builders, "the avatar builder's shape setter");
+            Method layer = shape == null ? null : unique(layers, "the avatar accessory layer's shape setter");
+            boolean found = builder != null && layer != null;
+            if (found) for (Method old : List.of(builder, layer, back)) found &= shapeFirst(old, hook, shape);
+            capability(c.callee, found);
+        }
+
+        /** Whether [type] is an enum whose initializer names exactly {@link #AVATAR_SHAPE_NAMES}. */
+        boolean avatarShape(String type) {
+            ClassDef cd = clean.classes.get(type);
+            if (cd == null || !"Ljava/lang/Enum;".equals(cd.getSuperclass())) return false;
+            for (Method m : cd.getMethods()) {
+                if (m.getName().equals("<clinit>")) return AVATAR_SHAPE_NAMES.equals(clean.texts.get(m.toString()));
+            }
+            return false;
+        }
+
+        /**
+         * The name of [owner]'s own field of [shape] that [m], at most four steps long, stores its
+         * one parameter in right before it returns itself, or null.
+         */
+        String storedShape(ClassDef owner, Method m, String shape) {
+            List<Instruction> body = instructions(m);
+            int n = body.size(), self = parameter(m, -1), value = parameter(m, 0);
+            if (n < 2 || n > 4) return null;
+            Instruction store = body.get(n - 2);
+            FieldReference kept = field(store);
+            if (store.getOpcode() != Opcode.IPUT_OBJECT || kept == null || !kept.getDefiningClass().equals(owner.getType())
+                    || !kept.getType().equals(shape) || ((TwoRegisterInstruction) store).getRegisterA() != value
+                    || ((TwoRegisterInstruction) store).getRegisterB() != self || !movesTo(body.get(n - 1), self, Opcode.RETURN_OBJECT)) return null;
+            return kept.getName();
+        }
+
+        /** Whether a method of [owner] reads its own field [name] and an R$dimen field named [corner]. */
+        boolean readsBeside(ClassDef owner, String name, String corner) {
+            for (Method m : owner.getMethods()) {
+                boolean reads = false, radius = false;
+                for (Instruction i : instructions(m)) {
+                    FieldReference f = field(i);
+                    if (f == null) continue;
+                    reads |= i.getOpcode() == Opcode.IGET_OBJECT && f.getDefiningClass().equals(owner.getType()) && f.getName().equals(name);
+                    radius |= i.getOpcode() == Opcode.SGET && f.getName().equals(corner) && f.getDefiningClass().endsWith("R$dimen;");
+                }
+                if (reads && radius) return true;
+            }
+            return false;
+        }
+
+        /** [hook] handed [old]'s first parameter, a [shape], first thing, its answer cast back into that parameter. */
+        boolean shapeFirst(Method old, String hook, String shape) {
+            int given = parameter(old, 0);
+            if (given > 15) { fail(hook + " can't take the shape in v" + given + " of " + old); return false; }
+            Method m = actual(old);
+            if (!hookAt(old, m, 0, hook, List.of(given), given, List.of())) return false;
+            int at = callSites(instructions(m), hook).get(0);
+            Instruction cast = get(instructions(m), at + 2);
+            if (at != 0 || !movesTo(cast, given, Opcode.CHECK_CAST) || !shape.equals(String.valueOf(reference(cast)))) {
+                fail(hook + "'s answer isn't cast back to " + shape + " first thing in " + m);
+                return false;
+            }
+            remove(m, at + 2, at + 3);
+            return true;
+        }
+
         /**
          * Show tags on filtered posts. The binder of a filtered post's cover is the one Tumblr method
          * taking (item, [holder], List, I) that fills a [card] with (List, Z). First thing, it reads
@@ -9730,6 +9830,7 @@ public class DexDiff {
                     case "postTextSelection": postTextSelection(c); break;
                     case "nameBadges": nameBadges(c); break;
                     case "footerLayout": footerLayout(c); break;
+                    case "avatarShapes": avatarShapes(c); break;
                     case "filteredCoverTags": filteredCoverTags(c); break;
                     case "replyKeyboard": replyKeyboard(c); break;
                     case "storeButtons": storeButtons(c); break;

@@ -130,7 +130,7 @@ internal fun arrangeYouTubeSettings(root: Element) {
     misc?.movePreferencesTo(
         backup,
         "revanced_language", "revanced_translations", "morphe_settings_new_indicator_days",
-        "morphe_settings_new_indicator_clear",
+        "morphe_settings_new_indicator_clear", "morphe_settings_new_indicator_shortcut",
         "revanced_patches_update_notice", "revanced_patches_update_check", "revanced_default_app_settings",
         prepend = true,
     )

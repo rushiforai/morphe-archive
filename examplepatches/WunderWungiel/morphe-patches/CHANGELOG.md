@@ -1,3 +1,9 @@
+## [1.17.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.17.0...v1.17.1) (2026-12-30)
+
+### 🚀 Updated App Support
+
+* **Battery Guru:** support 2.5.1.6 ([f3e1b53](https://github.com/WunderWungiel/morphe-patches/commit/f3e1b53dcdeb3a5a2c36cd1c1a657a06d7ff6f9c))
+
 ## [1.17.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.16.1...v1.17.0) (2026-12-29)
 
 ### Features

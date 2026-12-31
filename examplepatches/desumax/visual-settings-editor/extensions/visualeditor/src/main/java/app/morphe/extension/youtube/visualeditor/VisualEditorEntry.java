@@ -63,6 +63,7 @@ public final class VisualEditorEntry {
     public static void onActivity(Activity activity) {
         try {
             EngineWarmup.soon(activity);
+            EarlyPage.watch(activity);
         } catch (Throwable ex) {
             Logger.printDebug(() -> "Visual editor: nothing made ready ahead");
         }
@@ -75,6 +76,7 @@ public final class VisualEditorEntry {
      */
     public static void onSettingsInitializing(PreferenceFragment fragment) {
         try {
+            EarlyPage.watch(fragment.getActivity()); // (YouTube came back at its settings: onActivity did not run)
             takeRequestedScreen(fragment.getActivity());
             preHide(fragment.getActivity());
         } catch (Throwable ex) {
@@ -135,6 +137,7 @@ public final class VisualEditorEntry {
                 preHiddenBg = new WeakReference<>(decor);
                 preHiddenOldBg = decor.getBackground();
                 decor.setBackgroundColor(WebEditorDialog.themeBackground(activity));
+                if (requestedScreen == null) MenuPicture.show(activity); // better than a colour: the menu itself, as it was last seen
             }
         } catch (Throwable ex) {
             Logger.printDebug(() -> "Visual editor: could not colour the screen behind the editor");
@@ -156,6 +159,7 @@ public final class VisualEditorEntry {
         if (v != null) {
             v.setVisibility(View.VISIBLE);
             // the editor did not open: the window gets its own background back
+            MenuPicture.takeOff(0);
             View decor = preHiddenBg.get();
             if (decor != null) decor.setBackground(preHiddenOldBg);
         }

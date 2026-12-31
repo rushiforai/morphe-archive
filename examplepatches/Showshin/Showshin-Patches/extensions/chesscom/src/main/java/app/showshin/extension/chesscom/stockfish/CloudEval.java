@@ -8,18 +8,24 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URLEncoder;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
 import app.showshin.extension.chesscom.Utils;
 import app.showshin.extension.chesscom.misc.Network;
 
 /**
- * Optional accelerator for Local Stockfish reviews: sequentially queries Lichess's pre-computed
- * Cloud Eval cache from ply 0 forward while Stockfish workers search backwards from the end of the
- * game. Runs until the first cache miss (404), network error, 429 (with a 65s global backoff to
- * respect Lichess's API rules), or a ply already evaluated by Stockfish.
+ * Optional accelerator for Local Stockfish reviews: fills opening plies from an in-memory session
+ * LRU cache (0 ms on repeat openings) and Lichess's Cloud Eval API via 2-way pipelining while
+ * local Stockfish workers search backwards from the end of the game. Stops immediately on first
+ * cache miss (404), network error, 429 (65s global backoff), repeated board placement, or a ply
+ * already evaluated by Stockfish.
  */
 final class CloudEval {
     private static final String ENDPOINT = "https://lichess.org/api/cloud-eval";
@@ -27,6 +33,15 @@ final class CloudEval {
     private static final int CONNECT_TIMEOUT_MS = 3_000;
     private static final int READ_TIMEOUT_MS = 4_000;
     private static final long RATE_LIMIT_BACKOFF_MS = 65_000L;
+    private static final int CACHE_MAX = 128;
+
+    private static final Map<String, Engine.Result> CACHE =
+        new LinkedHashMap<String, Engine.Result>(CACHE_MAX, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, Engine.Result> eldest) {
+                return size() > CACHE_MAX;
+            }
+        };
 
     private static volatile long blockedUntil;
 
@@ -34,22 +49,105 @@ final class CloudEval {
 
     static Thread startPrefetch(String[] fens, int lines, AtomicReferenceArray<Engine.Result> results,
                                 AtomicBoolean stop) {
-        if (fens == null || fens.length == 0 || System.currentTimeMillis() < blockedUntil) return null;
-        Thread thread = new Thread(() -> {
-            int hits = 0;
-            for (int ply = 0; ply < fens.length && !stop.get(); ply++) {
-                if (results.get(ply) != null) break;
-                String fen = fens[ply];
-                if (fen == null || fen.isEmpty()) break;
-                Engine.Result eval = query(fen, lines);
-                if (eval == null) break; // Stop on first 404, 429, timeout, or offline error.
-                if (results.compareAndSet(ply, null, eval)) hits++;
+        if (fens == null || fens.length == 0) return null;
+        // Never use Cloud Eval past the first repeated board placement (protects 3-fold repetition evals).
+        int limit = uniquePrefixLength(fens);
+        if (limit <= 0) return null;
+
+        // Synchronous 0 ms fill from in-memory session cache for any leading cached plies.
+        int startPly = 0;
+        int cacheHits = 0;
+        while (startPly < limit) {
+            String fen = fens[startPly];
+            if (fen == null || fen.isEmpty()) break;
+            Engine.Result cached = getCached(fen, lines);
+            if (cached == null) break;
+            if (results.compareAndSet(startPly, null, cached)) cacheHits++;
+            startPly++;
+        }
+        if (cacheHits > 0) Utils.log("Cloud Eval cache filled " + cacheHits + " plies");
+        if (startPly >= limit || System.currentTimeMillis() < blockedUntil) return null;
+
+        final int firstUncached = startPly;
+        final int maxPly = limit;
+        Thread coordinator = new Thread(() -> {
+            AtomicInteger nextPly = new AtomicInteger(firstUncached);
+            AtomicBoolean done = new AtomicBoolean(false);
+            AtomicInteger netHits = new AtomicInteger();
+
+            Runnable worker = () -> {
+                while (!stop.get() && !done.get()) {
+                    int ply = nextPly.getAndIncrement();
+                    if (ply >= maxPly || results.get(ply) != null) {
+                        done.set(true);
+                        break;
+                    }
+                    String fen = fens[ply];
+                    if (fen == null || fen.isEmpty()) {
+                        done.set(true);
+                        break;
+                    }
+                    Engine.Result eval = getCached(fen, lines);
+                    if (eval == null) {
+                        eval = query(fen, lines);
+                        if (eval == null) {
+                            done.set(true);
+                            break;
+                        }
+                        putCached(fen, lines, eval);
+                    }
+                    if (results.compareAndSet(ply, null, eval)) netHits.incrementAndGet();
+                }
+            };
+
+            // Pipeline 2 concurrent requests so Cloud Eval fills ~2x faster ahead of Stockfish workers.
+            Thread peer = new Thread(worker, "MorpheCloudEval2");
+            peer.setDaemon(true);
+            peer.start();
+            try {
+                worker.run();
+                peer.join();
+            } catch (InterruptedException interrupted) {
+                peer.interrupt();
+                Thread.currentThread().interrupt();
             }
+            int hits = netHits.get();
             if (hits > 0) Utils.log("Lichess Cloud Eval filled " + hits + " plies");
         }, "MorpheCloudEval");
-        thread.setDaemon(true);
-        thread.start();
-        return thread;
+        coordinator.setDaemon(true);
+        coordinator.start();
+        return coordinator;
+    }
+
+    private static int uniquePrefixLength(String[] fens) {
+        Set<String> seen = new HashSet<>(Math.min(fens.length, 32));
+        for (int i = 0; i < fens.length; i++) {
+            String fen = fens[i];
+            if (fen == null || fen.isEmpty()) return i;
+            int sp = fen.indexOf(' ');
+            String placement = sp > 0 ? fen.substring(0, sp) : fen;
+            if (!seen.add(placement)) return i;
+        }
+        return fens.length;
+    }
+
+    private static Engine.Result getCached(String fen, int lines) {
+        synchronized (CACHE) {
+            Engine.Result exact = CACHE.get(fen + "|" + lines);
+            if (exact != null) return exact;
+            // A cached multi-line eval (e.g. 2 lines) also satisfies a 1-line request.
+            if (lines == 1) {
+                Engine.Result two = CACHE.get(fen + "|2");
+                if (two != null) return two;
+            }
+            return null;
+        }
+    }
+
+    private static void putCached(String fen, int lines, Engine.Result result) {
+        synchronized (CACHE) {
+            CACHE.put(fen + "|" + lines, result);
+        }
     }
 
     private static Engine.Result query(String fen, int lines) {

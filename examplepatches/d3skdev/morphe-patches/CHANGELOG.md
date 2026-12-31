@@ -1,3 +1,13 @@
+## [1.2.0](https://github.com/d3skdev/morphe-patches/compare/v1.1.1...v1.2.0) (2026-12-30)
+
+### ✨ New Features
+
+* **X:** Close popup when video ends ([5af74e6](https://github.com/d3skdev/morphe-patches/commit/5af74e617a018124c1bf6493f821028ea20761bc))
+
+### 🚀 Updated App Support
+
+* **X:** Support 12.54.3-prod.01 ([dd82712](https://github.com/d3skdev/morphe-patches/commit/dd82712854f3718799fda0179f3832fcd6b82de7))
+
 ## [1.1.1](https://github.com/d3skdev/morphe-patches/compare/v1.1.0...v1.1.1) (2026-12-28)
 
 ### 🐛 Bug Fixes

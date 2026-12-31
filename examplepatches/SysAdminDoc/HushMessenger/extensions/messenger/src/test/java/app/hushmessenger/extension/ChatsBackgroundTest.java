@@ -122,6 +122,40 @@ public class ChatsBackgroundTest {
         assertNull(Settings.hookErrors.get(ChatsBackground.KEY));
     }
 
+    /** #445: Message requests opens as a page over Chats in the same holder while the route still says Chats. */
+    @Test public void aPageOpenedOverChatsKeepsItsColourSoTheChatListDoesntShowThrough() throws Exception {
+        Settings.preferences.edit().putBoolean(ChatsBackground.KEY, true).commit();
+        picture();
+        TabSwipeTest.Home home = new TabSwipeTest.Home();
+        ViewGroup root = home();
+        View chats = root.getChildAt(1);
+        View wrapped = TabSwipe.wrap(root, home, ROUTE);
+        layOut(wrapped);
+        assertNull("Chats alone: its page goes see-through", chats.getBackground());
+
+        FrameLayout requests = new FrameLayout(app);
+        requests.setBackground(new ColorDrawable(SURFACE));
+        View request = new View(app);
+        request.setBackground(new ColorDrawable(0xFF303030));
+        requests.addView(request, new FrameLayout.LayoutParams(-1, 200));
+        root.addView(requests, new FrameLayout.LayoutParams(-1, -1));
+        // It slides in from the side, laid out where Chats is.
+        requests.setTranslationX(1080);
+        layOut(wrapped);
+        assertNull("Chats under it stays see-through", chats.getBackground());
+        assertNull(root.getBackground());
+        assertEquals("The page over Chats keeps Messenger's colour", SURFACE, ((ColorDrawable) requests.getBackground()).getColor());
+        assertEquals(0xFF303030, ((ColorDrawable) request.getBackground()).getColor());
+
+        // A colour taken off before the page counted as over Chats goes back once it does.
+        ChatsBackground.Keeper keeper = ((TabSwipe.SwipeFrame) wrapped).background;
+        keeper.taken.put(requests, requests.getBackground());
+        requests.setBackground(null);
+        layOut(wrapped);
+        assertEquals(SURFACE, ((ColorDrawable) requests.getBackground()).getColor());
+        assertFalse(keeper.taken.containsKey(requests));
+    }
+
     @Test public void offPausedOrNoPictureLeaveEveryBackgroundAsMessengerSetIt() throws Exception {
         TabSwipeTest.Home home = new TabSwipeTest.Home();
         ViewGroup root = home();

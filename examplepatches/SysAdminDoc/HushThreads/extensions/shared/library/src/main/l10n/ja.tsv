@@ -216,7 +216,7 @@ Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to 
 Hide the Instagram button	Instagramボタンを隠す
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	自分とほかの人のプロフィール上部からInstagramボタンを取り除きます。変更を見るにはThreadsを再起動してください。
 Hide the Create group button	「グループを作成」ボタンを隠す
-Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	共有シートで2人以上を選ぶと「個別に送信」だけが表示され、「グループを作成」は出なくなります。メッセージからはこれまでどおりグループを作れます。
+The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.	共有シートに「グループを作成」が出なくなります。検索ボックスの横にも、2人以上を選んだときの「個別に送信」の下にも表示されません。メッセージからはこれまでどおりグループを作れます。
 # context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
 Hide suggested people when sharing	共有時におすすめの人を隠す
 The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	共有シートには、すでにあるチャットだけが表示され、Threadsがおすすめする人は出なくなります。検索すればこれまでどおり誰でも見つけられます。

@@ -10,6 +10,9 @@ import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -37,6 +40,20 @@ private const val SCREEN_SERVICE_DESCRIPTION =
         "what you mean. That text is sent to the AI provider you chose. It is only used while Screen context is on " +
         "in GeniusBoard settings. Password screens, banking and wallet apps are skipped."
 
+/** Gboard tints its button icons itself; the grey stays readable on light and dark keyboards where it does not. */
+private fun buttonIcon(slash: String) = """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF7C8794"
+        android:pathData="M19,9l1.25,-2.75L23,5l-2.75,-1.25L19,1l-1.25,2.75L15,5l2.75,1.25L19,9zM11.5,9.5L9,4L6.5,9.5L1,12l5.5,2.5L9,20l2.5,-5.5L17,12L11.5,9.5zM19,15l-1.25,2.75L15,19l2.75,1.25L19,23l1.25,-2.75L23,19l-2.75,-1.25L19,15z$slash" />
+</vector>
+"""
+
+private const val PANEL_BUTTON_CLASS = "Lapp/geniusboard/extension/PanelButton;"
 private const val HOOK_CLASS = "Lapp/geniusboard/extension/GeniusBoardHook;"
 
 private fun File.writeNew(text: String) {
@@ -62,6 +79,9 @@ val geniusBoardLlmPatch = patch(
         }
 
         resourceFile("res/xml/geniusboard_screen_service.xml", false).writeNew(SCREEN_SERVICE_CONFIG)
+        resourceFile("res/drawable/geniusboard_ai.xml", false).writeNew(buttonIcon(""))
+        resourceFile("res/drawable/geniusboard_ai_off.xml", false)
+            .writeNew(buttonIcon("M3.4,2L2,3.4L20.6,22L22,20.6L3.4,2z"))
         resourceXml("res/values/strings.xml").use { strings ->
             strings.root.appendChild("string") {
                 setAttribute("name", "geniusboard_screen_description")
@@ -187,10 +207,71 @@ val geniusBoardLlmPatch = patch(
             controllerAvailable.name
         ).joinToString("|")
 
+        // Resolve Gboard's access point (toolbar and panel button) classes for the on/off button.
+        val buttonBuilder = AccessPointBuilderBuildFingerprint.originalClassDef
+        val buttonType = AccessPointBuilderBuildFingerprint.originalMethod.returnType
+        val addButton = AddAccessPointFingerprint.originalMethod
+        if (addButton.parameterTypes != listOf(buttonType, "Z", "[I")) {
+            throw PatchException("Unexpected add access point parameters: ${addButton.parameterTypes}")
+        }
+        fun builderMethod(what: String, vararg parameters: String, matches: (Method) -> Boolean = { true }) =
+            buttonBuilder.methods.singleOrNull {
+                it.returnType == "V" && it.name != "<init>" && it.parameterTypes == parameters.toList() && matches(it)
+            }?.name ?: throw PatchException("Failed to resolve access point builder method: $what")
+
+        val setButtonId = builderMethod("id", "Ljava/lang/String;")
+        // Every int setter records that it was called in its own bit, the icon first.
+        val setButtonIcon = builderMethod("icon", "I") { method ->
+            method.implementation!!.instructions.any {
+                it.opcode == Opcode.OR_INT_LIT8 && (it as NarrowLiteralInstruction).narrowLiteral == 1
+            }
+        }
+        val idField = buttonBuilder.methods.first { it.name == setButtonId && it.parameterTypes == listOf("Ljava/lang/String;") }
+            .implementation!!.instructions
+            .firstNotNullOf { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.name }
+        val labelField = buttonBuilder.fields.singleOrNull { it.type == "Ljava/lang/String;" && it.name != idField }?.name
+            ?: throw PatchException("Failed to resolve access point label field")
+        val newButton = AccessPointNewBuilderFingerprint.originalMethod
+        if (newButton.returnType != buttonBuilder.type || newButton.definingClass != buttonType) {
+            throw PatchException("Unexpected access point builder factory: $newButton")
+        }
+
+        fun String.toJavaName() = removePrefix("L").removeSuffix(";").replace('/', '.')
+        val panelBindings = listOf(
+            buttonType.toJavaName(),
+            newButton.name,
+            setButtonId,
+            setButtonIcon,
+            builderMethod("click", "Ljava/lang/Runnable;"),
+            builderMethod("parameter", "Ljava/lang/String;", "Ljava/lang/Object;"),
+            AccessPointBuilderBuildFingerprint.originalMethod.name,
+            labelField,
+            AddAccessPointFingerprint.originalClassDef.type.toJavaName(),
+            addButton.name
+        ).joinToString("|")
+
+        // Gboard only shows buttons whose id is in this list.
+        AccessPointOrderHelperFingerprint.classDef.methods.first { it.name == "<init>" }.apply {
+            val loadIds = implementation!!.instructions.indexOfFirst {
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "getStringArray"
+            }
+            if (loadIds < 0) throw PatchException("Access point ids are not loaded in ${this.definingClass}")
+            val idsRegister = getInstruction<OneRegisterInstruction>(loadIds + 1).registerA
+            addInstructions(
+                loadIds + 2,
+                """
+                    invoke-static/range { v$idsRegister .. v$idsRegister }, $PANEL_BUTTON_CLASS->addId([Ljava/lang/String;)[Ljava/lang/String;
+                    move-result-object v$idsRegister
+                """
+            )
+        }
+
         // 1. onCreate(): initialize native reflection bridge
         InputMethodServiceOnCreateFingerprint.method.addInstructions(
             0,
             """
+                const-string v0, "$panelBindings"
+                invoke-static { v0 }, $PANEL_BUTTON_CLASS->init(Ljava/lang/String;)V
                 const-string v0, "$nativeBindings"
                 invoke-static { p0, v0 }, $HOOK_CLASS->onServiceCreate(Landroid/inputmethodservice/InputMethodService;Ljava/lang/String;)V
             """

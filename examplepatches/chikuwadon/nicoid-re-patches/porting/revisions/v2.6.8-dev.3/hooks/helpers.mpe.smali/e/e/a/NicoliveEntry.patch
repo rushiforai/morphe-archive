@@ -1,0 +1,19 @@
+--- a/e/e/a/NicoliveEntry.smali
++++ b/e/e/a/NicoliveEntry.smali
+@@ -920,12 +920,12 @@
+     invoke-virtual {v2, v0}, Landroid/preference/CheckBoxPreference;->setTitle(Ljava/lang/CharSequence;)V
+ 
+     .line 148
+-    const-string v0, "Show the Niconico Live entry below Shorts."
+-
+-    const-string/jumbo v1, "\u5728\u77ed\u7247\u4e0b\u65b9\u986f\u793a Nico \u751f\u653e\u9001\u5165\u53e3"
++    const-string v0, "Show the Niconico Live entry"
++
++    const-string/jumbo v1, "\u986f\u793a Nico \u751f\u653e\u9001\u5165\u53e3"
+ 
+     .line 147
+-    const-string/jumbo v3, "\u30b7\u30e7\u30fc\u30c8\u306e\u4e0b\u306b\u30cb\u30b3\u751f\u306e\u5165\u53e3\u3092\u8868\u793a\u3057\u307e\u3059"
++    const-string/jumbo v3, "\u30cb\u30b3\u751f\u306e\u5165\u53e3\u3092\u8868\u793a\u3057\u307e\u3059"
+ 
+     invoke-static {p0, v3, v0, v1}, Le/e/a/PanelUi;->tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ 

@@ -4,8 +4,6 @@ import app.morphe.patches.google.common.versions.gemini444
 import app.morphe.patches.google.common.versions.gemini10995038376
 import app.morphe.patches.google.common.versions.gemini101009090390
 import app.morphe.patches.google.common.versions.gemini101029085851
-import app.morphe.patches.google.common.versions.google178215Ve
-import app.morphe.patches.google.common.versions.google178219Ve
 import app.morphe.patches.google.common.versions.google178416Ve
 import app.morphe.patches.google.common.versions.google178416Sa
 import app.morphe.patches.google.common.versions.google178519Ve
@@ -14,6 +12,8 @@ import app.morphe.patches.google.common.versions.google178520Sa
 import app.morphe.patches.google.common.versions.google178610Sa
 import app.morphe.patches.google.common.versions.google178610Ve
 import app.morphe.patches.google.common.versions.google178611Sa
+import app.morphe.patches.google.common.versions.google178813Ve
+import app.morphe.patches.google.common.versions.google178813Sa
 import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
@@ -95,9 +95,8 @@ data class AppVersionProfile(
 object VersionHookRegistry {
     // Add a new version file and register it here. Never widen a verified version to .*.
     val profiles: List<AppVersionProfile> = listOf(
-        google178215Ve, google178219Ve,
         google178416Ve, google178416Sa, google178519Ve, google178520Sa, google178520Ve,
-        google178610Sa, google178610Ve, google178611Sa,
+        google178610Sa, google178610Ve, google178611Sa, google178813Ve, google178813Sa,
         gemini10995038376, gemini101009090390, gemini101029085851, gemini444
     )
 

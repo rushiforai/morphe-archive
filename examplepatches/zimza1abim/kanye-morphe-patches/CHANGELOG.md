@@ -1,3 +1,14 @@
+## [0.9.3](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.9.2...v0.9.3) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* trim Joplin pink themes to two and improve markdown contrast
+
+### 🚀 Updated App Support
+
+* support OpenBot 1.4.20
+
+
 ## [0.9.2](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.9.1...v0.9.2) (2026-12-30)
 
 ### 🚀 Updated App Support

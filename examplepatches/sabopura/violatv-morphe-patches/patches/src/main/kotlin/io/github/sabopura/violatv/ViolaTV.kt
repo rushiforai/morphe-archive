@@ -27,7 +27,7 @@ import io.github.sabopura.violatv.targets.FEED_LOCATION_PAGE
 import io.github.sabopura.violatv.targets.homeOpeningPage
 import io.github.sabopura.violatv.targets.signedInHomeTabs
 import io.github.sabopura.violatv.targets.signedOutHomeTabs
-import io.github.sabopura.violatv.targets.callAfter
+import io.github.sabopura.violatv.targets.afterRouting
 import io.github.sabopura.violatv.targets.callersOf
 import io.github.sabopura.violatv.targets.firstCall
 import io.github.sabopura.violatv.targets.firstStaticCall
@@ -206,12 +206,14 @@ val violaTvPatch = bytecodePatch(name = Group.CORE.patchName, description = Grou
             // once per start screen, so Branch's late answer changes nothing.
             val routeMatch = find(startScreenRoute)
             val route = routeMatch.method
-            val follow = callAfter(route)
+            val follow = afterRouting(route)
             bridge(Ext(START_SCREEN, "isBranchLink"), routeMatch.firstStaticCall(listOf("Landroid/net/Uri;"), "Z").descriptor())
             bridge(Ext(START_SCREEN, "route"), route.descriptor())
-            bridge(Ext(START_SCREEN, "afterRoute"), follow.descriptor())
             hook(route, Hook.SkipIf(Ext(START_SCREEN, "alreadyRouted"), listOf(Arg.This), Result.Void))
-            hook(mutableMethod(follow), Hook.SkipIf(Ext(START_SCREEN, "alreadyFollowed"), listOf(Arg.This), Result.Void))
+            if (follow != null) {
+                bridge(Ext(START_SCREEN, "afterRoute"), follow.descriptor())
+                hook(mutableMethod(follow), Hook.SkipIf(Ext(START_SCREEN, "alreadyFollowed"), listOf(Arg.This), Result.Void))
+            }
             hook(find(startScreenCreate).method, Hook.SkipIf(Ext(START_SCREEN, "onCreate"), listOf(Arg.This), Result.Void))
         }
         applyFeature(Registry.pipLinks) {

@@ -36,7 +36,7 @@ internal val smartwatchCallNoticePatch = patch {
         val post = SmartwatchCallPostFingerprint.method
         post.addInstruction(
             0,
-            "invoke-static {p2}, $SMARTWATCH_CALL_NOTICE->enhanceIfCall(Landroid/app/Notification;)V",
+            "invoke-static/range {p2 .. p2}, $SMARTWATCH_CALL_NOTICE->enhanceIfCall(Landroid/app/Notification;)V",
         )
         registerHooks(PatchId.SMARTWATCH_CALL_NOTICE, post)
         attachZaxorSettings("attachSmartwatchCallNotice")

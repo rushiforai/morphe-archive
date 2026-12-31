@@ -110,5 +110,19 @@ export const migrations: Migration[] = [
     ],
     "folderMillis": 1798484198220,
     "hash": "1c515d3c7e567c5dd140fa03a53da9d5ce0edb99da5ac840232b452aa50f62c7"
+  },
+  {
+    "sql": [
+      "ALTER TABLE `checkpoint` ADD `speech_unread` integer;"
+    ],
+    "folderMillis": 1798566192829,
+    "hash": "b0e34173eb46c1e8233622b0d98ee07bc3e04bc671f10bd6fbebd0de8cf45fc9"
+  },
+  {
+    "sql": [
+      "ALTER TABLE `checkpoint` ADD `deleted_pos` text;"
+    ],
+    "folderMillis": 1798567893154,
+    "hash": "d022b30c6d941a2f55151d9bdd7d5b068c6a92ae8984177a8f8689ae746da918"
   }
 ];

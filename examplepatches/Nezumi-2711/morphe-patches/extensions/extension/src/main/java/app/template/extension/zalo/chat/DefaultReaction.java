@@ -1,12 +1,12 @@
 package app.template.extension.zalo.chat;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import android.os.SystemClock;
 import android.text.SpannableString;
 import android.text.TextPaint;
 
@@ -20,40 +20,53 @@ import app.template.extension.zalo.settings.NezumiPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
- * "Default reaction": the emoji the react button sends on a tap, for every chat. Unset keeps Zalo's own.
+ * "Default reaction": the emoji a double tap on a message sends, chosen per chat. Unset keeps Zalo's own.
  *
  * <p>Obfuscated names pinned to 26.12.01: {@code m9l} is a reaction ({@code b} its emoji code), {@code cal} the
- * reaction manager ({@code h()} the favorites the picker shows), {@code ff4} the reaction control of a chat row and
- * {@code j8l} the drawable of one emoji. Every hook falls back to stock behaviour on failure.
+ * reaction manager ({@code h()} the favorites the picker shows), {@code zj4} a chat row, {@code h04} a message
+ * ({@code b} its {@code MessageId}) and {@code MessageId.c} the conversation uid. Every hook falls back to stock
+ * behaviour on failure.
  */
 public final class DefaultReaction {
     private DefaultReaction() { }
 
     private static final String TAG = "DefaultReaction";
-    public static final String HEART = "/-heart";
+    static final String HEART = "/-heart";
     /** A reaction type {@code m9l} resolves from its emoji code, as Zalo passes it for a picked emoji. */
     private static final int TYPE_FROM_EMOJI = 100;
-    /** Zalo loads its emoji pictures late, so the drawn emoji is not kept for longer than this. */
-    private static final long ICON_MS = 1000;
 
-    /** The chosen emoji code, or an empty string for Zalo's own default. */
-    public static String chosen(Context context) {
-        if (context == null) return "";
+    private static String key(String chatId) {
+        String account = ZaloEnv.currentAccount(Patch.CHAT_REACTION_PICKER);
+        return NezumiPrefs.DEFAULT_REACTION + (account == null ? "" : account) + ":" + chatId;
+    }
+
+    /** The emoji code chosen for the conversation, or an empty string for Zalo's own default. */
+    static String chosen(Context context, String chatId) {
+        if (context == null || chatId == null || chatId.isEmpty()) return "";
         try {
-            return NezumiPrefs.of(context).getString(NezumiPrefs.DEFAULT_REACTION, "");
+            return NezumiPrefs.of(context).getString(key(chatId), "");
         } catch (ClassCastException wrongType) {
             return "";
         }
     }
 
-    private static String chosen() {
-        return chosen(ZaloEnv.appContext(Patch.CHAT_REACTION_PICKER));
+    private static String chosen(String chatId) {
+        return chosen(ZaloEnv.appContext(Patch.CHAT_REACTION_PICKER), chatId);
     }
 
-    /** Right after each read of {@code cal.o}, the default reaction Zalo sends: the chosen one, else {@code stock}. */
-    public static Object reaction(Object stock) {
+    /**
+     * Right after each read of {@code cal.o}, the default reaction Zalo sends: the one chosen for the chat, else
+     * {@code stock}. {@code target} is what is reacted to: a chat row, or the {@code MessageId} in the photo viewer.
+     */
+    public static Object reaction(Object stock, Object target) {
         try {
-            String emoji = chosen();
+            Object id = target;
+            Class<?> row = Class.forName("zj4");
+            if (row.isInstance(target)) {
+                Object message = row.getMethod("getMessage").invoke(target);
+                id = message.getClass().getField("b").get(message);
+            }
+            String emoji = chosen((String) id.getClass().getField("c").get(id));
             return emoji.isEmpty() ? stock : create(emoji);
         } catch (Throwable failure) {
             NezumiLog.swallowedOnce(Patch.CHAT_REACTION_PICKER, TAG, "default reaction failed", failure);
@@ -65,39 +78,13 @@ public final class DefaultReaction {
         return Class.forName("m9l").getMethod("a", int.class, String.class).invoke(null, TYPE_FROM_EMOJI, emoji);
     }
 
-    private static String iconEmoji = "";
-    private static float iconSize;
-    private static long iconTime;
-    private static Drawable icon;
-
     /**
-     * Right after each read of {@code ff4.j} while the button is drawn: the emoji I reacted with, or null for the
-     * outlined heart. Null becomes the chosen emoji, drawn the way Zalo draws mine. {@code bar} is the control.
+     * The result of {@code nsb.c()} where a photo viewer reads it, the three one-tap reactions: the emoji chosen for
+     * the viewer's chat replaces the first (the heart).
      */
-    public static Object icon(Object bar, Object mine) {
-        if (mine != null) return mine;
+    public static List<?> viewerReactions(Object viewer, List<?> stock) {
         try {
-            String emoji = chosen();
-            if (emoji.isEmpty()) return null;
-            float size = ((TextPaint) bar.getClass().getField("t").get(bar)).getTextSize();
-            long now = SystemClock.uptimeMillis();
-            if (icon == null || !emoji.equals(iconEmoji) || size != iconSize || now - iconTime > ICON_MS) {
-                icon = (Drawable) Class.forName("j8l").getConstructor(String.class, int.class).newInstance(emoji, (int) size);
-                iconEmoji = emoji;
-                iconSize = size;
-                iconTime = now;
-            }
-            return icon;
-        } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.CHAT_REACTION_PICKER, TAG, "button icon failed", failure);
-            return null;
-        }
-    }
-
-    /** The result of {@code nsb.c()}, the three one-tap reactions of the photo viewer: the chosen emoji replaces the first (the heart). */
-    public static List<?> viewerReactions(List<?> stock) {
-        try {
-            String emoji = chosen();
+            String emoji = chosen(viewerChat(viewer));
             if (emoji.isEmpty() || stock == null || stock.isEmpty() || codes(stock).contains(emoji)) return stock;
             List<Object> reactions = new ArrayList<>(stock);
             reactions.set(0, create(emoji));
@@ -106,6 +93,15 @@ public final class DefaultReaction {
             NezumiLog.swallowedOnce(Patch.CHAT_REACTION_PICKER, TAG, "photo viewer reactions failed", failure);
             return stock;
         }
+    }
+
+    /** The conversation uid a photo viewer was opened with: the older viewer keeps it in a field, the newer in its arguments. */
+    private static String viewerChat(Object viewer) throws ReflectiveOperationException {
+        Class<?> older = Class.forName("com.zing.zalo.ui.imageviewer.BaseImageViewer");
+        if (older.isInstance(viewer)) return (String) older.getField("p2").get(viewer);
+        Object arguments = viewer.getClass().getMethod("getParams").invoke(viewer);
+        Object chat = arguments.getClass().getField("c").get(arguments);
+        return (String) chat.getClass().getField("a").get(chat);
     }
 
     /**
@@ -136,7 +132,7 @@ public final class DefaultReaction {
         return codes;
     }
 
-    // ==================== settings ====================
+    // ==================== choosing ====================
 
     /** Codes Zalo's own reaction picker leaves out. */
     private static final List<String> HIDDEN = Arrays.asList(":-|", ":+", ";8", "/-jj");
@@ -145,7 +141,7 @@ public final class DefaultReaction {
      * What Zalo's full reaction picker offers ({@code cal.j}), as rows for a grid: a {@code String} is a group's
      * heading, a {@code List<String>} up to {@code columns} emoji codes.
      */
-    static List<Object> rows(Context context, boolean vietnamese, int columns) {
+    static List<Object> rows(String chosen, boolean vietnamese, int columns) {
         List<Object> rows = new ArrayList<>();
         List<String> favorites = new ArrayList<>();
         Object manager = null;
@@ -155,7 +151,7 @@ public final class DefaultReaction {
         } catch (Throwable failure) {
             NezumiLog.swallowedOnce(Patch.CHAT_REACTION_PICKER, TAG, "favorites unavailable", failure);
         }
-        addGroup(rows, vietnamese ? "Yêu thích" : "Favorites", choices(favorites, chosen(context)), columns);
+        addGroup(rows, vietnamese ? "Yêu thích" : "Favorites", choices(favorites, chosen), columns);
         try {
             Object emoticons = Class.forName("rn8").getMethod("b").invoke(null);
             Class<?> type = Class.forName("tn8");
@@ -195,13 +191,16 @@ public final class DefaultReaction {
         return choices;
     }
 
-    /** Stores the choice; the heart is Zalo's own default, outlined button included. */
-    public static void choose(Context context, String emoji) {
-        NezumiPrefs.of(context).edit().putString(NezumiPrefs.DEFAULT_REACTION, HEART.equals(emoji) ? "" : emoji).apply();
+    /** Stores the choice for the conversation; the heart is Zalo's own default, so it clears the choice. */
+    static void choose(Context context, String chatId, String emoji) {
+        SharedPreferences.Editor editor = NezumiPrefs.of(context).edit();
+        if (HEART.equals(emoji)) editor.remove(key(chatId));
+        else editor.putString(key(chatId), emoji);
+        editor.apply();
     }
 
     /** The emoji code as Zalo's picture, or the bare code when Zalo cannot draw it. */
-    public static CharSequence picture(String emoji, float textSize) {
+    static CharSequence picture(String emoji, float textSize) {
         try {
             Object emoticons = Class.forName("rn8").getMethod("b").invoke(null);
             return (CharSequence) Class.forName("tn8").getMethod("y", SpannableString.class, float.class)

@@ -318,6 +318,10 @@ public final class CarSpeedProbe {
         try {
             if (tsAdapter == null) {
                 if (tsTries >= MAX_TRIES) return;
+                if (HudCluster.opensFirst(context)) {
+                    tsState = "waits for the head-up display to open";
+                    return;
+                }
                 tsTries++;
                 Class<?> type = Class.forName(TsEnergyReader.ADAPTER_CLASS);
                 Object adapter;

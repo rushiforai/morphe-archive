@@ -1701,6 +1701,8 @@ public class DexDiff {
      * read: the five 13.2.1 has skip super only where they also skip what the hook changes (a
      * frozen account's send, an image paste, an editor with paste turned off, a preview cell's own
      * gestures). The bundle's own subclasses are its design, not the host's, and aren't read.
+     * Overrides already read and left, counted in [REVIEWED_SKIPS], go in [notes] while their
+     * number holds.
      */
     private static List<String> overrideFindings(File apk, Set<String> changed, List<String> notes) throws Exception {
         Map<String, ClassDef> classes = new HashMap<>();
@@ -1722,6 +1724,7 @@ public class DexDiff {
             for (Method m : host.getMethods()) if (sig(host, m).equals(s)) hooked = m;
             if (hooked == null || !overridable(hooked) || onlySiteHooks(hooked)) continue;
             String member = s.substring(arrow);
+            List<String> skipping = new ArrayList<>();
             Deque<String> todo = new ArrayDeque<>(children.getOrDefault(host.getType(), List.of()));
             while (!todo.isEmpty()) {
                 ClassDef sub = classes.get(todo.pop());
@@ -1731,13 +1734,43 @@ public class DexDiff {
                     if (!sig(sub, m).equals(sub.getType() + member) || !overridable(m) || m.getImplementation() == null) continue;
                     if (!overrides(hooked, host, sub)) continue;
                     int up = callsUp(m);
-                    if (up == 0 && !onlyConstant(m)) out.add(sig(sub, m) + " overrides " + s + " without the hook and never calls it");
+                    if (up == 0 && !onlyConstant(m)) skipping.add(sig(sub, m) + " overrides " + s + " without the hook and never calls it");
                     else if (up == 1) notes.add(sig(sub, m) + " overrides " + s + " and calls it on some paths only");
+                }
+            }
+            String reviewed = null;
+            for (String key : REVIEWED_SKIPS.keySet()) {
+                if (key.endsWith(member) && onlyCalls(hooked, key.substring(0, key.indexOf("->")))) reviewed = key;
+            }
+            Integer read = reviewed == null ? null : REVIEWED_SKIPS.get(reviewed);
+            if (read != null && read == skipping.size()) {
+                for (String finding : skipping) notes.add("read and left: " + finding + ". " + REVIEWED_WHY);
+            } else {
+                for (String finding : skipping) {
+                    out.add(read == null ? finding
+                            : finding + " (" + read + " were read for this hook and " + skipping.size() + " skip it now: read the new ones)");
                 }
             }
         }
         return out;
     }
+
+    /**
+     * Overrides that skip a hook and were read one by one, by the bundle method the hooked host
+     * method calls and nothing else of the bundle: how many skip it on every declared build. When a
+     * build has another number they're findings again, so the new ones get read.
+     */
+    private static final Map<String, Integer> REVIEWED_SKIPS = Map.of(
+            OWN + "telegram/misc/VoiceTextBubble;->onDraw(Landroid/graphics/Canvas;)V", 4,
+            OWN + "telegram/misc/VoiceTextBubble;->onMeasure(II)V", 4);
+
+    /** Why the [REVIEWED_SKIPS] overrides go without the hook. */
+    private static final String REVIEWED_WHY = "The voice text hooks draw and measure a voice message's"
+            + " transcript in ChatMessageCell. The cells that skip its onDraw or onMeasure on 13.4.6 web, 13.4.6"
+            + " Play and Plus 13.4.3.0 never show one: a poll answer's and a to-do item's preview, the poll or"
+            + " to-do message cell behind them, the view-once voice and round player, which a transcript must"
+            + " never reach, and a story repost's message, which must never carry a local transcript into a"
+            + " posted story";
 
     /** The custom font runtime: its hooks follow each place a text view, paint or face is made. */
     private static final String SITE_HOOKS = OWN + "telegram/misc/CustomFont;";
@@ -1748,15 +1781,20 @@ public class DexDiff {
      * they are, so it skipping super leaves nothing unhooked (13.4's base adapter view holder).
      */
     private static boolean onlySiteHooks(Method m) {
+        return onlyCalls(m, SITE_HOOKS);
+    }
+
+    /** True when [m] calls the bundle, and every bundle call in it goes to [owner]. */
+    private static boolean onlyCalls(Method m, String owner) {
         if (m.getImplementation() == null) return false;
         boolean any = false;
         for (Instruction i : m.getImplementation().getInstructions()) {
             if (!(i instanceof ReferenceInstruction) || !i.getOpcode().name.startsWith("invoke")) continue;
             Reference r = ((ReferenceInstruction) i).getReference();
             if (!(r instanceof MethodReference)) continue;
-            String owner = ((MethodReference) r).getDefiningClass();
-            if (!owner.startsWith(OWN)) continue;
-            if (!owner.equals(SITE_HOOKS)) return false;
+            String called = ((MethodReference) r).getDefiningClass();
+            if (!called.startsWith(OWN)) continue;
+            if (!called.equals(owner)) return false;
             any = true;
         }
         return any;

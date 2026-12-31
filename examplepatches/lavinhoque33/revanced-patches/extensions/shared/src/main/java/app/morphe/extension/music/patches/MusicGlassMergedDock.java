@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-12-04.
  */
 
@@ -165,12 +166,13 @@ final class MusicGlassMergedDock {
         }
     }
 
+    static boolean isConfigured() {
+        return MusicGlassMergedDockGeometry.isEligible(SUPPORTED, MusicGlassMiniplayer.ENABLED,
+                MusicGlassNavigationBar.isGlassActive(), Settings.MINIPLAYER_GLASS_MERGE_NAVIGATION_BAR.get());
+    }
+
     private static boolean evaluate() {
-        if (!MusicGlassMergedDockGeometry.isEligible(SUPPORTED, MusicGlassMiniplayer.ENABLED,
-                MusicGlassNavigationBar.isGlassActive(),
-                Settings.MINIPLAYER_GLASS_MERGE_NAVIGATION_BAR.get())) {
-            return false;
-        }
+        if (!isConfigured()) return false;
 
         View pivotBar = MusicGlassNavigationBar.getPivotBar();
         View miniplayer = MusicGlassMiniplayer.getMiniplayer();

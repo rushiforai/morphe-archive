@@ -224,6 +224,14 @@ val glassMusicPatch = bytecodePatch(
         }
 
         // Keep the fork's established Navigation and Player screens and existing miniplayer keys.
+        listOf("bottom_spacing", "miniplayer_gap").forEach { suffix ->
+            addCustomPreference(
+                CategoryType.NAVIGATION,
+                "morphe_music_navigation_bar_$suffix",
+                "app.morphe.extension.shared.settings.preference.SeekBarPreference"
+            )
+        }
+
         glassPreferences(CategoryType.NAVIGATION, "navigation_bar")
         glassPreferences(CategoryType.PLAYER, "miniplayer")
     }

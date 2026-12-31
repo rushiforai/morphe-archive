@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.26.1** (`main`) · **75 patches** across **7 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.26.2** (`main`) · **76 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
@@ -30,7 +30,7 @@
 | **Check for patch updates** | Notifies you inside Facebook when a newer Aqua Patches release is published on GitHub. |
 | **Disable feed auto-refresh** | Prevents Facebook from automatically refreshing and jumping your News Feed back to the top when returning to the app, while keeping manual pull-to-refresh working. |
 | **Disable update prompts** | Prevents Facebook from showing in-app update prompts or launching Play Store / AppManager upgrade flows. |
-| **Hide Facebook ads, suggestions &amp; Reels** | Filters Sponsored posts (including outlined 583+ batch feed funnel), Reels/Watch video ad pools, Multi-Ads, People You May Know, Suggested Pages, Feed Reels/Stories, and provides Friends-only Focus Mode in Aqua Settings. |
+| **Hide Facebook ads, suggestions &amp; Reels** | Filters Sponsored posts (including outlined 583+ batch feed funnel), Story interstitials, Reels/Watch video ad pools and ad breaks, Multi-Ads, People You May Know, Suggested Pages, Feed Reels/Stories, and provides Friends-only Focus Mode in Aqua Settings. |
 | **Hide Meta AI** | Hides Meta AI comment suggestion pills, NUX banners, search prompts, and floating AI buttons. Configurable in Aqua Settings. |
 | **Hide navigation tabs** | Lets you hide unused tabs (Reels, Video, Marketplace, Friends, Dating) from Facebook's navigation bar live in Aqua Settings. |
 | **Hold Stories at the end** | Prevents Facebook Stories from auto-advancing when a photo timer or video ends; tap or swipe still advances normally. Configurable in Aqua Settings. |
@@ -75,6 +75,7 @@
 | **Remove share watermarks** | Removes the Locket watermark from shared photos and videos (configurable in Aqua Settings). |
 | **Scrub EXIF metadata** | Strips GPS location and device EXIF metadata from photos before uploading. |
 | **Unlock Locket Gold &amp; Pro Features** | Unlocks Locket Gold, Gold badge, 60s video config, all overlays, catch-up, all share destinations, and Year of the Horse icon (configurable in Aqua Settings). |
+| **Vietnamese photo captions** | Adds Caption Studio with personal notes, gradients, dates, battery, music settings and 30 Vietnamese captions. |
 
 ---
 
@@ -82,7 +83,7 @@
 
 <img src="https://publicmetadata.co.uk/com.facebook.orca" width="48" height="48" alt="">
 
-**Supported versions:** `591.1.0.72.94` `590.0.0.61.199` `589.0.0.118.98`
+**Supported versions:** `593.0.0.0.56` `591.1.0.72.94` `590.0.0.61.199` `589.0.0.118.98`
 
 | Patch | Details |
 |---|---|

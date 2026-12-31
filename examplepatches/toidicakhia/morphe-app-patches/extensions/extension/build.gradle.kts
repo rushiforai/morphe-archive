@@ -30,12 +30,14 @@ android {
 }
 
 dependencies {
+    val kotlinStdlib = "org.jetbrains.kotlin:kotlin-stdlib:2.0.21"
     testImplementation(libs.junit.jupiter.api)
     testImplementation("org.json:json:20240303")
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
+    testRuntimeOnly(kotlinStdlib)
 
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:4.3")
     compileOnly("com.google.android.gms:play-services-tasks:18.2.0")
-    compileOnly("org.jetbrains.kotlin:kotlin-stdlib:2.0.21")
+    compileOnly(kotlinStdlib)
 }

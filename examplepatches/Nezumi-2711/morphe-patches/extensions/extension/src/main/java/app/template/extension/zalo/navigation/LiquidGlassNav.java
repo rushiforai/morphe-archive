@@ -256,7 +256,7 @@ public final class LiquidGlassNav {
      * Light theme: a white pill over white content needs an edge and a soft shadow to read as a
      * separate layer (the lens rim highlight is white too).
      */
-    static void applyThemeEdge(LiquidGlassView view, boolean dark) {
+    public static void applyThemeEdge(LiquidGlassView view, boolean dark) {
         if (dark) return;
         view.setLensHairline(true);
         view.setElevation(dp(view, LIGHT_ELEVATION_DP));

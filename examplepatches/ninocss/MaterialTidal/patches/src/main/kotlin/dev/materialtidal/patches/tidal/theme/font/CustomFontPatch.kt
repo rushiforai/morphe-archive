@@ -29,6 +29,7 @@ import dev.materialtidal.patches.shared.EXTENSION_PATH
 import dev.materialtidal.patches.shared.MATERIAL_YOU_CONFIG_CLASS
 
 private val FONT_FAMILY_CHOICES = mapOf(
+    "Google Sans Rounded" to "google_sans_rounded",
     "System default" to "system",
     "Sans-Serif (Roboto)" to "sans_serif",
     "Serif" to "serif",
@@ -44,7 +45,20 @@ private fun fontChoiceToCode(choice: String?): Int = when (choice) {
     "serif" -> 3
     "monospace" -> 4
     "custom" -> 5
+    "google_sans_rounded" -> 6
     else -> throw PatchException("Invalid fontFamily option value: $choice")
+}
+
+private fun copyBundledFontAsset(resourcePath: String, targetAssetPath: String) {
+    val stream = object {}.javaClass.classLoader?.getResourceAsStream(resourcePath)
+        ?: throw PatchException("Bundled font resource not found: $resourcePath")
+    val outFile = app.morphe.patcher.patch.resourceFile(targetAssetPath, copy = false)
+    outFile.parentFile?.mkdirs()
+    stream.use { input ->
+        outFile.outputStream().use { output ->
+            input.copyTo(output)
+        }
+    }
 }
 
 private fun replaceFontEngineMethod(
@@ -75,7 +89,7 @@ private fun replaceFontEngineMethod(
 @Suppress("unused")
 val customFontPatch = patch(
     name = "Custom & system fonts",
-    description = "Replaces TIDAL's font with the system font, Roboto, Serif, Monospace, or a custom .ttf/.otf file.",
+    description = "Replaces TIDAL's font with Google Sans Rounded (default), the system font, Roboto, Serif, Monospace, or a custom .ttf/.otf file.",
     default = true,
 ) {
     category("Theme")
@@ -85,10 +99,10 @@ val customFontPatch = patch(
 
     val fontFamilyOption by stringOption(
         key = "fontFamily",
-        default = "system",
+        default = "google_sans_rounded",
         values = FONT_FAMILY_CHOICES,
         title = "Font family",
-        description = "Font to use; choose System default or a custom .ttf/.otf file.",
+        description = "Font to use; defaults to bundled Google Sans Rounded, or choose System default / a custom .ttf/.otf file.",
         required = true,
     )
 
@@ -175,28 +189,57 @@ val customFontPatch = patch(
                 return-object v0
             """,
         )
+        replaceFontEngineMethod(
+            fontEngineClass,
+            "nativeGetComposeFontWeight",
+            registerCount = 2,
+            """
+                check-cast p0, Landroidx/compose/ui/text/font/FontWeight;
+                invoke-virtual { p0 }, Landroidx/compose/ui/text/font/FontWeight;->getWeight()I
+                move-result v0
+                return v0
+            """,
+        )
 
-        // 3. Hook Compose FontFamilyResolverImpl.resolve-DPcqOEQ right after interceptFontFamily.
+        // 2b. Bundle Google Sans Rounded variable font + OFL 1.1 license into APK assets.
+        copyBundledFontAsset("fonts/google_sans_rounded.ttf", "assets/fonts/google_sans_rounded.ttf")
+        copyBundledFontAsset("fonts/OFL-GoogleSansRounded.txt", "assets/fonts/OFL-GoogleSansRounded.txt")
+
+        // 3. Hook Compose FontFamilyResolverImpl.resolve-DPcqOEQ right after interceptFontFamily,
+        //    preserving FontWeight (p2) and FontStyle (p3) so variable fonts resolve true weights.
         ComposeFontFamilyResolverFingerprint.matchSingle().method.let { m ->
-            val callIdx = m.instructions.indexOfFirst { insn ->
+            val (cloned, added) = m.addFreeRegisters(3)
+            val baseReg = cloned.implementation!!.registerCount - 3
+            val savedWeightReg = baseReg + 1
+            val savedStyleReg = baseReg + 2
+            val p0After = cloned.p0Register - 3
+            cloned.addInstructions(
+                added,
+                """
+                    move-object/from16 v$savedWeightReg, v${p0After + 2}
+                    move/from16 v$savedStyleReg, v${p0After + 3}
+                """.trimIndent(),
+            )
+            val callIdx = cloned.instructions.indexOfFirst { insn ->
                 insn.opcode == Opcode.INVOKE_INTERFACE &&
                     ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
                         it.definingClass == "Landroidx/compose/ui/text/font/PlatformResolveInterceptor;" &&
                             it.name == "interceptFontFamily"
                     } == true
             }
-            if (callIdx < 0 || callIdx + 1 >= m.instructions.size) {
-                throw PatchException("Missing interceptFontFamily call in ${m.definingClass}.${m.name}")
+            if (callIdx < 0 || callIdx + 1 >= cloned.instructions.size) {
+                throw PatchException("Missing interceptFontFamily call in ${cloned.definingClass}.${cloned.name}")
             }
-            val moveInsn = m.getInstruction(callIdx + 1)
+            val moveInsn = cloned.getInstruction(callIdx + 1)
             if (moveInsn.opcode != Opcode.MOVE_RESULT_OBJECT) {
-                throw PatchException("Expected move-result-object after interceptFontFamily in ${m.definingClass}.${m.name}")
+                throw PatchException("Expected move-result-object after interceptFontFamily in ${cloned.definingClass}.${cloned.name}")
             }
             val familyReg = (moveInsn as OneRegisterInstruction).registerA
-            m.addInstructions(
+            cloned.addInstructions(
                 callIdx + 2,
                 """
-                    invoke-static/range { v$familyReg .. v$familyReg }, $EXPRESSIVE_FONT_ENGINE_CLASS->interceptComposeFontFamily(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-object/from16 v$baseReg, v$familyReg
+                    invoke-static/range { v$baseReg .. v$savedStyleReg }, $EXPRESSIVE_FONT_ENGINE_CLASS->interceptComposeFontFamily(Ljava/lang/Object;Ljava/lang/Object;I)Ljava/lang/Object;
                     move-result-object v$familyReg
                     check-cast v$familyReg, Landroidx/compose/ui/text/font/FontFamily;
                 """.trimIndent(),

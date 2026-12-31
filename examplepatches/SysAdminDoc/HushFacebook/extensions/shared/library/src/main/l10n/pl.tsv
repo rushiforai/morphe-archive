@@ -328,6 +328,8 @@ Only reels from accounts I follow	Tylko rolki z obserwowanych kont
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Karta Reels pokazuje tylko rolki od osób i Stron, które obserwujesz, począwszy od następnej partii wczytanej przez Facebooka. Zapełnienie karty może potrwać dłużej. Domyślnie wyłączony.
 Filters ran out of reels, so these aren't filtered.	Filtrom zabrakło rolek, więc te nie są filtrowane.
 Home ends here. Suggested posts past it are hidden.	Tu kończy się Strona główna. Dalsze propozycje są ukryte.
+Home ends here. Posts past it are ones you've seen.	Tu kończy się Strona główna. Dalsze posty są już obejrzane.
+Home ends here. Suggested and seen posts past it are hidden.	Tu kończy się Strona główna. Dalsze propozycje i obejrzane posty są ukryte.
 Download quality	Jakość pobierania
 Choose quality on each save	Wybieraj jakość przy każdym zapisie
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Przycisk Pobierz na rolce i Pobierz na telefon przy filmie najpierw pokazują dostępne jakości, a zapis używa tej, którą wybierzesz. „Jakość pobierania” pozostaje bez zmian.
@@ -504,6 +506,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	Domyślna kolejność komentarzy
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	Używa kolejności poniżej. Wybór zrobiony w poście obowiązuje do ponownego uruchomienia. Linki do komentarzy zachowują kolejność Facebooka.
+Comment order in post menus	Kolejność komentarzy w menu postów
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	Dodaje Kolejność komentarzy do menu z trzema kropkami w poście, dla kont, których komentarze nie pokazują kolejności do wyboru. Wybrana tam kolejność decyduje, jak otwierają się komentarze tego posta do ponownego uruchomienia.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Ukryj podsumowania komentarzy Meta AI
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row
@@ -2862,6 +2866,8 @@ Block button on reaction lists	Przycisk Zablokuj na listach reakcji
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Na liście osób, które zareagowały na post, przycisk w każdym wierszu, np. Dodaj do znajomych lub Wyślij wiadomość, zmienia się w Zablokuj. Jedno dotknięcie otwiera ekran blokowania Facebooka.
 Hold a profile picture to see it bigger	Przytrzymaj zdjęcie profilowe, aby je powiększyć
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Na liście osób, które zareagowały na post, przytrzymaj czyjeś zdjęcie, aby zobaczyć je w dużym rozmiarze. Dotknięcie lub Wstecz je zamyka, a zwykłe dotknięcie nadal otwiera profil. Gdy to jest włączone, lista wczytuje większe zdjęcia.
+Open the picture with a tap	Otwórz zdjęcie jednym dotknięciem
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Gdy „Przytrzymaj zdjęcie profilowe, aby je powiększyć” jest włączone, jedno dotknięcie zdjęcia osoby też otwiera je w dużym rozmiarze. Dotknięcie imienia lub innego miejsca w wierszu nadal otwiera profil.
 Couldn't open Block for this person.	Nie otwarto blokowania dla tej osoby.
 this person	ta osoba
 Most viewed on profile Reels	Najczęściej oglądane w Reels profilu
@@ -4202,3 +4208,14 @@ Reaction face size	Rozmiar ikon reakcji
 How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Jak duże są ikony reakcji pod postami, na górze komentarzy i na komentarzach, w procentach rozmiaru z Facebooka, od %1$s do %2$s. Zostaw puste, aby użyć %3$s. Zmiana dotyczy postów wyświetlonych po niej.
 Reaction faces show at %1$s percent of Facebook's size.	Ikony reakcji mają %1$s procent rozmiaru z Facebooka.
 Full-screen videos and reels lose the count under their Like icon too.	Liczba pod ikoną Lubię to! znika też z filmów na pełnym ekranie i z rolek.
+Mark as read	Oznacz jako przeczytane
+Marked as read. Home won't show it again.	Oznaczono jako przeczytane. Strona główna już tego nie pokaże.
+Show seen posts until Facebook restarts	Pokazuj obejrzane posty do ponownego uruchomienia Facebooka
+Seen posts are hidden again.	Obejrzane posty są znowu ukryte.
+Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Obejrzane posty są widoczne na Stronie głównej do ponownego uruchomienia Facebooka. Przeciągnij Stronę główną w dół, aby je wczytać.
+Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	Na razie przywraca obejrzane posty na Stronę główną. Przełącznik i lista pozostają bez zmian.
+Push notifications need %1$s	Powiadomienia push wymagają %1$s
+This phone doesn't have it. Install it, then restart Facebook.	Ten telefon go nie ma. Zainstaluj go, a potem uruchom ponownie Facebooka.
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Ten telefon ma zamiast niego %1$s. Zainstaluj ten wymieniony wyżej albo spatchuj Facebooka ponownie z %1$s wybranym w %2$s.
+Ambient mode behind reels	Tryb otoczenia za rolkami
+The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Czarne pasy wokół rolki lub filmu na pełnym ekranie, który nie wypełnia ekranu, pokazują zamiast tego miękką, przyciemnioną kopię jego kolorów. Cały obraz zostaje.

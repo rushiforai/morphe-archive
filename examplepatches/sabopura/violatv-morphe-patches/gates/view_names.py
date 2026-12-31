@@ -136,7 +136,15 @@ def names(sources):
         for made in MADE.finditer(blanked):
             arguments = _arguments(kept, blanked, made.end())
             if not arguments.strip():
-                raise Unreadable(f"{path.name}: a NamedViews with no names")
+                # React Native names its views through a keyed tag, not through individual Android ids.
+                tagged = re.compile(r"\s*\.\s*testIds\s*\(").match(blanked, made.end() + len(arguments) + 1)
+                if not tagged:
+                    raise Unreadable(f"{path.name}: a NamedViews with no names")
+                tags = _literals(_arguments(kept, blanked, tagged.end()), path.name)
+                if not all(tags):
+                    raise Unreadable(f"{path.name}: an empty React Native test id")
+                found.setdefault("react_test_id", []).append(path.name)
+                continue
             for name in _read(files, path, arguments):
                 found.setdefault(name, []).append(path.name)
     return found

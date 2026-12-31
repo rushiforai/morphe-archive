@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.5.0** (`main`) · **85 patches** across **13 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.5.1** (`main`) · **90 patches** across **14 apps** · back to [README](README.md)
 
 ---
 
@@ -30,6 +30,20 @@
 | **Remove ads** | Stops Google Mobile Ads from starting and removes its components, the advertising ID permissions and the ad configuration from the app. |
 | **Remove consent prompt** | Stops the Didomi consent SDK from starting, so the cookie notice never shows and no consent state is collected. |
 | **Remove tracking** | Stops OneSignal, Gemius audience measurement, the Facebook SDK's event logging and ACRA crash reporting from starting, and removes their components. |
+
+---
+
+## Folha de S.Paulo (br.com.folha.app)
+
+**Supported versions:** `5.15.4`
+
+| Patch | Details |
+|---|---|
+| **Local access** | Removes the client-side article overlay in the app's WebViews so articles open in full without a login. |
+| **Local profile** | Runs the app with a local profile on the device, with an active subscription and edition entitlements, so the account menus and the digital edition reader work without a login. The gift action that needs a server entitlement is hidden. |
+| **Remove Firebase and analytics** | Removes the Firebase Analytics connector, Measurement and Sessions components and turns Firebase Analytics and Crashlytics collection off, so no analytics or crash data is gathered or sent. Messaging, Installations and Remote Config stay, so push notifications and Remote Config keep working. |
+| **Remove ads** | Removes the advertising-ID and ad-services permissions and the Ad Manager application id from the manifest, answers ad and tracker requests inside the app's WebViews with an empty response, and removes the interactive advertisement drawn over print edition pages. Folha and UOL content requests are left untouched. |
+| **Remove tracking** | Opts the legacy Google Analytics tracker out so no screen or event hit is sent and removes its service components, and stops the Facebook SDK from auto-initialising by removing its init provider and its app-event logging and advertiser-id collection flags. Firebase is handled by a separate patch. |
 
 ---
 

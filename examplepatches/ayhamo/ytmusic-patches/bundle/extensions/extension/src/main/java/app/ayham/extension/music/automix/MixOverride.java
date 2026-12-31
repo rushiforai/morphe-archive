@@ -711,11 +711,16 @@ public final class MixOverride {
         return presetCurves(o, D, beatSec, Double.NaN, null);
     }
 
+    public static Curves presetCurves(MixOverride o, double D, double beatSec, double drawBeatSec, Planner.Glide glide) {
+        return presetCurves(o, D, beatSec, drawBeatSec, glide, Double.NaN);
+    }
+
     /**
      * As above; drawBeatSec and glide: the beats a drawn lane counts on (editor.md §10 rule 4; NaN:
      * beatSec, else 0.5 s). The named lanes as §3, then each drawn lane's curves in their place (§10 rule 7).
+     * swapAt: the share of the window the centre moves turn at (Auto's bass swap moved for the bass); NaN: 0.5.
      */
-    public static Curves presetCurves(MixOverride o, double D, double beatSec, double drawBeatSec, Planner.Glide glide) {
+    static Curves presetCurves(MixOverride o, double D, double beatSec, double drawBeatSec, Planner.Glide glide, double swapAt) {
         String[] lanes = o == null ? null : o.lanes();
         if (lanes == null || !(D > 0)) return null;
         if (o.hasDrawing()) {
@@ -725,7 +730,7 @@ public final class MixOverride {
                 isDrawn[k] = DRAW.equals(lanes[k]) && o.drawn[k] != null;
                 if (isDrawn[k]) named[k] = k == 0 ? "crossfade" : "none";
             }
-            Curves base = namedCurves(named, D, beatSec);
+            Curves base = namedCurves(named, D, beatSec, swapAt);
             if (base == null) return null;
             double db = drawBeatSec > 0 ? drawBeatSec : beatSec > 0 ? beatSec : 0.5;
             Curves pc = pointCurves(o.drawn, D, db, glide);
@@ -743,11 +748,11 @@ public final class MixOverride {
             if (isDrawn[FX]) base.fxTime = fxTime(o.drawn[FX].echoBeats, o.drawn[FX].delayBeats, drawBeatSec > 0 ? drawBeatSec : beatSec);
             return base;
         }
-        return namedCurves(lanes, D, beatSec);
+        return namedCurves(lanes, D, beatSec, swapAt);
     }
 
-    private static Curves namedCurves(String[] lanes, double D, double beatSec) {
-        double e = CUT_RAMP_SEC / D, hb = beatSec > 0 ? 0.5 * beatSec / D : 0.02, C = CUT_DB;
+    private static Curves namedCurves(String[] lanes, double D, double beatSec, double swapAt) {
+        double e = CUT_RAMP_SEC / D, hb = beatSec > 0 ? 0.5 * beatSec / D : 0.02, C = CUT_DB, sw = swapAt > 0 ? swapAt : 0.5;
         Curves c = new Curves();
         c.durationSec = r6(D);
         switch (String.valueOf(lanes[0])) {
@@ -766,7 +771,7 @@ public final class MixOverride {
                 c.out.put("gain", at(D, new double[][]{{0, 1}, {1, 0}}));
                 c.in.put("gain", at(D, new double[][]{{0, 0}, {1, 1}}));
                 break;
-            // Spotify's (editor.md §3, measured 2026-12-11 on DJ club and bearsjourney recordings): B full from the
+            // Spotify's (editor.md §3, measured 2026-12-11 on recordings of Spotify mixes): B full from the
             // window's start, A full to its last beat and out over it
             case "overlap":
                 c.out.put("gain", at(D, new double[][]{{0, 1}, {1 - 2 * hb, 1}, {1, 0}}));
@@ -786,8 +791,8 @@ public final class MixOverride {
                 break;
             // (Spotify's names, editor.md §3: its own shapes aren't known, these are this app's)
             case "fadeInFadeOut":
-                c.out.put("gain", at(D, new double[][]{{0, 1}, {0.5, 1}, {1, 0}}));
-                c.in.put("gain", at(D, new double[][]{{0, 0}, {0.5, 1}}));
+                c.out.put("gain", at(D, new double[][]{{0, 1}, {sw, 1}, {1, 0}}));
+                c.in.put("gain", at(D, new double[][]{{0, 0}, {sw, 1}}));
                 break;
             case "fadeInFastOut":
                 c.out.put("gain", at(D, new double[][]{{0, 1}, {0.75, 1}, {1, 0}}));
@@ -811,7 +816,7 @@ public final class MixOverride {
         double K = BASS_KILL_DB, h2 = Math.min(0.5, 2 * hb);
         switch (String.valueOf(lanes[1])) {
             case "centerBassSwap":
-                swap(c, D, 0.5, hb);
+                swap(c, D, sw, hb);
                 break;
             case "endBassSwap":
                 // (Spotify's: over the window's last beat, B's bass in at its end; measured 2026-12-08)
@@ -822,7 +827,7 @@ public final class MixOverride {
             // analysed band only about half the knob's dB, so A's highs go to -20 and its mids to -15; B's highs and
             // mids in by the centre, as the swap)
             case "threeBandFade":
-                swap(c, D, 0.5, hb);
+                swap(c, D, sw, hb);
                 c.out.put("highDb", at(D, new double[][]{{0, 0}, {0.3, -6}, {0.5, -12}, {0.7, -18}, {1, -20}}));
                 c.out.put("midDb", at(D, new double[][]{{0, 0}, {0.2, -2}, {0.5, -6}, {0.7, -10.5}, {1, -15}}));
                 c.in.put("highDb", at(D, new double[][]{{0, C}, {0.5, 0}}));
@@ -870,8 +875,8 @@ public final class MixOverride {
                 c.in.put("lowpassHz", at(D, new double[][]{{0, LP_CLOSED}, {0.5, 20000}}));
                 break;
             case "hpBoth":
-                c.out.put("highpassHz", at(D, new double[][]{{0.5, 20}, {1, HP_CLOSED}}));
-                c.in.put("highpassHz", at(D, new double[][]{{0, HP_CLOSED}, {0.5, 20}}));
+                c.out.put("highpassHz", at(D, new double[][]{{sw, 20}, {1, HP_CLOSED}}));
+                c.in.put("highpassHz", at(D, new double[][]{{0, HP_CLOSED}, {sw, 20}}));
                 break;
             // (Spotify's two-deck filters take the half-window shape of lpBoth/hpBoth: A's flat to the centre,
             // then closing; B's open by the centre. editor.md §3, ruled 2026-12-12: DJ club pairs 34, 84)
@@ -1255,7 +1260,7 @@ public final class MixOverride {
         if (k < 0) return null;
         String[] l = {"crossfade", "none", "none", "none", "none"};
         l[k] = shape;
-        Curves pc = namedCurves(l, D, beatSec);
+        Curves pc = namedCurves(l, D, beatSec, Double.NaN);
         if (pc == null) return null;
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("unit", unit);

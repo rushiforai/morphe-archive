@@ -47,6 +47,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
@@ -425,6 +426,77 @@ public class ExternalVideoTest {
         Uri second = phone.views.get(1).getData();
         assertEquals(first.getPort(), second.getPort());
         assertFalse(first.getPath().equals(second.getPath()));
+    }
+
+    @Test public void twoVideosOpenedAtOnceShareOneServer() throws Exception {
+        CountDownLatch go = new CountDownLatch(1);
+        CountDownLatch making = new CountDownLatch(1);
+        List<VideoStreamServer> made = new CopyOnWriteArrayList<>();
+        ExternalVideo.servers = (timing, onStopped) -> {
+            VideoStreamServer server = new VideoStreamServer(timing, onStopped);
+            made.add(server);
+            making.countDown();
+            awaitQuietly(go);
+            return server;
+        };
+        AtomicInteger first = new AtomicInteger(-1);
+        AtomicInteger second = new AtomicInteger(-1);
+        try {
+            Thread one = new Thread(() -> first.set(ExternalVideo.open(MESSAGE)), "first video");
+            one.start();
+            assertTrue(making.await(WAIT_MS, TimeUnit.MILLISECONDS));
+            telegram.key = "56_78.mp4";
+            Thread two = new Thread(() -> second.set(ExternalVideo.open(MESSAGE)), "second video");
+            two.start();
+            // The second open comes while the first server is still starting.
+            Thread.sleep(200);
+            go.countDown();
+            one.join(WAIT_MS);
+            two.join(WAIT_MS);
+            assertEquals(1, first.get());
+            assertEquals(1, second.get());
+            assertEquals("one server for both", 1, made.size());
+            assertEquals(2, phone.views.size());
+            assertEquals(phone.views.get(0).getData().getPort(), phone.views.get(1).getData().getPort());
+        } finally {
+            go.countDown();
+            for (VideoStreamServer server : made) server.stop();
+        }
+    }
+
+    @Test public void aServerThatStartsTooLateIsStoppedNotLeftListening() throws Exception {
+        CountDownLatch go = new CountDownLatch(1);
+        List<VideoStreamServer> made = new CopyOnWriteArrayList<>();
+        ExternalVideo.servers = (timing, onStopped) -> {
+            awaitQuietly(go);
+            VideoStreamServer server = new VideoStreamServer(timing, onStopped);
+            made.add(server);
+            return server;
+        };
+        try {
+            assertStaysInTelegram(ExternalVideo.open(MESSAGE));
+            assertEquals(Arrays.asList(NO_STREAM), phone.toasts);
+            go.countDown();
+            await("the late server", () -> made.size() == 1);
+            await("the late server to stop", () -> made.get(0).stopped());
+            assertFalse(ExternalVideo.streaming());
+            assertEquals("nothing streamed, so there was no service to end", 0, phone.stopped.get());
+
+            ExternalVideo.servers = VideoStreamServer::new;
+            assertEquals("the next video starts a server of its own", 1, ExternalVideo.open(MESSAGE));
+            assertTrue(ExternalVideo.streaming());
+        } finally {
+            go.countDown();
+            for (VideoStreamServer server : made) server.stop();
+        }
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(WAIT_MS, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Test public void whenAndroidWontKeepTheAppRunningTheVideoStaysInTelegram() throws Exception {

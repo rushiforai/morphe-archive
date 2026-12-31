@@ -252,11 +252,18 @@ public class YouTubePreferenceFragment extends ToolbarPreferenceFragment {
         }
 
         super.syncSettingWithPreference(pref, setting, applySettingToPreference);
+
+        // Imports and resets also sync the switch, but skip onSettingChanged.
+        if (applySettingToPreference && setting == Settings.SETTINGS_MARK_SEEN_SHORTCUT
+                && getRootSearchController() instanceof YouTubeSearchViewController home) {
+            home.updateHomeShortcut();
+        }
     }
 
     @Override
     protected void onSettingChanged(Setting<?> setting) {
         TranslationPlaybackController.onSettingChanged(setting.key);
+
         if (setting == Settings.CUSTOM_SEEKBAR_THUMB_FILE
                 || setting == Settings.CUSTOM_SEEKBAR_THUMB
                 || setting == Settings.CUSTOM_SEEKBAR_THUMB_SCALE_TYPE) {

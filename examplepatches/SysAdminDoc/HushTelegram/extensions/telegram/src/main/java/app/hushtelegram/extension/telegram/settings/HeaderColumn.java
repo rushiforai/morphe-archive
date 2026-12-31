@@ -134,6 +134,9 @@ final class HeaderColumn extends LinearLayout {
         list.setNestedScrollingEnabled(true);
         list.setOnScrollListener(new AbsListView.OnScrollListener() {
             private int state = SCROLL_STATE_IDLE;
+            /** Where the rows were at the last call, so a call that moved nothing is told apart. */
+            private int lastFirst = -1;
+            private int lastTop;
 
             @Override
             public void onScrollStateChanged(AbsListView view, int scrollState) {
@@ -142,10 +145,17 @@ final class HeaderColumn extends LinearLayout {
 
             @Override
             public void onScroll(AbsListView view, int first, int count, int total) {
+                int top = view.getChildCount() == 0 ? 0 : view.getChildAt(0).getTop();
+                // Every layout pass calls this too, the keyboard coming up for an opened search
+                // among them, without moving a row. Collapsing then took the field's top under the
+                // bar, and the focused field pulled back only its text (device pass, 2026-12-30).
+                boolean moved = first != lastFirst || top != lastTop;
+                lastFirst = first;
+                lastTop = top;
                 if (!atTop(view)) {
                     // A fling, a jump to a section or a reader moved the list on: the rows own the
                     // screen, so the top can't be halfway.
-                    if (!collapsed) collapse();
+                    if (moved && !collapsed) collapse();
                 } else if (state == SCROLL_STATE_FLING && getScrollY() > 0) {
                     // Flinging back to the first row brings the top with it.
                     expand();

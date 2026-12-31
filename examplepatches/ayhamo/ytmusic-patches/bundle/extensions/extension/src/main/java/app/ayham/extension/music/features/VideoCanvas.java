@@ -74,15 +74,26 @@ final class VideoCanvas {
     /** [ch]: the listener's choices for the song (canvas.md §15), or null. */
     static synchronized File clip(String songId, String songTitle, String artist, long songMs, File dir, int artPx, boolean[] noVideo,
                                   int height, boolean full, CanvasChoices.Song ch) throws Exception {
+        return clip(songId, songTitle, artist, songMs, dir, artPx, noVideo, height, full, ch, () -> false);
+    }
+
+    /** [gone]: nobody waits for the loop any more. Asked between the steps; null then, which says nothing about the video. */
+    static synchronized File clip(String songId, String songTitle, String artist, long songMs, File dir, int artPx, boolean[] noVideo,
+                                  int height, boolean full, CanvasChoices.Song ch, java.util.function.BooleanSupplier gone) throws Exception {
         long t0 = System.currentTimeMillis();
         String[] why = new String[1];
-        String[] video = gatedVideo(songId, songTitle, artist, Math.round(songMs / 1000.0), why, ch);
+        // the gate reads the video's player answer and often its storyboard: used again here
+        java.util.Map<String, Links> keptLinks = new java.util.HashMap<>();
+        java.util.Map<String, Board> keptBoards = new java.util.HashMap<>();
+        String[] video = gatedVideo(songId, songTitle, artist, Math.round(songMs / 1000.0), why, ch, keptLinks, keptBoards);
+        if (gone.getAsBoolean()) return null;
         if (video == null) {
             // a video that can't be played now may be another time; the rest are kept as "none"
             if (!ClipGate.RESTRICTED.equals(why[0])) noVideo[0] = true;
             return null;
         }
-        Links links = new Links(video[0]);
+        Links links = keptLinks.get(video[0]);
+        if (links == null) links = new Links(video[0]);
         JSONObject player = links.player;
         String status = player.optJSONObject("playabilityStatus") == null ? "" : player.getJSONObject("playabilityStatus").optString("status");
         if (!"OK".equals(status)) {
@@ -106,9 +117,10 @@ final class VideoCanvas {
 
         // the first look: the storyboard (bars, a still upload, the best window near the peak, the crop)
         long length = Math.round(dur * 1000);
-        Board b = null;
+        Board b = keptBoards.get(video[0]);
+        if (b == null && gone.getAsBoolean()) return null;
         try {
-            b = board(player, length);
+            if (b == null) b = board(player, length);
         } catch (Throwable t) {
             Log.w(TAG, "canvas video: storyboard not read: " + t);
         }
@@ -136,6 +148,7 @@ final class VideoCanvas {
                 Log.i(TAG, "canvas video: " + video[0] + " is a still picture (" + b.frames.size() + " preview frames)");
                 return null;
             }
+            if (gone.getAsBoolean()) return null;
             double[] heat = heatmap(video[0]);
             peak = heat == null ? -1 : partStart(heat, length / 1000.0);
             // the chorus from the synced lyrics Morphe already has for the song (canvas.md §6 rule 11)
@@ -180,6 +193,7 @@ final class VideoCanvas {
             end = length / 1000.0;
         } else if (low != null) {
             for (int attempt = 0; attempt < 2; attempt++) {
+                if (gone.getAsBoolean()) return null;
                 double e = refine(links, start, canvas);
                 if (e > 0) {
                     end = e;
@@ -200,6 +214,7 @@ final class VideoCanvas {
                 end = start + CLIP_SEC; // the window moved: its end with it
             }
         }
+        if (gone.getAsBoolean()) return null;
         double from = cut(links, want, start, end, canvas, out); // the loop starts on the key frame at or before [start]
         try (java.io.FileWriter w = new java.io.FileWriter(new File(canvas, out.getName().substring(0, out.getName().length() - 4) + ".crop"))) {
             w.write(String.format(Locale.ROOT, "%.3f %.3f %.3f %.3f %.3f", crop, bars[0], bars[1], bars[2], bars[3]));
@@ -384,6 +399,12 @@ final class VideoCanvas {
      * passed and an answer was missing: that is not "no video", which is kept for a day.
      */
     static String[] gatedVideo(String songId, String title, String artist, long askedSec, String[] why, CanvasChoices.Song ch) throws Exception {
+        return gatedVideo(songId, title, artist, askedSec, why, ch, new java.util.HashMap<>(), new java.util.HashMap<>());
+    }
+
+    /** [keptLinks], [keptBoards]: what was read of the videos looked at, by video id, for the caller to use again. */
+    private static String[] gatedVideo(String songId, String title, String artist, long askedSec, String[] why, CanvasChoices.Song ch,
+                                       java.util.Map<String, Links> keptLinks, java.util.Map<String, Board> keptBoards) throws Exception {
         final java.util.Set<String> rejected = ch == null ? java.util.Collections.emptySet() : ch.rejected;
         String[] artists = artists(artist);
         if (title == null || title.trim().isEmpty() || artists.length == 0) {
@@ -438,7 +459,9 @@ final class VideoCanvas {
                 ClipGate.Video v = null;
                 try {
                     JSONObject d = musicPlayer(id).optJSONObject("videoDetails");
-                    final JSONObject vp = new Links(id).player;
+                    Links l = new Links(id);
+                    keptLinks.put(id, l);
+                    final JSONObject vp = l.player;
                     v = new ClipGate.Video();
                     v.type = d == null ? "" : d.optString("musicVideoType");
                     v.title = d != null && !d.optString("title").isEmpty() ? d.optString("title") : titles.get(id);
@@ -446,9 +469,13 @@ final class VideoCanvas {
                     v.status = ps == null ? "" : ps.optString("status");
                     v.still = () -> {
                         try {
-                            JSONObject vd = vp.optJSONObject("videoDetails");
-                            long len = Math.round((vd == null ? 0 : vd.optDouble("lengthSeconds", 0)) * 1000);
-                            Board b = board(vp, len);
+                            Board b = keptBoards.get(id);
+                            if (b == null) {
+                                JSONObject vd = vp.optJSONObject("videoDetails");
+                                long len = Math.round((vd == null ? 0 : vd.optDouble("lengthSeconds", 0)) * 1000);
+                                b = board(vp, len);
+                                if (b != null) keptBoards.put(id, b);
+                            }
                             return b != null && b.frames.size() >= MIN_FRAMES && ClipJudge.still(b.frames, ClipJudge.bars(b.frames));
                         } catch (Throwable t) {
                             return false;

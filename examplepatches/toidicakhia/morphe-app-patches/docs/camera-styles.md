@@ -6,11 +6,11 @@ Metal shaders (`cameraRefinement`, `lofiGrid`, VHS tape stages).
 
 ## What is implemented
 
-- **Entry point:** a small round `^` button inside the camera preview's
-  bottom-left corner (44dp, follows the live preview rect). Tap opens a
-  horizontal carousel of styles; **More** opens the full grouped sheet
-  (Digital / Film / Instant / Special + Original). Selecting applies
-  immediately (preview redraws that frame); closing retains the choice.
+- The film button in the preview’s bottom-start corner has a translucent
+  34dp circle and a 48dp touch target. Tap it to open or close the style
+  strip above the photo/video controls. **More** opens the full grouped
+  sheet (Digital / Film / Instant / Special + Original). Selecting a style
+  updates the preview immediately and closing the strip retains the choice.
   A one-time “Pick a camera style” toast serves as the discovery tooltip.
 - **Catalog:** Original + 13 iOS presets (`digicam`, `cybershot_w80`,
   `ricoh_gr_iii`, `quicksnap`, `funsaver`, `leica_m6`, `polaroid_600`,

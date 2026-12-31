@@ -1,0 +1,6 @@
+# LF in the repository, except Windows scripts.
+* text=auto eol=lf
+*.bat text eol=crlf
+
+*.jar binary
+*.png binary

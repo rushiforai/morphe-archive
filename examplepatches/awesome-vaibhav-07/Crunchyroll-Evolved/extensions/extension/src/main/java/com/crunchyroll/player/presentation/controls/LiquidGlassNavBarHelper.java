@@ -542,7 +542,7 @@ public class LiquidGlassNavBarHelper {
             int sideMargin = glassOn ? computeDockHorizontalMargin(activity) : 0;
             dockLp.leftMargin = sideMargin;
             dockLp.rightMargin = sideMargin;
-            dockLp.bottomMargin = glassOn ? dp(activity, 12) : 0;
+            dockLp.bottomMargin = glassOn ? dp(activity, 6) : 0;
 
             FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -565,7 +565,7 @@ public class LiquidGlassNavBarHelper {
                     ViewGroup.LayoutParams rawLp = dock.getLayoutParams();
                     if (rawLp instanceof FrameLayout.LayoutParams) {
                         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) rawLp;
-                        int targetBottom = enabled ? (bottomInset + dp(dock.getContext(), 10)) : bottomInset;
+                        int targetBottom = enabled ? (bottomInset + dp(dock.getContext(), 6)) : bottomInset;
                         int side = enabled ? computeDockHorizontalMargin(dock.getContext()) : 0;
                         int targetH = dp(dock.getContext(), enabled ? 60 : 56);
                         if (lp.bottomMargin != targetBottom || lp.leftMargin != side || lp.height != targetH) {
@@ -577,7 +577,7 @@ public class LiquidGlassNavBarHelper {
                         }
                     }
                     if (castMini != null) {
-                        updateCastMiniMargin(castMini, bottomInset + dp(dock.getContext(), enabled ? 82 : 58));
+                        updateCastMiniMargin(castMini, bottomInset + dp(dock.getContext(), enabled ? 78 : 58));
                     }
                 }
             };
@@ -589,7 +589,7 @@ public class LiquidGlassNavBarHelper {
                     ViewGroup.LayoutParams rawLp = v.getLayoutParams();
                     if (rawLp instanceof FrameLayout.LayoutParams) {
                         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) rawLp;
-                        int targetBottom = enabled ? (bottomInset + dp(v.getContext(), 10)) : bottomInset;
+                        int targetBottom = enabled ? (bottomInset + dp(v.getContext(), 6)) : bottomInset;
                         int side = enabled ? computeDockHorizontalMargin(v.getContext()) : 0;
                         int targetH = dp(v.getContext(), enabled ? 60 : 56);
                         if (lp.bottomMargin != targetBottom || lp.leftMargin != side || lp.height != targetH) {
@@ -601,7 +601,7 @@ public class LiquidGlassNavBarHelper {
                         }
                     }
                     if (castMini != null) {
-                        updateCastMiniMargin(castMini, bottomInset + dp(v.getContext(), enabled ? 82 : 58));
+                        updateCastMiniMargin(castMini, bottomInset + dp(v.getContext(), enabled ? 78 : 58));
                     }
                     return insets;
                 }
@@ -1043,13 +1043,14 @@ public class LiquidGlassNavBarHelper {
         return bottomInsetPx >= dp(ctx, 32);
     }
 
-    private static void applyThreeButtonInsetToContent(View content, Activity activity, WindowInsets insets) {
-        if (!LiquidGlassFeatures.isNavThreeButtonFix()) return;
-        if (content == null) return;
+    private static WindowInsets applyThreeButtonInsetToContent(View content, Activity activity, WindowInsets insets) {
+        if (!LiquidGlassFeatures.isNavThreeButtonFix()) return insets;
+        if (content == null) return insets;
         Context ctx = content.getContext();
         int rawInset = extractBottomNavInset(content, insets);
         boolean isButtonNav = isThreeButtonOrTwoButtonNav(ctx, rawInset);
         int targetBottom = isButtonNav ? rawInset : 0;
+        boolean landscapeSideNav = false;
 
         // If landscape and nav bar is on the side (insets.bottom == 0), do not force bottom padding
         if (insets != null && Build.VERSION.SDK_INT >= 30) {
@@ -1058,6 +1059,7 @@ public class LiquidGlassNavBarHelper {
                 int cfgOrient = ctx.getResources().getConfiguration().orientation;
                 if (cfgOrient == android.content.res.Configuration.ORIENTATION_LANDSCAPE && liveBottom == 0) {
                     targetBottom = 0;
+                    landscapeSideNav = true;
                 }
             } catch (Throwable ignored) {}
         }
@@ -1084,6 +1086,47 @@ public class LiquidGlassNavBarHelper {
         } else {
             content.setTag(TAG_THREE_BTN_INSET_APPLIED, Integer.valueOf(0));
         }
+
+        // Prevent DOUBLE bottom inset in Compose (lt0/d0 Spacer reads WindowInsets.navigationBars):
+        // - 3-button / 2-button nav: consume navigationBars.bottom to 0 because content.paddingBottom already reserves it.
+        // - Gesture nav (Liquid Glass ON): cap excessive navigationBars.bottom at 8dp so the pill hugs the gesture handle cleanly.
+        if (insets == null || landscapeSideNav) return insets;
+        int maxChildBottom = -1;
+        if (targetBottom > 0) {
+            maxChildBottom = 0;
+        } else if (!isButtonNav && isLiquidGlassEnabledCached()) {
+            maxChildBottom = dp(ctx, 8);
+        }
+        if (maxChildBottom < 0) return insets;
+
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets nav = insets.getInsets(WindowInsets.Type.navigationBars());
+                android.graphics.Insets navIgn = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars());
+                int newNavB = Math.min(nav.bottom, maxChildBottom);
+                int newNavIgnB = Math.min(navIgn.bottom, maxChildBottom);
+                if (newNavB != nav.bottom || newNavIgnB != navIgn.bottom) {
+                    return new WindowInsets.Builder(insets)
+                            .setInsets(WindowInsets.Type.navigationBars(),
+                                    android.graphics.Insets.of(nav.left, nav.top, nav.right, newNavB))
+                            .setInsetsIgnoringVisibility(WindowInsets.Type.navigationBars(),
+                                    android.graphics.Insets.of(navIgn.left, navIgn.top, navIgn.right, newNavIgnB))
+                            .build();
+                }
+            } else {
+                int curB = insets.getSystemWindowInsetBottom();
+                int newB = Math.min(curB, maxChildBottom);
+                if (newB != curB) {
+                    return insets.replaceSystemWindowInsets(
+                            insets.getSystemWindowInsetLeft(),
+                            insets.getSystemWindowInsetTop(),
+                            insets.getSystemWindowInsetRight(),
+                            newB
+                    );
+                }
+            }
+        } catch (Throwable ignored) {}
+        return insets;
     }
 
     private static void ensureComposeThreeButtonNavInset(View dock) {
@@ -1105,8 +1148,7 @@ public class LiquidGlassNavBarHelper {
                 content.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                     @Override
                     public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
-                        applyThreeButtonInsetToContent(v, activity, insets);
-                        return insets;
+                        return applyThreeButtonInsetToContent(v, activity, insets);
                     }
                 });
                 content.requestApplyInsets();

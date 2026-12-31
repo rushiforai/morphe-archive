@@ -485,7 +485,7 @@ Font file removed. Restart Threads to see the change.	تمت إزالة ملف �
 Font file removed.	تمت إزالة ملف الخط.
 Couldn't remove the font file. Try again.	تعذّرت إزالة ملف الخط. حاول مرة أخرى.
 Hide the Create group button	إخفاء زر «إنشاء مجموعة»
-Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	عند اختيار شخصين أو أكثر في قائمة المشاركة، يظهر «إرسال بشكل منفصل» فقط، بدون «إنشاء مجموعة». لا يزال بإمكانك بدء مجموعة من رسائلك.
+The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.	تختفي أزرار «إنشاء مجموعة» من قائمة المشاركة، الزر بجانب مربع البحث والزر أسفل «إرسال بشكل منفصل» عند اختيار شخصين أو أكثر. لا يزال بإمكانك بدء مجموعة من رسائلك.
 # context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
 Hide suggested people when sharing	إخفاء الأشخاص المقترحين عند المشاركة
 The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	تعرض قائمة المشاركة المحادثات الموجودة لديك فقط، بدون الأشخاص الذين يقترحهم Threads. ولا يزال البحث يجد أي شخص.

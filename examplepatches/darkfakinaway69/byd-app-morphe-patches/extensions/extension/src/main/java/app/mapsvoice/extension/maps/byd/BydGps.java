@@ -1,9 +1,9 @@
 package app.mapsvoice.extension.maps.byd;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.app.Activity;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.location.Location;
 import android.location.LocationListener;
@@ -19,24 +19,21 @@ import app.mapsvoice.extension.settings.SettingsPage;
 import java.util.ArrayList;
 import java.util.List;
 
-import java.util.Arrays;
-
 /**
- * BYD GPS fixes for Google Maps Automotive (patch "BYD GPS fixes"). Based on fangkampanat's "BYD GPS interval" and
- * "BYD location flicker fix" (github.com/fangkampanat/google-maps-automotive-patches, GPL-3.0).
+ * BYD GPS fixes for Google Maps Automotive (patch "BYD GPS stability").
  * <p>
- * <b>GPS rate.</b> During guidance Maps asks for a GPS fix every 100 ms, but a BYD head unit's GPS gives one only every
- * 500 ms (DiLink 3) whatever is asked. Every GPS request of Maps goes through {@link #interval}, which asks at the rate
+ * <b>GPS rate.</b> While it guides, Maps wants ten positions a second. A BYD head unit gives two (DiLink 3), however often it
+ * is asked. Maps makes its GPS requests through {@link #request}, which asks at the rate
  * the car really delivers. On DiLink 3 that is 500 ms from the start. On other BYD head units (DiLink 4 and 5) the rate
- * is measured while Maps' own requests run (a passive listener reads the fixes Maps gets, it starts no GPS of its own),
- * and used from then on; it is measured again every 30 days. Maps' slower requests (about 1 s) keep their own rate, and
- * no request is made slower than 1 s.
+ * is found by itself during guidance ({@link GpsRate}; a passive listener reads the fixes Maps gets, it starts no GPS of
+ * its own), and used from then on; it is measured again every 30 days, a slow one every week. Maps' slower requests
+ * (about 1 s) keep their own rate, and no request is made slower than 1 s.
  * <p>
  * <b>Location flicker.</b> BYD's GPS watchdog (com.byd.gpsinfo) turns location off and on again within about 70 ms when
- * it sees no satellites (parked under a roof: every 7 to 77 s), and Maps flashed its "Turn on location" lockout each
- * time. Maps' lockout receiver asks {@link #holdLocationOff} first: while location has been off for less than 3 s, the
- * broadcast waits; if location comes back meanwhile Maps never hears of the flip, and if it stays off Maps gets it after
- * the 3 s and shows its lockout as before.
+ * it sees no satellites (parked under a roof: every 7 to 77 s), and Maps flashed its "Turn on location" screen each
+ * time. To decide on that screen Maps asks whether location is on; that question comes to {@link #locationOn}. Where
+ * location was on and just went off, the answer stays yes for 3 s. Then Maps is made to ask once more: by then location is
+ * back, or the answer is no and Maps shows its screen. Location that was off to begin with is off at once.
  * <p>
  * BYD head units only (BYD in the maker, brand or model); elsewhere Maps is unchanged. Both log to the patch log
  * (tag BydGps).
@@ -45,18 +42,18 @@ import java.util.Arrays;
 public final class BydGps {
     private static final String TAG = "BydGps";
     private static final String PREFS = "byd_gps";
-    private static final String KEY_INTERVAL = "fix_interval_ms", KEY_MEASURED_AT = "measured_at";
+    /** (Up to 1.5.3-dev.5 "fix_interval_ms" and "measured_at": could be measured while Maps itself asked slowly.) */
+    private static final String KEY_INTERVAL = "car_interval_ms", KEY_MEASURED_AT = "car_measured_at";
     /** The two switches in BYD Settings (both on by default). */
     private static final String KEY_RATE = "rate_on", KEY_FLICKER = "flicker_on";
     public static final String TITLE = "BYD GPS stability";
 
     /** DiLink 3's fix interval, and the slowest rate this asks for. */
     private static final long DILINK3_FIX_MS = 500, SLOWEST_MS = 1000;
-    /** How many gaps between fixes make a measurement, and when it is measured again. */
-    private static final int SAMPLES = 40;
-    private static final long REMEASURE_MS = 30L * 24 * 60 * 60 * 1000;
+    /** When it is measured again: a slow rate sooner, as it could have been Maps' own. */
+    private static final long DAY_MS = 24L * 60 * 60 * 1000, REMEASURE_MS = 30 * DAY_MS, REMEASURE_SLOW_MS = 7 * DAY_MS;
     /** How long location may be off before Maps hears of it. */
-    private static final long GRACE_MS = 3000;
+    private static final long PATIENCE_MS = 3000;
 
     private static final Handler main = new Handler(Looper.getMainLooper());
 
@@ -66,14 +63,16 @@ public final class BydGps {
     private static volatile long carMs = -1;
     /** Whether this process measures (it asked at Maps' own rate). */
     private static volatile boolean measuring;
-    private static final long[] gaps = new long[SAMPLES];
-    private static int gapCount;
-    private static long lastFixNanos;
+    private static final GpsRate rate = new GpsRate();
     private static volatile int raised;
 
-    // Location flicker (main thread: Maps registers its receiver without a handler).
-    private static long offSince = -1;
-    private static Runnable pending;
+    /** Location as Maps' check saw it last (Maps checks on the main thread only). */
+    private enum Seen { OFF, ON, JUST_WENT_OFF }
+
+    private static Seen location = Seen.OFF;
+    private static long wentOffAt;
+    /** Makes Maps check again, once the 3 s are up. */
+    private static Runnable secondLook;
     private static int flips;
 
     private BydGps() {
@@ -81,21 +80,22 @@ public final class BydGps {
 
     // ---- GPS rate ----
 
-    /** Injection point: start of Maps' location request wrapper. The interval to ask [provider] for, in ms. */
-    public static long interval(String provider, long maps) {
-        long asked = choose(provider, maps);
-        try {
-            if (LocationManager.GPS_PROVIDER.equals(provider) && BydCar.isByd()) GpsCounter.asks(asked);
-        } catch (Throwable ignored) {
-        }
-        return asked;
+    /** Injection point: in place of LocationManager.requestLocationUpdates, wherever Maps calls it. */
+    public static void request(LocationManager manager, String provider, long everyMs, float metres, LocationListener listener,
+                               Looper looper) {
+        long asked = choose(provider, everyMs);
+        if (LocationManager.GPS_PROVIDER.equals(provider) && BydCar.isByd()) GpsCounter.asks(asked);
+        manager.requestLocationUpdates(provider, asked, metres, listener, looper);
     }
 
     private static long choose(String provider, long maps) {
         try {
             if (!LocationManager.GPS_PROVIDER.equals(provider) || !BydCar.isByd() || !on(KEY_RATE)) return maps;
             long car = carInterval();
-            watch();
+            if (measuring) {
+                rate.asked(maps, SystemClock.elapsedRealtime());
+                watch();
+            }
             if (car <= 0 || maps >= car) return maps;
             // Slower than Maps asked, up to the car's rate, but never slower than 1 s, and never faster than Maps
             // asked (a car measured slower than 1 s must not speed up a request Maps made at, say, 1.5 s).
@@ -117,19 +117,22 @@ public final class BydGps {
             if (BydCar.isDiLink3()) {
                 value = DILINK3_FIX_MS;
             } else {
-                SharedPreferences p = prefs();
-                long stored = p == null ? 0 : p.getLong(KEY_INTERVAL, 0);
-                long at = p == null ? 0 : p.getLong(KEY_MEASURED_AT, 0);
-                if (stored > 0 && System.currentTimeMillis() - at < REMEASURE_MS) {
-                    value = stored;
-                } else {
-                    measuring = true;   // Maps' own rate this time, to see what the car gives
-                }
+                value = stored();
+                if (value == 0) measuring = true;   // Maps' own rate this time, to see what the car gives
             }
             carMs = value;
             Log.i(TAG, value > 0 ? "car's GPS rate: every " + value + " ms" : "measuring the car's GPS rate");
             return value;
         }
+    }
+
+    /** The rate measured before, 0: none, or too long ago. */
+    private static long stored() {
+        SharedPreferences p = prefs();
+        long value = p == null ? 0 : p.getLong(KEY_INTERVAL, 0);
+        if (value <= 0) return 0;
+        long age = System.currentTimeMillis() - p.getLong(KEY_MEASURED_AT, 0);
+        return age >= 0 && age < (value >= GpsRate.DOUBTFUL_MS ? REMEASURE_SLOW_MS : REMEASURE_MS) ? value : 0;
     }
 
     /** Reads the fixes Maps gets (passive: no GPS of its own), to measure the car's rate. */
@@ -158,16 +161,8 @@ public final class BydGps {
         @Override
         public void onLocationChanged(Location location) {
             if (location == null || !LocationManager.GPS_PROVIDER.equals(location.getProvider())) return;
-            long nanos = location.getElapsedRealtimeNanos();
-            long gap = (nanos - lastFixNanos) / 1_000_000L;
-            lastFixNanos = nanos;
-            if (gap < 50 || gap > 3000) return;   // the first fix, a pause, or a duplicate
-            gaps[gapCount++] = gap;
-            if (gapCount < SAMPLES) return;
-            long[] sorted = Arrays.copyOf(gaps, SAMPLES);
-            Arrays.sort(sorted);
-            long median = Math.round(sorted[SAMPLES / 2] / 100.0) * 100;   // to 100 ms
-            gapCount = 0;
+            long found = rate.fix(location.getElapsedRealtimeNanos() / 1_000_000L);
+            if (found <= 0) return;
             measuring = false;
             try {
                 manager.removeUpdates(this);
@@ -175,10 +170,10 @@ public final class BydGps {
             }
             SharedPreferences p = prefs();
             if (p != null) {
-                p.edit().putLong(KEY_INTERVAL, Math.max(100, median))
+                p.edit().putLong(KEY_INTERVAL, found)
                         .putLong(KEY_MEASURED_AT, System.currentTimeMillis()).apply();
             }
-            carMs = Math.max(100, median);
+            carMs = found;
             Log.i(TAG, "car's GPS rate measured: every " + carMs + " ms (used from Maps' next request)");
         }
 
@@ -213,19 +208,18 @@ public final class BydGps {
     }
 
     public static String summary(Context context) {
-        if (!BydCar.isByd()) return "Not a BYD head unit: Maps is unchanged";
-        return (on(KEY_RATE) ? rateText() : "GPS rate: Maps' own") + " · "
-                + (on(KEY_FLICKER) ? "location flicker hidden" : "location flicker shown");
+        if (!BydCar.isByd()) return t("Not a BYD head unit: Maps is unchanged");
+        return (on(KEY_RATE) ? rateText() : t("GPS rate: Maps' own")) + " · "
+                + t(on(KEY_FLICKER) ? "location flicker hidden" : "location flicker shown");
     }
 
     private static String rateText() {
         long car = carMs;
         if (car < 0) {
-            if (BydCar.isDiLink3()) return "GPS every " + DILINK3_FIX_MS + " ms";
-            SharedPreferences p = prefs();
-            car = p == null ? 0 : p.getLong(KEY_INTERVAL, 0);
+            if (BydCar.isDiLink3()) return t("GPS every {0} ms", DILINK3_FIX_MS);
+            car = stored();
         }
-        return car > 0 ? "GPS every " + car + " ms" : "measuring the car's GPS rate";
+        return car > 0 ? t("GPS every {0} ms", car) : t("GPS rate found by itself during navigation");
     }
 
     public static void openPage(Activity host) {
@@ -240,13 +234,13 @@ public final class BydGps {
     public static void addRows(Activity host, List<SettingsPage.Row> rows) {
         {
             SharedPreferences p = prefs();
-            String byd = BydCar.isByd() ? "" : " · not a BYD head unit";
+            String byd = BydCar.isByd() ? "" : t(" · not a BYD head unit");
             rows.add(SettingsPage.Row.toggle("Match the car's GPS rate",
-                    (on(KEY_RATE) ? "Maps asks for GPS at the car's own rate (" + rateText() + ")"
-                            : "Maps asks for GPS every 100 ms during guidance") + byd, on(KEY_RATE),
+                    (on(KEY_RATE) ? t("Maps asks for GPS at the car's own rate ({0})", rateText())
+                            : t("As Maps does it: 10 requests a second while driving a route")) + byd, on(KEY_RATE),
                     value -> { if (p != null) p.edit().putBoolean(KEY_RATE, value).apply(); GpsCounter.again(); }));
             rows.add(SettingsPage.Row.toggle("Hide brief location flips",
-                    "Maps shows \"Turn on location\" only after location has been off for 3 s. Hidden this time: " + flips,
+                    t("Maps shows \"Turn on location\" only after location has been off for 3 s. Hidden this time: {0}", flips),
                     on(KEY_FLICKER),
                     value -> { if (p != null) p.edit().putBoolean(KEY_FLICKER, value).apply(); }));
         }
@@ -254,50 +248,29 @@ public final class BydGps {
 
     // ---- Location flicker ----
 
-    /**
-     * Injection point: start of Maps' location lockout receiver. True: Maps skips this broadcast now (location has
-     * been off for less than 3 s; it gets it again when the 3 s are up, if location is still off).
-     */
-    public static boolean holdLocationOff(BroadcastReceiver receiver, Context context, Intent intent) {
-        try {
-            if (!BydCar.isByd() || !on(KEY_FLICKER)) return false;
-            LocationManager lm = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
-            if (lm == null) return false;
-            long now = SystemClock.elapsedRealtime();
-            if (lm.isLocationEnabled()) {
-                if (offSince >= 0) {
-                    flips++;
-                    Log.i(TAG, "location off for " + (now - offSince) + " ms and back: no lockout (flip " + flips + ")");
-                    offSince = -1;
-                }
-                cancelPending();
-                return false;
-            }
-            if (offSince < 0) offSince = now;
-            long off = now - offSince;
-            if (off >= GRACE_MS) {
-                cancelPending();
-                Log.i(TAG, "location off for " + off + " ms: Maps shows its lockout");
-                return false;
-            }
-            cancelPending();
-            Runnable again = () -> {
-                pending = null;
-                receiver.onReceive(context, intent);
-            };
-            pending = again;
-            main.postDelayed(again, GRACE_MS - off + 20);   // a little past the grace, so it counts as elapsed
-            return true;
-        } catch (Throwable t) {
-            Log.w(TAG, "location change not held", t);
-            return false;
+    /** Injection point: Maps' check for its "Turn on location" screen ([check]) asks whether location is on. */
+    public static boolean locationOn(LocationManager manager, Object check) {
+        boolean on = manager.isLocationEnabled();
+        if (!BydCar.isByd() || !on(KEY_FLICKER)) return on;
+        long now = SystemClock.elapsedRealtime();
+        if (on) {
+            if (location == Seen.JUST_WENT_OFF) Log.i(TAG, "on again within " + (now - wentOffAt) + " ms, kept from Maps (" + ++flips + ")");
+            location = Seen.ON;
+        } else if (location == Seen.ON) {
+            location = Seen.JUST_WENT_OFF;
+            wentOffAt = now;
+            if (secondLook != null) main.removeCallbacks(secondLook);
+            secondLook = () -> lookAgain(check);
+            main.postDelayed(secondLook, PATIENCE_MS + 50);   // a little later, so the 3 s are over by then
+        } else if (location == Seen.JUST_WENT_OFF && now - wentOffAt >= PATIENCE_MS) {
+            location = Seen.OFF;
+            Log.i(TAG, "really off (" + PATIENCE_MS / 1000 + " s): Maps is told");
         }
+        return location != Seen.OFF;
     }
 
-    private static void cancelPending() {
-        if (pending != null) {
-            main.removeCallbacks(pending);
-            pending = null;
-        }
+    /** Runs Maps' check again. The patch writes it. */
+    private static void lookAgain(Object check) {
+        Log.w(TAG, "not patched");
     }
 }

@@ -3,6 +3,7 @@ package io.github.sabopura.violatv.watch;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.Application;
+import android.app.NotificationManager;
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
 import android.content.ComponentName;
@@ -180,8 +181,11 @@ public final class Watch {
             if (channels == null || stopped.getAsBoolean()) return;
             SharedPreferences store = app.getSharedPreferences(FILE, Context.MODE_PRIVATE);
             Seen seen = Seen.read(store, System.currentTimeMillis());
+            // When blocked, consume every reason so allowing notifications later cannot release a backlog.
+            boolean allowed = app.getSystemService(NotificationManager.class).areNotificationsEnabled();
             List<Situations.Note> notes = Situations.find(channels, Settings.words(Features.LIST_INTERFACE_WATCH_GAMES),
-                    Settings.words(Features.LIST_INTERFACE_WATCH_WORDS), Settings.checked(Features.CHECK_INTERFACE_WATCH_TOGETHER), seen);
+                    Settings.words(Features.LIST_INTERFACE_WATCH_WORDS), Settings.checked(Features.CHECK_INTERFACE_WATCH_TOGETHER),
+                    seen, allowed ? Situations.MOST : Integer.MAX_VALUE);
             if (Settings.checked(Features.CHECK_INTERFACE_WATCH_SOON)) {
                 // Soon enough that the next look would be late: the period chosen, and Android's leeway.
                 int lead = Integer.parseInt(Settings.choice(Features.CHOICE_INTERFACE_WATCH_EVERY)) + 5;
@@ -189,7 +193,7 @@ public final class Watch {
             }
             if (stopped.getAsBoolean()) return;
             seen.write(store);
-            int posted = Notes.post(app, notes, quiet(Settings.choice(Features.CHOICE_INTERFACE_WATCH_QUIET), Calendar.getInstance()));
+            int posted = allowed ? Notes.post(app, notes, quiet(Settings.choice(Features.CHOICE_INTERFACE_WATCH_QUIET), Calendar.getInstance())) : 0;
             Log.i(Guard.TAG, "watch: " + channels.size() + " channels, " + notes.size() + " new, " + posted + " notified");
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);

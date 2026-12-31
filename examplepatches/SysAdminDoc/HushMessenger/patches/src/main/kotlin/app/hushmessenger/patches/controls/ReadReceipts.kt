@@ -17,6 +17,8 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal const val HIDE_READ_RECEIPTS = "hide_read_receipts"
 internal const val REPLY_READ = "reply_read"
+/** What the reply hook hands the account and the chat to, right after a message goes out. */
+internal const val MESSAGE_SENT_CALL = "$SETTINGS->noteMessageSent(Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val CHAT_SEEN_JOB = "MARK_THREAD_AS_SEEN_JOB"
 internal const val CHAT_SEEN_TRACE = "broadcast_message_seen_internal"
 internal const val SEND_MESSAGE_EVENT = "Lcom/facebook/xapp/messaging/composer/send/event/SendMessageEvent;"
@@ -279,16 +281,24 @@ internal fun MutableMethod.validateReplyRead(): ReplyReadSeam {
 }
 
 /**
+ * Whether the reply hook is in this dispatcher already. Hide read receipts and Hide the keyboard after you send (#224)
+ * share it, so whichever control comes second checks and adds nothing.
+ */
+internal fun Method.replyReadHooked() = isReplyReadDispatch() &&
+    implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == MESSAGE_SENT_CALL } == true
+
+/**
  * Parks the thread in the provider's register right after the getter's result (the null path's jump lands past it,
  * where that register already holds null), then hands the account and the parked thread on after the dispatch.
  */
 internal fun MutableMethod.injectReplyRead() {
+    if (replyReadHooked()) return
     val seam = validateReplyRead()
     val shape = replyReadShape(readCode().size)!!
     val provider = parameterRegister(7)
     addInstructions(seam.dispatch + 1, """
         move-object/from16 v${seam.scratch}, v$provider
-        invoke-static {v${shape.sessionReg}, v${seam.scratch}}, $SETTINGS->noteMessageSent(Ljava/lang/Object;Ljava/lang/Object;)V
+        invoke-static {v${shape.sessionReg}, v${seam.scratch}}, $MESSAGE_SENT_CALL
     """.trimIndent())
     addInstructions(shape.nullThread + 4, "move-object/from16 v$provider, v${shape.threadReg}")
 }

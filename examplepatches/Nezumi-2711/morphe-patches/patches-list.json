@@ -1,12 +1,12 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.2.0-dev.1",
+  "version": "2.2.0-dev.2",
   "patches": [
     {
       "name": "AMOLED dark theme",
       "description": "Uses true-black backgrounds in Zalo's dark mode, with slightly lifted popups, sheets and chat bubbles.",
       "default": false,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -33,7 +33,7 @@
       "name": "Auto skin smoothing in video calls",
       "description": "Turns on Zalo's skin smoothing automatically when a 1-1 video call starts.",
       "default": true,
-      "category": null,
+      "category": "Calls",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -60,7 +60,34 @@
       "name": "Backup frequency",
       "description": "Adds auto-backup intervals of 1, 2, 6 or 12 hours for chat and media backups.",
       "default": false,
-      "category": null,
+      "category": "Backup & export",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block background trackers",
+      "description": "Blocks the location, CPU, memory, phone call and backup reports Zalo makes in the background, with a switch in Nezumi's Settings.",
+      "default": true,
+      "category": "Privacy & security",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -85,9 +112,9 @@
     },
     {
       "name": "Block telemetry",
-      "description": "Adds a setting to stop Zalo's usage tracking and Crashlytics crash reports. On by default. Always removes the two advertising ID permissions.",
+      "description": "Adds a setting to stop Zalo's usage tracking and Crashlytics crash reports, on by default, and another to block ad requests, log uploads and quality reports, off by default. Always removes the two advertising ID permissions.",
       "default": true,
-      "category": null,
+      "category": "Privacy & security",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -114,7 +141,7 @@
       "name": "Bug log",
       "description": "Adds a local log of errors, crashes and ANRs, named by patch, that can be exported and shared with the developer.",
       "default": true,
-      "category": null,
+      "category": "App & system",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -141,7 +168,7 @@
       "name": "Bypass conversation protection",
       "description": "Allows screenshots, screen recording, forwarding, copying and saving media in protected conversations.",
       "default": true,
-      "category": null,
+      "category": "Privacy & security",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -168,7 +195,7 @@
       "name": "Call recording",
       "description": "Adds a record button to 1-1 and group calls, with optional auto-recording of voice and video calls and auto-sending of 1-1 recordings. Each chat's info lists its recordings, and a call's message has a play button for them.",
       "default": true,
-      "category": null,
+      "category": "Calls",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -195,7 +222,7 @@
       "name": "Chat File Keeper",
       "description": "Experimental. Backs up chat media and files, encrypted, to your own S3 server and shows them again after Zalo deletes them. Requires S3 setup.",
       "default": false,
-      "category": null,
+      "category": "Backup & export",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -220,9 +247,9 @@
     },
     {
       "name": "Chat heads instead of Android bubbles",
-      "description": "Uses Zalo's overlay chat heads instead of native Android bubbles on Android 11 and newer.",
+      "description": "Uses Zalo's overlay chat heads instead of native Android bubbles on Android 11 and newer. Nezumi's Settings has a switch for a smaller, rounded chat window.",
       "default": true,
-      "category": null,
+      "category": "Notifications",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -247,9 +274,9 @@
     },
     {
       "name": "Chat reaction picker",
-      "description": "Enables the chat reaction picker without the matching subscription package, and lets you choose the default reaction.",
+      "description": "Enables the chat reaction picker without the matching subscription package. Each chat has its own default reaction, chosen in the chat's options and sent by double-tapping a text message instead of the react button.",
       "default": true,
-      "category": null,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -276,7 +303,7 @@
       "name": "Clone package",
       "description": "Installs an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.",
       "default": false,
-      "category": null,
+      "category": "App & system",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -322,7 +349,7 @@
       "name": "Collapse chat header buttons",
       "description": "Hides chat toolbar buttons behind a ⋮ button to show more of the conversation name.",
       "default": false,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -349,7 +376,7 @@
       "name": "Confirm before calling",
       "description": "Asks for confirmation before starting a voice, video or group call, so a mis-tap does not ring anyone.",
       "default": true,
-      "category": null,
+      "category": "Calls",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -376,7 +403,7 @@
       "name": "Conversation labels",
       "description": "Unlocks Zalo's conversation labels, synced with Zalo Web/PC, and adds a glass tab bar to filter Messages by label, unread, personal or groups.",
       "default": true,
-      "category": null,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -403,7 +430,7 @@
       "name": "Conversation notes",
       "description": "Adds a private note to every chat, with formatting, from a Private note row in chat info or a header button that shows when the chat has a note.",
       "default": true,
-      "category": null,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -430,7 +457,7 @@
       "name": "Custom accent color",
       "description": "Changes Zalo's accent color and light header gradient, with text contrast picked automatically. Android 11+, applied after restarting Zalo.",
       "default": false,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -457,7 +484,7 @@
       "name": "Custom app icon and name",
       "description": "Adds switchable launcher icon presets, including your own icon, and an optional alternate app name. The splash screen and notifications follow it.",
       "default": false,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -539,7 +566,7 @@
       "name": "Custom auto replies",
       "description": "Experimental. Create, edit and switch on any number of auto replies on a personal account, each with its own text, receivers and hours. Replies are sent by this phone, only while it is online and Zalo is running in the background. Zalo may treat frequent automatic messages as spam.",
       "default": false,
-      "category": null,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -566,7 +593,7 @@
       "name": "Custom font",
       "description": "Changes the font of Zalo's text, chat messages, info card, options and contacts.",
       "default": true,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -593,7 +620,7 @@
       "name": "Custom gallery picker",
       "description": "Lets the chat picker's gallery button open any installed gallery or file app instead of Google Photos. Long-press the button to change the app.",
       "default": true,
-      "category": null,
+      "category": "Media & files",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -630,7 +657,7 @@
       "name": "Custom sounds",
       "description": "Sets custom notification and incoming-call sounds.",
       "default": true,
-      "category": null,
+      "category": "Notifications",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -657,7 +684,7 @@
       "name": "Customize navigation tabs",
       "description": "Hides and reorders the tabs of Zalo's main navigation bar. The first tab opens when Zalo starts.",
       "default": true,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -684,7 +711,7 @@
       "name": "Delete all media",
       "description": "Adds a Delete all item to each Media Store tab in chat info that deletes every photo, video, link, file or voice message in it after a confirmation.",
       "default": true,
-      "category": null,
+      "category": "Media & files",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -711,7 +738,7 @@
       "name": "Export chat history",
       "description": "Adds an Export chat row to chat info that saves the messages and photos on this device as a ZIP with a chat-style HTML page.",
       "default": true,
-      "category": null,
+      "category": "Backup & export",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -738,7 +765,7 @@
       "name": "Fix video call volume",
       "description": "Fixes very low incoming voice volume on speaker in video calls. Only enable it if your video calls are too quiet.",
       "default": false,
-      "category": null,
+      "category": "Calls",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -765,7 +792,7 @@
       "name": "Group notifications by conversation",
       "description": "Shows every chat as its own notification instead of one shared \"Zalo\" bundle. Can be switched off in Nezumi Settings.",
       "default": true,
-      "category": null,
+      "category": "Notifications",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -792,7 +819,7 @@
       "name": "Hide Business Box in Messages",
       "description": "Hides the Business Box row in Messages.",
       "default": true,
-      "category": null,
+      "category": "Ads & clutter",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -817,9 +844,9 @@
     },
     {
       "name": "Hide Me tab promotions",
-      "description": "Hides the zBusiness, zCloud and zStyle promotion rows of the Me tab, each with its own switch in Nezumi's Settings.",
+      "description": "Hides the zBusiness, zCloud and zStyle promotion rows of the Me tab, each with its own switch in Nezumi's Settings. The zCloud switch also hides its red dot and reminder.",
       "default": true,
-      "category": null,
+      "category": "Ads & clutter",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -846,7 +873,7 @@
       "name": "Hide Media Box in Messages",
       "description": "Hides the Media Box row in Messages.",
       "default": true,
-      "category": null,
+      "category": "Ads & clutter",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -873,7 +900,7 @@
       "name": "Hide OA accounts in Messages",
       "description": "Hides OA accounts in Messages and/or mutes their notifications.",
       "default": true,
-      "category": null,
+      "category": "Ads & clutter",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -900,7 +927,7 @@
       "name": "Hide Zalo Video ads",
       "description": "Stops Zalo Video from loading sponsored videos and overlay, comment and outstream ads.",
       "default": true,
-      "category": null,
+      "category": "Ads & clutter",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -927,7 +954,7 @@
       "name": "Hide Zalo Video in feed",
       "description": "Hides the Zalo Video tray shown between posts in the Newsfeed.",
       "default": true,
-      "category": null,
+      "category": "Ads & clutter",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -954,7 +981,34 @@
       "name": "Hide ads in Messages",
       "description": "Hides Z Instant Ads rows in Zalo's Messages page.",
       "default": true,
-      "category": null,
+      "category": "Ads & clutter",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide chat tips",
+      "description": "Hides promotional chat tooltips, the suggestion to send photos in HD and the suggestions to remove friends, with a switch in Nezumi's Settings.",
+      "default": true,
+      "category": "Ads & clutter",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -981,7 +1035,7 @@
       "name": "Hide delivery receipts",
       "description": "Stops sending delivery receipts for received messages.",
       "default": true,
-      "category": null,
+      "category": "Privacy & security",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1008,7 +1062,88 @@
       "name": "Hide feed ads",
       "description": "Removes sponsored and advertising items from Zalo's user feed.",
       "default": true,
-      "category": null,
+      "category": "Ads & clutter",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide friend suggestions in Messages",
+      "description": "Hides friend suggestions in the Messages tab list, with a switch in Nezumi's Settings. Suggestions elsewhere stay.",
+      "default": true,
+      "category": "Ads & clutter",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide keyboard on scroll",
+      "description": "Hides the keyboard when a chat is dragged towards older messages, with a switch in Nezumi's Settings.",
+      "default": true,
+      "category": "Chat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide rating prompts",
+      "description": "Hides Zalo's app review popup and the rating screen after a call, with a switch in Nezumi's Settings.",
+      "default": true,
+      "category": "Ads & clutter",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1035,7 +1170,61 @@
       "name": "Hide read receipts",
       "description": "Stops sending read receipts while keeping delivery receipts, and adds a Mark as read button to the chat toolbar to send one on demand.",
       "default": true,
-      "category": null,
+      "category": "Privacy & security",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide search promotions",
+      "description": "Hides Official Account ads and trends on the search screen and stops Zalo from adding Game Center and Zalo Video shortcuts, with a switch in Nezumi's Settings. Existing shortcuts stay.",
+      "default": true,
+      "category": "Ads & clutter",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide tab red dots",
+      "description": "Hides the \"N\" label of every main tab and the red dot of the Discovery tab, with a switch in Nezumi's Settings. Unread counts and the dots of other tabs stay.",
+      "default": true,
+      "category": "Ads & clutter",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1062,7 +1251,7 @@
       "name": "Hide text typing",
       "description": "Hides your typing indicator in direct and group chats.",
       "default": true,
-      "category": null,
+      "category": "Privacy & security",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1089,7 +1278,7 @@
       "name": "Hide update prompts",
       "description": "Hides Zalo's new version notification and red dots, and stops it from installing a Google Play update at startup. Updating from Zalo's About page still works.",
       "default": true,
-      "category": null,
+      "category": "Ads & clutter",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1116,7 +1305,7 @@
       "name": "High quality voice messages",
       "description": "Adds a setting to record voice messages at 44.1 kHz and 128 kbps. Off by default.",
       "default": true,
-      "category": null,
+      "category": "Media & files",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1143,7 +1332,7 @@
       "name": "Improve camera capture quality",
       "description": "Fixes overexposed or blurry photos from Zalo's in-app camera by taking real full-resolution photos and prioritising quality over shutter speed.",
       "default": false,
-      "category": null,
+      "category": "Media & files",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1170,7 +1359,7 @@
       "name": "Install APK files from chats",
       "description": "Opens Android's installer when you tap an APK file in a chat, instead of asking to save the file first. Adds the permission to request app installs.",
       "default": true,
-      "category": null,
+      "category": "Media & files",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1197,7 +1386,7 @@
       "name": "Keep recalled messages",
       "description": "Keeps received messages and locally available photos after the sender recalls them, and shows them faded.",
       "default": true,
-      "category": null,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1224,7 +1413,7 @@
       "name": "Liquid glass navigation bar",
       "description": "Turns the main-screen tab bar into a floating glass pill that content scrolls behind.",
       "default": true,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1251,7 +1440,7 @@
       "name": "Lock chats",
       "description": "Locks individual chats behind your fingerprint or screen lock, with a Lock chat row in chat info. Locked chats stay open until you leave Zalo.",
       "default": true,
-      "category": null,
+      "category": "Privacy & security",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1278,7 +1467,7 @@
       "name": "Mark as read from notifications",
       "description": "Adds Mark as read to chat, reaction and missed call notifications, and Mark all as read when several conversations have notifications.",
       "default": true,
-      "category": null,
+      "category": "Notifications",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1305,7 +1494,7 @@
       "name": "Message input lines",
       "description": "Changes how many lines the chat message input shows before scrolling.",
       "default": true,
-      "category": null,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1330,9 +1519,9 @@
     },
     {
       "name": "Modern UI",
-      "description": "Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden; double-tap a text message to react. Each part can be turned off.",
+      "description": "Reskins the main and chat screens: flat header, floating chat header with a menu, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden; double-tap a text message to react. Each part can be turned off.",
       "default": false,
-      "category": null,
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1359,7 +1548,7 @@
       "name": "Mute @All notifications",
       "description": "Blocks @All and forced notifications in muted group chats, configurable per group in the group options.",
       "default": true,
-      "category": null,
+      "category": "Notifications",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1413,7 +1602,7 @@
       "name": "Notification keyword filter",
       "description": "Hides notifications that contain one of your keywords, set in Nezumi Settings. Messages that mention you are still notified.",
       "default": false,
-      "category": null,
+      "category": "Notifications",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1440,7 +1629,7 @@
       "name": "Open documents in app",
       "description": "Opens PDF, text and HTML files from chats in a built-in viewer instead of another app.",
       "default": true,
-      "category": null,
+      "category": "Media & files",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1467,7 +1656,7 @@
       "name": "Open links in external browser",
       "description": "Applies Zalo's \"Open in web browser\" link setting to all links, including video cards, feed, My Cloud and QR links. That setting must be selected.",
       "default": true,
-      "category": null,
+      "category": "App & system",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1494,7 +1683,34 @@
       "name": "Passcode relock grace",
       "description": "Adds 5, 10 and 30 minute passcode lock timeouts, plus an option to lock only when Zalo closes or the screen turns off.",
       "default": false,
-      "category": null,
+      "category": "Privacy & security",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Read-only chats",
+      "description": "Adds a switch to a chat's options that replaces its message box with a read-only line and an unlock button.",
+      "default": true,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1521,7 +1737,7 @@
       "name": "Remove photo metadata",
       "description": "Removes location, device, time and motion photo video from photos before Zalo sends them. The image itself is not changed. Photos sent as files are left alone.",
       "default": true,
-      "category": null,
+      "category": "Privacy & security",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1546,9 +1762,36 @@
     },
     {
       "name": "Replace Google services via microG",
-      "description": "Uses microG for Google Drive photo backup. Requires microG 7 or newer.",
+      "description": "Uses microG for Google Drive photo backup, without asking for Contacts. Requires microG 7 or newer.",
       "default": true,
-      "category": null,
+      "category": "Backup & export",
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Retry expired media",
+      "description": "Adds a setting to try Zalo's server for photos, videos, voice messages and files that Zalo hides because of their age. Files the server has deleted cannot be recovered; to keep media long term, use Chat File Keeper.",
+      "default": true,
+      "category": "Media & files",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1575,7 +1818,7 @@
       "name": "Rich text formatting",
       "description": "Adds a formatting toolbar to the message composer for bold, italic, underline, size, color and lists, shown in the Zalo app and Zalo Web.",
       "default": true,
-      "category": null,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1602,7 +1845,7 @@
       "name": "Save media",
       "description": "Adds Save to Gallery for avatars, profile covers, Stories, Zalo Video, and feed and post photos and videos.",
       "default": true,
-      "category": null,
+      "category": "Media & files",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1629,7 +1872,7 @@
       "name": "Schedule messages",
       "description": "Sends text, files, photos and videos at a chosen time, once or repeating, also with Zalo closed. Text and files are in the composer's more menu; for photos and videos, hold the Send button. The phone must be on and online.",
       "default": true,
-      "category": null,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1656,7 +1899,7 @@
       "name": "Send long text as file",
       "description": "Sends a long text typed in a 1-1 or group chat as a .txt file instead of splitting it into many messages, and raises the input limit to 100000 characters.",
       "default": true,
-      "category": null,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1683,7 +1926,7 @@
       "name": "Send photos in original quality",
       "description": "Unlocks Zalo's original-photo quality option and selects it by default, keeping the normal quality picker.",
       "default": true,
-      "category": null,
+      "category": "Media & files",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1710,7 +1953,7 @@
       "name": "Send videos in high quality",
       "description": "Adds a setting to send chat videos at up to 1080p, 8 Mbps and 60 fps. Longer videos get a lower bitrate to stay within Zalo's size limit. Off by default.",
       "default": true,
-      "category": null,
+      "category": "Media & files",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1737,7 +1980,7 @@
       "name": "Share sheet pinned chats",
       "description": "Adds your pinned chats to the top of the share and forward sheet, plus a Pin to share sheet switch in chat info.",
       "default": true,
-      "category": null,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1764,7 +2007,7 @@
       "name": "Translate messages with Google",
       "description": "Adds a setting to translate messages with Google's free service instead of Zalo's, into any of 22 languages, and a switch in each chat's options to translate its new messages automatically. Translated messages are sent to Google. The service is unofficial and may block frequent use for a while. Off by default.",
       "default": true,
-      "category": null,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1791,7 +2034,7 @@
       "name": "Unlimited quick messages",
       "description": "Removes the client-side limit on the number of quick messages.",
       "default": true,
-      "category": null,
+      "category": "Chat",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1818,7 +2061,7 @@
       "name": "View online status privately",
       "description": "Hides your activity status and shows the other person's confirmed online status in the chat header when available.",
       "default": true,
-      "category": null,
+      "category": "Privacy & security",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
@@ -1845,7 +2088,7 @@
       "name": "View stories anonymously",
       "description": "Stops telling Zalo which Stories you have seen, so you do not appear in the viewer list. They still show as seen on this phone. Reacting or replying to a Story still reveals you.",
       "default": true,
-      "category": null,
+      "category": "Privacy & security",
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",

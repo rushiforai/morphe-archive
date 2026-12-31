@@ -20,6 +20,7 @@ import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.TextView;
 
@@ -30,6 +31,7 @@ import app.morphe.extension.facebook.download.SaveStorage;
 import app.morphe.extension.facebook.download.SaveTo;
 import app.morphe.extension.facebook.download.SendLink;
 import app.morphe.extension.facebook.feed.PostWordsForTests;
+import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.feed.SeenPostsForTests;
 import app.morphe.extension.facebook.media.PlaybackQuality;
 import app.morphe.extension.facebook.misc.MenuOrder;
@@ -219,7 +221,7 @@ public class HushfacebookPreferenceFragmentTest {
                 if (places != null) {
                     for (BooleanSetting place : places.places) shown.add(place.key);
                 }
-                if (HushfacebookPreferenceFragment.STAYS_WHILE_PAUSED.contentEquals(row.getTitle())) stays = row;
+                if (TextUtils.equals(HushfacebookPreferenceFragment.STAYS_WHILE_PAUSED, row.getTitle())) stays = row;
             }
             assertEquals("a switch Pause turns off is missing from the screen", switchKeys, shown);
             assertNotNull("nothing on the screen says what Pause can't reach", stays);
@@ -328,6 +330,39 @@ public class HushfacebookPreferenceFragmentTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             List<Preference> rows = rowsOf(controller);
             assertTrue(rows.get(indexOfKey(rows, Settings.ACCENT_COLOR.key)).isEnabled());
+        }
+    }
+
+    /**
+     * #782: a GmsCore build on a phone without its MicroG gets no push, and 0.30.0's default moved to
+     * Morphe MicroG, so the overview says so under the card, names the other MicroG when that's the
+     * one the phone has, and drops the line once the right one is installed.
+     */
+    @Test
+    public void aPhoneWithoutThisBuildsMicroGIsToldUnderTheCard() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.GMS_CORE, PatchFamily.POST_WORDS);
+        android.content.pm.PackageManager packages = RuntimeEnvironment.getApplication().getPackageManager();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            Preference line = rows.get(indexOfKey(rows, HushfacebookPreferenceFragment.MICROG_MISSING));
+            assertEquals("Push notifications need " + L10n.isolate("Morphe MicroG (MicroG 8)"), String.valueOf(line.getTitle()));
+            assertEquals("This phone doesn't have it. Install it, then restart Facebook.", String.valueOf(line.getSummary()));
+            assertFalse("a line, not a button", line.isSelectable());
+
+            android.content.pm.PackageInfo microG7 = new android.content.pm.PackageInfo();
+            microG7.packageName = "app.revanced.android.gms";
+            Shadows.shadowOf(packages).installPackage(microG7);
+            rows = rowsOf(controller);
+            assertTrue(String.valueOf(rows.get(indexOfKey(rows, HushfacebookPreferenceFragment.MICROG_MISSING)).getSummary())
+                    .startsWith("This phone has " + L10n.isolate("microG-RE (MicroG 7)") + " instead."));
+
+            android.content.pm.PackageInfo microG8 = new android.content.pm.PackageInfo();
+            microG8.packageName = "app.morphe.android.gms";
+            Shadows.shadowOf(packages).installPackage(microG8);
+            assertEquals(-1, indexOfKey(rowsOf(controller), HushfacebookPreferenceFragment.MICROG_MISSING));
+        } finally {
+            Shadows.shadowOf(packages).removePackage("app.revanced.android.gms");
+            Shadows.shadowOf(packages).removePackage("app.morphe.android.gms");
         }
     }
 
@@ -489,7 +524,7 @@ public class HushfacebookPreferenceFragmentTest {
             assertTrue(String.valueOf(card.getSummary()), String.valueOf(card.getSummary()).contains(L10n.isolate("unknown")));
             Preference version = null;
             for (Preference row : rows) {
-                if ("Version".contentEquals(row.getTitle())) version = row;
+                if (TextUtils.equals("Version", row.getTitle())) version = row;
             }
             assertNotNull("no Version row", version);
             assertTrue(String.valueOf(version.getSummary()), String.valueOf(version.getSummary()).contains(L10n.isolate(facebook)));
@@ -964,7 +999,7 @@ public class HushfacebookPreferenceFragmentTest {
             jump.getOnPreferenceClickListener().onPreferenceClick(jump);
             open.add(ShadowAlertDialog.getLatestAlertDialog());
             Preference licenses = null;
-            for (Preference row : rows) if ("Licenses".contentEquals(row.getTitle())) licenses = row;
+            for (Preference row : rows) if (TextUtils.equals("Licenses", row.getTitle())) licenses = row;
             assertNotNull("no Licenses row", licenses);
             licenses.getOnPreferenceClickListener().onPreferenceClick(licenses);
             open.add(ShadowAlertDialog.getLatestAlertDialog());
@@ -1783,7 +1818,8 @@ public class HushfacebookPreferenceFragmentTest {
                 if (Settings.DEFAULT_COMMENT_ORDER.key.equals(rows.get(i).getKey())) toggle = i;
             }
             assertTrue("no Default comment order switch", toggle >= 0);
-            // Its own section, headed Comments, holds the switch and the list and nothing else.
+            // Its own section, headed Comments, holds the switch, the list and Comment order in post
+            // menus (#794), and nothing else.
             PreferenceGroup section = null;
             for (int i = 0; i < page.getPreferenceScreen().getPreferenceCount(); i++) {
                 Preference top = page.getPreferenceScreen().getPreference(i);
@@ -1794,7 +1830,8 @@ public class HushfacebookPreferenceFragmentTest {
             }
             assertNotNull(section);
             assertEquals("Comments and writing", String.valueOf(section.getTitle()));
-            assertEquals(2, section.getPreferenceCount());
+            assertEquals(3, section.getPreferenceCount());
+            assertEquals(Settings.COMMENT_ORDER_IN_POST_MENU.key, section.getPreference(2).getKey());
             assertEquals("Default comment order", String.valueOf(rows.get(toggle).getTitle()));
             assertTrue(rows.get(toggle + 1) instanceof ValueRows.CommentOrderRow);
             ValueRows.CommentOrderRow order =
@@ -2243,7 +2280,10 @@ public class HushfacebookPreferenceFragmentTest {
             Preference seen = rows.get(switchAt);
             Preference onceMore = rows.get(switchAt + 1);
             Preference keep = rows.get(switchAt + 2);
-            Preference forget = rows.get(switchAt + 3);
+            Preference visit = rows.get(switchAt + 3);
+            Preference forget = rows.get(switchAt + 4);
+            assertEquals("Show seen posts until Facebook restarts", String.valueOf(visit.getTitle()));
+            assertFalse("Show seen posts until Facebook restarts is open with the switch off", visit.isEnabled());
             assertEquals(Settings.SEEN_POSTS_COME_BACK_ONCE.key, onceMore.getKey());
             assertEquals("Let each post come back once", String.valueOf(onceMore.getTitle()));
             assertFalse("Let each post come back once is open with the switch off", onceMore.isEnabled());
@@ -2269,6 +2309,12 @@ public class HushfacebookPreferenceFragmentTest {
             assertFalse("the open keep time still says to turn the switch on",
                     String.valueOf(keep.getSummary()).contains("Turn on"));
             assertTrue(forget.isEnabled());
+            assertTrue(visit.isEnabled());
+            assertTrue(visit.getOnPreferenceClickListener().onPreferenceClick(visit));
+            assertTrue("a tap didn't let seen posts back", SeenPosts.showingThisVisit());
+            assertTrue(String.valueOf(visit.getSummary()), String.valueOf(visit.getSummary()).contains("until Facebook restarts"));
+            assertTrue(visit.getOnPreferenceClickListener().onPreferenceClick(visit));
+            assertFalse("a second tap didn't hide them again", SeenPosts.showingThisVisit());
             SeenPostsForTests.rememberAndWrite("seen with it on");
             assertTrue(file.exists());
             assertTrue(seen.getOnPreferenceChangeListener().onPreferenceChange(seen, false));
@@ -2512,7 +2558,9 @@ public class HushfacebookPreferenceFragmentTest {
 
     private static void assertReadable(List<Preference> rows) {
         for (Preference row : rows) {
-            CharSequence title = row.getTitle();
+            // A line that only says something goes with no heading, its words in the summary: the
+            // feed's "Nothing hidden yet" before anything is hidden in this process.
+            CharSequence title = row.getTitle() == null && !row.isSelectable() ? row.getSummary() : row.getTitle();
             assertTrue("a row has no title: " + row.getClass().getSimpleName() + " " + row.getKey(),
                     title != null && title.toString().trim().length() > 0);
 

@@ -21,6 +21,7 @@ This file covers the web editor and the tooling around it.
 - `js/stories/*.js`: the Off / On comparison stories (`scen(section, key, fn)`), shared kit in `kit.js` / `kit-more.js`,
   round timing in `section-order.js` (`SC_TOTAL`, `SCN_HOLD`, `loopRuns`), framing in `plan-framing.js` (generated: only the entries the editor draws).
 - `js/morpheglass.js`: Morphe's liquid glass shader (WebGL 2) and its bend for the SVG lenses.
+- `js/bloom.js`: the light and the small press under a tap (`BLOOM_KINDS`: which parts, how strong). Its motions have the id "bloom", which the list and the Glass press leave out.
 - `js/motion.js`, `liquid.js`: shared motion and the Glass press (`MOVE_PROPS` / `isMove` decide which transitions count).
 - ES modules; `tools/esm/convert.js` writes imports/exports and the `expose(...)` window access the checks use.
 

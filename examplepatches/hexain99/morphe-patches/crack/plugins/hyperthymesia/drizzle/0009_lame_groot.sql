@@ -1,0 +1,1 @@
+ALTER TABLE `checkpoint` ADD `deleted_pos` text;

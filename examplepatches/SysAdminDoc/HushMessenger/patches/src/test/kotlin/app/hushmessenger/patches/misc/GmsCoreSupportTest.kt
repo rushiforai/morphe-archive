@@ -95,7 +95,35 @@ private fun registrationClass(owner: String = "LX/3Ua;", texts: List<String> = l
         ImmutableStringEncodedValue("com.google.android.gms"), null, null)))
 
 private fun supportedClasses(): List<ClassDef> =
-    listOf(fixtureClass("LX/1qi;", listOf(availabilityMethod())), providerClass(), registrationClass()) + tokenCacheClasses()
+    listOf(fixtureClass("LX/1qi;", listOf(availabilityMethod())), providerClass(), registrationClass(), pushReceiverClass()) + tokenCacheClasses()
+
+/**
+ * 591's push receiver cut down to its certificate check: the owner Set load and its branch to the drop, the load of
+ * Google's certificates and its branch to the drop, the call on to the receiver it extends, then the drop. Eight
+ * registers with this, a Context and an Intent: this is v5, the Context v6 (p1), the Intent v7.
+ */
+private val PUSH_RECEIVER_BODY = """
+    sget-object v0, LX/VlQ;->A01:Ljava/util/Set;
+    if-eqz v0, :drop
+    sget-object v1, LX/VlQ;->A00:Ljava/util/List;
+    invoke-interface {v1}, Ljava/util/List;->isEmpty()Z
+    move-result v0
+    if-nez v0, :drop
+    invoke-super {p0, p1, p2}, LX/0zx;->onReceive(Landroid/content/Context;Landroid/content/Intent;)V
+    return-void
+    :drop
+    const-string v1, "Dropping FCM broadcast: Google Play services does not own its permission"
+    return-void
+""".trimIndent()
+
+private fun pushReceiverClass(body: String = PUSH_RECEIVER_BODY) = fixtureClass(TRUSTED_PUSH_RECEIVER, listOf(fixtureMethod(
+    "$TRUSTED_PUSH_RECEIVER->onReceive(Landroid/content/Context;Landroid/content/Intent;)V", body, 8)), superclass = "LX/100;")
+
+/** [PUSH_RECEIVER_BODY] with its one [find] swapped for [replace]. */
+private fun pushReceiverVariant(find: String, replace: String): String {
+    assertEquals(1, PUSH_RECEIVER_BODY.windowed(find.length).count { it == find }, find)
+    return PUSH_RECEIVER_BODY.replace(find, replace)
+}
 
 private const val TOKEN = "LX/1pQ;"
 private const val INSTANCE_ID = "Lcom/google/firebase/iid/FirebaseInstanceId;"
@@ -196,9 +224,52 @@ class GmsCoreSupportTest {
                 assertEquals(listOf("app.revanced.android.c2dm.intent.REGISTER", "app.revanced.iid.TOKEN_REQUEST"), texts)
                 val flipped = context.classDefBy(mark.type).methods.single().implementation!!.instructions.first()
                 assertEquals(1, (flipped as NarrowLiteralInstruction).narrowLiteral)
+                val receiver = context.classDefBy(TRUSTED_PUSH_RECEIVER).methods.single().implementation!!.instructions.toList()
+                assertEquals(GMS_CORE_TRUSTS_PUSH, receiver[2].called(), "the push receiver asks the extension first")
             }
         } finally {
             option.reset()
+        }
+    }
+
+    /**
+     * Messenger's push receiver drops every push whose send permission isn't owned by an app signed with Google's
+     * certificates, so with MicroG every push went nowhere. The extension answers right before the certificate load, with
+     * the Context from p1, and a yes lands on the call that delivers the push. A no falls through to the stock check.
+     */
+    @Test fun microgsPushesReachTheReceiverMessengerExtends() {
+        val plan = planGmsCore(supportedClasses())
+        assertEquals(TRUSTED_PUSH_RECEIVER, plan.pushTrust.method.definingClass)
+        assertEquals(2 to 6, plan.pushTrust.certificates to plan.pushTrust.deliver, "the certificate load, then the delivering call")
+
+        val code = pushReceiverClass().methods.single().apply { trustMicroGPushes(plan.pushTrust) }.instructions()
+        assertEquals(13, code.size)
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, code[2].opcode)
+        val call = code[2] as RegisterRangeInstruction
+        assertEquals(6 to 1, call.startRegister to call.registerCount, "the call takes the Context (p1) alone")
+        assertEquals(GMS_CORE_TRUSTS_PUSH, code[2].called())
+        assertEquals(Opcode.MOVE_RESULT to 1, code[3].opcode to (code[3] as OneRegisterInstruction).registerA,
+            "the answer goes in the load's own register")
+        assertEquals(Opcode.IF_NEZ to 1, code[4].opcode to (code[4] as OneRegisterInstruction).registerA)
+        assertEquals(9, (code[4] as BuilderOffsetInstruction).target.location.index, "a yes lands on the delivering call")
+        assertEquals(Opcode.INVOKE_SUPER, code[9].opcode)
+        assertEquals(Opcode.SGET_OBJECT, code[5].opcode, "the stock certificate load is kept")
+        assertEquals(listOf(11, 11), listOf(code[1], code[8]).map { (it as BuilderOffsetInstruction).target.location.index },
+            "the stock drop branches still land on the drop")
+
+        // Refused before any edit: no receiver, a branch onto the load, a Context or a passed-on register written first,
+        // and a second certificate list.
+        val others = supportedClasses().filter { it.type != TRUSTED_PUSH_RECEIVER }
+        fun receiving(find: String, replace: String) = others + pushReceiverClass(pushReceiverVariant(find, replace))
+        val refusals = mapOf(
+            "push receiver has 0 matches" to others,
+            "branches onto its certificate check" to receiving("if-eqz v0, :drop\nsget-object v1,", "if-eqz v0, :load\n:load\nsget-object v1,"),
+            "reuses its Context register" to receiving("sget-object v0, LX/VlQ;->A01", "const/4 p1, 0x0\nsget-object v0, LX/VlQ;->A01"),
+            "changes what it passes on" to receiving("move-result v0\n", "move-result v0\nconst/4 p2, 0x0\n"),
+            "no longer checks certificates" to receiving("move-result v0\n", "move-result v0\nsget-object v1, LX/VlQ;->A02:Ljava/util/List;\n"),
+        )
+        for ((reason, classes) in refusals) {
+            assertContains(assertFailsWith<PatchException> { planGmsCore(classes) }.message!!, reason)
         }
     }
 
@@ -279,7 +350,7 @@ class GmsCoreSupportTest {
     }
 
     @Test fun theExtensionCarriesTheMethodsTheChecksCall() = withReleaseExtension { methods ->
-        for (reference in listOf(GMS_CORE_AVAILABILITY, GMS_CORE_SIGNS_IN_THROUGH_MICROG)) {
+        for (reference in listOf(GMS_CORE_AVAILABILITY, GMS_CORE_SIGNS_IN_THROUGH_MICROG, GMS_CORE_TRUSTS_PUSH)) {
             val found = methods.filter { it.hookId() == reference }
             assertEquals(1, found.size, reference)
             assertTrue(AccessFlags.PUBLIC.isSet(found.single().accessFlags) && AccessFlags.STATIC.isSet(found.single().accessFlags),
@@ -451,7 +522,10 @@ class GmsCoreSupportTest {
         }
     }
 
-    /** Every supported stock build has exactly one of each check and still asks for a token both ways. */
+    /**
+     * Every supported stock build has exactly one of each check and still asks for a token both ways, and its push
+     * receiver takes the extension's answer right before the certificate load, with a yes landing on the delivering call.
+     */
     @Tag("native") @Test fun everyStockBuildPlansTheSameReroute() {
         val apks = stockApksByCode().values
         val problems = mutableListOf<String>()
@@ -460,6 +534,15 @@ class GmsCoreSupportTest {
             val plan = runCatching { planGmsCore(classes) }.getOrElse { problems += "${apk.fileName}: ${it.message}"; continue }
             val rewritten = plan.texts.map { it.text }.toSet()
             for (text in GMS_CORE_REQUIRED_TEXTS) if (gmsCoreText(text) !in rewritten) problems += "${apk.fileName}: $text kept"
+            val trust = plan.pushTrust
+            val context = trust.method.implementation!!.registerCount - 2
+            val code = MutableMethod(trust.method).apply { trustMicroGPushes(trust) }.instructions()
+            val call = code[trust.certificates] as? RegisterRangeInstruction
+            val yes = code[trust.certificates + 2] as? BuilderOffsetInstruction
+            if (call == null || call.called() != GMS_CORE_TRUSTS_PUSH || call.startRegister != context || call.registerCount != 1 ||
+                yes == null || yes.opcode != Opcode.IF_NEZ || yes.target.location.index != trust.deliver + 3 ||
+                code[trust.deliver + 3].opcode != Opcode.INVOKE_SUPER || code[trust.certificates + 3].opcode != Opcode.SGET_OBJECT
+            ) problems += "${apk.fileName}: the push receiver's answer didn't go in as planned"
         }
         assertEquals(emptyList(), problems)
     }

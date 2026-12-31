@@ -147,6 +147,7 @@ public enum PatchFamily {
             Settings.ASK_BEFORE_VOICE, Settings.HIDE_CALL_BUTTONS, Settings.HIDE_CHAT_BLEND, Settings.HIDE_CHAT_BACK_BUTTON),
     CALL_BLOCKER(FamilyNames.CALL_BLOCKER, "callBlocker", null),
     CALL_RECORDER(FamilyNames.CALL_RECORDER, "callRecorder", null, Settings.CALL_RECORDER),
+    VOICE_CHANGER(FamilyNames.VOICE_CHANGER, "voiceChanger", null, Settings.VOICE_CHANGER),
     KINDNESS_REMINDER(FamilyNames.KINDNESS_REMINDER, "kindnessReminder", null, Settings.HIDE_KINDNESS_REMINDER),
     MESSAGE_BOX(FamilyNames.MESSAGE_BOX, "messageBox", null),
     KEYBOARD_MEDIA(FamilyNames.KEYBOARD_MEDIA, "keyboardMedia", null, Settings.KEYBOARD_MEDIA),
@@ -275,7 +276,7 @@ public enum PatchFamily {
     PROFILE_SUGGESTIONS(FamilyNames.PROFILE_SUGGESTIONS, "profileSuggestions", null, Settings.HIDE_PROFILE_SUGGESTIONS,
             Settings.HIDE_FOLLOW_LIST_SUGGESTIONS, Settings.HIDE_PROFILE_COMPLETION, Settings.HIDE_FOLLOW_BACK_SUGGESTIONS,
             Settings.HIDE_NOTIFICATION_SUGGESTIONS, Settings.HIDE_NOTIFICATION_CHANNEL_INVITES, Settings.HIDE_NOTIFICATION_FEATURED,
-            Settings.HIDE_FEATURED_DOT, Settings.HIDE_HEART_BADGE),
+            Settings.HIDE_FEATURED_DOT, Settings.HIDE_HEART_BADGE, Settings.CLEAR_NOTIFICATIONS),
     PROFILE_HIGHLIGHTS(FamilyNames.PROFILE_HIGHLIGHTS, "profileHighlights", null, Settings.HIDE_HIGHLIGHTS),
     PROFILE_TABS(FamilyNames.PROFILE_TABS, "profileTabs", null),
     THREADS_BUTTON(FamilyNames.THREADS_BUTTON, "threadsButton", null, Settings.HIDE_THREADS_BUTTON,
@@ -334,7 +335,8 @@ public enum PatchFamily {
     HIDE_CAPTIONS(FamilyNames.HIDE_CAPTIONS, "hideCaptions", null, Settings.HIDE_CAPTIONS, Settings.HIDE_REEL_CAPTIONS,
             Settings.REEL_CAPTION_IN_COMMENTS),
     EXPAND_CAPTIONS(FamilyNames.EXPAND_CAPTIONS, "expandCaptions", null, Settings.EXPAND_CAPTIONS, Settings.EXPAND_REEL_CAPTIONS,
-            Settings.HIDE_FEED_HASHTAGS, Settings.HIDE_REEL_HASHTAGS, Settings.FEED_CAPTION_IN_PLACE),
+            Settings.HIDE_FEED_HASHTAGS, Settings.HIDE_REEL_HASHTAGS, Settings.FEED_CAPTION_IN_PLACE,
+            Settings.REEL_CAPTION_IN_PLACE),
     FEED_AUDIO_ICON(FamilyNames.FEED_AUDIO_ICON, "feedAudioIcon", null, Settings.HIDE_FEED_AUDIO_ICON,
             Settings.HIDE_FEED_TAG_ICON),
     FEED_AUTO_SCROLL(FamilyNames.FEED_AUTO_SCROLL, "feedAutoScroll", null, Settings.FEED_AUTO_SCROLL),
@@ -421,7 +423,7 @@ public enum PatchFamily {
             Settings.FIND_REEL_ORIGIN_ON_TAP),
     STORY_DOWNLOAD(FamilyNames.STORY_DOWNLOAD, "storyDownload", null, Settings.DOWNLOAD_STORIES,
             Settings.DOWNLOAD_BUTTON_ON_STORIES, Settings.STORY_HIGHLIGHT_COVER, Settings.TEXT_BUTTON_ON_STORIES,
-            Settings.STORY_COPY_TEXT_IN_MENU, Settings.STORY_LINKS_IN_MENU),
+            Settings.STORY_COPY_TEXT_IN_MENU, Settings.STORY_LINKS_IN_MENU, Settings.STORY_SONG_SAVE),
     VIDEO_DOWNLOAD(FamilyNames.VIDEO_DOWNLOAD, "videoDownload", null, Settings.DOWNLOAD_VIDEOS, Settings.DOWNLOAD_PHOTOS,
             Settings.POST_DETAILS, Settings.POST_MENU_BLOCK, Settings.POST_MENU_SPEED, Settings.POST_MENU_COPY_TEXT,
             Settings.DOWNLOAD_SKIP_SAVED, Settings.VIEWING_HISTORY),
@@ -695,6 +697,23 @@ public enum PatchFamily {
         return EXPAND_CAPTIONS.inBuild() && SettingsStatus.captionInPlace();
     }
 
+    /** Whether a test says this build opens captions on the reel, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean reelCaptionInPlaceForTests;
+
+    /**
+     * Whether this build can open a reel's caption on the reel when you tap "more" (discussion #1168).
+     * Expand captions goes in without it when the reel caption tap's method has moved, so that switch
+     * isn't offered then.
+     */
+    public static boolean reelCaptionInPlaceInBuild() {
+        Boolean forced = reelCaptionInPlaceForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(EXPAND_CAPTIONS);
+        return EXPAND_CAPTIONS.inBuild() && SettingsStatus.reelCaptionInPlace();
+    }
+
     /** Whether a test says this build takes Reply off comments, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean commentReplyForTests;
@@ -769,6 +788,27 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(NOTIFICATION_GROUPS);
         return NOTIFICATION_GROUPS.inBuild() && SettingsStatus.reactionPushes();
+    }
+
+    /**
+     * Whether this build has Clear all on the Notifications page (#1291). Hide suggested people on profiles
+     * goes in without it when the list builder, its rows' time or the page has moved, so that switch isn't
+     * offered then.
+     */
+    public static boolean clearNotificationsInBuild() {
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(PROFILE_SUGGESTIONS);
+        return PROFILE_SUGGESTIONS.inBuild() && SettingsStatus.clearNotifications();
+    }
+
+    /**
+     * Whether this build saves a story with its song from the story editor (#1112). Download any story goes
+     * in without it when the editor's save or its music stickers have moved, so that switch isn't offered then.
+     */
+    public static boolean storySongSaveInBuild() {
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(STORY_DOWNLOAD);
+        return STORY_DOWNLOAD.inBuild() && SettingsStatus.storySongSave();
     }
 
     /** Whether a test says this build takes the AI label off comments, instead of asking {@link SettingsStatus}. */
@@ -1440,6 +1480,9 @@ public enum PatchFamily {
         if (family == EXPAND_CAPTIONS && !captionInPlaceInBuild()) {
             parts.add("Open captions on the post: not in this build (the caption tap didn't match)");
         }
+        if (family == EXPAND_CAPTIONS && !reelCaptionInPlaceInBuild()) {
+            parts.add("Open captions on the reel: not in this build (the reel caption tap didn't match)");
+        }
         if (family == HIDE_CAPTIONS && !reelCaptionInCommentsInBuild()) {
             parts.add("Caption at the top of reel comments: not in this build (the comments sheet's arguments didn't match)");
         }
@@ -1453,6 +1496,12 @@ public enum PatchFamily {
         }
         if (family == ASK_BEFORE_LIKE && !peekItemsInBuild()) {
             parts.add("Items when you hold a grid post: not in this build (the menu of a post held up from a grid didn't match)");
+        }
+        if (family == PROFILE_SUGGESTIONS && !clearNotificationsInBuild()) {
+            parts.add("Clear all button in notifications: not in this build (the notifications' list builder or page didn't match)");
+        }
+        if (family == STORY_DOWNLOAD && !storySongSaveInBuild()) {
+            parts.add("Save stories with their song: not in this build (the story editor's save or its music sticker didn't match)");
         }
         if (family == NOTIFICATION_GROUPS && !reactionPushesInBuild()) {
             parts.add("Mute reaction notifications: not in this build (Instagram's check of a push didn't match)");

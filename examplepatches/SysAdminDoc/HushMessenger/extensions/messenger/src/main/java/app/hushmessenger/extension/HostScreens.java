@@ -76,6 +76,11 @@ public final class HostScreens {
             Log.e("HushMessenger", "Can't watch for the first screen after a restart", error);
         }
         try {
+            if (app != null) SecondIconNote.watch(app);
+        } catch (RuntimeException | LinkageError error) {
+            Log.e("HushMessenger", "Can't watch for the chat list to explain the second icon", error);
+        }
+        try {
             if (app != null) app.registerActivityLifecycleCallbacks(new LeavingMessenger());
         } catch (RuntimeException | LinkageError error) {
             Log.e("HushMessenger", "Can't watch for Messenger leaving the screen", error);
@@ -183,6 +188,14 @@ public final class HostScreens {
 
     /** Rewritten with the home screen's open tab, its tab list and its tab switch once the patch proves all three. */
     static String tabSwipeRoute() {
+        return "";
+    }
+
+    /**
+     * Rewritten with Mark as read's read manager mark, its menu row's check, the home screen's account getter and the chat
+     * summary's folder field, "mark|check|account|folder", once the patch proves all four (#433).
+     */
+    static String markReadRoute() {
         return "";
     }
 

@@ -11,13 +11,6 @@ import com.android.tools.smali.dexlib2.Opcode
 /** ORDER BY clause of the inbox lists. */
 internal const val INBOX_ORDER_BY = "    ORDER BY R.stickyOrder DESC, R.isInvite = 1 DESC, timestamp DESC"
 
-internal object BooperApplicationOnCreateFingerprint : Fingerprint(
-    definingClass = "Lcom/beeper/chat/booper/BooperApplication;",
-    name = "onCreate",
-    returnType = "V",
-    parameters = listOf(),
-)
-
 /**
  * DAO method that loads the first page of an inbox list. R8 inlined the query builder into it.
  *

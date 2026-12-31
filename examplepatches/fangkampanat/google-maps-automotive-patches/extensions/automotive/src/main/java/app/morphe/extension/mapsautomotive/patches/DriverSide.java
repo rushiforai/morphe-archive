@@ -290,15 +290,16 @@ public final class DriverSide {
 
     /** Injection point: the row title. */
     public static String getSettingsTitle(Context context) {
-        return UiDensityPatch.isThai(context) ? "ฝั่งพวงมาลัย" : "Driver side";
+        return UiDensityPatch.language(context).choose("Driver side", "ฝั่งพวงมาลัย", "Lado del conductor");
     }
 
     /** Injection point: the row subtitle, the current choice. */
     public static String getSettingsSummary(Context context) {
-        boolean thai = UiDensityPatch.isThai(context);
+        AppLanguage.Language language = UiDensityPatch.language(context);
         if (!SafeMode.on(context, SafeMode.DRIVER_SIDE)) {
-            return (thai ? "ใช้ฝั่งของ Maps ชั่วคราว (เปิดคืนใน " : "Maps' side for now (back on in ")
-                    + ReportPatch.reportPlace(context, thai) + ")";
+            return language.choose("Maps' side for now (back on in ", "ใช้ฝั่งของ Maps ชั่วคราว (เปิดคืนใน ",
+                    "Lado de Maps por ahora (se reactiva en ")
+                    + ReportPatch.reportPlace(context, language) + ")";
         }
         // The row names the side; where the cards go is in the dialog's choices.
         return choiceLabel(context, stored(context));
@@ -320,7 +321,7 @@ public final class DriverSide {
             return;
         }
         Activity host = activity;
-        boolean thai = UiDensityPatch.isThai(host);
+        AppLanguage.Language language = UiDensityPatch.language(host);
         String current = stored(host);
         String[] labels = new String[CHOICES.length];
         int checked = 0;
@@ -336,7 +337,7 @@ public final class DriverSide {
                     if (SafeMode.on(host, SafeMode.DRIVER_SIDE)) confirmRestart(host, CHOICES[which]);
                     else saveForLater(host, CHOICES[which]);
                 })
-                .setNegativeButton(thai ? "ยกเลิก" : "Cancel", null)
+                .setNegativeButton(language.choose("Cancel", "ยกเลิก", "Cancelar"), null)
                 .show();
     }
 
@@ -347,71 +348,73 @@ public final class DriverSide {
                 .edit().putString(KEY_SIDE, side).commit();
         ReportLog.i(TAG, "Driver side set to " + side + " (saved " + saved + ") while switched off, no restart");
         ReportBuilder.saveSnapshot(activity.getApplicationContext(), true);
-        boolean thai = UiDensityPatch.isThai(activity);
+        AppLanguage.Language language = UiDensityPatch.language(activity);
         // Plain "Auto": what it detects is known only once the switch is on.
-        String label = AUTO.equals(side) ? (thai ? "แบบอัตโนมัติ" : "Auto") : choiceLabel(activity, side);
+        String label = AUTO.equals(side) ? language.choose("Auto", "แบบอัตโนมัติ", "Automático") : choiceLabel(activity, side);
         new M3.Builder(activity)
                 .setTitle(getSettingsTitle(activity))
-                .setMessage(thai
-                        ? "บันทึกแล้ว จะใช้" + label + " เมื่อเปิด Driver side อีกครั้งใน " + ReportPatch.reportPlace(activity, true)
-                        : "Saved. " + label + " is used once Driver side is switched on again in "
-                        + ReportPatch.reportPlace(activity, false) + ".")
-                .setPositiveButton(thai ? "ตกลง" : "OK", null)
+                .setMessage(language.choose("Saved. " + label + " is used once Driver side is switched on again in "
+                                + ReportPatch.reportPlace(activity, language) + ".",
+                        "บันทึกแล้ว จะใช้" + label + " เมื่อเปิด Driver side อีกครั้งใน " + ReportPatch.reportPlace(activity, language),
+                        "Guardado. " + label + " se usará cuando Lado del conductor se reactive en "
+                                + ReportPatch.reportPlace(activity, language) + "."))
+                .setPositiveButton(language.choose("OK", "ตกลง", "Aceptar"), null)
                 .show();
     }
 
     // Maps reads the side when it builds its views, so the app restarts to use a new choice.
     private static void confirmRestart(Activity activity, String side) {
-        boolean thai = UiDensityPatch.isThai(activity);
+        AppLanguage.Language language = UiDensityPatch.language(activity);
         String label = choiceLabel(activity, side);
         new M3.Builder(activity)
                 .setTitle(getSettingsTitle(activity))
-                .setMessage(thai
-                        ? "Maps จะเริ่มใหม่เพื่อใช้ " + label + " การนำทางที่กำลังทำงานจะหยุด"
-                        : "Maps restarts to use " + label + ". Active navigation stops.")
-                .setPositiveButton(thai ? "เริ่มใหม่" : "Restart", (dialog, which) -> {
+                .setMessage(language.choose("Maps restarts to use " + label + ". Active navigation stops.",
+                        "Maps จะเริ่มใหม่เพื่อใช้ " + label + " การนำทางที่กำลังทำงานจะหยุด",
+                        "Maps se reiniciará para usar " + label + ". La navegación activa se detendrá."))
+                .setPositiveButton(language.choose("Restart", "เริ่มใหม่", "Reiniciar"), (dialog, which) -> {
                     // commit, not apply: the process exits right after.
                     boolean saved = activity.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
                             .edit().putString(KEY_SIDE, side).commit();
                     ReportLog.i(TAG, "Driver side set to " + side + " (saved " + saved + "), restarting");
                     Utils.restartApp(activity);
                 })
-                .setNegativeButton(thai ? "ยกเลิก" : "Cancel", null)
+                .setNegativeButton(language.choose("Cancel", "ยกเลิก", "Cancelar"), null)
                 .show();
     }
 
     private static String choiceLabel(Context context, String side) {
-        boolean thai = UiDensityPatch.isThai(context);
-        if (LEFT.equals(side)) return thai ? "พวงมาลัยซ้าย" : "Left-hand drive";
-        if (RIGHT.equals(side)) return thai ? "พวงมาลัยขวา" : "Right-hand drive";
-        return autoLabel(context, thai);
+        AppLanguage.Language language = UiDensityPatch.language(context);
+        if (LEFT.equals(side)) return language.choose("Left-hand drive", "พวงมาลัยซ้าย", "Volante a la izquierda");
+        if (RIGHT.equals(side)) return language.choose("Right-hand drive", "พวงมาลัยขวา", "Volante a la derecha");
+        return autoLabel(context, language);
     }
 
     /**
      * Auto with the side it gives and where that comes from; "Auto" before Maps asked. While the
      * switch is off Auto gives Maps' seat, after a restart too, so the label leaves BYD's settings out.
      */
-    private static String autoLabel(Context context, boolean thai) {
+    private static String autoLabel(Context context, AppLanguage.Language language) {
         int maps = mapsSeat;
-        if (maps == UNSET) return thai ? "อัตโนมัติ" : "Auto";
+        if (maps == UNSET) return language.choose("Auto", "อัตโนมัติ", "Automático");
         boolean on = SafeMode.on(context, SafeMode.DRIVER_SIDE);
         boolean byd = on && !isMapsSeat(maps);
         String setting = byd ? rudder() : null, position = byd ? wheel() : null;
         String side = sideOf(autoSeat(maps, setting, position));
         boolean fromCar = !FROM_DEFAULT.equals(autoSource(maps, setting, position));
-        String drive = RIGHT.equals(side) ? (thai ? "พวงมาลัยขวา" : "right-hand drive")
-                : CENTER.equals(side) ? (thai ? "ที่นั่งกลาง" : "center seat")
-                : (thai ? "พวงมาลัยซ้าย" : "left-hand drive");
-        if (thai) return "อัตโนมัติ (" + drive + " " + (fromCar ? "ตามรถ" : "ค่าเริ่มต้นของ Maps") + ")";
+        String drive = RIGHT.equals(side) ? language.choose("right-hand drive", "พวงมาลัยขวา", "volante a la derecha")
+                : CENTER.equals(side) ? language.choose("center seat", "ที่นั่งกลาง", "asiento central")
+                : language.choose("left-hand drive", "พวงมาลัยซ้าย", "volante a la izquierda");
+        if (language.isThai()) return "อัตโนมัติ (" + drive + " " + (fromCar ? "ตามรถ" : "ค่าเริ่มต้นของ Maps") + ")";
+        if (language.isSpanish()) return "Automático (" + drive + ", " + (fromCar ? "según el coche" : "valor de Maps") + ")";
         return "Auto (" + drive + ", " + (fromCar ? "from the car" : "Maps' default") + ")";
     }
 
     /** The label for the chooser and the Settings row; Left and Right also say where the cards go. */
     private static String describedLabel(Context context, String side) {
         if (AUTO.equals(side)) return choiceLabel(context, side);
-        boolean thai = UiDensityPatch.isThai(context);
-        String where = LEFT.equals(side) ? (thai ? "การ์ดอยู่ซ้าย" : "cards on the left")
-                : (thai ? "การ์ดอยู่ขวา" : "cards on the right");
+        AppLanguage.Language language = UiDensityPatch.language(context);
+        String where = LEFT.equals(side) ? language.choose("cards on the left", "การ์ดอยู่ซ้าย", "tarjetas a la izquierda")
+                : language.choose("cards on the right", "การ์ดอยู่ขวา", "tarjetas a la derecha");
         return choiceLabel(context, side) + " · " + where;
     }
 }

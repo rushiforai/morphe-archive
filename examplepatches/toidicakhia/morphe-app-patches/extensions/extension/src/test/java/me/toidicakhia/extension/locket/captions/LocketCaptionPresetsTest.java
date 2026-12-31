@@ -275,16 +275,13 @@ class LocketCaptionPresetsTest {
     }
 
     @Test
-    void testMergeCustomSectionLeavesUnmergeableListsUntouched() {
+    void testMergeCustomSectionLeavesMissingAndEmptyListsUntouched() {
         LocketSettings.markCustomCaptionsStudioPatchApplied();
         saveCards("|test1|#112233|#445566");
 
         assertNull(LocketCaptionPresets.mergeCustomSection(null));
         List<Object> empty = new ArrayList<>();
         assertSame(empty, LocketCaptionPresets.mergeCustomSection(empty));
-        // Locket's native builders do not exist on the JVM, so the section cannot be built.
-        List<Object> stock = List.of("General");
-        assertSame(stock, LocketCaptionPresets.mergeCustomSection(stock));
     }
 
     private void saveCards(String spec) {

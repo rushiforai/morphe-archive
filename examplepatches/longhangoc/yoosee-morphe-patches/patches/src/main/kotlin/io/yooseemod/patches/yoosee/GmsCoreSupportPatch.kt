@@ -197,6 +197,7 @@ val gmsCoreSupportPatch = patch(
         // 5. Patch AndroidManifest.xml (package rename, C2DM/GMS rewrite, MicroG queries, signature spoofing).
         val manifestTransforms = mapOf(
             "$FROM_PACKAGE_NAME.permission.C2D_MESSAGE" to "$toPackageName.permission.C2D_MESSAGE",
+            "$FROM_PACKAGE_NAME.push.permission.MESSAGE" to "$toPackageName.push.permission.MESSAGE",
             "$FROM_PACKAGE_NAME.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" to "$toPackageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
             "com.google.android.c2dm" to "$GMS_CORE_VENDOR_GROUP_ID.android.c2dm",
         )

@@ -6591,11 +6591,13 @@ Assert-True ($gradleFile -match 'val releaseBundleName = "patches-\$\{project\.v
 Assert-True ($gradleFile -match 'commandLine\("git", "--no-optional-locks", "status", "--porcelain"\)' -and
     $gradleFile -match '(?s)val sourceDateEpoch: Long = run \{.*?if \(uncommittedChanges\?\.isEmpty\(\) != true\) return@run 0L.*?"log", "-1", "--format=%ct"') `
     'patches/build.gradle.kts stamps the bundle with the commit time without asking git whether the tree has uncommitted changes.'
-# The fixture tests run in :patches:fixtureTest, which :patches:test depends on and leaves out, so
-# a quick run can skip them with -x. A test that opens the vendor APKs and isn't in that task's
-# list would run in every quick pass. The pre-push gate finds the task by this same registration.
+# The fixture tests run in :patches:fixtureTest, which :patches:test leaves out and brings along
+# after it as a finalizer (a dependency kept :patches:test from starting when one fixture test
+# failed), so a quick run can skip them with -x. A test that opens the vendor APKs and isn't in
+# that task's list would run in every quick pass. The pre-push gate finds the task by this same
+# registration.
 Assert-True ($gradleFile -match 'tasks\.register<Test>\("fixtureTest"\)' -and
-    $gradleFile -match '(?s)tasks\.test \{\s*dependsOn\(fixtureTest\)\s*exclude\(fixtureTestClasses\)' -and
+    $gradleFile -match '(?s)tasks\.test \{(?:\s*//[^\n]*)*\s*finalizedBy\(fixtureTest\b[^)]*\)\s*exclude\(fixtureTestClasses\)' -and
     $gradleFile -match 'withType<Test>\(\)\.matching \{ it\.name == "test" \|\| it\.name == "fixtureTest" \}') `
     'patches/build.gradle.kts no longer splits the fixture tests into :patches:fixtureTest under :patches:test.'
 $fixtureGlobs = @([regex]::Matches([regex]::Match($gradleFile, '(?s)val fixtureTestClasses = listOf\((.*?)\n\)').Groups[1].Value,

@@ -117,6 +117,8 @@ val customAutoRepliesPatch = patch(
         "the background. Zalo may treat frequent automatic messages as spam.",
     default = false,
 ) {
+    category("Chat")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

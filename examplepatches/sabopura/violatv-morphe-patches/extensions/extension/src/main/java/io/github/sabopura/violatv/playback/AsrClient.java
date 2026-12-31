@@ -16,6 +16,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayDeque;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
 import io.github.sabopura.violatv.core.Guard;
@@ -35,31 +36,50 @@ final class AsrClient {
     interface Listener {
         void onConnected();
         void onDisconnected();
-        void onStateChanged(int state, String detail);
-        void onCaption(String text, boolean isFinal, long seq);
-        void onRecapResult(String text, long durationMs, String error);
+        void onStateChanged(int gen, int state, String detail);
+        void onCaption(int gen, String text, boolean isFinal, long seq);
+        void onRecapResult(int gen, String text, long durationMs, String error);
     }
 
+    private final AtomicInteger generation;
     private final Listener listener;
     private final Object lock = new Object();
     private final ArrayDeque<byte[]> pcmQueue = new ArrayDeque<>(MAX_QUEUE);
 
     private Context boundContext;
-    private boolean bound;
-    private volatile String activeService = SVC_LOCAL;
+    private volatile ServiceConnection connection;
     volatile IBinder remote;
     volatile ParcelFileDescriptor writePipe;
-    private volatile boolean writerRunning;
     private volatile CloudAsr cloud;
+    private volatile Session callbackBinder;
 
-    final Binder callbackBinder = new Binder() {
+    private final class Session extends Binder implements CloudAsr.Callback {
+        // A one-way callback may be suspended even after the identity check. Carry its actual stream.
+        private final int gen;
+
+        Session(int gen) {
+            this.gen = gen;
+        }
+
+        @Override public void onState(int state, String detail) {
+            if (this == callbackBinder) listener.onStateChanged(gen, state, detail);
+        }
+
+        @Override public void onCaption(String text, boolean isFinal, long seq) {
+            if (this == callbackBinder) listener.onCaption(gen, text, isFinal, seq);
+        }
+
+        @Override public void onRecap(String text, long durationMs, String error) {
+            if (this == callbackBinder) listener.onRecapResult(gen, text, durationMs, error);
+        }
+
         @Override
         protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
             if (code == LocalAsrService.CB_ON_STATE) {
                 data.enforceInterface(LocalAsrService.CB_DESCRIPTOR);
                 int state = data.readInt();
                 String detail = data.readString();
-                listener.onStateChanged(state, detail == null ? "" : detail);
+                onState(state, detail == null ? "" : detail);
                 return true;
             }
             if (code == LocalAsrService.CB_ON_CAPTION) {
@@ -67,7 +87,7 @@ final class AsrClient {
                 String text = data.readString();
                 boolean isFinal = data.readInt() != 0;
                 long seq = data.readLong();
-                if (text != null) listener.onCaption(text, isFinal, seq);
+                if (text != null) onCaption(text, isFinal, seq);
                 return true;
             }
             if (code == LocalAsrService.CB_ON_RECAP) {
@@ -75,53 +95,55 @@ final class AsrClient {
                 String text = data.readString();
                 long durationMs = data.readLong();
                 String error = data.readString();
-                listener.onRecapResult(text == null ? "" : text, durationMs, error == null ? "" : error);
+                onRecap(text == null ? "" : text, durationMs, error == null ? "" : error);
                 return true;
             }
             return super.onTransact(code, data, reply, flags);
         }
-    };
+    }
 
-    private final ServiceConnection connection = new ServiceConnection() {
+    private final class LocalConnection implements ServiceConnection {
         @Override
         public void onServiceConnected(ComponentName name, IBinder service) {
+            if (this != connection) return;
             remote = service;
             listener.onConnected();
         }
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
+            if (this != connection) return;
+            callbackBinder = null;
             remote = null;
             stopPipe();
             listener.onDisconnected();
         }
-    };
+    }
 
-    AsrClient(Listener listener) {
+    AsrClient(AtomicInteger generation, Listener listener) {
+        this.generation = generation;
         this.listener = listener;
     }
 
     boolean isConnected() {
-        return SVC_LOCAL.equals(activeService) ? remote != null : cloud != null;
+        return remote != null || cloud != null;
     }
 
     boolean isSessionOpen() {
-        return SVC_LOCAL.equals(activeService) ? (remote != null && writePipe != null) : cloud != null;
+        return (remote != null && writePipe != null) || cloud != null;
     }
 
     boolean bindLocal(Context context) {
         synchronized (lock) {
+            if (connection != null) return true;
             stopCloudLocked();
-            activeService = SVC_LOCAL;
-            if (bound) return true;
             if (context == null) return false;
             Context app = context.getApplicationContext();
             Intent intent = new Intent(app, LocalAsrService.class);
+            connection = new LocalConnection();
             boolean ok = app.bindService(intent, connection, Context.BIND_AUTO_CREATE | Context.BIND_IMPORTANT);
-            if (ok) {
-                boundContext = app;
-                bound = true;
-            }
+            if (ok) boundContext = app;
+            else connection = null;
             return ok;
         }
     }
@@ -130,16 +152,12 @@ final class AsrClient {
         synchronized (lock) {
             unbindLocalLocked();
             stopCloudLocked();
-            activeService = service;
             if (apiKey == null || apiKey.trim().isEmpty()) {
-                listener.onStateChanged(LocalAsrService.STATE_ERROR, "API_KEY_MISSING");
+                listener.onStateChanged(generation.get(), LocalAsrService.STATE_ERROR, "API_KEY_MISSING");
                 return false;
             }
-            CloudAsr c = new CloudAsr(service, apiKey, language, new CloudAsr.Callback() {
-                @Override public void onState(int state, String detail) { listener.onStateChanged(state, detail); }
-                @Override public void onCaption(String text, boolean isFinal, long seq) { listener.onCaption(text, isFinal, seq); }
-                @Override public void onRecap(String text, long durationMs, String error) { listener.onRecapResult(text, durationMs, error); }
-            });
+            callbackBinder = new Session(generation.get());
+            CloudAsr c = new CloudAsr(service, apiKey, language, callbackBinder);
             cloud = c;
             c.start();
             return true;
@@ -147,87 +165,97 @@ final class AsrClient {
     }
 
     boolean startLocalSession(File modelFile, int threads, String language, boolean cleanStyle, boolean emitPartials) {
-        IBinder svc = remote;
-        if (svc == null || modelFile == null || !modelFile.isFile()) return false;
-        stopPipe();
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(LocalAsrService.DESCRIPTOR);
-            data.writeString(modelFile.getAbsolutePath());
-            data.writeInt(threads);
-            data.writeString(language);
-            data.writeInt(cleanStyle ? 1 : 0);
-            data.writeInt(emitPartials ? 1 : 0);
-            data.writeStrongBinder(callbackBinder);
-            if (!svc.transact(LocalAsrService.TX_START_SESSION, data, reply, 0)) return false;
-            reply.readException();
-            ParcelFileDescriptor pfd = reply.readInt() != 0
-                    ? pfdReader.apply(reply)
-                    : null;
-            if (pfd == null) return false;
-            startPipe(pfd);
-            return true;
-        } catch (Throwable error) {
-            Log.w(Guard.TAG, "LocalAsr startSession failed: " + error);
-            return false;
-        } finally {
-            data.recycle();
-            reply.recycle();
+        synchronized (lock) {
+            IBinder svc = remote;
+            if (svc == null || modelFile == null || !modelFile.isFile()) return false;
+            stopPipe();
+            callbackBinder = new Session(generation.get());
+            Parcel data = Parcel.obtain();
+            Parcel reply = Parcel.obtain();
+            try {
+                data.writeInterfaceToken(LocalAsrService.DESCRIPTOR);
+                data.writeString(modelFile.getAbsolutePath());
+                data.writeInt(threads);
+                data.writeString(language);
+                data.writeInt(cleanStyle ? 1 : 0);
+                data.writeInt(emitPartials ? 1 : 0);
+                data.writeStrongBinder(callbackBinder);
+                if (!svc.transact(LocalAsrService.TX_START_SESSION, data, reply, 0)) return false;
+                reply.readException();
+                ParcelFileDescriptor pfd = reply.readInt() != 0
+                        ? pfdReader.apply(reply)
+                        : null;
+                if (pfd == null) return false;
+                startPipe(pfd);
+                return true;
+            } catch (Throwable error) {
+                Log.w(Guard.TAG, "LocalAsr startSession failed: " + error);
+                return false;
+            } finally {
+                data.recycle();
+                reply.recycle();
+            }
         }
     }
 
     void updateConfig(String language, boolean cleanStyle, boolean emitPartials) {
-        CloudAsr c = cloud;
-        if (c != null) {
-            c.updateLanguage(language);
-            return;
-        }
-        IBinder svc = remote;
-        if (svc == null) return;
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(LocalAsrService.DESCRIPTOR);
-            data.writeString(language);
-            data.writeInt(cleanStyle ? 1 : 0);
-            data.writeInt(emitPartials ? 1 : 0);
-            svc.transact(LocalAsrService.TX_UPDATE_CONFIG, data, reply, 0);
-            reply.readException();
-        } catch (Throwable ignored) {
-        } finally {
-            data.recycle();
-            reply.recycle();
+        synchronized (lock) {
+            CloudAsr c = cloud;
+            if (c != null) {
+                Session next = new Session(generation.get());
+                callbackBinder = next;
+                c.resetStream(next, language);
+                return;
+            }
+            IBinder svc = remote;
+            if (svc == null) return;
+            Parcel data = Parcel.obtain();
+            Parcel reply = Parcel.obtain();
+            try {
+                data.writeInterfaceToken(LocalAsrService.DESCRIPTOR);
+                data.writeString(language);
+                data.writeInt(cleanStyle ? 1 : 0);
+                data.writeInt(emitPartials ? 1 : 0);
+                svc.transact(LocalAsrService.TX_UPDATE_CONFIG, data, reply, 0);
+                reply.readException();
+            } catch (Throwable ignored) {
+            } finally {
+                data.recycle();
+                reply.recycle();
+            }
         }
     }
 
     boolean requestRecap30s() {
         CloudAsr c = cloud;
-        if (c != null) {
-            c.requestRecap30s();
-            return true;
-        }
+        if (c != null) return c.requestRecap30s();
         return sendSimple(LocalAsrService.TX_REQUEST_RECAP);
     }
 
-    void resetStream() {
-        CloudAsr c = cloud;
-        if (c != null) {
-            c.resetStream();
-            return;
+    void resetStream(int expected) {
+        synchronized (lock) {
+            if (expected != generation.get() || !isSessionOpen()) return;
+            // A seek or a history clear must also retire one-way messages already in transit.
+            Session next = new Session(expected);
+            callbackBinder = next;
+            CloudAsr c = cloud;
+            if (c != null) {
+                c.resetStream(next, null);
+                return;
+            }
+            synchronized (pcmQueue) {
+                pcmQueue.clear();
+            }
+            if (!sendSimple(LocalAsrService.TX_RESET_STREAM)) stopPipe();
         }
-        synchronized (pcmQueue) {
-            pcmQueue.clear();
-        }
-        sendSimple(LocalAsrService.TX_RESET_STREAM);
     }
 
     void stopSession() {
         synchronized (lock) {
             stopCloudLocked();
+            stopPipe();
+            sendSimple(LocalAsrService.TX_STOP_SESSION);
         }
-        stopPipe();
-        sendSimple(LocalAsrService.TX_STOP_SESSION);
     }
 
     void release() {
@@ -244,8 +272,8 @@ final class AsrClient {
             c.offerPcm(pcm);
             return;
         }
-        if (!writerRunning) return;
         synchronized (pcmQueue) {
+            if (writePipe == null) return;
             while (pcmQueue.size() >= MAX_QUEUE) pcmQueue.removeFirst();
             pcmQueue.addLast(pcm);
             pcmQueue.notifyAll();
@@ -253,22 +281,24 @@ final class AsrClient {
     }
 
     private void stopCloudLocked() {
+        callbackBinder = null;
         CloudAsr c = cloud;
         cloud = null;
         if (c != null) c.stop();
     }
 
     private void unbindLocalLocked() {
+        callbackBinder = null;
         stopPipe();
         sendSimple(LocalAsrService.TX_STOP_SESSION);
-        if (!bound) return;
-        bound = false;
+        ServiceConnection old = connection;
+        connection = null;
         Context ctx = boundContext;
         boundContext = null;
         remote = null;
         if (ctx != null) {
             try {
-                ctx.unbindService(connection);
+                ctx.unbindService(old);
             } catch (IllegalArgumentException ignored) {
             }
         }
@@ -281,6 +311,7 @@ final class AsrClient {
         Parcel reply = Parcel.obtain();
         try {
             data.writeInterfaceToken(LocalAsrService.DESCRIPTOR);
+            if (txCode == LocalAsrService.TX_RESET_STREAM) data.writeStrongBinder(callbackBinder);
             if (!svc.transact(txCode, data, reply, 0)) return false;
             reply.readException();
             return true;
@@ -295,7 +326,6 @@ final class AsrClient {
     private void startPipe(ParcelFileDescriptor pfd) {
         synchronized (lock) {
             writePipe = pfd;
-            writerRunning = true;
             Thread t = new Thread(() -> drainPipe(pfd), "ViolaTV captions-pipe");
             t.setDaemon(true);
             t.start();
@@ -305,7 +335,6 @@ final class AsrClient {
     private void stopPipe() {
         ParcelFileDescriptor pfd;
         synchronized (lock) {
-            writerRunning = false;
             pfd = writePipe;
             writePipe = null;
         }
@@ -330,18 +359,22 @@ final class AsrClient {
 
     private void drainPipe(ParcelFileDescriptor pfd) {
         try (OutputStream out = pipeOutput.apply(pfd)) {
-            while (writerRunning) {
+            while (writePipe == pfd) {
                 byte[] next;
                 synchronized (pcmQueue) {
-                    while (writerRunning && pcmQueue.isEmpty()) {
-                        if (!waitLocked(pcmQueue, 250L)) break;
+                    while (writePipe == pfd && pcmQueue.isEmpty()) {
+                        if (!waitLocked(pcmQueue, 250L)) return;
                     }
-                    if (!writerRunning) break;
+                    if (writePipe != pfd) break;
                     next = pcmQueue.pollFirst();
                 }
                 if (next != null) out.write(next);
             }
-        } catch (IOException ignored) {
+        } catch (Throwable closed) {
+            // A writer waking after a restart must never take down the replacement pipe.
+            synchronized (lock) {
+                if (writePipe == pfd) stopPipe();
+            }
         }
     }
 

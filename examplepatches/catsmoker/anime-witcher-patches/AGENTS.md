@@ -1,7 +1,10 @@
 # AGENTS.md
 
-Morphe patches project for **Anime Witcher** (`com.anime.witcher`, target version **1.5.0**).
+Morphe patches project for **Anime Witcher** (`com.anime.witcher`, target version **1.5.2**).
 Generates a patch bundle (`.mpp`) that the Morphe patcher applies to the stock APK.
+
+The repository uses a single `main` branch. There is no `dev` branch, backmerge, or
+automatic PR workflow; `semantic-release` publishes stable releases from `main`.
 
 ## Layout
 
@@ -36,7 +39,7 @@ $env:GITHUB_ACTOR = "<github username>"
 
 - `.\gradlew.bat :patches:compileKotlin` — fast check that the patch Kotlin compiles.
 - `.\gradlew.bat :extensions:extension:compileDebugJavaWithJavac` — fast check of extension Java.
-- `.\gradlew.bat buildAndroid` — full build; output is `patches/build/libs/patches-1.0.0.mpp`.
+- `.\gradlew.bat buildAndroid` — full build; output is `patches/build/libs/patches-*.mpp`.
 - `.\gradlew.bat generatePatchesList` — regenerates `patches-list.json` from the built jar
   (also loads every patch, catching wiring errors).
 
@@ -47,8 +50,21 @@ The `app.morphe.patches` plugin and `morphe-patcher` artifacts come from
 `read:packages`. Provide it via `GITHUB_TOKEN`/`GITHUB_ACTOR` env vars or
 `gpr.key`/`gpr.user` in `~/.gradle/gradle.properties`. Never commit tokens.
 
+## Release
+
+- Push to `main` runs `.github/workflows/release.yml`.
+- `fix:` and `feat:` commits create a new release; `chore:` and `docs:` commits only run
+  the compilation check.
+- Do not commit or push unless the user explicitly asks; leave edits in the working tree
+  for review.
+- `patches-list.json`, `patches-bundle.json`, and the generated README patch table are
+  updated by the release workflow. Keep patch names/descriptions in the Kotlin sources in
+  sync with them.
+
 ## Conventions
 
+- Keep `README.md` short and aligned with the Morphe template: About, How to use,
+  generated Patches list, Building locally, License.
 - Every selectable patch: `@Suppress("unused")` (loaded reflectively), shared
   compatibility, and a KDoc comment. Android TV is the only default-off patch.
   Use an unnamed dependency when a patch needs both resources and bytecode.

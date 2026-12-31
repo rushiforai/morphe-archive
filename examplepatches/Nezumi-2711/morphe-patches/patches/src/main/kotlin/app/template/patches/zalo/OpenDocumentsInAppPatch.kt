@@ -42,6 +42,8 @@ val openDocumentsInAppPatch = patch(
     description = "Opens PDF, text and HTML files from chats in a built-in viewer instead of another app.",
     default = true,
 ) {
+    category("Media & files")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

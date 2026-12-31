@@ -620,6 +620,111 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Cause:** `.lt7:active ... > i`: the group is `:active` too, so the browser looks at every `i` in it, twice (`touchwait` put on and taken off).
 - **Idea, not tried:** set a custom property on the pressed switch and let its thumb read it, so no rule names the thumb behind `:active`.
 
+### L-50 · An empty screen before the menu · Dec 29 · RETAINED, not tried on a phone
+- **Interaction:** Morphe's row in YouTube's settings, first and later openings. (Started any other way, over adb for example, Android shows a start window of its own: film the row.)
+- **Baseline:** 0.1.55, emulator, light Glass, filmed: an empty screen for 0.9 to 1.8 s in all 6 openings; the menu in place 2.7 to 3.6 s after the tap.
+- **Cause:** Android slides the new screen in at its first frame. The page is ready 0.65 s (first opening: 1.1 s) after its window is made, and grows in after that.
+- **Solution:** `MenuPicture.java`: the resting menu is kept as one picture (`menuLook`, app-post.js, tells what it looks like) and is the settings screen's background from its first frame.
+  With `picture` in the app's state the page stands in place and has no growth. A tap on the picture reaches the page once it is in.
+- **Result:** 9 openings filmed the same way, no empty screen; the menu in place 1.4 to 2.6 s after the tap. The new screen's first frame (Android's "Displayed", builds in turn, 6 first and
+  12 later openings each) varies by about 0.4 s with both builds and shows no steady difference: medians 1.10 and 1.34 s first, 0.97 and 0.75 s later.
+- **Visual equivalence:** the picture and the page differ by sub-pixel text edges only (12,018 of 2.6 million px by more than 8 of 255). The growth of the menu is gone where a picture is up.
+  First visit after an update, theme switch or another screen size: as before, with the empty screen.
+- **Cost:** taking the picture (Android's `PixelCopy`) makes YouTube's drawing thread work about twice as hard on the emulator until YouTube restarts: the page then takes the picture's
+  place 1.5 s after it is ready instead of 0.4. Once per update, changed menu or theme. `keepPicture()` has used the same call since before. Whether a phone does this is not known.
+- **Not kept:** saying that the picture is opaque (`setHasAlpha(false)`): no gain in the same runs. The picture is saved only once the menu has rested; a visit of about 3 s on the emulator was too short.
+- **Decision:** retained; checks/57.js guards the page's side. The app's side needs a patched YouTube on a device.
+
+### L-51 · Smaller ideas for the opening · Dec 29
+- **Reading the settings while the page loads** (`loadUrl` before `LiveSettings.meta()`): 7 to 35 ms, RETAINED, as it costs nothing.
+- **Serving the editor's files already unpacked:** 15 ms at most in 6 rounds, within the noise, REJECTED.
+- **One bundled script instead of 97 requests:** see L-53.
+
+### L-52 · The page is loaded before Morphe's row is tapped · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** the tap on Morphe's row in YouTube's settings, until the menu itself takes touches (until then its picture is up, L-50).
+- **Baseline:** 14030f5, emulator, four rounds with the builds in turn, each round in a freshly started emulator: 1.18 to 1.24 s for the first opening since YouTube started, 0.83 to 0.90 s for later ones.
+- **Cause:** making the WebView, and fetching and compiling the scripts, only began at the tap.
+- **Solution:** `EarlyPage.java`: once YouTube's own settings screen rests, the page is fetched and compiled in a WebView that waits, and nothing of it runs. The tap runs it. So no value of `state()` can be old.
+- **Result:** first openings 0.90 to 1.04 s, later ones 0.49 to 0.71 s: about a quarter of a second sooner. (Left out: stretches in which the emulator ran at half speed, in all builds.)
+- **Cost:** while YouTube's settings are open, the page's own process grows from 4 to 62 MB and YouTube from 231 to 250 MB. Afterwards that process is gone and YouTube keeps about 20 MB more until it restarts.
+  Ten more visits add as much as before (about 13 MB, either build). Nothing at all for someone who never opens YouTube's settings.
+- **Not done:** running the page ahead as well, at most 0.3 to 0.4 s more: every value it reads as it starts would have to be kept fresh.
+- **Decision:** retained; checks/58.js.
+- **Rule:** the emulator slows down after some minutes of YouTube restarts, and with it every number. Start it afresh for each round, and turn the order of the builds round.
+
+### L-54 · The opening moves evenly and does not jump · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** the tap on Morphe's row until the menu rests: straight after an update, without any kept picture, and later on.
+- **Baseline (0.1.56, emulator, films):** later openings: the menu's texts 1 px toward its middle for 0.10 to 0.18 s after the page took over, then back. Without a picture: the wallpaper
+  alone after 0.64 to 0.66 s, 0.4 s later the cards in 4 to 5 frames, each drawn for the first time.
+- **Cause:** the menu was first drawn at 95% and that drawing stayed up; the kept picture's name held the build, so an update dropped it; at opacity 0 nothing is drawn ahead.
+- **Change:** no growth of the menu at the start; the last build's picture serves once; without a picture the page waits at opacity .01 under a cover; it no longer comes in by itself after 600 ms.
+- **Result:** nothing moves after the slide in 4 of 4 openings. Without a picture wallpaper and cards come in together, first seen after 1.05 to 1.24 s (4 runs; the old cards 1.02 to 1.07 s, 2 runs).
+- **Look:** the same at rest. The growth at the opening without a picture now includes the wallpaper.
+- **Cost:** the page says it is ready later, 0.86 to 1.06 s against 0.66 to 0.68 s without a picture, because its hidden drawing now really happens.
+
+### L-57 · The menu's picture is there in more openings · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** the tap on Morphe's row (Max on 0.1.57: the wait "sometimes happens anyway").
+- **Earlier work:** L-50, L-52 and L-54.
+- **Cause:** no picture on the screen in some cases: read in more than 200 ms, it was thrown away; only one was kept, so light and dark threw each other's away; a page without an idle moment never told the menu's look;
+  Android may empty the cache. The browser engine's early start also waited for as long as YouTube's feed moved.
+- **Change:** a late picture is put on when it is read; one for each theme and screen, outside the cache; the look is told after 0.5 s without an idle moment; the engine's part beside the main thread waits 4 s at most.
+- **Result:** emulator, filmed old and new, a read of 0.6 s more and light, dark, light: an empty screen for over a second before, the menu at once now. One or two films each; the last two causes and the engine's start were not timed.
+- **Cost:** one more picture on the disk per theme and screen. Opening time with the bars' room held (0.1.57's way in turn, 17 each): 1.84 s without, 1.92 s with, spread 0.9 to 3.1 s on a busy PC, so no difference shown.
+- **Left:** a menu changed and left within about half a second has no picture the next time: it would show the old menu.
+- **Look and motion:** unchanged. **Decision:** retained; checks/57.js.
+
+### L-53 · One script instead of 94 · Dec 30 · BUILT, REJECTED, no gain beside L-52
+- **Interaction:** every opening.
+- **Baseline and result:** same runs as L-52. Alone: first openings 1.16 to 1.22 s (baseline 1.18 to 1.24), later ones 0.75 to 0.86 (0.83 to 0.90), about 35 ms. Together with L-52: no difference from L-52 alone.
+  The 110 ms expected before were an estimate. PC, throttled four times: 314 ms sooner, faster in 8 of 9 pairs.
+- **Also:** `WebAssets.java` 1,016,757 to 901,342 bytes; the waiting page 62 MB instead of 69 (one reading each).
+- **Solution:** `editor/app/join_scripts.js` joins the modules into `js/editor.js` for the patch, in the order they run. `document.fonts.ready` is read in a microtask (list-menu.js, list-glide.js):
+  read while the script runs, it makes Chromium parse the whole file again, and the joined page was slower than the 94 files.
+- **Decision:** left out (Max, Dec 30): it adds a build step for little. It is on branch `claude/faster-opening`, with its checks.
+
+### L-55 · The first opening of a pop-up · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** the first opening of Customize captions, Theme colors, a color picker, a list, the player order.
+- **Baseline:** 0.1.56, PC, quarter speed, 3 fresh browsers, median: Customize captions' longest frame 390 ms, 3 frames over 34 ms, 10 drawing programs; Theme colors 232 ms, 3 frames, 8 programs. Later openings: none built.
+- **Suspected cause:** the rehearsal (rehearse.js) showed a dummy pop-up only.
+- **Evidence:** confirmed. Profile: the pop-up's lens map (`lensFilter`) 86 ms, first fonts and layout about 60 to 115, the slider's pill picture 23. 0.1.55 did it too, so the slider's glass only added to it.
+- **Solution:** `rehearsePop` opens the real pop-ups, one of each kind, on a copy out of sight while the page rests; those on the screen in view first. The fonts of the long lists and of the captions are loaded one at a time before.
+  `lensFilter` works out the corners only and repeats the straight sides: 3,850 maps 4.4 s before, 0.8 now.
+  One glass from opening to closing (layout.js `_unfold`): Customize captions unfolds while it opens, and got a new glass for each height it passed, and another as it closed (up to three, every time).
+- **Result:** same runs, old and new in turn: Customize captions 155 ms, 1 frame, 4 programs; Theme colors 145 ms, 1 frame, 0 programs. No glass picture is built while a pop-up opens (5 before).
+  Another thread was testing on the PC meanwhile, so the times are high; alone, one reading of Customize captions gave 28 ms, like its later openings.
+- **Visual equivalence:** every map of a whole-pixel corner identical, 3,625 of 3,625; the other 225 (half-pixel corners) were lopsided before and are asked for nowhere in the app. The pop-ups' pictures are the same.
+- **Cost:** a rehearsed pop-up holds the resting page 23 to 126 ms at quarter speed. All are ready about 13 to 16 s after the start on the PC; one opened sooner still makes its own.
+- **Not in the times above:** the one glass, added after them.
+- **Decision:** retained; checks/27.js `dec30-…`.
+
+### L-56 · A changed setting drops only the screens that show it · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** a tap on a menu card soon after a setting was changed and Back was tapped (Max: some cards wait between the tap and the animation).
+- **Cause:** any redraw of the shown screen threw away every screen drawn ahead, so the next card was drawn in its own tap.
+- **Change:** the settings read while a screen is drawn ahead are noted with their values, and it is used as long as those are the same (`readyValid`). On the menu the screens with the most settings are drawn first.
+- **Result:** headless on the PC, slowed 4 times, median of 6, tap to first moving frame. 0.4 s after Back: Feed 436 to 210 ms, Player 416 to 196. 1 s after: App 355 to 209, Browsing 222 to 164; Feed, Player and Watch about the same. Drawing itself: no slower.
+- **Locks:** Morphe's answer drops only the screens that show the lock or its reason (`ext.lockOf`); 145 of the 1,108 settings move a lock, and each had thrown away every screen. A screen also goes when the tabs' settings are worked out anew (`buildMembers`).
+- **Stale values:** each of the 1,108 settings changed in turn, 57,450 kept screens compared with a fresh draw, none different.
+- **Memory:** about 6 MB for the menu's 5 screens, 16 to 21 MB for all 27 (headless on the PC, private memory of the page's process).
+
+### L-58 · What the light under a tap costs · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** a tap on any part with the light (`bloom.js`), measured before adding it to five of them (Max: "only if work overhead is negligible").
+- **Cause:** two layers and up to three motions for about 0.7 s, most of it style work.
+- **Change:** one motion of a kind at a time on a part, each taking over from the last, so the compositor runs them. A redrawn card is noticed by an observer, not by looking at every frame. In Glass the Group row does not shrink: its gliding toggle was measured again at every frame.
+- **Result:** headless on the PC, slowed 4 times, work of the page's thread in the 0.9 s after the tap, without and with, median of 9, in ms:
+
+  | Part | Glass | Morphe | Original |
+  | --- | --- | --- | --- |
+  | Drop-down | 885, 913 | 196, 277 | 188, 282 |
+  | Tab | no light | 778, 792 | 726, 788 |
+  | Group row | 700, 751 | 292, 350 | 282, 341 |
+  | Action button | 385, 440 | 318, 385 | 302, 386 |
+  | Take me there | 341, 403 | 229, 285 | 217, 275 |
+  | Menu card | 656, 756 | 571, 688 | 576, 691 |
+
+- **Frames:** the longest gap between frames grew by about one frame at that speed (67 to 83 ms on the Group row).
+- **No clear gain:** the observer instead of a look at every frame (within the noise); kept, it is no more code.
+- **Look:** nothing moves under the light, 1,700 parts of the Glass design compared.
+
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of
   them in all three re-draws. Those 58 differ between two runs of 0.1.46 as well (an empty `style=""` on a menu title, set or not by chance).

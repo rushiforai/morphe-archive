@@ -1,36 +1,34 @@
 package app.mapsvoice.patches.maps.android10
 
 import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
+import app.mapsvoice.patches.maps.arguments
+import app.mapsvoice.patches.maps.callInstead
 import app.mapsvoice.patches.maps.fieldRef
 import app.mapsvoice.patches.maps.isFramework
-import app.mapsvoice.patches.maps.isMapsCode
+import app.mapsvoice.patches.maps.forEachMapsClass
+import app.mapsvoice.patches.maps.key
+import app.mapsvoice.patches.maps.mapsMethodsWhere
 import app.mapsvoice.patches.maps.methodRef
 import app.mapsvoice.patches.maps.mutable
-import app.mapsvoice.patches.maps.registerList
+import app.mapsvoice.patches.maps.named
+import app.mapsvoice.patches.maps.stringRef
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
-import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
@@ -83,49 +81,28 @@ val android10SupportPatch = patch(
 
 // ---- Map text ----
 
-// The map's own text (street names, route-time pills, road shields) is drawn by the Impress renderer, which picks a
-// glyph source by GlyphSource.Method { AUTO, PATH, SHAPER }. AUTO means SHAPER: TextRunShaper, PositionedGlyphs,
-// Font.getGlyphBounds and Canvas.drawGlyphs, all API 31. On Android 10 the mapscompat stand-ins shape every run to zero
-// glyphs, so the pills and shields are drawn empty. PATH measures and draws with Paint (getTextBounds, drawText), which
-// Android 10 has. Below API 31 the glyph source factory is handed PATH, whatever Maps asked for.
+// Street names, times on a route and road shields are drawn by the renderer of the map itself. It can do that in two
+// ways: with Android 12's text shaper, which it prefers, or from the outlines Paint gives. Below Android 12 there is no
+// shaper, only mapscompat's stand-in, which knows no letters, and all of these would stay empty. So where the renderer
+// looks at the way it was asked for, mapscompat answers instead (MapText.way).
 
-private const val GLYPH_METHOD = "Lcom/google/ar/imp/core/glyph/GlyphSource\$Method;"
-private const val GLYPH_PATH_ORDINAL = 1 // AUTO, PATH, SHAPER
+private const val TEXT_WAYS = "Lcom/google/ar/imp/core/glyph/GlyphSource\$Method;"
+private const val MAP_TEXT = "Lapp/mapsvoice/mapscompat/MapText;->way(Ljava/lang/Enum;)I"
 
 private fun drawMapTextWithPaint() {
-    val factories = mutableListOf<Pair<ClassDef, Method>>()
-    classDefForEach { classDef ->
-        if (!isMapsCode(classDef.type)) return@classDefForEach
-        classDef.methods.forEach { method ->
-            if (AccessFlags.STATIC.isSet(method.accessFlags) && method.name != "<clinit>" &&
-                method.returnType.startsWith("L") &&
-                method.parameterTypes.map(CharSequence::toString) == listOf(GLYPH_METHOD, "I") &&
-                method.implementation?.instructions?.any {
-                    it.methodRef()?.let { r -> r.definingClass == GLYPH_METHOD && r.name == "ordinal" } == true
-                } == true
-            ) factories += classDef to method
+    // The place in the list that MapText relies on.
+    val names = classDefBy(TEXT_WAYS).methods.first { it.name == "<clinit>" }.implementation!!.instructions.mapNotNull { it.stringRef() }
+    if (names.indexOf("PATH") != 1) throw PatchException("Map text: the ways to draw it are $names now")
+    val asks = mapsMethodsWhere { i -> i.methodRef()?.let { it.definingClass == TEXT_WAYS && it.name == "ordinal" } == true }
+    if (asks.isEmpty()) throw PatchException("Map text: nothing looks at the way to draw it")
+    for ((owner, method) in asks) {
+        val open = mutable(owner, method)
+        method.implementation!!.instructions.forEachIndexed { index, call ->
+            if (call.methodRef()?.let { it.definingClass == TEXT_WAYS && it.name == "ordinal" } == true) {
+                open.replaceInstruction(index, callInstead(call, MAP_TEXT))
+            }
         }
-    }
-    val (classDef, method) = factories.singleOrNull()
-        ?: throw PatchException("Map text: expected one glyph source factory, found ${factories.size}")
-    mutable(classDef, method).apply {
-        // p0 is the requested Method, p1 the int; registerCount includes the two parameters.
-        val local = implementation!!.registerCount - 3
-        if (local < 0) throw PatchException("Map text: no free register in $definingClass->$name")
-        addInstructionsWithLabels(
-            0,
-            """
-                sget v$local, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
-                add-int/lit8 v$local, v$local, -0x1f
-                if-gez v$local, :requested
-                invoke-static { }, $GLYPH_METHOD->values()[$GLYPH_METHOD
-                move-result-object v$local
-                const/4 p0, $GLYPH_PATH_ORDINAL
-                aget-object p0, v$local, p0
-            """,
-            ExternalLabel("requested", getInstruction(0)),
-        )
-        logger.info("Map text: glyph source factory $definingClass->$name uses PATH below Android 12")
+        logger.info("Map text: ${owner.type}->${method.name} draws with Paint below Android 12")
     }
 }
 
@@ -133,18 +110,13 @@ private fun patchManifest() = resourceXml("AndroidManifest.xml").use { xml ->
     val usesSdk = xml.elements("uses-sdk").firstOrNull() ?: throw PatchException("No uses-sdk in the manifest")
     val minSdk = usesSdk.attribute("android:minSdkVersion")?.toIntOrNull() ?: throw PatchException("No minSdkVersion")
     if (minSdk > MIN_SDK) usesSdk.setAttribute("android:minSdkVersion", MIN_SDK.toString())
-    // Maps turns Cronet's telemetry on. Its logger writes android.util.StatsEvent (Android 11 system API) when a
-    // Cronet engine is built, which throws on Android 10. Cronet's opt-out makes it use its no-op logger.
-    val application = xml.elements("application").single()
-    val holder = application.children("service").firstOrNull { it.attribute("android:name") == CRONET_METADATA_HOLDER }
-        ?: application.appendChild("service") {
-            setAttribute("android:name", CRONET_METADATA_HOLDER)
-            setAttribute("android:enabled", "false")
-            setAttribute("android:exported", "false")
-        }
-    val telemetry = holder.children("meta-data").firstOrNull { it.attribute("android:name") == CRONET_TELEMETRY }
-        ?: holder.appendChild("meta-data") { setAttribute("android:name", CRONET_TELEMETRY) }
-    telemetry.setAttribute("android:value", "false")
+    // Cronet, Maps' network library, reports statistics through a class that came with Android 11, and Maps has that turned on:
+    // on Android 10 no connection could be set up. This is Cronet's own setting for it, kept at a service that never runs.
+    val settings = xml.elements("application").single().named("service", CRONET_METADATA_HOLDER)
+    for (attribute in listOf("android:enabled", "android:exported")) {
+        if (!settings.hasAttribute(attribute)) settings.setAttribute(attribute, "false")
+    }
+    settings.named("meta-data", CRONET_TELEMETRY).setAttribute("android:value", "false")
     logger.info("Manifest: minSdk $minSdk -> ${minOf(minSdk, MIN_SDK)}, Cronet telemetry off")
 }
 
@@ -163,15 +135,11 @@ private val invokeOpcodes = setOf(
     Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE,
 )
 private val directOpcodes = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
-private val staticGets = mapOf(
-    Opcode.SGET to Opcode.MOVE_RESULT, Opcode.SGET_BOOLEAN to Opcode.MOVE_RESULT, Opcode.SGET_BYTE to Opcode.MOVE_RESULT,
-    Opcode.SGET_CHAR to Opcode.MOVE_RESULT, Opcode.SGET_SHORT to Opcode.MOVE_RESULT,
-    Opcode.SGET_WIDE to Opcode.MOVE_RESULT_WIDE, Opcode.SGET_OBJECT to Opcode.MOVE_RESULT_OBJECT,
+private val staticGets = setOf(
+    Opcode.SGET, Opcode.SGET_BOOLEAN, Opcode.SGET_BYTE, Opcode.SGET_CHAR, Opcode.SGET_SHORT, Opcode.SGET_WIDE, Opcode.SGET_OBJECT,
 )
-private val instanceGets = mapOf(
-    Opcode.IGET to Opcode.MOVE_RESULT, Opcode.IGET_BOOLEAN to Opcode.MOVE_RESULT, Opcode.IGET_BYTE to Opcode.MOVE_RESULT,
-    Opcode.IGET_CHAR to Opcode.MOVE_RESULT, Opcode.IGET_SHORT to Opcode.MOVE_RESULT,
-    Opcode.IGET_WIDE to Opcode.MOVE_RESULT_WIDE, Opcode.IGET_OBJECT to Opcode.MOVE_RESULT_OBJECT,
+private val instanceGets = setOf(
+    Opcode.IGET, Opcode.IGET_BOOLEAN, Opcode.IGET_BYTE, Opcode.IGET_CHAR, Opcode.IGET_SHORT, Opcode.IGET_WIDE, Opcode.IGET_OBJECT,
 )
 
 /** The shim [instruction] goes to, as "name(params)return", or null if it is not a framework member access. */
@@ -227,8 +195,7 @@ private fun redirectToShims(): Pair<Int, Set<String>> {
     // Shim names, to skip quickly what can never match.
     val prefixes = shims.map { it.substringBefore('(') }.toSet()
     val targets = mutableListOf<Pair<ClassDef, Method>>()
-    classDefForEach { classDef ->
-        if (!isMapsCode(classDef.type)) return@classDefForEach
+    forEachMapsClass { classDef ->
         classDef.methods.forEach { method ->
             val code = method.implementation?.instructions ?: return@forEach
             if (code.any { i -> shimFor(i)?.let { it in shims } == true }) targets += classDef to method
@@ -254,22 +221,23 @@ private fun redirectToShims(): Pair<Int, Set<String>> {
 }
 
 private fun redirect(method: MutableMethod, index: Int, instruction: Instruction, shim: ImmutableMethodReference): Boolean {
-    when (val op = instruction.opcode) {
-        in invokeOpcodes -> method.replaceInstruction(index, staticCall(instruction, shim, drop = 0))
-        in staticGets -> {
-            val target = (instruction as OneRegisterInstruction).registerA
-            method.replaceInstruction(index, BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, shim))
-            method.addInstruction(index + 1, BuilderInstruction11x(staticGets.getValue(op), target))
-        }
-        in instanceGets -> {
-            val target = (instruction as TwoRegisterInstruction).registerA
-            val self = instruction.registerB
-            method.replaceInstruction(index, BuilderInstruction35c(Opcode.INVOKE_STATIC, 1, self, 0, 0, 0, 0, shim))
-            method.addInstruction(index + 1, BuilderInstruction11x(instanceGets.getValue(op), target))
-        }
-        in directOpcodes -> return redirectConstructor(method, index, instruction, shim)
-        else -> return false
+    if (instruction.opcode in directOpcodes) return redirectConstructor(method, index, instruction, shim)
+    if (instruction.methodRef() != null) {
+        method.replaceInstruction(index, callInstead(instruction, shim))
+        return true
     }
+    // A field: the shim takes the object it is read from, if any, and its result goes where the field's value went.
+    val (value, from) = when (instruction) {
+        is TwoRegisterInstruction -> instruction.registerA to "v${instruction.registerB}"
+        else -> (instruction as OneRegisterInstruction).registerA to ""
+    }
+    val move = when (shim.returnType.first()) {
+        'L', '[' -> "move-result-object"
+        'J', 'D' -> "move-result-wide"
+        else -> "move-result"
+    }
+    method.addInstructions(index + 1, "invoke-static { $from }, ${shim.key()}\n$move v$value")
+    method.removeInstruction(index)
     return true
 }
 
@@ -279,7 +247,7 @@ private fun redirect(method: MutableMethod, index: Int, instruction: Instruction
  * between (as the compiler emits it); otherwise the constructor call is left and logged.
  */
 private fun redirectConstructor(method: MutableMethod, index: Int, call: Instruction, shim: ImmutableMethodReference): Boolean {
-    val registers = call.registerList()
+    val registers = call.arguments
     val self = registers.firstOrNull() ?: return false
     val type = (call.methodRef() as MethodReference).definingClass
     val code = method.implementation!!.instructions
@@ -288,28 +256,14 @@ private fun redirectConstructor(method: MutableMethod, index: Int, call: Instruc
         c.opcode == Opcode.NEW_INSTANCE && (c as OneRegisterInstruction).registerA == self
     } ?: return false.also { logger.warning("Constructor of $type in ${method.definingClass}->${method.name}: no new-instance") }
     val between = (creation + 1 until index).map { code[it] }
-    if (between.any { self in it.registerList() || (it as? OneRegisterInstruction)?.registerA == self } ||
-        between.any { it.opcode.name.startsWith("IF_") || it.opcode.name.startsWith("GOTO") } ||
+    if (between.any { self in it.arguments || (it as? OneRegisterInstruction)?.registerA == self } ||
         (creation + 1..index).any { code[it].location.labels.isNotEmpty() }
     ) {
         logger.warning("Constructor of $type in ${method.definingClass}->${method.name}: unusual shape, left as is")
         return false
     }
-    method.replaceInstruction(index, staticCall(call, shim, drop = 1))
+    method.replaceInstruction(index, callInstead(call, shim, skip = 1))
     method.addInstruction(index + 1, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, self))
     method.replaceInstruction(creation, BuilderInstruction10x(Opcode.NOP))
     return true
-}
-
-/** invoke-static of [shim] with the registers of [call], less its first [drop]. */
-private fun staticCall(call: Instruction, shim: ImmutableMethodReference, drop: Int): BuilderInstruction = when (call) {
-    is RegisterRangeInstruction ->
-        BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, call.startRegister + drop, call.registerCount - drop, shim)
-
-    is FiveRegisterInstruction -> {
-        val r = call.registerList().drop(drop) + listOf(0, 0, 0, 0, 0)
-        BuilderInstruction35c(Opcode.INVOKE_STATIC, call.registerCount - drop, r[0], r[1], r[2], r[3], r[4], shim)
-    }
-
-    else -> throw PatchException("Not an invoke: ${call.opcode}")
 }

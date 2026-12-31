@@ -220,6 +220,7 @@ public final class LocketComposeBridge {
     private static final TickChannel CAMERA_TICK = new TickChannel("camera");
     private static final TickChannel HISTORY_TICK = new TickChannel("history");
     private static final TickChannel SETTINGS_TICK = new TickChannel("settings");
+    private static final TickChannel FRIEND_ROWS_TICK = new TickChannel("friend rows");
 
     private static final class TickChannel {
         final String name;
@@ -485,6 +486,16 @@ public final class LocketComposeBridge {
      */
     public static int observeSettingsTick() {
         return SETTINGS_TICK.observe();
+    }
+
+    /** Subscribes the stock friend row to changes in local birthdays. */
+    public static void observeFriendRows() {
+        FRIEND_ROWS_TICK.observe();
+    }
+
+    /** Refreshes friend rows after the local birthday editor saves a change. */
+    public static void notifyFriendRowsChanged() {
+        FRIEND_ROWS_TICK.notifyChanged();
     }
 
     /**

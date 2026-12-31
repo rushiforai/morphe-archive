@@ -8,7 +8,10 @@
 package app.template.extension.zalo.backup;
 
 import android.accounts.Account;
+import android.accounts.AccountManager;
 import android.app.Activity;
+import android.content.Intent;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
@@ -21,6 +24,9 @@ import app.template.extension.zalo.update.MicroGPrompt;
 
 public final class ZaloMicroGSupport {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    /** Request code of Zalo's own Drive account screens. */
+    private static final int PICK_ACCOUNT = 0x3eb;
 
     private ZaloMicroGSupport() {}
 
@@ -45,6 +51,20 @@ public final class ZaloMicroGSupport {
     /** The account the picker preselects. Zalo rejects any other one when an existing backup is linked to {@code email}. */
     public static Account requestedAccount(String email) {
         return email == null || email.isEmpty() ? null : new Account(email, MicroG.accountType());
+    }
+
+    /** Opens the system's account picker for the zCloud sheet; {@code options} has the e-mail Zalo asks for. */
+    public static void pickAccount(Bundle options, Activity activity) {
+        if (!checkGmsCore(activity)) return;
+        String email = options == null ? null : options.getString(AccountManager.KEY_ACCOUNT_NAME);
+        activity.startActivityForResult(AccountManager.newChooseAccountIntent(requestedAccount(email), null,
+            new String[] {MicroG.accountType()}, null, null, null, null), PICK_ACCOUNT);
+    }
+
+    /** The e-mail chosen after {@link #pickAccount}, or null for any other result. */
+    public static String pickedAccount(int requestCode, int resultCode, Intent data) {
+        if (requestCode != PICK_ACCOUNT || resultCode != Activity.RESULT_OK || data == null) return null;
+        return data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
     }
 
     public static void scheduleAccountRefresh(Object view, String accountName) {

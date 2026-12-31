@@ -777,11 +777,18 @@ public final class ExpressiveBlurKit {
                     }
                 }
                 int layerAlpha = Math.max(0, Math.min(255, Math.round(255f * collapseFraction)));
-                int sc = canvas.saveLayerAlpha(0f, 0f, w, h, layerAlpha);
-                try {
+                if (layerAlpha <= 0) {
+                    return;
+                }
+                if (layerAlpha >= 255) {
                     renderer.draw(canvas, w, h, bleedPx);
-                } finally {
-                    canvas.restoreToCount(sc);
+                } else {
+                    int sc = canvas.saveLayerAlpha(0f, 0f, w, h, layerAlpha);
+                    try {
+                        renderer.draw(canvas, w, h, bleedPx);
+                    } finally {
+                        canvas.restoreToCount(sc);
+                    }
                 }
             } catch (Throwable ignored) {
             }

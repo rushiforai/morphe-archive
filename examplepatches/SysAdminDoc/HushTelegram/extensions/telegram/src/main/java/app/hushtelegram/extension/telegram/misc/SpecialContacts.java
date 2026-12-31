@@ -85,6 +85,19 @@ public final class SpecialContacts {
         }
     }
 
+    /**
+     * What a duress passcode clears: everyone [accounts] tracks, or everyone on the phone when
+     * [accounts] is null. Done at once and in place, under the same locks the hooks take, so a
+     * read or a save racing the wipe can't bring anyone back.
+     */
+    static void forgetTracked(List<Integer> accounts) {
+        synchronized (SpecialContacts.class) {
+            SpecialContactsStore found = store();
+            if (found == null) throw new IllegalStateException("No context to find tracked people in");
+            if (!found.forget(accounts)) throw new IllegalStateException("A tracked person's file stayed");
+        }
+    }
+
     static boolean on() {
         try {
             return Utils.settingsReady() && Settings.SPECIAL_CONTACTS.get();

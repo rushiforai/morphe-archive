@@ -14,12 +14,15 @@ package app.hushtelegram.extension.shared.settings.preference;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.DialogInterface;
+import android.content.pm.ApplicationInfo;
 import android.graphics.Typeface;
 import android.preference.Preference;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.Window;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ListAdapter;
@@ -73,7 +76,7 @@ public class ExportDiagnosticReportPreference extends Preference {
                 else if (which == 1) LogBufferManager.exportToFile(this::showResting);
                 else LogBufferManager.preview(this::previewReady);
             };
-            AlertDialog.Builder builder = new AlertDialog.Builder(getContext()).setTitle(dialogTitle());
+            AlertDialog.Builder builder = new AlertDialog.Builder(rtlCapable(getContext())).setTitle(dialogTitle());
             ListAdapter drawn = choices(builder.getContext());
             if (drawn == null) builder.setItems(labels(), choose);
             else builder.setAdapter(drawn, choose);
@@ -82,6 +85,7 @@ public class ExportDiagnosticReportPreference extends Preference {
             // list works out its height from rows it builds itself, and styling applied after
             // show() reached rows it had already measured without it.
             dialog.create();
+            followLocale(dialog);
             onDialogCreated(dialog);
             dialog.show();
             return true;
@@ -132,7 +136,7 @@ public class ExportDiagnosticReportPreference extends Preference {
      * for what's ticked. Cancel leaves no file and nothing on the clipboard.
      */
     private void showPreview(LogBufferManager.Preview preview, String whole) {
-        Context context = getContext();
+        Context context = rtlCapable(getContext());
         float density = context.getResources().getDisplayMetrics().density;
         int side = Math.round(20 * density);
         int gap = Math.round(8 * density);
@@ -144,6 +148,8 @@ public class ExportDiagnosticReportPreference extends Preference {
         TextView hint = new TextView(context);
         hint.setText(L10n.t(context, "Untick a part to leave it out. Copy and Save use only what's ticked."));
         hint.setPadding(0, 0, 0, gap);
+        // At the layout's start, where a gravity would put English at the left of a mirrored dialog.
+        hint.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         content.addView(hint);
 
         List<String> parts = preview.parts();
@@ -151,6 +157,7 @@ public class ExportDiagnosticReportPreference extends Preference {
         Arrays.fill(kept, true);
         TextView note = new TextView(context);
         note.setPadding(0, gap, 0, gap);
+        note.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         TextView body = new TextView(context);
         body.setTypeface(Typeface.MONOSPACE);
         body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -164,6 +171,7 @@ public class ExportDiagnosticReportPreference extends Preference {
             int part = i;
             CheckBox box = new CheckBox(context);
             box.setText("[" + parts.get(i) + "]");
+            box.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             box.setChecked(true);
             box.setOnCheckedChangeListener((button, checked) -> {
                 kept[part] = checked;
@@ -194,8 +202,37 @@ public class ExportDiagnosticReportPreference extends Preference {
                 .create();
         shown[0] = dialog;
         dialog.create();
+        followLocale(dialog);
         onDialogCreated(dialog);
         dialog.show();
+    }
+
+    /**
+     * Telegram turns the framework's right to left layout off for its views. These dialogs opt
+     * back in the way CustomDialog does, without changing the host's own flags or theme.
+     */
+    static Context rtlCapable(Context base) {
+        if ((base.getApplicationInfo().flags & ApplicationInfo.FLAG_SUPPORTS_RTL) != 0) return base;
+        return new ContextWrapper(base) {
+            private final ApplicationInfo info = new ApplicationInfo(base.getApplicationInfo());
+            { info.flags |= ApplicationInfo.FLAG_SUPPORTS_RTL; }
+            @Override public ApplicationInfo getApplicationInfo() { return info; }
+        };
+    }
+
+    /**
+     * Lays a dialog out in the language's direction, as CustomDialog does. In a right to left
+     * language the rows and boxes sit on the right even while their words are still English, and
+     * each line keeps its own words' direction, so an English sentence's period stays at its end.
+     * The direction comes from the language and not the dialog's configuration, which Telegram
+     * leaves left to right. The report body keeps its own left to right setting.
+     */
+    static void followLocale(AlertDialog dialog) {
+        Window window = dialog.getWindow();
+        if (window == null) return;
+        View decor = window.getDecorView();
+        decor.setLayoutDirection(Utils.languageLayoutDirection());
+        decor.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
     }
 
     /**

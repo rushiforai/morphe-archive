@@ -14,11 +14,11 @@ import org.junit.Test;
 public class PlaybackSpeedValuesTest {
     @Test
     public void overlayKeepsWholeSpeedsAndExactCustomPresetsDistinct() {
-        assertEquals("1.0x", PlaybackSpeedValues.overlayLabel(1f));
-        assertEquals("3.5x", PlaybackSpeedValues.overlayLabel(3.5f));
-        assertEquals("0.75x", PlaybackSpeedValues.overlayLabel(0.75f));
-        assertEquals("1.125x", PlaybackSpeedValues.overlayLabel(1.125f));
-        assertEquals("1.15x", PlaybackSpeedValues.overlayLabel(PlaybackSpeedValues.adjustBySwipe(1.1f, 1)));
+        assertEquals("1.0", PlaybackSpeedValues.overlayLabel(1f));
+        assertEquals("3.5", PlaybackSpeedValues.overlayLabel(3.5f));
+        assertEquals("0.75", PlaybackSpeedValues.overlayLabel(0.75f));
+        assertEquals("1.125", PlaybackSpeedValues.overlayLabel(1.125f));
+        assertEquals("1.15", PlaybackSpeedValues.overlayLabel(PlaybackSpeedValues.adjustBySwipe(1.1f, 1)));
     }
 
     @Test

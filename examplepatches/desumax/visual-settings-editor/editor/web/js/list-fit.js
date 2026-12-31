@@ -474,7 +474,7 @@ function titlePillPlace({ t, row, k }) {
 // picked.
 // a title's boxes as a range over it gives them (its parts' boxes, its words' lines), but not the press glass's bubble and
 // lens copies (drawing over its own parts, grown with the press: they made a title being pressed look too wide)
-const LENS_NODES = ".lqbub, .lqgl";
+const LENS_NODES = ".lqbub, .lqgl, .sg, .bloom";
 function titleInk(t) {
   const out = [], walk = n => { for (const c of n.childNodes) {
     if (c.nodeType === 1) { if (c.matches(LENS_NODES)) continue; out.push(...c.getClientRects()); walk(c); }

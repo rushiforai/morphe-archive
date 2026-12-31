@@ -21,6 +21,8 @@ import java.util.Map;
  */
 final class ChoicesBackup {
     private static final int SAVE_CHOICES = SettingsActivity.SAVE_CHOICES, READ_CHOICES = SettingsActivity.READ_CHOICES;
+    /** A save waiting on its picker as the page closed: 1 for a text file, 2 for a zip. */
+    private static final String SAVING_STATE = "choices_saving";
     private final SettingsActivity page;
     private long documentGeneration;
     private String documentExport;
@@ -156,7 +158,8 @@ final class ChoicesBackup {
         documentExport = null;
         documentImport = false;
         documentZip = false;
-        // Pending document operations deliberately don't survive recreation. A returned URI alone isn't authorization.
+        // Only a save survives the page opening again (saveState), and a read waiting on its picker doesn't. A returned
+        // URI alone isn't authorization, so an answer nothing on this page asked for is dropped.
         if (result != android.app.Activity.RESULT_OK || data == null || data.getData() == null ||
             (request == SAVE_CHOICES ? export == null : !importing)) return;
         android.net.Uri uri = data.getData();
@@ -315,6 +318,7 @@ final class ChoicesBackup {
             if (key.startsWith(ChatHiding.SAVED)) ChatHiding.forget();
             else if (key.startsWith(ChatLock.SAVED)) ChatLock.forget();
             else if (key.startsWith(ChatFolders.SAVED)) ChatFolders.forget();
+            else if (key.startsWith(ChatTags.SAVED)) ChatTags.forget();
             else if (key.startsWith(LocalPins.SAVED)) LocalPins.forget();
             else if (HomeHeader.TEXT.equals(key)) HomeHeader.forget();
             restored.reload |= values.containsKey(key);
@@ -434,13 +438,29 @@ final class ChoicesBackup {
         restoreResult(page.text.get("export_too_large"), " " + page.text.get("export_too_large_detail", title));
     }
 
-    /** The result on the card outlives the page opening again after a restore. */
+    /**
+     * The result on the card outlives the page opening again after a restore, and so does a save waiting on its picker
+     * (#452): a phone short on memory closes Messenger while the picker is open, the picker has made the empty file by
+     * then, and the page that opens for its answer still has to write it.
+     */
     void saveState(android.os.Bundle state) {
         if (restoreStatus != null && restoreStatus.getVisibility() == View.VISIBLE)
             state.putCharSequence("choices_restore_status", restoreStatus.getText());
+        if (documentExport != null && !documentImport) state.putInt(SAVING_STATE, documentZip ? 2 : 1);
     }
 
     void restoreState(android.os.Bundle state) {
+        int saving = state.getInt(SAVING_STATE);
+        if (saving != 0 && documentExport == null && !documentBusy) {
+            // Encoded again here: nothing can change a choice while the picker covers the page.
+            String backup = ChoiceCodec.encode(Settings.preferences, Settings.installed);
+            if (!ChoiceCodec.tooLarge(backup)) {
+                documentGeneration++;
+                documentImport = false;
+                documentExport = backup;
+                documentZip = saving == 2;
+            }
+        }
         CharSequence status = state.getCharSequence("choices_restore_status");
         if (status == null || restoreStatus == null) return;
         restoreStatus.setText(status);

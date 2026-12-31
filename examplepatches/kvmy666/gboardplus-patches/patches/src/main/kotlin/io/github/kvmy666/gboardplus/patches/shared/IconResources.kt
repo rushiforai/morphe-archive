@@ -1,0 +1,96 @@
+package io.github.kvmy666.gboardplus.patches.shared
+
+/**
+ * The 78 drawable resources injected into Gboard by [io.github.kvmy666.gboardplus.patches.p2IconsPatch].
+ *
+ * These are the module's 39 static vectors (38 Lucide plus the Gboard+ settings entry mark), their
+ * 38 one-shot animated companions, and the Gboard+ launcher monochrome PNG, renamed with the `gbp_`
+ * prefix so they cannot collide with a Gboard resource. The list is generated from
+ * `patches/src/main/resources/gbp_icons/` and sorted, so a patch run is deterministic and the
+ * accompanying test can assert an exact set match.
+ */
+object IconResources {
+
+    /** Every injected file name, extension included, in sorted order. */
+    @JvmField
+    val NAMES: List<String> = listOf(
+        "gbp_avd_ic_button_size.xml",
+        "gbp_avd_ic_clipboard.xml",
+        "gbp_avd_ic_copy.xml",
+        "gbp_avd_ic_cursor.xml",
+        "gbp_avd_ic_full_text.xml",
+        "gbp_avd_ic_height.xml",
+        "gbp_avd_ic_icons.xml",
+        "gbp_avd_ic_images.xml",
+        "gbp_avd_ic_lucide_arrow_left.xml",
+        "gbp_avd_ic_lucide_arrow_right.xml",
+        "gbp_avd_ic_lucide_arrow_up_down.xml",
+        "gbp_avd_ic_lucide_chevrons_down.xml",
+        "gbp_avd_ic_lucide_ellipsis_vertical.xml",
+        "gbp_avd_ic_lucide_grip_vertical.xml",
+        "gbp_avd_ic_lucide_heart_off.xml",
+        "gbp_avd_ic_lucide_heart.xml",
+        "gbp_avd_ic_lucide_list.xml",
+        "gbp_avd_ic_lucide_pin_off.xml",
+        "gbp_avd_ic_lucide_pin.xml",
+        "gbp_avd_ic_lucide_scissors.xml",
+        "gbp_avd_ic_lucide_search.xml",
+        "gbp_avd_ic_lucide_square_dashed.xml",
+        "gbp_avd_ic_lucide_trash_2.xml",
+        "gbp_avd_ic_lucide_x.xml",
+        "gbp_avd_ic_paste.xml",
+        "gbp_avd_ic_screenshots.xml",
+        "gbp_avd_ic_select_all.xml",
+        "gbp_avd_ic_select_mode.xml",
+        "gbp_avd_ic_sensitivity.xml",
+        "gbp_avd_ic_shake.xml",
+        "gbp_avd_ic_shortcut.xml",
+        "gbp_avd_ic_speed.xml",
+        "gbp_avd_ic_toolbar.xml",
+        "gbp_avd_ic_trackpad.xml",
+        "gbp_avd_ic_undo_2.xml",
+        "gbp_avd_ic_undo_button.xml",
+        "gbp_avd_ic_undo.xml",
+        "gbp_avd_ic_vibration.xml",
+        "gbp_ic_button_size.xml",
+        "gbp_ic_clipboard.xml",
+        "gbp_ic_copy.xml",
+        "gbp_ic_cursor.xml",
+        "gbp_ic_entry.xml",
+        "gbp_ic_full_text.xml",
+        "gbp_ic_height.xml",
+        "gbp_ic_icons.xml",
+        "gbp_ic_images.xml",
+        "gbp_ic_launcher.png",
+        "gbp_ic_lucide_arrow_left.xml",
+        "gbp_ic_lucide_arrow_right.xml",
+        "gbp_ic_lucide_arrow_up_down.xml",
+        "gbp_ic_lucide_chevrons_down.xml",
+        "gbp_ic_lucide_ellipsis_vertical.xml",
+        "gbp_ic_lucide_grip_vertical.xml",
+        "gbp_ic_lucide_heart_off.xml",
+        "gbp_ic_lucide_heart.xml",
+        "gbp_ic_lucide_list.xml",
+        "gbp_ic_lucide_pin_off.xml",
+        "gbp_ic_lucide_pin.xml",
+        "gbp_ic_lucide_scissors.xml",
+        "gbp_ic_lucide_search.xml",
+        "gbp_ic_lucide_square_dashed.xml",
+        "gbp_ic_lucide_trash_2.xml",
+        "gbp_ic_lucide_x.xml",
+        "gbp_ic_paste.xml",
+        "gbp_ic_screenshots.xml",
+        "gbp_ic_select_all.xml",
+        "gbp_ic_select_mode.xml",
+        "gbp_ic_sensitivity.xml",
+        "gbp_ic_shake.xml",
+        "gbp_ic_shortcut.xml",
+        "gbp_ic_speed.xml",
+        "gbp_ic_toolbar.xml",
+        "gbp_ic_trackpad.xml",
+        "gbp_ic_undo_2.xml",
+        "gbp_ic_undo_button.xml",
+        "gbp_ic_undo.xml",
+        "gbp_ic_vibration.xml",
+    )
+}

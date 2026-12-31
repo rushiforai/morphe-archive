@@ -1,5 +1,5 @@
 {
-  "version": "44.4.13",
+  "version": "44.4.14",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -660,7 +660,17 @@
           "18.8.0.1022711984-beta-arm64-v8a"
         ]
       },
-      "options": []
+      "options": [
+        {
+          "key": "offline_voice_dev_unlock",
+          "title": "Unlock Offline Voice (Dev Preview)",
+          "description": "Unlock Offline Voice Mode out-of-the-box for separate dev test APKs (kept false in main release builds).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Rounded Keyboard Panel",
@@ -746,6 +756,33 @@
         ]
       },
       "options": []
+    },
+    {
+      "name": "Spoof Version",
+      "description": "Raises AndroidManifest android:versionCode (default 2100000000) while keeping android:versionName intact so Google Play Store stops offering Gboard updates when patching with the original package name (com.google.android.inputmethod.latin). Off by default so side-by-side com.aidev2024.ramblerbangla installs keep stock versionCode. Verified on Gboard 18.5.4; newer versions are best-effort and unverified.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.0.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": [
+        {
+          "key": "version_code",
+          "title": "Version code",
+          "description": "Positive 32-bit integer versionCode (1–2147483647). Default 2100000000 matches Google Play's maximum so Play Store stops showing Gboard updates without Int.MAX_VALUE overflow.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "2100000000",
+          "values": {
+            "2100000000": "2100000000",
+            "2147483647": "2147483647",
+            "999999999": "999999999"
+          }
+        }
+      ]
     },
     {
       "name": "Stable Emoji Fast-Access Row",

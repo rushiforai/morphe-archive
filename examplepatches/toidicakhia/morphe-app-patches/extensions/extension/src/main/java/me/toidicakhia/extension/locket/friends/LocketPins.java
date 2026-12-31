@@ -19,8 +19,9 @@
 package me.toidicakhia.extension.locket.friends;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.widget.CheckBox;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -35,11 +36,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.privacy.LocketPrivateUpload;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.locket.ui.LocketModal;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
@@ -148,25 +151,29 @@ public final class LocketPins {
             LocketUiKit.toast(activity, LocketStrings.t("locket.friends_not_loaded"));
             return;
         }
-        List<String> ids = new ArrayList<>(people.keySet());
-        String[] names = people.values().toArray(new String[0]);
-        boolean[] checked = new boolean[names.length];
-        for (int i = 0; i < checked.length; i++) {
-            checked[i] = selected.contains(ids.get(i));
-        }
         Set<String> result = new LinkedHashSet<>(selected);
-        LocketUiKit.showIfAlive(activity, new AlertDialog.Builder(activity)
-                .setTitle(title)
-                .setMultiChoiceItems(names, checked, (dialog, which, isChecked) -> {
-                    if (isChecked) {
-                        result.add(ids.get(which));
-                    } else {
-                        result.remove(ids.get(which));
-                    }
-                })
-                .setNegativeButton(LocketStrings.t("locket.cancel"), null)
-                .setPositiveButton(LocketStrings.t("locket.save"), (dialog, which) -> onSave.accept(result))
-                .create());
+        LocketModal modal = new LocketModal(activity, title, null);
+        ColorStateList tint = new ColorStateList(new int[][] {{android.R.attr.state_checked}, {}},
+                new int[] {LocketUiKit.COLOR_ACCENT, LocketUiKit.COLOR_TEXT_SECONDARY});
+        for (Map.Entry<String, String> person : people.entrySet()) {
+            String id = person.getKey();
+            CheckBox row = new CheckBox(activity);
+            row.setText(person.getValue());
+            row.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
+            row.setTypeface(LocketFonts.brandSemiBold(activity));
+            row.setTextSize(15);
+            row.setButtonTintList(tint);
+            row.setMinHeight(LocketUiKit.dp(activity, LocketUiKit.TOUCH_TARGET_DP));
+            row.setChecked(result.contains(id));
+            row.setOnCheckedChangeListener((view, checked) -> {
+                if (checked) result.add(id);
+                else result.remove(id);
+            });
+            modal.body().addView(row);
+        }
+        modal.addAction("locket.save", LocketUiKit.BUTTON_PRIMARY, () -> onSave.accept(result));
+        modal.addAction("locket.cancel", LocketUiKit.BUTTON_TEXT_SECONDARY, null);
+        modal.show();
     }
 
     /** Hook: returns {@code list} with pinned entries first and everything else in its own order. */

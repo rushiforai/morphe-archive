@@ -3,18 +3,14 @@ package io.github.sabopura.violatv.ui;
 import android.content.Context;
 import android.content.res.Configuration;
 
+import io.github.sabopura.violatv.appearance.Nocturne;
 import io.github.sabopura.violatv.core.Features;
 
-/**
- * The settings screen's colours. The neutrals are measured from Twitch 32.2.0's own settings screen
- * (dark: background #0e0e10, text #efeff1, dividers #2f2f35, secondary text #adadb8, fields #34343b,
- * switch #bb91fa on #443758, drop-down boxes #34343b), so the screen reads as part of Twitch. ViolaTV's own colour appears in
- * the masthead and on changed rows only; each group's icon carries a muted hue (design "G+F").
- */
+/** Settings share the player surfaces. Each category keeps its original glyph and hue. */
 final class Palette {
     final boolean dark;
     final int background, text, secondary, faint, line, field, choiceBox, accent, switchOn, switchTrack, switchOff, switchOffKnob;
-    final int mastTop, mastBottom, mastEdge, mastText, alertTop, alertBottom, alertEdge, alertText, alertAction;
+    final int selected, alertTop, alertEdge, alertText, alertAction;
     final int stage, stageEdge, header, snackBackground, snackText, snackAction;
     /** The dot of each feature health state, in Health's order: red (an error), yellow (left out), green (working), grey (off). */
     final int[] health;
@@ -22,30 +18,26 @@ final class Palette {
     private Palette(boolean dark) {
         this.dark = dark;
         health = dark ? new int[] {0xffff6b6b, 0xfff2c46d, 0xff5fd38d, 0xff7c7c87} : new int[] {0xffd42a2a, 0xffb27600, 0xff1f8a47, 0xff8a8a94};
-        background = dark ? 0xff0e0e10 : 0xfff7f7f8;
-        text = dark ? 0xffefeff1 : 0xff0e0e10;
-        secondary = dark ? 0xffadadb8 : 0xff53535f;
-        faint = dark ? 0xff7c7c87 : 0xff6e6e78;
-        line = dark ? 0xff26262c : 0xffdedee3;
-        field = dark ? 0xff2b2b31 : 0xffe6e6ea;
-        choiceBox = dark ? 0xff34343b : 0xffe6e6ea;
-        accent = dark ? 0xffc3a6ff : 0xff6c2bd9;
-        switchOn = dark ? 0xffbb91fa : 0xff772ce8;
-        switchTrack = dark ? 0xff443758 : 0xffd9c8ff;
-        switchOff = dark ? 0xff53535f : 0xffb3b3bd;
-        switchOffKnob = dark ? 0xffc8c8cf : 0xffffffff;
-        mastTop = dark ? 0xff211a31 : 0xffefe8fb;
-        mastBottom = dark ? 0xff151319 : 0xfff7f5fb;
-        mastEdge = dark ? 0xff2e2640 : 0xffe0d5f5;
-        mastText = dark ? 0xffcfc6e6 : 0xff4b3f66;
+        background = dark ? Nocturne.BG : Nocturne.DAY_BG;
+        text = dark ? Nocturne.TX1 : Nocturne.DAY_TX1;
+        secondary = dark ? Nocturne.TX2 : Nocturne.DAY_TX2;
+        faint = dark ? Nocturne.TX3 : Nocturne.DAY_TX3;
+        line = dark ? Nocturne.LINE : Nocturne.DAY_LINE;
+        field = dark ? Nocturne.S1 : Nocturne.DAY_S2;
+        choiceBox = field;
+        accent = dark ? Nocturne.ACC : Nocturne.DAY_ACC;
+        switchOn = accent;
+        switchTrack = dark ? Nocturne.TAB_EDGE : Nocturne.DAY_TAB_EDGE;
+        switchOff = dark ? 0xff45444f : 0xffb9b8c2;
+        switchOffKnob = dark ? 0xffc7c6cd : 0xffffffff;
+        selected = dark ? Nocturne.TAB : Nocturne.DAY_TAB;
         alertTop = dark ? 0xff2c2111 : 0xfffbf0dc;
-        alertBottom = dark ? 0xff16130f : 0xfffdf8ef;
         alertEdge = dark ? 0xff4a3816 : 0xfff0dcb0;
         alertText = dark ? 0xfff0d9ad : 0xff6b4d12;
         alertAction = dark ? 0xfff2c46d : 0xff9a6400;
-        stage = dark ? 0xff18181b : 0xffffffff;
-        stageEdge = dark ? 0xff2a2a30 : 0xffdedee3;
-        header = dark ? 0xffb9a8dc : 0xff6c4bb0;
+        stage = dark ? Nocturne.S1 : Nocturne.DAY_S1;
+        stageEdge = dark ? 0xff39383f : 0xffc7c7cc;
+        header = accent;
         snackBackground = dark ? 0xffefeff1 : 0xff1f1f23;
         snackText = dark ? 0xff0e0e10 : 0xffefeff1;
         snackAction = dark ? 0xff772ce8 : 0xffbb91fa;

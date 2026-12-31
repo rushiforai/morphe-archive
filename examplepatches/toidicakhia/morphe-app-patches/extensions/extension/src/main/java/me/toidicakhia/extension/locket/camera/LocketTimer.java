@@ -277,12 +277,19 @@ public final class LocketTimer {
         }
         Activity activity = resolveActiveActivity();
         boolean blocked = isCaptureBlocked(captureUi);
+        if (LocketPocketShutter.shouldBlock(blocked)) {
+            return resolveKotlinUnit();
+        }
         boolean longPress = isLongPressTrigger(triggerArg);
         boolean timerActive = LocketSettings.CAMERA_TIMER_ENABLED.isActive();
         int seconds = LocketSettings.TIMER_SECONDS.get();
         if (shouldInterceptShutter(timerActive, seconds, false, isVideoShutter, blocked,
                 longPress, LocketUiKit.isActivityAlive(activity))) {
-            startCountdown(activity, () -> invokeSafely(delegateInvoker));
+            startCountdown(activity, () -> {
+                if (!LocketPocketShutter.shouldBlock(false)) {
+                    invokeSafely(delegateInvoker);
+                }
+            });
             return resolveKotlinUnit();
         }
         return delegateInvoker.invoke();
@@ -307,13 +314,20 @@ public final class LocketTimer {
             return false;
         }
         Activity target = LocketUiKit.isActivityAlive(activity) ? activity : resolveActiveActivity();
+        if (LocketPocketShutter.shouldBlock(LocketCameraControls.isReviewScreen())) {
+            return true;
+        }
         boolean timerActive = LocketSettings.CAMERA_TIMER_ENABLED.isActive();
         int seconds = LocketSettings.TIMER_SECONDS.get();
         if (!shouldInterceptShutter(timerActive, seconds, SESSION.isRunning(), isVideo,
                 LocketCameraControls.isReviewScreen(), false, LocketUiKit.isActivityAlive(target))) {
             return false;
         }
-        startCountdown(target, captureAction);
+        startCountdown(target, () -> {
+            if (!LocketPocketShutter.shouldBlock(false)) {
+                captureAction.run();
+            }
+        });
         return true;
     }
 

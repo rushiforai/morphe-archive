@@ -46,7 +46,7 @@ public class SettingsNavigationTest {
             assertEquals("1/" + total, tally.getText().toString());
             assertEquals("1 of " + total + " on", tally.getContentDescription().toString());
             // A change made anywhere else shows too.
-            Settings.preferences.edit().putBoolean("stories", true).commit();
+            Settings.preferences.edit().putBoolean("qr_code", true).commit();
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             assertEquals("2/" + total, tally.getText().toString());
             // A search counts out of what it found.

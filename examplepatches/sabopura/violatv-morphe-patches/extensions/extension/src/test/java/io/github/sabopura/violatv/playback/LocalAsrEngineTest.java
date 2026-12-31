@@ -53,12 +53,12 @@ public class LocalAsrEngineTest {
         LocalAsrEngine.libLoaded = false;
         LocalAsrEngine.closeFn = ptr -> {};
         LocalAsrEngine.vadCloseFn = ptr -> {};
-        LocalAsrEngine.close();
+        LocalAsrEngine.closeIfIdle(() -> true);
     }
 
     @After
     public void tearDown() {
-        LocalAsrEngine.close();
+        LocalAsrEngine.closeIfIdle(() -> true);
         LocalAsrEngine.libLoaded = false;
         LocalAsrEngine.libLoader = savedLoader;
         LocalAsrEngine.openFn = savedOpen;
@@ -122,7 +122,7 @@ public class LocalAsrEngineTest {
         assertTrue(LocalAsrEngine.ensureOpen(model, 6));
         verify(closeMock).close(42L);
 
-        LocalAsrEngine.close();
+        LocalAsrEngine.closeIfIdle(() -> true);
         assertFalse(LocalAsrEngine.isLoaded());
         verify(closeMock).close(99L);
     }
@@ -206,7 +206,7 @@ public class LocalAsrEngineTest {
             Thread vadCaller = new Thread(() -> {
                 vadOut[0] = LocalAsrEngine.feedVad(sample, 0, 2);
                 LocalAsrEngine.resetVad();
-                LocalAsrEngine.closeVad();
+                LocalAsrEngine.closeVadIfIdle(() -> true);
             });
             vadCaller.start();
             vadCaller.join(500L);
@@ -220,7 +220,7 @@ public class LocalAsrEngineTest {
         }
         assertTrue(LocalAsrEngine.isLoaded());
 
-        LocalAsrEngine.close();
+        LocalAsrEngine.closeIfIdle(() -> true);
         assertFalse(LocalAsrEngine.isLoaded());
     }
 }

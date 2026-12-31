@@ -21,13 +21,13 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
+import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Switch;
 
 import java.lang.ref.WeakReference;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -47,9 +47,9 @@ final class CaptionHistorySheet {
     static final int MAX_ENTRIES = 50;
     static final int MAX_TEXT_CHARS = 500;
 
-    private static final int SHEET_BG = 0xFF181720;
-    private static final int CARD_BG = 0xFF22202D;
-    private static final int CHIP_BG = 0xFF262433;
+    private static final int SHEET_BG = 0xFF0D0D12;
+    private static final int CARD_BG = 0xFF19191F;
+    private static final int CHIP_BG = 0xFF17171E;
     private static final int CHIP_BORDER = 0x26FFFFFF;
     private static final int ACCENT_BG = 0x33B3A3F7;
     private static final int ACCENT_BORDER = 0x80B3A3F7;
@@ -60,11 +60,16 @@ final class CaptionHistorySheet {
     private static final PathInterpolator RISE = new PathInterpolator(0.2f, 0, 0, 1);
 
     static final class Entry {
+        final long order;
+        // Last consecutive utterance in this line. Only read or extended under the history lock.
+        private long through;
         final long elapsedMs;
         final String primary;
         final String secondary;
 
-        Entry(long elapsedMs, String primary, String secondary) {
+        Entry(long order, long elapsedMs, String primary, String secondary) {
+            this.order = order;
+            this.through = order;
             this.elapsedMs = Math.max(0L, elapsedMs);
             this.primary = clipText(primary);
             this.secondary = clipText(secondary);
@@ -98,7 +103,8 @@ final class CaptionHistorySheet {
         }
     }
 
-    private static final ArrayDeque<Entry> HISTORY = new ArrayDeque<>(MAX_ENTRIES);
+    private static final List<Entry> HISTORY = new ArrayList<>(MAX_ENTRIES);
+    private static long issued, expiredThrough;
     private static String activeStreamKey = "";
     private static long streamStartMs;
     /** Always read and written while holding [HISTORY]. */
@@ -109,10 +115,11 @@ final class CaptionHistorySheet {
     final Dialog dialog;
     private final LinearLayout sheet;
     private final TextView subtitleView;
-    private final TextView toggleChip;
+    private final Switch captions;
     private final TextView translateChip;
     private final TextView recapChip;
     private final TextView copyAllChip;
+    private final TextView clearChip;
     private final BoundedScrollView scrollView;
     private final LinearLayout listContainer;
 
@@ -121,7 +128,7 @@ final class CaptionHistorySheet {
         DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
         density = metrics != null && metrics.density > 0f ? metrics.density : 1f;
         int listMaxPx = metrics != null && metrics.heightPixels > 0
-                ? Math.round(metrics.heightPixels * 0.48f)
+                ? Math.max(px(56), Math.min(Math.round(metrics.heightPixels * 0.48f), metrics.heightPixels - px(338)))
                 : px(300);
 
         dialog = new Dialog(activity);
@@ -147,58 +154,66 @@ final class CaptionHistorySheet {
         gripPlace.bottomMargin = px(12);
         sheet.addView(grip, gripPlace);
 
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-
-        LinearLayout titleCol = new LinearLayout(activity);
-        titleCol.setOrientation(LinearLayout.VERTICAL);
-        TextView titleView = makeText(Notice.text("Live captions", "リアルタイム字幕"), 19, TEXT_PRIMARY, true, false);
-        subtitleView = makeText("", 12.5f, TEXT_MUTED, false, false);
-        LinearLayout.LayoutParams subPlace = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subPlace.topMargin = px(2);
-        titleCol.addView(titleView);
-        titleCol.addView(subtitleView, subPlace);
-        header.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        toggleChip = makeChip();
-        toggleChip.setOnClickListener(v -> guarded(() -> onToggleTapped(v)));
-        header.addView(toggleChip, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams headerPlace = new LinearLayout.LayoutParams(
+        sheet.addView(makeText(Notice.text("Live captions", "リアルタイム字幕"), 19, TEXT_PRIMARY, true, false));
+        captions = new Switch(activity);
+        captions.setMinHeight(px(58));
+        captions.setPadding(px(16), px(8), px(16), px(8));
+        captions.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        captions.setTypeface(Typeface.DEFAULT_BOLD);
+        captions.setSwitchPadding(px(8));
+        captions.setContentDescription(Notice.text("Show captions", "字幕を表示"));
+        captions.setOnCheckedChangeListener((button, checked) -> {
+            if (checked != LiveCaptions.captionsActive()) guarded(() -> onToggleTapped(button));
+        });
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        headerPlace.bottomMargin = px(10);
-        sheet.addView(header, headerPlace);
+        place.topMargin = px(14);
+        sheet.addView(captions, place);
+        subtitleView = makeText("", 13, TEXT_MUTED, false, false);
+        subtitleView.setPadding(px(6), px(8), px(6), px(10));
+        sheet.addView(subtitleView);
 
-        HorizontalScrollView actionsScroll = new HorizontalScrollView(activity);
-        actionsScroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout actionsRow = new LinearLayout(activity);
-        actionsRow.setOrientation(LinearLayout.HORIZONTAL);
-        actionsRow.setGravity(Gravity.CENTER_VERTICAL);
+        // A horizontal scroller left only a sliver of Clear history on a phone.
+        GridLayout actions = new GridLayout(activity);
+        actions.setColumnCount(metrics != null && metrics.widthPixels >= px(600) ? 4 : 2);
 
         translateChip = makeChip();
         translateChip.setOnClickListener(v -> guarded(() -> onTranslateTapped(v)));
-        actionsRow.addView(translateChip, chipParams(0));
+        actions.addView(translateChip, chipParams());
 
         recapChip = makeChip();
         recapChip.setText(LiveCaptions.menuRecapLabel());
         styleChip(recapChip, false);
         recapChip.setOnClickListener(v -> guarded(() -> onRecapTapped(v)));
-        actionsRow.addView(recapChip, chipParams(px(6)));
+        actions.addView(recapChip, chipParams());
 
         copyAllChip = makeChip();
         copyAllChip.setText(Notice.text("Copy all", "すべてコピー"));
         styleChip(copyAllChip, false);
         copyAllChip.setOnClickListener(v -> guarded(() -> onCopyAllTapped(v)));
-        actionsRow.addView(copyAllChip, chipParams(px(6)));
+        actions.addView(copyAllChip, chipParams());
 
-        actionsScroll.addView(actionsRow, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        clearChip = makeChip();
+        clearChip.setText(Notice.text("Clear history", "履歴を消去"));
+        styleChip(clearChip, false);
+        clearChip.setOnClickListener(v -> guarded(() -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            LiveCaptions.clearCaptionBuffers();
+            synchronized (HISTORY) {
+                HISTORY.clear();
+            }
+            refreshUi(false);
+        }));
+        actions.addView(clearChip, chipParams());
+
         LinearLayout.LayoutParams actionsPlace = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        actionsPlace.bottomMargin = px(12);
-        sheet.addView(actionsScroll, actionsPlace);
+        actionsPlace.bottomMargin = px(9);
+        sheet.addView(actions, actionsPlace);
+
+        TextView history = makeText(Notice.text("Caption history", "字幕履歴"), 14, TEXT_SECONDARY, true, false);
+        history.setPadding(px(4), px(6), 0, px(2));
+        sheet.addView(history);
 
         // Cap scroll region at listMaxPx via AT_MOST so short lists wrap tightly without tall blank space.
         scrollView = new BoundedScrollView(activity, listMaxPx);
@@ -271,11 +286,12 @@ final class CaptionHistorySheet {
         synchronized (HISTORY) {
             if (streamKey.equals(activeStreamKey)) return false;
             HISTORY.clear();
+            expiredThrough = issued;
             activeStreamKey = streamKey;
             streamStartMs = nowMs;
             shown = openSheet.get();
         }
-        LiveCaptions.resetSessionTranslationOverride();
+        LiveCaptions.sessionTranslationOverride = ChannelMemory.UNSET;
         if (shown != null) shown.refreshIfShowing();
         return true;
     }
@@ -285,6 +301,7 @@ final class CaptionHistorySheet {
         CaptionHistorySheet shown;
         synchronized (HISTORY) {
             HISTORY.clear();
+            expiredThrough = issued;
             activeStreamKey = "";
             streamStartMs = 0L;
             shown = openSheet.get();
@@ -293,22 +310,52 @@ final class CaptionHistorySheet {
         if (shown != null) shown.dismissSafe();
     }
 
-    /** Appends a finalized caption utterance to the bounded ring buffer (max [MAX_ENTRIES]). */
-    static void record(String primary, String secondary, long nowMs) {
-        String p = clipText(primary);
-        String s = clipText(secondary);
-        if (p.isEmpty()) return;
+    /** Only the in-flight request holds its place. It must not evict a completed line. */
+    static Entry reserve(long nowMs) {
+        synchronized (HISTORY) {
+            if (streamStartMs <= 0L) streamStartMs = nowMs;
+            return new Entry(++issued, nowMs - streamStartMs, "", "");
+        }
+    }
+
+    static void cancelPending() {
+        synchronized (HISTORY) {
+            expiredThrough = issued;
+        }
+    }
+
+    /** An order gap can be a different utterance whose translation has not arrived yet. */
+    private static boolean repeats(Entry earlier, Entry later) {
+        return later.order == Math.max(earlier.through, expiredThrough) + 1
+                && earlier.primary.equals(later.primary) && earlier.secondary.equals(later.secondary);
+    }
+
+    /** A current utterance still updates the screen when its text is already in history. */
+    static boolean record(Entry slot, String primary, String secondary) {
         CaptionHistorySheet shown;
         synchronized (HISTORY) {
-            Entry last = HISTORY.peekLast();
-            if (last != null && last.primary.equals(p) && last.secondary.equals(s)) return;
-            if (streamStartMs <= 0L) streamStartMs = nowMs;
-            long elapsed = Math.max(0L, nowMs - streamStartMs);
-            while (HISTORY.size() >= MAX_ENTRIES) HISTORY.pollFirst();
-            HISTORY.addLast(new Entry(elapsed, p, s));
+            if (slot.order <= expiredThrough) return false;
+            int index = HISTORY.size();
+            while (index > 0 && HISTORY.get(index - 1).order > slot.order) index--;
+            Entry line = new Entry(slot.order, slot.elapsedMs, primary, secondary);
+            Entry previous = index > 0 ? HISTORY.get(index - 1) : null;
+            if (line.primary.isEmpty() || previous != null && previous.through >= slot.order) return false;
+            // Reversed translation completion must keep the earlier timestamp for a repetition.
+            Entry next = index < HISTORY.size() ? HISTORY.get(index) : null;
+            boolean joinsNext = next != null && repeats(line, next);
+            if (joinsNext) line.through = HISTORY.remove(index).through;
+            if (previous != null && repeats(previous, line)) {
+                previous.through = line.through;
+                if (!joinsNext) return true;
+            } else {
+                if (index == 0 && HISTORY.size() >= MAX_ENTRIES) return false;
+                HISTORY.add(index, line);
+                if (HISTORY.size() > MAX_ENTRIES) HISTORY.remove(0);
+            }
             shown = openSheet.get();
         }
         if (shown != null) shown.refreshIfShowing();
+        return true;
     }
 
     static List<Entry> snapshot() {
@@ -360,20 +407,23 @@ final class CaptionHistorySheet {
     void refreshUi(boolean forceBottom) {
         boolean stickToBottom = forceBottom || isNearBottom();
         boolean on = LiveCaptions.captionsActive();
-        toggleChip.setText(on ? Notice.text("On", "オン") : Notice.text("Off", "オフ"));
-        styleChip(toggleChip, on);
+        captions.setChecked(on);
+        captions.setText(on ? Notice.text("Show captions · On", "字幕を表示　オン")
+                : Notice.text("Show captions · Off", "字幕を表示　オフ"));
+        styleChip(captions, on);
 
         boolean translating = LiveCaptions.isTranslating(activity);
         translateChip.setText(translating
                 ? Notice.text("Translate: On", "翻訳：オン")
                 : Notice.text("Translate: Off", "翻訳：オフ"));
-        styleChip(translateChip, translating);
+        styleChip(translateChip, false);
 
         subtitleView.setText(LiveCaptions.modeSummary(activity));
-        recapChip.setVisibility(LiveCaptions.recapShown() ? View.VISIBLE : View.GONE);
+        recapChip.setVisibility(on ? View.VISIBLE : View.GONE);
 
         List<Entry> entries = snapshot();
         copyAllChip.setVisibility(entries.isEmpty() ? View.GONE : View.VISIBLE);
+        clearChip.setVisibility(entries.isEmpty() ? View.GONE : View.VISIBLE);
 
         listContainer.removeAllViews();
         if (entries.isEmpty()) {
@@ -381,7 +431,7 @@ final class CaptionHistorySheet {
                     Notice.text("Captions spoken during this stream will appear here.",
                             "この配信で認識された字幕がここに並びます。"),
                     14, TEXT_MUTED, false, false);
-            empty.setPadding(px(4), px(24), px(4), px(24));
+            empty.setPadding(px(4), px(8), px(4), px(14));
             listContainer.addView(empty, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             return;
@@ -468,16 +518,16 @@ final class CaptionHistorySheet {
     private TextView makeChip() {
         TextView chip = makeText("", 13f, TEXT_PRIMARY, true, false);
         chip.setGravity(Gravity.CENTER);
-        chip.setMinHeight(px(38));
+        chip.setMinHeight(px(48));
         chip.setPadding(px(11), px(7), px(11), px(7));
         chip.setClickable(true);
         chip.setFocusable(true);
         return chip;
     }
 
-    private void styleChip(TextView chip, boolean active) {
+    void styleChip(TextView chip, boolean active) {
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(px(19));
+        bg.setCornerRadius(px(17));
         bg.setColor(active ? ACCENT_BG : CHIP_BG);
         bg.setStroke(Math.max(1, px(1)), active ? ACCENT_BORDER : CHIP_BORDER);
         chip.setBackground(bg);
@@ -494,10 +544,14 @@ final class CaptionHistorySheet {
         return tv;
     }
 
-    private static LinearLayout.LayoutParams chipParams(int leftMargin) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.leftMargin = leftMargin;
+    private GridLayout.LayoutParams chipParams() {
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = 0;
+        lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, GridLayout.FILL, 1f);
+        lp.rowSpec = GridLayout.spec(GridLayout.UNDEFINED, GridLayout.FILL);
+        int margin = px(3);
+        lp.setMargins(margin, margin, margin, margin);
         return lp;
     }
 

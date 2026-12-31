@@ -57,11 +57,13 @@
   let root;
 
   // Hook the function where it is a plain value. Re-exports are getters that read it from there.
+  function definesNavigator(exports) {
+    const descriptor = Object.getOwnPropertyDescriptor(exports, 'createNativeStackNavigator');
+    return !!descriptor && typeof descriptor.value === 'function';
+  }
+  definesNavigator.needs = 'createNativeStackNavigator';
   getModules(
-    (exports) => {
-      const descriptor = Object.getOwnPropertyDescriptor(exports, 'createNativeStackNavigator');
-      return !!descriptor && typeof descriptor.value === 'function';
-    },
+    definesNavigator,
     (exports) => {
       palace.patcher.after(exports, 'createNativeStackNavigator', (navigator) => {
         if (navigator && typeof navigator === 'object' && navigator.Navigator && navigator.Screen) lastCreated = navigator;

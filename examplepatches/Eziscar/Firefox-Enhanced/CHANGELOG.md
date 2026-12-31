@@ -1,3 +1,42 @@
+## [1.2.1](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.2.0...v1.2.1) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* compile error ([c77c742](https://github.com/Eziscar/Firefox-Enhanced/commit/c77c74216a9b40d08440a97c7e348734b631bea9))
+* landscape ([3f76f3c](https://github.com/Eziscar/Firefox-Enhanced/commit/3f76f3cb98e8718432c5d286dde8a05a2e21ed42))
+* shortcut page ([9ddeef6](https://github.com/Eziscar/Firefox-Enhanced/commit/9ddeef683f7db3c7ba3f3be7582e1a3dc75edec6))
+
+## [1.2.0](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.1.10...v1.2.0) (2026-12-30)
+
+### ✨ New Features
+
+* fix ([4efbc4e](https://github.com/Eziscar/Firefox-Enhanced/commit/4efbc4e70351ba199247782d896889187f31cf46))
+
+### 🐛 Bug Fixes
+
+* visual changes ([75d119a](https://github.com/Eziscar/Firefox-Enhanced/commit/75d119a8fc267eb1b60ac3353cf465dd7b19bc91))
+
+## [1.1.10](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.1.9...v1.1.10) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* bug fixes ([d142a35](https://github.com/Eziscar/Firefox-Enhanced/commit/d142a3562903b5c7df1796a90b45a6d968496806))
+
+## [1.1.9](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.1.8...v1.1.9) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* wallpaper ([1d72432](https://github.com/Eziscar/Firefox-Enhanced/commit/1d72432607a145bd6d28ea47ce2f1b02920d35f8))
+* wallpaper fixing ([0d33661](https://github.com/Eziscar/Firefox-Enhanced/commit/0d3366169c9a293df69de23834ab82188b7efbdb))
+
+## [1.1.8](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.1.7...v1.1.8) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* compile error ([488a749](https://github.com/Eziscar/Firefox-Enhanced/commit/488a7497b4152194c8c52a894ba10e86a9a26966))
+* landscape ([0e4050b](https://github.com/Eziscar/Firefox-Enhanced/commit/0e4050b9e68d99b682e02cca930dda028d4ff258))
+* landscape and page ([1829587](https://github.com/Eziscar/Firefox-Enhanced/commit/182958752932b22cde195eb041b9b884c99be510))
+
 ## [1.1.7](https://github.com/Eziscar/Firefox-Enhanced/compare/v1.1.6...v1.1.7) (2026-12-29)
 
 ### 🐛 Bug Fixes

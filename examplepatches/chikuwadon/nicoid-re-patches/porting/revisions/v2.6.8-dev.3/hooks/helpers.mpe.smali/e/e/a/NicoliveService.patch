@@ -1,0 +1,11 @@
+--- e/e/a/NicoliveService.smali
++++ e/e/a/NicoliveService.smali
+@@ -4398,6 +4398,8 @@
+ .method stopPlayback()V
+     .registers 6
+ 
++    invoke-static {p0}, Le/e/a/WatchStats268;->released(Ljava/lang/Object;)V
++
+     .line 225
+     iget-boolean v0, p0, Le/e/a/NicoliveService;->stopped:Z
+ 

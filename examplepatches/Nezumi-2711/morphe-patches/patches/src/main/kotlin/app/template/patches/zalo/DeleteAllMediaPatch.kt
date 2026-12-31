@@ -175,6 +175,8 @@ val deleteAllMediaPatch = patch(
     description = "Adds a Delete all item to each Media Store tab in chat info that deletes every photo, video, link, file or voice message in it after a confirmation.",
     default = true,
 ) {
+    category("Media & files")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

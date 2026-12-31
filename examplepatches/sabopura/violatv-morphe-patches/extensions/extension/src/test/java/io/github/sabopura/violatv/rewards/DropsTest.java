@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -19,7 +18,7 @@ import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
-import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /** A claimable Drop is claimed once, as a tap on its Claim button; every state still reaches the notice. */
 public class DropsTest {
@@ -41,11 +40,8 @@ public class DropsTest {
 
     @Before
     @After
-    public void reset() throws ReflectiveOperationException {
-        Field failed = Guard.class.getDeclaredField("FAILED");
-        failed.setAccessible(true);
-        Arrays.fill((boolean[]) failed.get(null), false);
-        switches(Features.DEFAULT_ON.clone());
+    public void reset() {
+        Switches.resetFlags();
         io.github.sabopura.violatv.core.RetryTest.forget(Drops.CLAIMED);
         io.github.sabopura.violatv.core.Retry.clock = () -> now[0];
     }
@@ -58,12 +54,6 @@ public class DropsTest {
         now[0] += io.github.sabopura.violatv.core.Retry.FIRST_MILLIS;
         states(new Claimable("d1"));
         assertEquals(Arrays.asList("state claimable d1", "handler0 tap d1", "state claimable d1", "handler0 tap d1"), log);
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
     }
 
     /** Hands the notice [states], with the bridges recording what reaches the presenter. */
@@ -92,13 +82,11 @@ public class DropsTest {
     }
 
     @Test
-    public void offOrAfterAFailureNothingIsClaimedAndEveryStateGoesThrough() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.REWARDS_DROPS] = false;
-        switches(values);
+    public void offOrAfterAFailureNothingIsClaimedAndEveryStateGoesThrough() {
+        Switches.defaultsWithOff(Features.REWARDS_DROPS);
         states(new Claimable("off1"));
         assertEquals(1, log.size());
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.REWARDS_DROPS));
+        Switches.truncateAt(Features.REWARDS_DROPS);
         states(new Claimable("off2"));
         assertEquals(2, log.size());
         assertTrue(Guard.failed(Features.REWARDS_DROPS));

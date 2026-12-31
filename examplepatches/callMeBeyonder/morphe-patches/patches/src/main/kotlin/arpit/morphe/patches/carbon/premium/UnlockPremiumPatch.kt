@@ -7,7 +7,7 @@ import java.security.MessageDigest
 
 private const val BUNDLE_PATH = "assets/index.android.bundle"
 
-/** Hermes bytecode version shipped by Carbon 2.77.6010. */
+/** Hermes bytecode version shipped by Carbon 2.78.6162. */
 private const val HERMES_VERSION = 96
 
 private val HERMES_MAGIC = byteArrayOf(
@@ -23,22 +23,22 @@ private const val IS_SUBSCRIBED = "isSubscribed"
  *
  * All five are verified before patching: the bundle contains five real
  * instruction-boundary reads (decoded from absolute function-header offsets).
- * Two are boolean gates — [0x563878] compares `isSubscribed === true` inside
- * `hasActiveSubscription()` (func 24026), and [0x563A9C] compares it inside
- * `subscriptionState()` (func 24030) and writes `isActive` from the result.
+ * Two are boolean gates — [0x7FA43C] compares `isSubscribed === true` inside
+ * `hasActiveSubscription()` (func 24824), and [0x7FA660] compares it inside
+ * `subscriptionState()` (func 24828) and writes `isActive` from the result.
  * The other three expose the flag to the UI — the Zustand selector getter
- * [0x66A588] (`state => state.isSubscribed`) plus the two object-copy sites
- * [0x76DF57] / [0x76E568] that build the Account / Subscription Information
- * objects. Forcing all five to `true` makes every reader see a subscribed
- * account. Raw `0x37` byte patterns that do not land on instruction
- * boundaries are deliberately not scanned — the list above is decoded, not
- * found by byte search.
+ * [0x91D857] (`state => state.isSubscribed`, func 34730) plus the two
+ * object-copy sites [0xA775CB] / [0xA77BDE] (funcs 45651 / 45665) that build
+ * the Account / Subscription Information objects. Forcing all five to `true`
+ * makes every reader see a subscribed account. Raw `0x37` byte patterns that
+ * do not land on instruction boundaries are deliberately not scanned — the
+ * list above is decoded, not found by byte search.
  */
-private val IS_SUBSCRIBED_SITES = listOf(0x563878, 0x563A9C, 0x66A588, 0x76DF57, 0x76E568)
+private val IS_SUBSCRIBED_SITES = listOf(0x7FA43C, 0x7FA660, 0x91D857, 0xA775CB, 0xA77BDE)
 
 /**
- * Entry point of `hasActiveSubscription()` (func 24026, assigned to the
- * `hasActiveSubscription` property in func 24025).
+ * Entry point of `hasActiveSubscription()` (func 24824, assigned to the
+ * `hasActiveSubscription` property in func 24823).
  *
  * This function is a method, not a plain boolean: every caller does
  * `GetById hasActiveSubscription` followed by `Call1`. Replacing that method
@@ -49,17 +49,17 @@ private val IS_SUBSCRIBED_SITES = listOf(0x563878, 0x563A9C, 0x66A588, 0x76DF57,
  * of RevenueCat state. The bytes at [HAS_ACTIVE_ENTRY] are verified before
  * rewriting.
  */
-private const val HAS_ACTIVE_ENTRY = 0x563825
+private const val HAS_ACTIVE_ENTRY = 0x7FA3E9
 
 /**
  * Entry points of the RevenueCat entitlement readers wired into the
- * subscription store in func 24025:
- * - [ACTIVE_PRODUCT_ID_ENTRY] = `activeProductId()` (func 24028): returns
+ * subscription store in func 24823:
+ * - [ACTIVE_PRODUCT_ID_ENTRY] = `activeProductId()` (func 24826): returns
  *   `customerInfo.entitlements.active.premium.productIdentifier`, or `null`
  *   when the entitlement is absent.
- * - [ACTIVE_PRODUCT_PLAN_ID_ENTRY] = `activeProductPlanId()` (func 24029):
+ * - [ACTIVE_PRODUCT_PLAN_ID_ENTRY] = `activeProductPlanId()` (func 24827):
  *   returns the active plan/product identifier, or `null` when absent.
- * - [SUBSCRIPTION_STATE_ENTRY] = `subscriptionState()` (func 24030): builds
+ * - [SUBSCRIPTION_STATE_ENTRY] = `subscriptionState()` (func 24828): builds
  *   the UI subscription object (`isActive`, `isCancelled`, `willRenew`,
  *   `originalStore`, `periodType`, `packageType`, `nextBillDate`, …).
  *
@@ -70,9 +70,9 @@ private const val HAS_ACTIVE_ENTRY = 0x563825
  * even with `isSubscribed` forced. Stubbing the three bodies makes the
  * client-side entitlement readers agree with the boolean stubs above.
  */
-private const val ACTIVE_PRODUCT_ID_ENTRY = 0x5638bd
-private const val ACTIVE_PRODUCT_PLAN_ID_ENTRY = 0x56391c
-private const val SUBSCRIPTION_STATE_ENTRY = 0x5639fd
+private const val ACTIVE_PRODUCT_ID_ENTRY = 0x7FA481
+private const val ACTIVE_PRODUCT_PLAN_ID_ENTRY = 0x7FA4E0
+private const val SUBSCRIPTION_STATE_ENTRY = 0x7FA5C1
 
 /**
  * Canned entitlement values. All are plain strings already present in the

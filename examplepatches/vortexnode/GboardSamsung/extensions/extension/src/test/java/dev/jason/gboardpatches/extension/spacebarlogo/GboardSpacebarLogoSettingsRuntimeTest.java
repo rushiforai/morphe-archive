@@ -119,7 +119,7 @@ public class GboardSpacebarLogoSettingsRuntimeTest {
         assertEquals(100, GboardSpacebarLogoSettings.readSizePercent(preferences));
         GboardSpacebarLogoSettings.writeImage(context, GboardSpacebarLogoImageData.base64());
         screen = feature.buildScreen(host);
-        assertEquals(7, screen.getSections().get(0).getItems().size());
+        assertEquals(8, screen.getSections().get(0).getItems().size());
         assertFalse(screen.getSections().get(0).getItems().get(2).isEnabled());
         ((GboardPatchesSettingsContract.ToggleRow) screen.getSections().get(0).getItems().get(4))
                 .getToggleAction().accept(true);

@@ -141,11 +141,11 @@ val messengerAppearOfflinePatch = patch(
             when {
                 mutable.isPresenceWrite() -> {
                     val reg = mutable.paramReg(3)
-                    if (reg > 15) throw PatchException("Appear offline: status register v$reg out of range")
+                    if (reg > 255) throw PatchException("Appear offline: status register v$reg out of range")
                     mutable.addInstructions(
                         0,
                         """
-                            invoke-static {v$reg}, $PRESENCE_STATUS_CALL
+                            invoke-static/range {v$reg .. v$reg}, $PRESENCE_STATUS_CALL
                             move-result-object v$reg
                             check-cast v$reg, $PRESENCE_STATUS
                         """.trimIndent(),
@@ -153,11 +153,11 @@ val messengerAppearOfflinePatch = patch(
                 }
                 mutable.isSelfStatusReport() || mutable.isAppStateReport() -> {
                     val reg = mutable.paramReg(1)
-                    if (reg > 15) throw PatchException("Appear offline: status register v$reg out of range")
+                    if (reg > 255) throw PatchException("Appear offline: status register v$reg out of range")
                     mutable.addInstructions(
                         0,
                         """
-                            invoke-static {v$reg}, $AVAILABLE_CALL
+                            invoke-static/range {v$reg .. v$reg}, $AVAILABLE_CALL
                             move-result v$reg
                         """.trimIndent(),
                     )
@@ -167,7 +167,7 @@ val messengerAppearOfflinePatch = patch(
                     mutable.addInstructions(
                         putIdx,
                         """
-                            invoke-static {v$reg}, $AVAILABLE_CALL
+                            invoke-static/range {v$reg .. v$reg}, $AVAILABLE_CALL
                             move-result v$reg
                         """.trimIndent(),
                     )

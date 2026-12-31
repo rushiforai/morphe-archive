@@ -55,7 +55,7 @@ internal fun downloadHosts(build: File): Set<String> = synchronized(downloadExtr
     downloadExtras.getOrPut(build.path) {
         val named = FixtureDex.classes(build, setOf(IMAGE_LOADER, GALLERY_MEDIA_CONTROLLER))
         FixtureDex.namedBy(build) {
-            setOf(FILE_LOADER_OPERATIONS) + SAME_NAME_TYPES + named.getValue(IMAGE_LOADER).delegateCandidates { FixtureDex.classes(build, setOf(it))[it] } +
+            setOf(FILE_LOADER_OPERATIONS, TL_MESSAGE_MEDIA) + SAME_NAME_TYPES + named.getValue(IMAGE_LOADER).delegateCandidates { FixtureDex.classes(build, setOf(it))[it] } +
                 named.getValue(GALLERY_MEDIA_CONTROLLER).createdTypes()
         } + fileIconHosts(build) + fileTypeHosts(build)
     }
@@ -175,8 +175,13 @@ class SaveDownloadsFixtureTest {
             // View-once and timed media in any chat; the extension turns a secret chat's away (#9).
             assertEquals(listOf(MESSAGE_OBJECT, MESSAGE_OBJECT, IS_SECRET_MEDIA), context.stub("timedMedia").refs())
             assertEquals(Opcode.INSTANCE_OF, context.stub("timedMedia").first().opcode)
+            // A video Telegram plays in other qualities: its own document, then each other quality, the list MessageObject picks from.
+            val qualities = context.stub("qualities")
+            assertEquals(listOf(MESSAGE_OBJECT, MESSAGE_OBJECT, MESSAGE_OWNER, OWNER_MEDIA, MEDIA_OWN_DOCUMENT, MEDIA_QUALITIES),
+                qualities.refs().filterNot { it.startsWith("Ljava/") })
+            assertEquals(Opcode.INSTANCE_OF, qualities.first().opcode)
             for (stub in listOf("messageDocument", "fileOrSong", "savingForbidden", "secretChat", "attachName", "documentName",
-                "storedMessage", "photoOrVideo", "photo", "timedMedia")) {
+                "storedMessage", "photoOrVideo", "photo", "timedMedia", "qualities")) {
                 val method = context.tgMutableClassDefBy(SAVE_DOWNLOADS).method(stub)
                 assertTrue("$name: $stub", AccessFlags.PUBLIC.isSet(method.accessFlags) && AccessFlags.STATIC.isSet(method.accessFlags))
             }

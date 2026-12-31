@@ -1,7 +1,6 @@
 package app.markgyoni.extension.beeper;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.util.Log;
 import android.widget.Toast;
 
@@ -9,6 +8,8 @@ import java.util.Collections;
 import java.util.Locale;
 import java.util.Set;
 import java.util.WeakHashMap;
+
+import app.markgyoni.extension.beeper.settings.Settings;
 
 /**
  * Lets the user show the main inbox with the oldest chats first.
@@ -18,8 +19,15 @@ import java.util.WeakHashMap;
 public final class InboxOrderPatch {
     private static final String TAG = "MorpheInboxOrder";
 
-    private static final String PREFERENCES_NAME = "morphe_inbox_order";
-    private static final String KEY_OLDEST_FIRST = "oldest_first";
+    /** The order that the user chose with the menu item. It is not on the settings page. */
+    public static final String ORDER_KEY = "inbox_oldest_first";
+
+    /** Shows or hides the menu item. Must be the same as SETTING_KEY in InboxOrderOptionPatch.kt. */
+    public static final String BUTTON_KEY = "inbox_order_button";
+
+    /** Where v1.2.0 and older saved the setting. */
+    private static final String OLD_PREFERENCES_NAME = "morphe_inbox_order";
+    private static final String OLD_KEY = "oldest_first";
 
     /**
      * Replaces "ORDER BY R.stickyOrder DESC, R.isInvite = 1 DESC, timestamp DESC" for the main inbox.
@@ -31,11 +39,6 @@ public final class InboxOrderPatch {
     /** toString() of the built-in main inbox space. */
     static final String MAIN_INBOX_SPACE = "Inbox";
 
-    private static final Object LOCK = new Object();
-
-    private static volatile Context context;
-    private static volatile Boolean oldestFirst;
-
     /** The query method runs on one thread from its start to its ORDER BY clause. */
     private static final ThreadLocal<Boolean> firstPageOfMainInbox = new ThreadLocal<>();
 
@@ -45,11 +48,6 @@ public final class InboxOrderPatch {
     }
 
     // region Called by the patched app code.
-
-    /** Called at the start of BooperApplication.onCreate(). */
-    public static void setContext(Context appContext) {
-        context = appContext;
-    }
 
     /**
      * Called by the inbox query builders instead of the ORDER BY constant.
@@ -113,9 +111,9 @@ public final class InboxOrderPatch {
         }
     }
 
-    /** The inbox title menu shows the item only for the main inbox. */
+    /** The inbox title menu shows the item only for the main inbox, and only if the setting is on. */
     public static boolean shouldShowMenuItem(Object space) {
-        return MAIN_INBOX_SPACE.equals(String.valueOf(space));
+        return Settings.isEnabled(BUTTON_KEY) && MAIN_INBOX_SPACE.equals(String.valueOf(space));
     }
 
     public static String getMenuLabel() {
@@ -142,43 +140,31 @@ public final class InboxOrderPatch {
 
     // endregion
 
+    /** Without the menu item, the user could not change the order back, so the normal order is used. */
     static boolean isOldestFirst() {
-        Boolean value = oldestFirst;
-        if (value != null) {
-            return value;
-        }
-        Context appContext = context;
-        if (appContext == null) {
-            return false;
-        }
-        // The inbox queries run on background threads. The lock makes sure that a first load
-        // of the saved value cannot overwrite a value that toggle() sets at the same time.
-        synchronized (LOCK) {
-            if (oldestFirst == null) {
-                oldestFirst = preferences(appContext).getBoolean(KEY_OLDEST_FIRST, false);
-            }
-            return oldestFirst;
-        }
+        return Settings.isEnabled(BUTTON_KEY) && Settings.isEnabled(ORDER_KEY);
     }
 
     /** Called when the user taps the menu item. */
     static void toggle() {
-        boolean value;
-        Context appContext = context;
-        synchronized (LOCK) {
-            value = !isOldestFirst();
-            oldestFirst = value;
-            if (appContext != null) {
-                preferences(appContext).edit().putBoolean(KEY_OLDEST_FIRST, value).apply();
-            }
-        }
+        boolean value = !isOldestFirst();
+        Settings.set(ORDER_KEY, value);
 
-        if (appContext != null) {
-            Toast.makeText(appContext, toastText(value), Toast.LENGTH_SHORT).show();
+        Context context = Settings.getContext();
+        if (context != null) {
+            Toast.makeText(context, toastText(value), Toast.LENGTH_SHORT).show();
         }
+    }
 
-        // Load the list again, so that all pages use the new order.
+    /** Called when the order or the setting changes. Loads the list again, so that all pages use the new order. */
+    public static void reloadInbox() {
         invalidatePagingSources();
+    }
+
+    /** Keeps the choice that the user made with an older version of the patch. */
+    public static boolean loadOldSetting(Context context, boolean defaultValue) {
+        return context.getSharedPreferences(OLD_PREFERENCES_NAME, Context.MODE_PRIVATE)
+                .getBoolean(OLD_KEY, defaultValue);
     }
 
     private static void invalidatePagingSources() {
@@ -193,10 +179,6 @@ public final class InboxOrderPatch {
                 Log.e(TAG, "Could not reload the inbox", throwable);
             }
         }
-    }
-
-    private static SharedPreferences preferences(Context appContext) {
-        return appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
     }
 
     private static String toastText(boolean value) {

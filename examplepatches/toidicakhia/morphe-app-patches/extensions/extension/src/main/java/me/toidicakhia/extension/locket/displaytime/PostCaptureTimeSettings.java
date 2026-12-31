@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.TimeZone;
 import java.util.concurrent.atomic.AtomicLong;
+import me.toidicakhia.extension.locket.LocketStrings;
 
 /** Independent defaults-OFF state. Does not use shared LocketSettings/TIME_SPOOF preferences. */
 public final class PostCaptureTimeSettings {
@@ -151,9 +152,7 @@ public final class PostCaptureTimeSettings {
     }
 
     public static String disclosure() {
-        return "Local post capture-time text only; does not alter the actual capture time of a post. "
-                + "The original saved/API object and real server timestamp remain unchanged. No upload, "
-                + "server backdate, device clock, chat or unread-time spoof. Independent of Spoof time.";
+        return LocketStrings.t("locket.capture_time.disclosure", LocketStrings.t("locket.spoof_time"));
     }
 
     static synchronized void replaceStoreForTest(Store replacement) {

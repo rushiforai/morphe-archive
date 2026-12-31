@@ -132,22 +132,24 @@ public final class ZoomButtons {
 
     /** Injection point: the row title. */
     public static String getSettingsTitle(Context context) {
-        return UiDensityPatch.isThai(context) ? "ปุ่มซูม" : "Zoom buttons";
+        return UiDensityPatch.language(context).choose("Zoom buttons", "ปุ่มซูม", "Botones de zoom");
     }
 
     /** Injection point: the row subtitle, the current choice. */
     public static String getSettingsSummary(Context context) {
-        boolean thai = UiDensityPatch.isThai(context);
+        AppLanguage.Language language = UiDensityPatch.language(context);
         if (!SafeMode.on(context, SafeMode.ZOOM_BUTTONS)) {
-            return (thai ? "แสดงชั่วคราว (เปิดคืนใน " : "Shown for now (back on in ") + ReportPatch.reportPlace(context, thai) + ")";
+            return language.choose("Shown for now (back on in ", "แสดงชั่วคราว (เปิดคืนใน ", "Mostrados por ahora (se reactiva en ")
+                    + ReportPatch.reportPlace(context, language) + ")";
         }
-        return label(chosen(context), cardEdge(context), thai);
+        return label(chosen(context), cardEdge(context), language);
     }
 
-    private static String label(boolean shown, boolean edge, boolean thai) {
-        if (shown) return thai ? "แสดง" : "Shown";
-        if (edge) return thai ? "ซ่อน และเลื่อนการ์ดเวลาถึงไปชิดขอบ" : "Hidden, with the arrival time card at the edge";
-        return thai ? "ซ่อน" : "Hidden";
+    private static String label(boolean shown, boolean edge, AppLanguage.Language language) {
+        if (shown) return language.choose("Shown", "แสดง", "Mostrados");
+        if (edge) return language.choose("Hidden, with the arrival time card at the edge",
+                "ซ่อน และเลื่อนการ์ดเวลาถึงไปชิดขอบ", "Ocultos, con la tarjeta de hora de llegada al borde");
+        return language.choose("Hidden", "ซ่อน", "Ocultos");
     }
 
     /** Injection point: the row's click action. */
@@ -165,17 +167,18 @@ public final class ZoomButtons {
             return;
         }
         Activity host = activity;
-        boolean thai = UiDensityPatch.isThai(host);
+        AppLanguage.Language language = UiDensityPatch.language(host);
         int current = chosen(host) ? 2 : cardEdge(host) ? 0 : 1;
-        String[] labels = {label(false, true, thai), label(false, false, thai), label(true, false, thai)};
+        String[] labels = {label(false, true, language), label(false, false, language), label(true, false, language)};
         new M3.Builder(host)
                 .setTitle(getSettingsTitle(host))
-                .setMessage(thai ? "ใช้สองนิ้วซูมแผนที่ได้เสมอ" : "Two fingers always zoom the map.")
+                .setMessage(language.choose("Two fingers always zoom the map.", "ใช้สองนิ้วซูมแผนที่ได้เสมอ",
+                        "Dos dedos siempre hacen zoom en el mapa."))
                 .setSingleChoiceItems(labels, current, (dialog, which) -> {
                     dialog.dismiss();
                     if (which != current) choose(host, which == 2, which == 0, container, subtitle);
                 })
-                .setNegativeButton(thai ? "ยกเลิก" : "Cancel", null)
+                .setNegativeButton(language.choose("Cancel", "ยกเลิก", "Cancelar"), null)
                 .show();
     }
 
@@ -199,7 +202,7 @@ public final class ZoomButtons {
     }
 
     // The subtitle in the row of [title]: "Shown" or "Hidden" alone could be another row's text.
-    private static TextView subtitleBeside(View title, String text) {
+    static TextView subtitleBeside(View title, String text) {
         for (Object parent = title != null ? title.getParent() : null; parent instanceof View; parent = ((View) parent).getParent()) {
             TextView found = PositionArrow.findText((View) parent, text);
             if (found != null) return found;

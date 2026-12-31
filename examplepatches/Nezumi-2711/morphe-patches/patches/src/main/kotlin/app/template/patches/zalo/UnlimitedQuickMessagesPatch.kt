@@ -80,6 +80,8 @@ val unlimitedQuickMessagesPatch = patch(
     description = "Removes the client-side limit on the number of quick messages.",
     default = true,
 ) {
+    category("Chat")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

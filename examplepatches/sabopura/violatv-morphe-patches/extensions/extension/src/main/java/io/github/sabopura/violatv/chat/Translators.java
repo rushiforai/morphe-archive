@@ -115,6 +115,23 @@ public final class Translators {
     private Translators() {
     }
 
+    /** Speech belongs only to the current player. Never save a second copy in the chat and danmaku cache. */
+    public static Answer caption(Context app, String text, String from, String to, String service, String key) throws IOException {
+        if ("device".equals(service)) {
+            if (sdk < 31 || from == null) return new Answer(UNAVAILABLE, null, from);
+            return Device.translate(app, text, from, to);
+        }
+        if ("deepl".equals(service)) {
+            if (key == null || key.trim().isEmpty()) return new Answer(BAD_KEY, null, null);
+            return fetchDeepL(text, to, key.trim());
+        }
+        if ("mymemory".equals(service)) {
+            if (from == null) return new Answer(UNAVAILABLE, null, null);
+            return fetchMyMemory(text, from, to);
+        }
+        return fetchGoogle(text, to);
+    }
+
     /** Returns a cached [DONE] or [SAME] answer for an auto-detected source language, or null on miss. */
     public static Answer cached(String service, String to, String text) {
         return cached(service, null, to, text);

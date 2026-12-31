@@ -368,6 +368,19 @@ final class V2RayTunnels {
         return V2RayCrypto.concat(first, V2RayCrypto.digest("MD5", first));
     }
 
+    /** How many chunks one direction of a VMess connection may seal: the nonce holds the count in two bytes. */
+    static final int VMESS_MAX_CHUNKS = 0x10000;
+
+    /**
+     * The nonce for chunk [count], refused once the count would wrap: chunk 65,536 would reuse chunk
+     * 0's nonce under the same key, which gives AES-GCM and ChaCha20-Poly1305 away. The connection
+     * ends instead, and Telegram opens a new one with new keys.
+     */
+    static byte[] vmessChunkNonce(byte[] iv, int count) throws IOException {
+        if (count >= VMESS_MAX_CHUNKS) throw new IOException("VMess chunk nonce limit reached");
+        return vmessNonce(iv, count);
+    }
+
     /** VMess's body nonce for chunk [count]: the count big-endian, then bytes 2 to 12 of the IV. */
     static byte[] vmessNonce(byte[] iv, int count) {
         byte[] nonce = java.util.Arrays.copyOf(iv, 12);
@@ -390,7 +403,8 @@ final class V2RayTunnels {
         private final V2RayCrypto.Aead aead;
         private final byte[] iv;
         private final V2RayCrypto.Shake128 masks;
-        private int count;
+        /** Chunks sealed so far. Not private: a test starts it near its limit. */
+        int count;
 
         VmessOut(OutputStream wire, int security, boolean raw, byte[] key, byte[] iv) throws GeneralSecurityException {
             this.wire = wire;
@@ -432,7 +446,7 @@ final class V2RayTunnels {
                 byte[] payload;
                 try {
                     payload = aead == null ? java.util.Arrays.copyOfRange(data, at, at + n)
-                            : aead.seal(vmessNonce(iv, count++), data, at, n, null);
+                            : aead.seal(vmessChunkNonce(iv, count++), data, at, n, null);
                 } catch (GeneralSecurityException failure) {
                     throw new IOException("a chunk couldn't be sealed", failure);
                 }
@@ -464,7 +478,8 @@ final class V2RayTunnels {
         private final int check;
         private V2RayCrypto.Aead aead;
         private V2RayCrypto.Shake128 masks;
-        private int count;
+        /** Chunks opened so far. Not private: a test starts it near its limit. */
+        int count;
 
         VmessIn(InputStream wire, int security, boolean raw, byte[] key, byte[] iv, int check) {
             super(wire);
@@ -493,7 +508,7 @@ final class V2RayTunnels {
                 int size = (masks.nextShort() ^ ((sizeBytes[0] & 0xff) << 8 | (sizeBytes[1] & 0xff))) & 0xffff;
                 byte[] chunk = new byte[size];
                 readFully(wire, chunk, false);
-                byte[] payload = aead == null ? chunk : aead.open(vmessNonce(iv, count++), chunk, 0, chunk.length, null);
+                byte[] payload = aead == null ? chunk : aead.open(vmessChunkNonce(iv, count++), chunk, 0, chunk.length, null);
                 // An empty chunk is the server's end of the stream.
                 return payload.length == 0 ? null : payload;
             } catch (GeneralSecurityException failure) {

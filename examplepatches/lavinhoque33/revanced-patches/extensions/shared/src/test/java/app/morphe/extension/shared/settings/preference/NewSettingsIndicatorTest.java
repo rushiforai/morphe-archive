@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavin33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavin33, 2026-12-04.
  */
 
@@ -13,6 +14,9 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.preference.Preference;
 import android.preference.PreferenceScreen;
+import android.view.View.MeasureSpec;
+import android.widget.ListView;
+import android.widget.TextView;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -114,6 +118,33 @@ public class NewSettingsIndicatorTest {
         assertFalse(hasDot("c"));
         assertFalse(hasDot("d"));
         assertFalse(hasDot("sub"));
+    }
+
+    private static void layoutHome(ListView home) {
+        home.measure(MeasureSpec.makeMeasureSpec(1080, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(640, MeasureSpec.EXACTLY));
+        home.layout(0, 0, 1080, 640);
+    }
+
+    @Test
+    public void repeatedShortcutTapsRefreshTheVisibleHomeRowWithoutReopeningSettings() {
+        openSettings(new String[]{}, "old");
+        PreferenceScreen root = openSettings(new String[]{}, "old", "new");
+        ListView home = new ListView(activity);
+        root.bind(home);
+        NewSettingsIndicator.watchVisiblePreferences(home);
+        layoutHome(home);
+        TextView title = home.findViewById(android.R.id.title);
+        assertTrue(NewIndicatorSpan.isIn(title.getText()));
+
+        NewSettingsIndicator.markAllSeen(root);
+        NewSettingsIndicator.markAllSeen(root);
+        assertTrue(home.isLayoutRequested());
+        layoutHome(home);
+
+        TextView updatedTitle = home.findViewById(android.R.id.title);
+        assertFalse(NewIndicatorSpan.isIn(updatedTitle.getText()));
+        assertFalse(hasDot("new"));
     }
 
     @Test

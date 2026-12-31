@@ -7,13 +7,16 @@
 package dev.abotmaker.ramblerenhancements;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -27,7 +30,9 @@ public final class RamblerAkkhorLayoutRuntime {
     public static final String BANGLA_BODY_MARKER_ID_NAME = "rambler_bangla_body_marker";
     private static final int MAX_ANCESTOR_DEPTH = 8;
     private static final Map<View, Boolean> HIDDEN_BY_US = Collections.synchronizedMap(new WeakHashMap<>());
-    private static volatile WeakReference<View> lastBanglaKeyboard = new WeakReference<>(null);
+    private static final Map<View, Boolean> TRACKED_BANGLA_BODIES = Collections.synchronizedMap(new WeakHashMap<>());
+    private static volatile int cachedMarkerId;
+    private static volatile WeakReference<Resources> cachedMarkerResRef;
 
     private RamblerAkkhorLayoutRuntime() {}
 
@@ -37,7 +42,7 @@ public final class RamblerAkkhorLayoutRuntime {
         try {
             View body = findTaggedBanglaBody(row);
             if (body == null) return;
-            lastBanglaKeyboard = new WeakReference<>(body);
+            TRACKED_BANGLA_BODIES.put(body, Boolean.TRUE);
             int zwnjId = RamblerDynamicConfig.AKKHOR_ZWNJ_VIEW_ID;
             if (zwnjId == 0 || zwnjId == View.NO_ID) return;
             View key = row.findViewById(zwnjId);
@@ -52,7 +57,7 @@ public final class RamblerAkkhorLayoutRuntime {
         try {
             View body = findTaggedBanglaBody(keyboard);
             if (body == null) return;
-            lastBanglaKeyboard = new WeakReference<>(body);
+            TRACKED_BANGLA_BODIES.put(body, Boolean.TRUE);
             int zwnjId = RamblerDynamicConfig.AKKHOR_ZWNJ_VIEW_ID;
             if (zwnjId == 0 || zwnjId == View.NO_ID) return;
             View key = keyboard.findViewById(zwnjId);
@@ -63,19 +68,24 @@ public final class RamblerAkkhorLayoutRuntime {
         } catch (Throwable ignored) {}
     }
 
-    /** Re-applies visibility immediately if a Bangla keyboard is currently attached. */
+    /** Re-applies visibility immediately on all observed Bangla/Akkhor keyboard bodies. */
     public static void onPreferenceChanged(boolean show) {
-        final View keyboard = lastBanglaKeyboard.get();
-        if (keyboard == null) return;
+        final List<View> keyboards;
+        synchronized (TRACKED_BANGLA_BODIES) {
+            if (TRACKED_BANGLA_BODIES.isEmpty()) return;
+            keyboards = new ArrayList<>(TRACKED_BANGLA_BODIES.keySet());
+        }
         Runnable task = () -> {
-            try {
-                if (!isBanglaBody(keyboard)) return;
-                int zwnjId = RamblerDynamicConfig.AKKHOR_ZWNJ_VIEW_ID;
-                if (zwnjId == 0 || zwnjId == View.NO_ID) return;
-                View key = keyboard.findViewById(zwnjId);
-                if (key == null) return;
-                if (applyZwnjVisibility(key, show)) keyboard.requestLayout();
-            } catch (Throwable ignored) {}
+            int zwnjId = RamblerDynamicConfig.AKKHOR_ZWNJ_VIEW_ID;
+            if (zwnjId == 0 || zwnjId == View.NO_ID) return;
+            for (View keyboard : keyboards) {
+                try {
+                    if (keyboard == null || !isBanglaBody(keyboard)) continue;
+                    View key = keyboard.findViewById(zwnjId);
+                    if (key == null) continue;
+                    if (applyZwnjVisibility(key, show)) keyboard.requestLayout();
+                } catch (Throwable ignored) {}
+            }
         };
         try {
             if (Looper.myLooper() == Looper.getMainLooper()) task.run();
@@ -112,11 +122,32 @@ public final class RamblerAkkhorLayoutRuntime {
         return null;
     }
 
+    private static int resolveMarkerId(View view) {
+        try {
+            Resources res = view.getResources();
+            if (res == null) return 0;
+            WeakReference<Resources> ref = cachedMarkerResRef;
+            if (ref != null && ref.get() == res) return cachedMarkerId;
+            Context ctx = view.getContext();
+            String pkg = ctx == null ? null : ctx.getPackageName();
+            if (pkg == null || pkg.isEmpty()) return 0;
+            int id = res.getIdentifier(BANGLA_BODY_MARKER_ID_NAME, "id", pkg);
+            cachedMarkerId = id;
+            cachedMarkerResRef = new WeakReference<>(res);
+            return id;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
     private static boolean isTaggedBanglaBody(View view) {
         if (BANGLA_BODY_TAG.equals(view.getTag())) return true;
         try {
             int id = view.getId();
-            return id != View.NO_ID && BANGLA_BODY_MARKER_ID_NAME.equals(view.getResources().getResourceEntryName(id));
+            if (id == View.NO_ID) return false;
+            int markerId = resolveMarkerId(view);
+            if (markerId != 0) return id == markerId;
+            return BANGLA_BODY_MARKER_ID_NAME.equals(view.getResources().getResourceEntryName(id));
         } catch (Throwable ignored) {
             return false;
         }
@@ -141,6 +172,8 @@ public final class RamblerAkkhorLayoutRuntime {
 
     static void resetForTesting() {
         HIDDEN_BY_US.clear();
-        lastBanglaKeyboard = new WeakReference<>(null);
+        TRACKED_BANGLA_BODIES.clear();
+        cachedMarkerId = 0;
+        cachedMarkerResRef = null;
     }
 }

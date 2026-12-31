@@ -29,9 +29,10 @@
 // answers through a tool that checks it, after searching what the room knows if it needs to. The run
 // commits the last answer it handed in, as one checkpoint, and only once it succeeded.
 //
-// `review`, which only the player asks for, reads no turn: it asks the model about every memory the
-// room holds, a part at a time (review.ts), and commits what it decided as one checkpoint that
-// covers the same messages as the last one, once every part is answered. So a rewind of later turns
+// `review`, which only the player asks for, learns no turn: it asks the model about every memory the
+// room holds, a part at a time (review.ts), and then reads the learned messages from before the room
+// kept how its characters speak to each other, for that alone (address.ts). It commits what the model
+// decided as one checkpoint that covers the same messages as the last one, once every part is answered. So a rewind of later turns
 // and a fork that copied the messages keep it. The same worker runs it, never beside a batch.
 import type { AbortSignalLike } from '@azure/abort-controller';
 import type { Agent, AgentTool, Ai } from '../../../ai/src/api.ts';
@@ -45,6 +46,8 @@ import { isStaleHead, newId } from '../store/graph.ts';
 import type { Graph, RoomHead } from '../store/graph.ts';
 import { isOn, markOf } from '../store/view.ts';
 import type { Known } from '../store/view.ts';
+import { addressParts, addressTools, buildAddress, readAddressText } from './address.ts';
+import type { Addressing } from './address.ts';
 import { learningTools } from './agent.ts';
 import type { Draft } from './agent.ts';
 import { buildCorrection, buildRequest, KNOWN_LIMIT, readAnswer } from './contract.ts';
@@ -61,6 +64,7 @@ import type { Rank, Sources } from './lookup.ts';
 import {
   buildReview,
   partRows,
+  placedRows,
   readReviewText,
   reviewChanges,
   reviewParts,
@@ -127,6 +131,8 @@ export type ReviewReport =
       read: number;
       /** How many characters it rewrote. */
       characters: number;
+      /** How many memories of how one character speaks to another it filled in from the messages. */
+      addresses: number;
       /** How many memories it put on the standing list, and how many it took off. */
       added: number;
       removed: number;
@@ -500,13 +506,15 @@ export function createLearner(deps: LearnerDeps): Learner {
     }
     const through = kept.length;
     const hash = chainHash('', lines.slice(0, through));
+    const unread = read.slice(0, was.unread).filter((line) => !deleted.has(line.id)).length;
+    const gone = read.flatMap((line) => (deleted.has(line.id) ? [line.pos] : []));
     let next: RoomHead;
     try {
       next = await deps.facts.forget(
         chatId,
         head,
         kept.map((line) => line.hash),
-        { through, inputHash: hash },
+        { through, inputHash: hash, unread, deleted: gone },
       );
     } catch (error) {
       if (isStaleHead(error)) {
@@ -518,7 +526,7 @@ export function createLearner(deps: LearnerDeps): Learner {
       `Chat ${chatId} lost ${read.length - through} learned messages, so what only they supported is taken out`,
     );
     committed(chatId);
-    return { head: next, covered: { through, hash, checkpoint: next.head, whole: true } };
+    return { head: next, covered: { through, hash, unread, checkpoint: next.head, whole: true } };
   }
 
   /**
@@ -861,6 +869,7 @@ export function createLearner(deps: LearnerDeps): Learner {
       await facts.commit(chatId, head, ticket, {
         through,
         inputHash: chainHash(covered.hash, batch),
+        unread: covered.unread,
         changes: reading.changes,
         confirmations: reading.confirmations,
         cause: everything ? 'learn_now' : 'learn',
@@ -889,38 +898,37 @@ export function createLearner(deps: LearnerDeps): Learner {
   }
 
   /**
-   * Asks the model about one part of the memories, a model without tools once more when its answer
-   * cannot be used, as about a batch. Resolves to the review with what it decided, to why it cannot
+   * Asks the model about one part of a review, a model without tools once more when its answer
+   * cannot be used, as about a batch. With `corrects`, it is also asked once to correct the entries
+   * left out, and what passed counts when it cannot. Resolves to what `asks` makes of the answer, to why it cannot
    * be used, or to null once the player stopped it or the room was dropped.
    */
-  async function reviewPart(
+  async function reviewPart<T extends object>(
     chatId: string,
     held: Room,
     work: Work,
     { ai, choice, lines, head, covered }: Opened,
-    before: Review,
-    part: ReadonlyArray<string>,
-    { done, total }: ReviewRun,
-  ): Promise<Review | { error: string } | null> {
-    const told = partRows(before.rows, part);
+    asks: {
+      tools(draft: { value?: T }, rank?: Rank, sources?: Sources): Record<string, AgentTool>;
+      prompt(tools?: Record<string, AgentTool>): string;
+      read(answer: string): { value: T; left: Array<string> } | { error: string };
+      corrects?: boolean;
+    },
+  ): Promise<{ value: T } | { error: string } | null> {
     const agentic = choice.agent && !!deps.agent;
     let error = '';
+    let correction = '';
+    let passed: { value: T } | null = null;
     for (let left = agentic ? 1 : FAILURES; left; left--) {
       const request = new AbortController();
       const { signal } = request;
       held.execution = { state: 'requesting', work, abort: () => request.abort() };
-      const draft: { review?: Review } = {};
+      const draft: { value?: T } = {};
       const tools = agentic
-        ? reviewTools(
-            before,
-            told,
-            draft,
-            searchUntil(signal),
-            sourcesOf(lines.slice(0, covered.through), head),
-          )
+        ? asks.tools(draft, searchUntil(signal), sourcesOf(lines.slice(0, covered.through), head))
         : undefined;
-      const prompt = buildReview(told, done + 1, total, deps.prompt(), tools);
-      const answer = await ask(ai, chatId, head, choice, signal, prompt, tools);
+      const prompt = asks.prompt(tools);
+      const answer = await ask(ai, chatId, head, choice, signal, correction || prompt, tools);
       if (stateOf(held) === 'requesting') {
         held.execution = { state: 'preparing', work };
       }
@@ -928,19 +936,24 @@ export function createLearner(deps: LearnerDeps): Learner {
         return null;
       }
       if ('error' in answer) {
-        return answer;
+        return passed ?? answer;
       }
       if (tools) {
-        return draft.review ?? { error: 'The model handed in no answer' };
+        return draft.value ? { value: draft.value } : { error: 'The model handed in no answer' };
       }
-      const reading = readReviewText(answer.text, before, told);
+      const reading = asks.read(answer.text);
       if (!('error' in reading)) {
         reading.left.forEach((why) => deps.log(`Review of chat ${chatId} left out ${why}`));
-        return reading.review;
+        if (!asks.corrects || !reading.left.length) {
+          return reading;
+        }
+        passed = reading;
+        correction = buildCorrection(prompt, answer.text, reading.left.join('; '));
+        continue;
       }
       ({ error } = reading);
     }
-    return { error };
+    return passed ?? { error };
   }
 
   /** The player's review: asks about each part of the memories, then commits what the model decided. */
@@ -961,24 +974,58 @@ export function createLearner(deps: LearnerDeps): Learner {
     if (!opened) {
       return { state: 'failed', why: held.status.note || '이 채팅의 대화를 확인하지 못했습니다.' };
     }
-    const { history, head, covered, reached } = opened;
+    const { history, lines, head, covered, reached } = opened;
     /** Ends the review. A room that was paused or blocked stays so, since it learned none of the turns it stopped at. */
     const end = (ended: ReviewReport): ReviewReport => {
       const stands = held.failures >= FAILURES || state === 'blocked';
       report(held, { ...(stands ? { state, note } : { state: 'idle' }), ...reached });
       return ended;
     };
-    const known = await deps.known(chatId);
+    const stored = await deps.known(chatId);
+    const revisions = stored.map((row) => row.revision);
+    const known = placedRows(stored, await facts.cited(revisions, head.head));
     const parts = reviewParts(known);
-    run.total = parts.length;
+    const passages = addressParts(known, lines.slice(0, covered.unread));
+    run.total = parts.length + passages.length;
     let decided = startReview(known);
-    for (const part of parts) {
+    let addressing: Addressing = { rows: [], changes: [] };
+    const memories = async (part: ReadonlyArray<string>) => {
+      const before = decided;
+      const told = partRows(before.rows, part);
+      const next = await reviewPart<Review>(chatId, held, work, opened, {
+        tools: (draft, rank, sources) => reviewTools(before, told, draft, rank, sources),
+        prompt: (tools) => buildReview(told, run.done + 1, parts.length, deps.prompt(), tools),
+        read: (answer) => readReviewText(answer, before, told),
+      });
+      if (next && 'value' in next) {
+        decided = next.value;
+      }
+      return next;
+    };
+    const messages = async (part: ReadonlyArray<Line>) => {
+      const before = addressing;
+      const next = await reviewPart<Addressing>(chatId, held, work, opened, {
+        tools: (draft, rank, sources) =>
+          addressTools(part, known, before, newId, draft, rank, sources),
+        prompt: (tools) => buildAddress(part, known, before, deps.prompt(), tools),
+        read: (answer) => readAddressText(answer, part, known, before, newId),
+        corrects: true,
+      });
+      if (next && 'value' in next) {
+        addressing = next.value;
+      }
+      return next;
+    };
+    for (const step of [
+      ...parts.map((part) => () => memories(part)),
+      ...passages.map((part) => () => messages(part)),
+    ]) {
       if (dropped()) {
         return end({ state: 'stopped' });
       }
       report(held, { state: 'working', ...reached });
       notice();
-      const next = await reviewPart(chatId, held, work, opened, decided, part, run);
+      const next = await step();
       if (!next || dropped()) {
         return end({ state: 'stopped' });
       }
@@ -989,11 +1036,12 @@ export function createLearner(deps: LearnerDeps): Learner {
           why: `AI 응답을 쓰지 못했습니다: ${next.error.slice(0, 120)}`,
         });
       }
-      decided = next;
       run.done++;
     }
     const { characters, marks } = reviewChanges(known, decided, covered.through);
-    if (characters.length || marks.length) {
+    const changes = [...characters, ...addressing.changes, ...marks];
+    // That the messages were read is kept also when they showed nothing, so no review sends them again.
+    if (changes.length || passages.length) {
       const moved: ReviewReport = {
         state: 'failed',
         why: '살펴보는 동안 대화나 기억이 바뀌어 저장하지 않았습니다. 다시 눌러 주세요.',
@@ -1011,9 +1059,10 @@ export function createLearner(deps: LearnerDeps): Learner {
         await facts.commit(chatId, head, ticket, {
           through: covered.through,
           inputHash: chainHash(covered.hash, []),
-          changes: [...characters, ...marks],
+          unread: passages.length ? 0 : covered.unread,
+          changes,
           cause: 'review',
-          summary: decided.summary,
+          summary: changes.length ? decided.summary : '',
         });
       } catch (error) {
         if (isStaleHead(error)) {
@@ -1028,6 +1077,7 @@ export function createLearner(deps: LearnerDeps): Learner {
       state: 'done',
       read: parts.flat().length,
       characters: characters.length,
+      addresses: addressing.rows.length,
       added: marks.filter((mark) => isOn(mark.value)).length,
       removed: marks.filter((mark) => !isOn(mark.value) && isOn(was.get(mark.nodeId))).length,
     });

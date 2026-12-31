@@ -322,6 +322,8 @@ Only reels from accounts I follow	เฉพาะ Reels จากบัญชี
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	แท็บ Reels จะแสดงเฉพาะ Reels จากบุคคลและเพจที่คุณติดตาม เริ่มตั้งแต่ชุดถัดไปที่ Facebook โหลด แท็บนี้อาจใช้เวลาโหลดนานขึ้น ปิดใช้งานตามค่าเริ่มต้น
 Filters ran out of reels, so these aren't filtered.	ตัวกรองไม่มี Reels เหลือแล้ว จึงไม่ได้กรอง Reels เหล่านี้
 Home ends here. Suggested posts past it are hidden.	หน้าหลักสิ้นสุดที่นี่ ซ่อนโพสต์แนะนำแล้ว
+Home ends here. Posts past it are ones you've seen.	หน้าหลักสิ้นสุดที่นี่ โพสต์หลังจากนี้คุณเคยเห็นแล้ว
+Home ends here. Suggested and seen posts past it are hidden.	หน้าหลักสิ้นสุดที่นี่ ซ่อนโพสต์แนะนำและโพสต์ที่เห็นแล้ว
 Download quality	คุณภาพการดาวน์โหลด
 Choose quality on each save	เลือกคุณภาพทุกครั้งที่บันทึก
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	ปุ่มดาวน์โหลดของ Reel และ "ดาวน์โหลดลงโทรศัพท์" ของวิดีโอจะแสดงตัวเลือกคุณภาพก่อน แล้วบันทึกด้วยคุณภาพที่คุณเลือก ส่วน "คุณภาพการดาวน์โหลด" จะยังคงเป็นค่าเดิม
@@ -498,6 +500,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	ลำดับความคิดเห็นเริ่มต้น
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	ใช้ลำดับด้านล่างนี้ ตัวเลือกที่เลือกไว้ในโพสต์จะมีผลจนกว่าจะรีสตาร์ท ลิงก์ที่ไปยังความคิดเห็นจะยังคงใช้ลำดับของ Facebook
+Comment order in post menus	ลำดับความคิดเห็นในเมนูโพสต์
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	เพิ่มลำดับความคิดเห็นลงในเมนูสามจุดของโพสต์ สำหรับบัญชีที่ความคิดเห็นไม่มีลำดับให้เลือก ลำดับที่คุณเลือกตรงนั้นจะใช้เปิดความคิดเห็นของโพสต์นั้นจนกว่าจะเริ่มใหม่
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	ซ่อนสรุปความคิดเห็นโดย Meta AI
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row
@@ -2810,6 +2814,8 @@ Block button on reaction lists	ปุ่มบล็อกในรายกา�
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	ในรายการผู้ที่แสดงความรู้สึกต่อโพสต์ ปุ่มในแต่ละแถว เช่น "เพิ่มเพื่อน" หรือ "ส่งข้อความ" จะเปลี่ยนเป็น "บล็อก" แตะหนึ่งครั้งจะเปิดหน้าจอบล็อกของ Facebook
 Hold a profile picture to see it bigger	กดค้างที่รูปโปรไฟล์เพื่อดูให้ใหญ่ขึ้น
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	ในรายการผู้ที่แสดงความรู้สึกต่อโพสต์ ให้กดค้างที่รูปของคนนั้นเพื่อดูรูปขนาดใหญ่ แตะหรือกดย้อนกลับเพื่อปิด และการแตะตามปกติยังเปิดโปรไฟล์ของเขาเหมือนเดิม ระหว่างที่เปิดตัวเลือกนี้ รายการจะโหลดรูปที่ใหญ่ขึ้น
+Open the picture with a tap	แตะเพื่อเปิดรูปภาพ
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	เมื่อเปิด "กดค้างที่รูปโปรไฟล์เพื่อดูให้ใหญ่ขึ้น" การแตะรูปของใครสักคนเพียงครั้งเดียวก็จะเปิดรูปให้ใหญ่ได้เช่นกัน การแตะชื่อหรือส่วนอื่นของแถวยังคงเปิดโปรไฟล์ของคนนั้น
 Couldn't open Block for this person.	ไม่สามารถเปิดหน้าจอบล็อกสำหรับบุคคลนี้ได้
 this person	บุคคลนี้
 Most viewed on profile Reels	ยอดรับชมสูงสุดใน Reels ของโปรไฟล์
@@ -4142,3 +4148,14 @@ Reaction face size	ขนาดไอคอนความรู้สึก
 How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	ขนาดของไอคอนความรู้สึกใต้โพสต์ ด้านบนของความคิดเห็น และบนความคิดเห็น เป็นเปอร์เซ็นต์ของขนาดของ Facebook ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อใช้ %3$s การเปลี่ยนแปลงจะเห็นได้ในโพสต์ที่แสดงหลังจากนั้น
 Reaction faces show at %1$s percent of Facebook's size.	ไอคอนความรู้สึกแสดงที่ %1$s เปอร์เซ็นต์ของขนาดของ Facebook
 Full-screen videos and reels lose the count under their Like icon too.	ฟูลสกรีนวิดีโอและ Reels ก็จะไม่แสดงตัวเลขใต้ไอคอน "ถูกใจ" เช่นกัน
+Mark as read	ทำเครื่องหมายว่าอ่านแล้ว
+Marked as read. Home won't show it again.	ทำเครื่องหมายว่าอ่านแล้ว หน้าหลักจะไม่แสดงอีก
+Show seen posts until Facebook restarts	แสดงโพสต์ที่เห็นแล้วจนกว่า Facebook จะเริ่มใหม่
+Seen posts are hidden again.	ซ่อนโพสต์ที่เห็นแล้วอีกครั้งแล้ว
+Seen posts show on Home until Facebook restarts. Pull Home down to load them.	โพสต์ที่เห็นแล้วจะแสดงในหน้าหลักจนกว่า Facebook จะเริ่มใหม่ ดึงหน้าหลักลงเพื่อโหลด
+Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	นำโพสต์ที่คุณเห็นแล้วกลับมาที่หน้าหลักชั่วคราว สวิตช์และรายการยังคงเหมือนเดิม
+Push notifications need %1$s	การแจ้งเตือนแบบพุชต้องใช้ %1$s
+This phone doesn't have it. Install it, then restart Facebook.	โทรศัพท์เครื่องนี้ไม่มี ติดตั้งแล้วเริ่ม Facebook ใหม่
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	โทรศัพท์เครื่องนี้มี %1$s แทน ติดตั้งตัวที่ระบุข้างบน หรือแพตช์ Facebook อีกครั้งโดยเลือก %1$s ใน %2$s
+Ambient mode behind reels	โหมดแอมเบียนต์หลัง Reels
+The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	แถบดำรอบ Reels หรือวิดีโอเต็มจอที่ไม่เต็มหน้าจอจะแสดงสีของวิดีโอแบบนุ่มและหรี่ลงแทน ภาพทั้งหมดยังอยู่ครบ

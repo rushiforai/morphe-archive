@@ -9,7 +9,9 @@ import app.hushmessenger.patches.MessengerTarget
 import app.hushmessenger.patches.coexist.validateVersionCode
 import app.hushmessenger.patches.controls.hookId
 import app.hushmessenger.patches.controls.invokeArgs
+import app.hushmessenger.patches.controls.jumpTargets
 import app.hushmessenger.patches.controls.settingsExtension
+import app.hushmessenger.patches.controls.writesRegister
 import app.hushmessenger.patches.isExtension
 import app.hushmessenger.patches.messengerClasses
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -95,6 +97,7 @@ internal const val SPOOFED_SIGNATURE_METADATA = "app.revanced.android.gms.SPOOFE
 internal const val MESSENGER_CERTIFICATE_SHA1 = "8a3c4b262d721acd49a4bf97d5213199c86fa2b9"
 
 private const val CONTEXT = "Landroid/content/Context;"
+private const val INTENT = "Landroid/content/Intent;"
 private const val CREDENTIAL_MANAGER = "Landroid/credentials/CredentialManager;"
 
 /** The extension's answer to the availability check: success while microG-RE is installed, missing without it. */
@@ -102,6 +105,16 @@ internal const val GMS_CORE_AVAILABILITY = "Lapp/hushmessenger/extension/GmsCore
 
 /** The extension's answer for the framework provider: true while microG-RE is installed, so the provider steps aside. */
 internal const val GMS_CORE_SIGNS_IN_THROUGH_MICROG = "Lapp/hushmessenger/extension/GmsCore;->signsInThroughMicroG()Z"
+
+/** The extension's answer for Messenger's push receiver: true while this build's MicroG owns the send permission. */
+internal const val GMS_CORE_TRUSTS_PUSH = "Lapp/hushmessenger/extension/GmsCore;->trustsPush(${CONTEXT})Z"
+
+/**
+ * Messenger's own receiver for Cloud Messaging pushes, a manifest component, so its name stays. Before handing a push on
+ * to the Firebase receiver it extends, it checks the app owning the send permission is signed with one of Google's two
+ * certificates, which MicroG never is.
+ */
+internal const val TRUSTED_PUSH_RECEIVER = "Lcom/facebook/push/fcm/TrustedFirebaseInstanceIdReceiver;"
 
 /** The extension's stand-in for Firebase's put of the app version it saves with a push token. */
 internal const val GMS_CORE_PUT_TOKEN_VERSION =
@@ -421,6 +434,13 @@ internal data class GmsCoreField(val type: String, val name: String, val text: S
 /** One invoke-virtual of Firebase's push token cache, and the registers the extension's stand-in takes in its place. */
 internal data class GmsCoreTokenCall(val method: Method, val index: Int, val registers: List<Int>)
 
+/**
+ * Where Messenger's push receiver ([TRUSTED_PUSH_RECEIVER]) checks the sender's certificate: its onReceive, the index of
+ * its one load of a List field (Google's certificates), and the index of its one call on to the receiver it extends,
+ * which delivers the push.
+ */
+internal data class GmsCorePushTrust(val method: Method, val certificates: Int, val deliver: Int)
+
 /** Everything the patch edits, found before any edit. */
 internal data class GmsCorePlan(
     val availability: Method,
@@ -431,12 +451,14 @@ internal data class GmsCorePlan(
     val tokenSave: GmsCoreTokenCall,
     /** Firebase's checks of a cached token's app version: Messenger's version, then the saved one. */
     val tokenChecks: List<GmsCoreTokenCall>,
+    /** Messenger's push receiver's certificate check, which drops every push MicroG delivers unless the extension answers first. */
+    val pushTrust: GmsCorePushTrust,
     /** The MicroG vendor every text was rewritten for. */
     val vendor: String = GMS_CORE_VENDOR,
 )
 
 /**
- * Finds the three edits in [classes], refusing when any of them isn't where 586 has it:
+ * Finds the edits in [classes], refusing when any of them isn't where 586 has it (the push receiver's, 591):
  *
  * - Play services' availability check, the one method taking a Context and the minimum version that reads the
  *   version metadata ("MetadataValueReader") and Play services' package. It answers success while microG-RE is
@@ -457,6 +479,9 @@ internal data class GmsCorePlan(
  *   returns the token class, whose (String, String, long) constructor keeps the version in the field its second String
  *   goes to; every String.equals fed by a read of that field is a check, and the save is the JSONObject.put right after
  *   const-string "appVersion" in the method naming "Failed to encode token: ".
+ * - Messenger's push receiver's certificate check ([pushTrust]). Its owner check passes once Play services' package is
+ *   rewritten, but it then compares the owner's certificate with Google's two, and MicroG's never matches, so every
+ *   push MicroG delivered was logged as "Dropping FCM broadcast" and went nowhere.
  */
 internal fun planGmsCore(classes: Iterable<ClassDef>, vendor: String = GMS_CORE_VENDOR): GmsCorePlan {
     val availability = mutableListOf<Method>()
@@ -467,6 +492,7 @@ internal fun planGmsCore(classes: Iterable<ClassDef>, vendor: String = GMS_CORE_
     val tokenSaves = mutableListOf<GmsCoreTokenCall>()
     val versionFields = mutableMapOf<String, String>()
     val fieldEquals = mutableListOf<Pair<String, GmsCoreTokenCall>>()
+    val receivers = mutableListOf<Method>()
     for (owner in classes) {
         if (owner.isExtension()) continue
         for (field in owner.staticFields) {
@@ -490,6 +516,9 @@ internal fun planGmsCore(classes: Iterable<ClassDef>, vendor: String = GMS_CORE_
             if (holdsCredentialManager && method.name == "isAvailableOnDevice" && method.returnType == "Z" &&
                 method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags)
             ) providers += method
+            if (owner.type == TRUSTED_PUSH_RECEIVER && method.name == "onReceive" && method.returnType == "V" &&
+                method.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, INTENT)
+            ) receivers += method
             if (TOKEN_VERSION_KEY in strings) {
                 if ("Failed to parse token: " in strings) tokenLoads += method
                 if ("Failed to encode token: " in strings) tokenSaves += tokenVersionPuts(method, body)
@@ -514,7 +543,38 @@ internal fun planGmsCore(classes: Iterable<ClassDef>, vendor: String = GMS_CORE_
     val tokenChecks = fieldEquals.filter { it.first == "$token->$version" }.map { it.second }
     shape(tokenChecks.isNotEmpty(), "Firebase's push token check has no match")
     shape(tokenSaves.size == 1, "Firebase's push token save has ${tokenSaves.size} matches")
-    return GmsCorePlan(availability.single(), providers.single(), texts, fields, tokenSaves.single(), tokenChecks, vendor)
+    shape(receivers.size == 1, "Messenger's push receiver has ${receivers.size} matches")
+    return GmsCorePlan(availability.single(), providers.single(), texts, fields, tokenSaves.single(), tokenChecks,
+        pushTrust(receivers.single()), vendor)
+}
+
+/**
+ * Finds where [receiver], Messenger's push receiver, compares the sender's certificate with Google's, refusing unless
+ * it's the shape 591 has: one load of a List field (the certificates) before one call on to the onReceive it extends.
+ * The extension's answer goes in right before that load, so nothing may branch onto it. It reads the Context from p1,
+ * so nothing before it may write that register, and a yes skips straight to the call, so nothing between the two may
+ * write a register the call passes on.
+ */
+private fun pushTrust(receiver: Method): GmsCorePushTrust {
+    val implementation = receiver.implementation!!
+    val code = implementation.instructions.toList()
+    val certificates = code.indices.filter { code[it].opcode == Opcode.SGET_OBJECT &&
+        ((code[it] as ReferenceInstruction).reference as FieldReference).type == "Ljava/util/List;" }
+    val delivers = code.indices.filter { (code[it].opcode == Opcode.INVOKE_SUPER || code[it].opcode == Opcode.INVOKE_SUPER_RANGE) &&
+        ((code[it] as ReferenceInstruction).reference as MethodReference).name == "onReceive" }
+    shape(certificates.size == 1 && delivers.size == 1 && certificates.single() < delivers.single(),
+        "Messenger's push receiver no longer checks certificates the way 591 does")
+    val at = certificates.single()
+    val deliver = delivers.single()
+    shape(at !in receiver.jumpTargets(), "something in Messenger's push receiver branches onto its certificate check")
+    // this, a Context and an Intent fill the last three registers, so the Context is two from the end.
+    val context = implementation.registerCount - 2
+    shape(code.take(at).none { it.writesRegister(context) },
+        "Messenger's push receiver reuses its Context register before the certificate check")
+    val passed = code[deliver].invokeArgs()
+    shape(code.subList(at, deliver).none { instruction -> passed.any { instruction.writesRegister(it) } },
+        "Messenger's push receiver changes what it passes on after its certificate load")
+    return GmsCorePushTrust(receiver, at, deliver)
 }
 
 /**
@@ -550,7 +610,10 @@ private fun tokenVersionPuts(method: Method, body: List<Instruction>): List<GmsC
 
 private fun planGmsCore(vendor: String) = planGmsCore(messengerClasses(), vendor)
 
-/** Rewrites every planned text and field, then answers the two checks. Texts go first: they keep every index. */
+/**
+ * Rewrites every planned text and field, then answers the two checks and the push receiver's certificate check. Texts
+ * go first: they keep every index.
+ */
 internal fun applyGmsCore(plan: GmsCorePlan) {
     for ((type, sites) in plan.texts.groupBy { it.method.definingClass }) {
         val owner = mutableClassDefBy(type)
@@ -574,6 +637,8 @@ internal fun applyGmsCore(plan: GmsCorePlan) {
     for (check in plan.tokenChecks) check.callExtension(GMS_CORE_TOKEN_VERSION_CURRENT)
     mutableClassDefBy(plan.availability.definingClass).methods.single { it.same(plan.availability) }.answerFromMicroG()
     mutableClassDefBy(plan.frameworkProvider.definingClass).methods.single { it.same(plan.frameworkProvider) }.stepAsideForMicroG()
+    val trust = plan.pushTrust
+    mutableClassDefBy(trust.method.definingClass).methods.single { it.same(trust.method) }.trustMicroGPushes(trust)
     val gmsCore = mutableClassDefBy(GMS_CORE_BUNDLED.substringBefore("->"))
     gmsCore.methods.single { it.hookId() == GMS_CORE_BUNDLED }.markGmsCoreBundled()
     // The extension answers microG-RE's vendor as built, so only another MicroG rewrites it.
@@ -638,6 +703,26 @@ internal fun MutableMethod.stepAsideForMicroG() = addInstructionsWithLabels(0, "
     const/4 v0, 0x0
     return v0
 """, ExternalLabel("framework", getInstruction(0)))
+
+/**
+ * Messenger's push receiver asks the extension right before comparing the sender's certificate with Google's, with the
+ * Context from p1. True while this build's MicroG owns the send permission, and the push goes straight on to the
+ * receiver it extends; otherwise Messenger's own check runs. The load's register is written next anyway, so it holds
+ * the answer.
+ */
+internal fun MutableMethod.trustMicroGPushes(trust: GmsCorePushTrust) {
+    val code = implementation!!.instructions
+    if (code[trust.certificates].opcode != Opcode.SGET_OBJECT ||
+        code[trust.deliver].opcode.let { it != Opcode.INVOKE_SUPER && it != Opcode.INVOKE_SUPER_RANGE }) {
+        throw PatchException("$GMS_CORE_PATCH: Messenger's push receiver moved before it was edited")
+    }
+    val answer = (code[trust.certificates] as OneRegisterInstruction).registerA
+    addInstructionsWithLabels(trust.certificates, """
+        invoke-static/range {p1 .. p1}, $GMS_CORE_TRUSTS_PUSH
+        move-result v$answer
+        if-nez v$answer, :deliver
+    """, ExternalLabel("deliver", getInstruction(trust.deliver)))
+}
 
 /**
  * Sends Cloud Messaging's manifest names to microG-RE: the receive permission Messenger asks for, the send permission

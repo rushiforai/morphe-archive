@@ -4415,7 +4415,7 @@ public final class TdtuM3eModels {
         int y = Integer.parseInt(normalizedIso.substring(0, 4));
         int m = Integer.parseInt(normalizedIso.substring(5, 7));
         int d = Integer.parseInt(normalizedIso.substring(8, 10));
-        Calendar cal = Calendar.getInstance(UTC_TZ);
+        Calendar cal = Calendar.getInstance(UTC_TZ, Locale.US);
         cal.clear();
         cal.set(y, m - 1, d);
         return cal;

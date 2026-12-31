@@ -90,13 +90,13 @@ class GboardBackupRestorePatchContractTest {
             repositoryRoot.resolve(SETTINGS_TEXT_PATH),
             StandardCharsets.UTF_8,
         )
-        assertTrue(text.contains("<translation locale=\"en\">Backup &amp; Restore</translation>"))
+        assertTrue(text.contains("<translation locale=\"en\">Backup, restore &amp; reset</translation>"))
         assertTrue(text.contains(
-            "<translation locale=\"en\">Export or restore all Patches settings</translation>",
+            "<translation locale=\"en\">Export, restore, schedule automatic backups, or reset patch settings to defaults</translation>",
         ))
-        assertTrue(text.contains("<translation locale=\"ru\">Резервное копирование и восстановление</translation>"))
+        assertTrue(text.contains("<translation locale=\"ru\">Резервное копирование, восстановление и сброс</translation>"))
         assertTrue(text.contains(
-            "<translation locale=\"ru\">Экспорт и восстановление всех настроек патчей</translation>",
+            "<translation locale=\"ru\">Экспорт, восстановление, автоматическое резервное копирование и сброс настроек патчей</translation>",
         ))
     }
 

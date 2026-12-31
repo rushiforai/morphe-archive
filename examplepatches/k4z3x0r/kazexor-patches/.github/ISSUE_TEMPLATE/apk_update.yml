@@ -17,10 +17,16 @@ body:
       options:
         # catalog:start
         - "Booking (com.booking)"
+        - "Facebook Lite (com.facebook.lite)"
+        - "Gmail (com.google.android.gm)"
+        - "Google Maps (com.google.android.apps.maps)"
         - "Google Photos (com.google.android.apps.photos)"
+        - "Instagram (com.instagram.android)"
         - "Locket Widget (com.locket.Locket)"
         - "Messenger (com.facebook.orca)"
         - "Netflix (com.netflix.mediaclient)"
+        - "SoundCloud (com.soundcloud.android)"
+        - "Spotify (com.spotify.music)"
         - "Zalo (com.zing.zalo)"
         # catalog:end
     validations:

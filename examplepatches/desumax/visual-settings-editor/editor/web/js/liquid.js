@@ -649,7 +649,7 @@ let liquidWarmT = 0;
 // something on screen is still moving (the glass, a fold, a screen growing in; the preview's own animation and endless
 // ones do not count): work for later waits until it has landed (liquidWarm, app-post.js getReady)
 const stillMoving = () => liquidSessions.size > 0 || $("phone").getAnimations({ subtree: true }).some(a =>
-  a.playState === "running" && isFinite(a.effect?.getComputedTiming().endTime) && !a.effect.target?.closest("#stage"));
+  a.id !== "bloom" && a.playState === "running" && isFinite(a.effect?.getComputedTiming().endTime) && !a.effect.target?.closest("#stage"));
 function liquidWarm() {
   if (liquidWarmT || liquidTier() < 1 || !window.requestIdleCallback) return;
   const step = () => {
@@ -669,9 +669,12 @@ export {
   liquidEnd,
   liquidGlide,
   liquidKind,
+  liquidPress,
   liquidSessions,
   liquidStart,
   liquidTier,
+  lqSpring,
+  lzoom,
   stillMoving,
 };
 expose({

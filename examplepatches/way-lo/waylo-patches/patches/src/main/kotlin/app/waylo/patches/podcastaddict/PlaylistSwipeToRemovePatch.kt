@@ -37,7 +37,9 @@ private val FLOAT_VIEW_TYPES = setOf("Landroid/widget/FrameLayout;", "Landroid/v
 val playlistSwipeToRemovePatch = patch(
     name = "Swipe to remove from playlist",
     description = "Swipe an episode left or right in the Playlist to remove it from the playlist. " +
-            "Swiping between the Playlist tabs no longer works, tapping the tab titles does.",
+            "Swiping between the Playlist tabs no longer works, tapping the tab titles does." +
+            " Podcast Addict 2026.17+ has its own swipe actions. Using both is untested, so leave the " +
+            "app's swipe actions off.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_PODCAST_ADDICT)

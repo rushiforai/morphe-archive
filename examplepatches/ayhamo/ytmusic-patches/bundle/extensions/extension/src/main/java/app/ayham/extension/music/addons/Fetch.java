@@ -58,6 +58,8 @@ final class Fetch {
         IOException last = null;
         try {
             for (int attempt = 0; attempt <= RESUMES && !done; attempt++) {
+                // a network switch or a busy server needs a moment: the resumes aren't spent at once
+                if (attempt > 0) Thread.sleep(2_000L * attempt);
                 if (total > 0 && part.length() > total) try (java.io.RandomAccessFile cut = new java.io.RandomAccessFile(part, "rw")) {
                     cut.setLength(total);   // (a write that failed half-way)
                 }

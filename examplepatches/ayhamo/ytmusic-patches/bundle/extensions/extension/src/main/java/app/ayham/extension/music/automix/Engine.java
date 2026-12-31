@@ -678,41 +678,64 @@ final class Engine {
     private float levelOut = Float.NaN, levelIn = Float.NaN;
     private static final float LEVEL_GLIDE = (float) (1 - Math.exp(-1 / (0.3 * SR)));
 
+    /** The echo out's high-pass from the catch on (editor.md §5): the next song's bass is in. */
+    static final double ECHO_HP_HZ = 200;
+
     /** The echo out's delay line on the outgoing deck (Planner.echoOut; editor.md §5), or null. */
     private final EchoLine echo;
 
     /**
-     * crossfade.js's echo: the beat before the catch (mix time t0) is fed to a delay of one beat
-     * with feedback, after the deck's fader (which cuts the dry sound on the catch), so the echo
-     * rings on under the next song; it fades out over the mix's last 50 ms.
+     * crossfade.js's echo: what plays just before the catch (mix time t0) is fed to a delay with
+     * feedback, after the deck's fader (which cuts the dry sound on the catch), so the echo rings on
+     * under the next song, without its bass; it fades out over the mix's last 50 ms. With repeats in the
+     * next song's beat, what is fed is held back so that the first one lands on the catch.
      */
     static final class EchoLine {
-        final float[] ring;
+        final float[] ring, held, wet = new float[2 * BLOCK];
         final double open, close, end, feedback;
-        int at;
+        private final Biquad hp = new Biquad(Biquad.HIGHPASS, SR, 0);
+        int at, heldAt;
 
         EchoLine(Planner.Echo e, double t0) {
-            ring = new float[2 * Math.max(1, (int) Math.round(e.delaySec * SR))];
-            open = t0 - e.delaySec;
-            close = t0;
+            double from = e.fromSec > 0 ? e.fromSec : e.delaySec;
+            int delay = Math.max(1, (int) Math.round(e.delaySec * SR));
+            ring = new float[2 * delay];
+            held = new float[2 * Math.max(0, (int) Math.round(from * SR) - delay)];
+            open = t0 - from;
+            close = open + (e.feedSec > 0 ? e.feedSec : e.delaySec);
             end = t0 + e.beats * e.delaySec;
             feedback = e.feedback;
+            hp.setValue(ECHO_HP_HZ);
         }
 
         /** One block of the deck [buf] (mix frame [frame] on): the send taken from it, the echo added to it. */
         void run(float[] buf, long frame) {
+            if ((frame + BLOCK) / (double) SR < open - 0.005 || frame / (double) SR > end) return;
+            Arrays.fill(wet, 0f);
             for (int i = 0; i < BLOCK; i++) {
                 double t = (frame + i) / (double) SR;
                 if (t < open - 0.005 || t > end) continue;
                 // the send: 5 ms ramps in at the beat's start, out on the catch
                 float send = (float) (t < open ? (t - (open - 0.005)) / 0.005 : t < close - 0.005 ? 1 : Math.max(0, (close - t) / 0.005));
-                float wet = (float) (t < end - 0.05 ? 1 : Math.max(0, (end - t) / 0.05));
                 for (int ch = 0; ch < 2; ch++) {
-                    float d = ring[at + ch];
-                    ring[at + ch] = send * buf[2 * i + ch] + (float) feedback * d;
-                    buf[2 * i + ch] += wet * d;
+                    float d = ring[at + ch], fed = send * buf[2 * i + ch];
+                    if (held.length > 0) {
+                        float h = held[heldAt + ch];
+                        held[heldAt + ch] = fed;
+                        fed = h;
+                    }
+                    ring[at + ch] = fed + (float) feedback * d;
+                    wet[2 * i + ch] = d;
                 }
                 at = (at + 2) % ring.length;
+                if (held.length > 0) heldAt = (heldAt + 2) % held.length;
+            }
+            hp.process(wet, 0, BLOCK);
+            for (int i = 0; i < BLOCK; i++) {
+                double t = (frame + i) / (double) SR;
+                float g = (float) (t < end - 0.05 ? 1 : Math.max(0, (end - t) / 0.05));
+                buf[2 * i] += g * wet[2 * i];
+                buf[2 * i + 1] += g * wet[2 * i + 1];
             }
         }
     }

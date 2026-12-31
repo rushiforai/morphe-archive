@@ -52,7 +52,6 @@ import io.github.sabopura.violatv.targets.firstStaticCall
 import io.github.sabopura.violatv.targets.firstReturnedConstant
 import io.github.sabopura.violatv.targets.playerMetadata
 import io.github.sabopura.violatv.targets.qualityByName
-import io.github.sabopura.violatv.targets.resultAfterLiteral
 import io.github.sabopura.violatv.targets.recommendationDispatch
 import io.github.sabopura.violatv.targets.autoplaySetting
 import io.github.sabopura.violatv.targets.clipAutoAdvance
@@ -64,7 +63,6 @@ import io.github.sabopura.violatv.targets.count
 import io.github.sabopura.violatv.targets.savedQuality
 import io.github.sabopura.violatv.targets.savedQualityState
 import io.github.sabopura.violatv.targets.senderOf
-import io.github.sabopura.violatv.targets.streamStats
 import io.github.sabopura.violatv.targets.theatreRoute
 import io.github.sabopura.violatv.targets.playerShrink
 
@@ -84,7 +82,6 @@ private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 private const val FILL = "Lio/github/sabopura/violatv/playback/Fill;"
 private const val RELOAD = "Lio/github/sabopura/violatv/playback/Reload;"
 private const val VIDEO_STATS = "Lio/github/sabopura/violatv/playback/VideoStats;"
-private const val PLAYER_EVENTS = "Lio/github/sabopura/violatv/playback/PlayerEvents;"
 private const val NATIVE_PLAYER = "Lio/github/sabopura/violatv/playback/NativePlayer;"
 private const val RN_VIDEO_PRELOADER = "Ltv/twitch/android/feature/discovery/feed/rn/theatre/TwitchRNTheatreVideoPreloader;"
 private const val FEED_PLAYER_REGISTRY = "Lcom/twitchrn/player/FeedPlayerRegistry;"

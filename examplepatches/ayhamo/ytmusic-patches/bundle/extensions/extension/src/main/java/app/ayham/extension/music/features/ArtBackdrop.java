@@ -67,6 +67,8 @@ final class ArtBackdrop {
     /** The clip's backdrop after its clip ended, fading out over the art below. */
     private static Bitmap held, sharp, heldSharp;
     private static long heldSince, heldFrom, sharpAt;
+    /** The clip frame [sharp] shows (AnimatedCover.frameNo): the same one is not read again. */
+    private static int sharpNo = -1;
     private static boolean wasClip;
     private static int generation;
     private static WeakReference<Drawable> lastDrawable = new WeakReference<>(null);
@@ -85,11 +87,23 @@ final class ArtBackdrop {
         long now = SystemClock.uptimeMillis();
         int W = decor.getWidth(), H = decor.getHeight();
         // a sharp frame of the clip now and then: held in its place while YT's card is hidden for a swipe
-        if (FullArt.clipMode() && !FullArt.hiding() && held == null && now - sharpAt > 500) {
+        if (FullArt.clipMode() && !FullArt.hiding() && held == null && now - sharpAt > 500
+                && (sharp == null || AnimatedCover.frameNo() != sharpNo)) {
             sharpAt = now;
             int[] sz = AnimatedCover.sampleSize(360);
-            Bitmap f = AnimatedCover.frame(sz[0], sz[1]);
-            if (f != null) sharp = f;
+            int no = AnimatedCover.frameNo();
+            Bitmap b = sharp;
+            if (b == null || b == heldSharp || !b.isMutable() || b.getWidth() != sz[0] || b.getHeight() != sz[1]) {
+                try {
+                    b = Bitmap.createBitmap(a.getResources().getDisplayMetrics(), sz[0], sz[1], Bitmap.Config.ARGB_8888);
+                } catch (Throwable t) {
+                    b = null; // no memory for it now: the frame before stays
+                }
+            }
+            if (b != null && AnimatedCover.frame(b)) {
+                sharp = b;
+                sharpNo = no;
+            }
         }
         screenW = W;
         screenH = H;

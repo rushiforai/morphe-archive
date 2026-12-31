@@ -88,6 +88,7 @@ public final class LocketSettings {
     // Patch registration flags (overwritten to return true by registerLocketSetting)
     public static boolean goldPatchRegistered() { return false; }
     public static boolean adsPatchRegistered() { return false; }
+    public static boolean captionPatchRegistered() { return false; }
     public static boolean cameraPatchRegistered() { return false; }
     public static boolean privacyPatchRegistered() { return false; }
     public static boolean photoboothPatchRegistered() { return false; }

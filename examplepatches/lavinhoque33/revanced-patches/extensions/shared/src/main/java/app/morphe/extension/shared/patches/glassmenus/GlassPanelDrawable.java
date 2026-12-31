@@ -134,7 +134,9 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
         if (liveBlur != null && (geometryChanged || liveShapeStale)) updateLiveShape();
 
         GlassVideoTone.VideoSample sample = tint != Tint.PLAIN && backdrop != null ? backdrop.videoSample() : null;
-        boolean tintChanged = retint(opacity, sample, tint);
+        boolean fadeTintWithLens = renderer != null && alpha == 255 && backdrop != null
+                && backdrop.previousPicture() != null && rate != GlassVideoRate.STATIC;
+        boolean tintChanged = retint(opacity, sample, tint, fadeTintWithLens);
         int nextVersion = backdrop == null ? 0 : backdrop.renderVersion();
         boolean outlineChanged = geometryChanged || this.opacity != opacity;
         if (outlineChanged || tintChanged || this.backdrop != backdrop || renderVersion != nextVersion) {
@@ -153,7 +155,8 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
     }
 
     /** Aims the fill at the backdrop's tint, or back at the plain glass tint. True when the aim changed. */
-    private boolean retint(int opacity, @Nullable GlassVideoTone.VideoSample sample, Tint tint) {
+    private boolean retint(int opacity, @Nullable GlassVideoTone.VideoSample sample, Tint tint,
+                           boolean fadeTintWithLens) {
         if (tintStarted && this.opacity == opacity && tintedBy == sample) return false;
 
         int color = baseColor;
@@ -165,7 +168,9 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
 
         // The very first fill is the plain glass; only a change that involves a video glides.
         if (!tintStarted) shownOpacity = opacity / 100f;
-        boolean glide = glidesToTint(tintStarted, sample != null, tintedBy != null, liveBlur != null);
+        // The finished lens carries the tint. Blending those lenses already glides between both tints.
+        boolean glide = !fadeTintWithLens && glidesToTint(tintStarted, sample != null, tintedBy != null,
+                liveBlur != null);
         tintStarted = true;
         tintedBy = sample;
         if (color == targetColor && aimedOpacity == targetOpacity) return false;
@@ -245,9 +250,15 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
         if (renderer != null && backdrop != null) {
             fading = false;
             int videoTint = shownColor == baseColor ? Color.TRANSPARENT : shownColor;
+            boolean video = backdrop.hasLiveVideo();
+            boolean blendLenses = video && alpha == 255 && rate != GlassVideoRate.STATIC;
+            if (blendLenses) fading = backdrop.advanceFade();
             if (renderer.draw(canvas, panel, radius, roundBottom, dark, videoTint, shownOpacity, alpha, dim,
-                    drawSource)) {
-                if (animating || fading) invalidateSelf();
+                    video, blendLenses ? backdrop : drawSource)) {
+                // A real-time copy already posts the next frame. Don't shade the old picture again just for tint.
+                if (fading || (animating && !(rate.followsEveryFrame() && backdrop.awaitsSnapshot()))) {
+                    invalidateSelf();
+                }
                 return;
             }
         }

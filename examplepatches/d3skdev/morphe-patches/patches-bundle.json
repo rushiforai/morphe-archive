@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T16:43:10",
-  "description": "## [1.1.1](https://github.com/d3skdev/morphe-patches/compare/v1.1.0...v1.1.1) (2026-12-28)\n\n### 🐛 Bug Fixes\n\n* **X:** Match My Patches settings to X's theme and improve contrast ([7d88e59](https://github.com/d3skdev/morphe-patches/commit/7d88e598f13c5107adfb059dd87a8fa71a503eb7))",
-  "download_url": "https://github.com/d3skdev/morphe-patches/releases/download/v1.1.1/patches-1.1.1.mpp",
+  "created_at": "2026-12-30T10:58:13",
+  "description": "## [1.2.0](https://github.com/d3skdev/morphe-patches/compare/v1.1.1...v1.2.0) (2026-12-30)\n\n### ✨ New Features\n\n* **X:** Close popup when video ends ([5af74e6](https://github.com/d3skdev/morphe-patches/commit/5af74e617a018124c1bf6493f821028ea20761bc))\n\n### 🚀 Updated App Support\n\n* **X:** Support 12.54.3-prod.01 ([dd82712](https://github.com/d3skdev/morphe-patches/commit/dd82712854f3718799fda0179f3832fcd6b82de7))",
+  "download_url": "https://github.com/d3skdev/morphe-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.1"
+  "version": "1.2.0"
 }

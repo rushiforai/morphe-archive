@@ -10,10 +10,17 @@ public final class AppPasscodeForTests {
 
     private static AppPasscode.Telegram saved;
 
-    /** Telegram with [passcode] set, or none when it is null. A PIN when it is all digits. */
-    public static final class Fake implements AppPasscode.Telegram {
+    /**
+     * Telegram with [passcode] set, or none when it is null. A PIN when it is all digits. Its count
+     * of wrong tries works the way SharedConfig.increaseBadPasscodeTries does: from the third one in a
+     * row the lock screen waits, 5 seconds more for each, up to 30.
+     */
+    public static class Fake implements AppPasscode.Telegram {
         public String passcode;
         public int asked;
+        public int badTries;
+        public long retryMillis;
+        public long retryCounted;
 
         public Fake(String passcode) {
             this.passcode = passcode;
@@ -25,6 +32,20 @@ public final class AppPasscodeForTests {
             asked++;
             return typed.equals(passcode);
         }
+        @Override public long retryMillis() { return retryMillis; }
+        @Override public long retryCounted() { return retryCounted; }
+        @Override public void retryLeft(long millis, long at) {
+            retryMillis = millis;
+            retryCounted = at;
+        }
+        @Override public void missed() {
+            badTries++;
+            if (badTries >= 3) {
+                retryMillis = Math.min(30_000L, (badTries - 2) * 5_000L);
+                retryCounted = android.os.SystemClock.elapsedRealtime();
+            }
+        }
+        @Override public void matched() { badTries = 0; }
     }
 
     public static Fake use(String passcode) {

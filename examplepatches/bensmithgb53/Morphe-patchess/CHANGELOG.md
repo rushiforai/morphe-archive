@@ -1,3 +1,14 @@
+## [1.9.0](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.14...v1.9.0) (2026-12-30)
+
+### ✨ New Features
+
+* add Keep Notes and Pixel Camera patches, update Quick IPTV, remove example app ([1ec543e](https://github.com/bensmithgb53/Morphe-patchess/commit/1ec543e2444fbf2a2a02f9c9373fad8dcae6f4f3))
+
+### 🐛 Bug Fixes
+
+* include Nutracheck in README patches table with placeholder files ([1887b4e](https://github.com/bensmithgb53/Morphe-patchess/commit/1887b4e2a35bd7c7cccce1650a568ea37b67d856))
+* remove example app targets and update README patches table ([d61b88b](https://github.com/bensmithgb53/Morphe-patchess/commit/d61b88b8e31b7f3f834e02f8f7ce032accaa11ef))
+
 ## [1.8.14](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.13...v1.8.14) (2026-12-18)
 
 ### 🐛 Bug Fixes

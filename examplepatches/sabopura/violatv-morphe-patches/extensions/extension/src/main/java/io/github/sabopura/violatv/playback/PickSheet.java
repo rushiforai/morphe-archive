@@ -4,12 +4,15 @@ import android.animation.ValueAnimator;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -17,6 +20,7 @@ import android.view.WindowManager;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import io.github.sabopura.violatv.core.ScreenDialogs;
@@ -48,7 +52,7 @@ final class PickSheet {
         Configuration shape = context.getResources().getConfiguration();
         boolean night = shape == null || (shape.uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO;
         boolean nocturne = io.github.sabopura.violatv.appearance.Nocturne.on();
-        int sheetColor = night ? 0xFF1F1D26 : 0xFFFDFDFF;
+        int sheetColor = night ? (nocturne ? 0xFF0D0D12 : 0xFF1F1D26) : 0xFFFDFDFF;
         int textColor = night ? 0xFFEDECF1 : 0xFF16151C;
         int text2Color = night ? 0xFFB6B4BE : 0xFF504E58;
         int accentColor = nocturne ? (night ? 0xFFB3A3F7 : 0xFF6740C0) : (night ? 0xFFBF94FF : 0xFF9147FF);
@@ -75,6 +79,13 @@ final class PickSheet {
         TextView head = text(context, title, 20, textColor, true);
         head.setPadding(px(16), 0, px(16), px(8));
         sheet.addView(head);
+        // Keep the heading visible and the last option reachable even in landscape or with large type.
+        ScrollView viewport = new ScrollView(context);
+        LinearLayout choices = new LinearLayout(context);
+        choices.setOrientation(LinearLayout.VERTICAL);
+        viewport.addView(choices);
+        sheet.addView(viewport);
+        int tint = (accentColor & 0x00ffffff) | 0x24000000;
         for (int i = 0; i < labels.length; i++) {
             boolean on = i == checked;
             LinearLayout row = new LinearLayout(context);
@@ -82,11 +93,23 @@ final class PickSheet {
             row.setMinimumHeight(px(ROW_DP));
             row.setPadding(px(16), 0, px(16), 0);
             row.addView(text(context, labels[i], 16, on ? accentColor : textColor, on), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            row.addView(text(context, on ? "✓" : "", 18, accentColor, true));
+            TextView tick = text(context, on ? "✓" : "", 18, accentColor, true);
+            tick.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(tick);
             row.setSelected(on);
+            GradientDrawable fill = new GradientDrawable();
+            fill.setCornerRadius(px(16));
+            fill.setColor(on ? tint : nocturne && night ? 0xFF16161C : Color.TRANSPARENT);
+            if (nocturne) fill.setStroke(Math.max(1, px(.8f)), on ? accentColor : (textColor & 0x00FFFFFF) | 0x26_000000);
+            GradientDrawable mask = new GradientDrawable();
+            mask.setCornerRadius(px(16));
+            mask.setColor(Color.WHITE);
+            row.setBackground(new RippleDrawable(ColorStateList.valueOf(tint), fill, mask));
             int which = i;
             row.setOnClickListener(tap -> tapped(which));
-            sheet.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (nocturne) place.bottomMargin = px(5);
+            choices.addView(row, place);
         }
         FrameLayout frame = new FrameLayout(context);
         frame.addView(sheet, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
@@ -109,19 +132,21 @@ final class PickSheet {
         shown.dialog.show();
         ScreenDialogs.keep(shown.dialog, feature);
         if (ValueAnimator.areAnimatorsEnabled()) {
-            shown.sheet.setTranslationY(shown.px(480));
-            shown.sheet.post(shown::rising);
+            shown.sheet.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                           int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                    view.removeOnLayoutChangeListener(this);
+                    view.setTranslationY(view.getHeight());
+                    view.animate().translationY(0).setDuration(280).setInterpolator(RISE).start();
+                }
+            });
         }
         return shown;
     }
 
-    /** Once the sheet has a height, it rises from below the screen. */
-    void rising() {
-        sheet.setTranslationY(sheet.getHeight());
-        sheet.animate().translationY(0).setDuration(280).setInterpolator(RISE).start();
-    }
-
     void tapped(int which) {
+        sheet.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
         dialog.dismiss();
         picked.picked(which);
     }

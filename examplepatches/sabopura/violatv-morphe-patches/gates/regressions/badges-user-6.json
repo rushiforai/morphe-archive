@@ -1,0 +1,3 @@
+[
+ {"id":"BADGES-USER-6","bug":"送信者のIDが空の発言で追加バッジの機能ごと停止した","source":"ViolaTV #6、独立修正 9d740282 の取り込み","commit":"","kind":"unit","guards":["io.github.sabopura.violatv.chat.BadgesTest#missingUserIdLeavesTwitchBadgesAndDoesNotDisableTheNextSender"],"undo":[{"file":"extensions/extension/src/main/java/io/github/sabopura/violatv/chat/Badges.java","find":"userId == null ? null : badges.get(String.valueOf(spadeId(userId)))","replace":"badges.get(String.valueOf(spadeId(userId)))"}]}
+]

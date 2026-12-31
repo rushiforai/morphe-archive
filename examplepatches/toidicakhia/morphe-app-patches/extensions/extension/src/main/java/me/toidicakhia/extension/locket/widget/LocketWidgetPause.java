@@ -1,6 +1,7 @@
 package me.toidicakhia.extension.locket.widget;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.BatteryManager;
 import android.os.PowerManager;
 import java.util.Calendar;
@@ -12,8 +13,6 @@ import me.toidicakhia.extension.locket.LocketSettings;
  */
 @SuppressWarnings("unused")
 public final class LocketWidgetPause {
-    private static final long PAUSED_INTERVAL_MS = 60L * 60L * 1000L; // 1 hour
-
     private LocketWidgetPause() {}
 
     public static boolean shouldPauseNow(Context context) {
@@ -29,11 +28,9 @@ public final class LocketWidgetPause {
         return false;
     }
 
-    public static long effectiveRefreshIntervalMs(Context context, long configuredMs) {
-        if (shouldPauseNow(context)) {
-            return Math.max(configuredMs, PAUSED_INTERVAL_MS);
-        }
-        return configuredMs;
+    /** Hook: the repeating refresh alarm. It stays scheduled, so refreshes resume when the pause ends. */
+    public static boolean skipsRefresh(Context context, Intent intent) {
+        return intent != null && "ALARM_WIDGET_UPDATE".equals(intent.getAction()) && shouldPauseNow(context);
     }
 
     public static boolean isInNightWindow() {

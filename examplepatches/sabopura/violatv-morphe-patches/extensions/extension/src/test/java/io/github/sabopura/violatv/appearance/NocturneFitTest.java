@@ -105,6 +105,66 @@ public class NocturneFitTest {
         NocturneFit.look(FitBench.activity(), FitBench.decor(bench.resources, views));
     }
 
+    @Test public void selectedTabDecorationOnlyVisitsTheViewerNavigation() {
+        when(bench.resources.getIdentifier("viewer_landing_bottom_navigation", "id", FitBench.OWNER)).thenReturn(871);
+        ViewGroup bar = mock(ViewGroup.class);
+        when(bar.getId()).thenReturn(871);
+        try (org.mockito.MockedStatic<TabIndicator> tabs = org.mockito.Mockito.mockStatic(TabIndicator.class)) {
+            look(mock(ViewGroup.class), bar);
+            tabs.verify(() -> TabIndicator.style(bar));
+            tabs.verifyNoMoreInteractions();
+        }
+    }
+
+    @Test public void socialLinksShareOneLineWithoutCuttingTheLastLabelToOneLetter() throws Exception {
+        when(bench.resources.getIdentifier("social_media_link_container", "id", FitBench.OWNER)).thenReturn(872);
+        ViewGroup row = mock(ViewGroup.class);
+        when(row.getId()).thenReturn(872);
+        when(row.getChildCount()).thenReturn(5);
+        when(row.getWidth()).thenReturn(996);
+        String[] links = {"Twitter", "Bluesky", "YouTube", "Discord", "rtain.jp"};
+        int[] widths = {120, 138, 153, 136, 121};
+        bench.model = (text, size) -> new float[] {widths[java.util.Arrays.asList(links).indexOf(text.toString())], text.length() - 1};
+        FitBench.Text[] labels = new FitBench.Text[links.length];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = bench.new Text(TextView.class, 671, bench.interRegular, 37f, links[i]);
+            when(labels[i].view.getLeft()).thenReturn(58);
+            ViewGroup link = FitBench.decor(bench.resources, mock(View.class), labels[i].view);
+            ViewGroup.MarginLayoutParams place = new ViewGroup.MarginLayoutParams(-2, -2);
+            place.rightMargin = 21;
+            when(link.getLayoutParams()).thenReturn(place);
+            when(row.getChildAt(i)).thenReturn(link);
+        }
+        look(row);
+        int pixels = 0;
+        for (FitBench.Text label : labels) pixels += 58 + 21 + (int) Math.ceil(label.drawn());
+        assertTrue("The last link must fit too: " + pixels, pixels <= 996);
+        for (FitBench.Text label : labels) {
+            assertEquals(labels[0].spacing, label.spacing, 0f);
+            assertTrue(label.spacing >= -NocturneFit.MOST_STEPS * NocturneFit.STEP);
+        }
+        int measured = bench.desired;
+        look(row);
+        assertEquals(measured, bench.desired);
+        when(row.getWidth()).thenReturn(1300);
+        look(row);
+        assertEquals(0f, labels[4].spacing, 0f);
+        when(row.getWidth()).thenReturn(600);
+        look(row);
+        assertEquals(0f, labels[4].spacing, 0f);
+        when(row.getWidth()).thenReturn(996);
+        look(row);
+        assertTrue(labels[0].spacing < 0f);
+        // A spacing set by Twitch after the fit becomes its new original.
+        labels[0].spacing = .003f;
+        look(row);
+        assertTrue(labels[0].spacing < 0f);
+        laid(false);
+        look(row);
+        assertEquals(.003f, labels[0].spacing, 0f);
+        for (int i = 1; i < labels.length; i++) assertEquals(0f, labels[i].spacing, 0f);
+    }
+
     @Test
     public void theTimeTwitchSizedForRoobertFitsInInterWithOneSpacingForItsForm() throws Exception {
         FitBench.Text time = time("3:35:55");

@@ -103,28 +103,29 @@ private const val GET_INT = "getInt"
  * Prepares video stories the way Instagram does with its own "Upload at highest quality" setting on.
  * In the default selection with its switch off.
  *
- * Before a video is transcoded for upload, Instagram's per-upload transcode settings (`0kAt` on
- * 451's 385713073) ask whether the upload gets the high quality treatment, and for a story the
+ * Before a video is transcoded for upload, Instagram's per-upload transcode settings (`0b0y` on
+ * 386614099) ask whether the upload gets the high quality treatment, and for a story the
  * answer is that setting. A yes lifts the story's width cap from 720 (640 on older phones) to 1080
  * and its bitrate to 9 Mbps, the values a post or a reel gets with the setting on. The patch
  * answers yes for a story at the start of that check while the switch is on. Every other share
  * type, and every server gate read after the check, keeps Instagram's own answer, so the 1440
  * experiment and the server's own caps still decide where they apply.
  *
- * Measured on 452 (2026-10-23, #37): with the switch on a 10 s story goes up at 1080x1920 and
- * 9.2 Mbps (7.1 Mbps off on a 1080 wide screen), but the server keeps one 720x1280 rendition near
- * 1.2 Mbps either way, as it does for @instagram's own stories, while reels get a ladder to 1080p.
- * Story photos already go up at 1440x2560 (quality 84) and are served at 1080x1920.
+ * Measured on a build before 460 (2026-10-23, #37): with the switch on a 10 s story goes up at
+ * 1080x1920 and 9.2 Mbps (7.1 Mbps off on a 1080 wide screen), but the server keeps one 720x1280
+ * rendition near 1.2 Mbps either way, as it does for @instagram's own stories, while reels get a
+ * ladder to 1080p. Story photos already go up at 1440x2560 (quality 84) and are served at 1080x1920.
  *
- * The photo size step (`0D3B.A01` on 454's 386014758) has larger sizes the server can turn on, 2048
+ * The photo size step (`0G4X.A01` on 386614099) has larger sizes the server can turn on, 2048
  * to 8192 on the longest side, each keeping a photo at least nine tenths that big at its own size up
  * to it. The photo renderer passes them all off. Photo size turns on the 3072, 4096 and 8192 ones up
  * to its choice, through [PHOTO_TIER_HOOK] at the start of the step.
  *
- * Traced on 454 (2026-11-11, #37): the video that goes up is encoded from the server's upload settings
- * reply (`0K64.A01`), at its [TRANSCODE_DIMENSION] on the short side (1080) and the 30 fps default, not
- * from the width step's answer. Video resolution and Video frame rate reach that encode through
- * [UPLOAD_SIZE_HOOK] and [FRAME_RATE_HOOK] right before it's built.
+ * Traced 2026-11-11 (#37), and the same on 386614042 to 386614101: the video that goes up is
+ * encoded from the server's upload settings reply (`0cva.A01` on 386614099), at its
+ * [TRANSCODE_DIMENSION] on the short side (1080 then) and the 30 fps default, not from the width
+ * step's answer. Video resolution and Video frame rate reach that encode through [UPLOAD_SIZE_HOOK]
+ * and [FRAME_RATE_HOOK] right before it's built.
  */
 @Suppress("unused")
 val uploadStoriesAtFullQualityPatch = patch(
@@ -237,8 +238,8 @@ private fun ClassDef.bitrateSetters(check: Method): List<Method> = methods.filte
 /**
  * Instagram's bitrate setter: the method that asks the check and loads [HIGH_QUALITY_BITRATE], and so
  * writes the bitrate into the transcode params its one argument holds. [holder] is that argument's field
- * of the params' class, and [bitrate] the int fields of the params it writes (on 453's 385914557
- * `0mB3.A02` and `0CCQ.A01`, `0CCQ.A04`, always the same value), the first of them read for the value.
+ * of the params' class, and [bitrate] the int fields of the params it writes (on 386614099
+ * `0fie.A02` and `0IN0.A01`, `0IN0.A04`, always the same value), the first of them read for the value.
  */
 internal class BitrateSetter(
     val name: String,
@@ -396,7 +397,8 @@ private fun MethodReference.isWidthStepShape(): Boolean {
 
 /**
  * The width cap: the first static `(Context, I, Z, Z, Z)I` call after the width step loads [WIDTH_1440]
- * (454's landscape branch caps too, before that, and never reads the width asked for), its answer moved
+ * (the landscape branch caps too, before that, and never reads the width asked for: `0ZbU.A00` on
+ * 386614099), its answer moved
  * straight into a register no wider than v15 that isn't the clip's width it was handed, with nothing
  * jumping to just after that move.
  */
@@ -462,8 +464,9 @@ internal fun raiseWidth(step: WidthStep) {
 /**
  * Where a photo's JPEG is set up: the one static factory called from the method that names both
  * [IMAGE_WEBP] and [IMAGE_JPEG], building its own class from a bitmap, an object and two ints (the
- * quality first), in a class that compresses the bitmap itself or through a helper (`0G3U.A02` on
- * 386614099).
+ * quality first), in a class that hands a compress format to the helper calling Bitmap.compress
+ * (`0G3U.A02` on 386614099, whose class's `A05` hands it to `0AtB.A1V`; no 460 build's setup class
+ * calls Bitmap.compress itself, 386614042 to 386614101).
  */
 internal fun findPhotoSetup(): PhotoSetup {
     val naming = classesLoadingString(IMAGE_WEBP).flatMap { classDef ->
@@ -484,11 +487,10 @@ internal fun findPhotoSetup(): PhotoSetup {
 /** Where the photo's quality is swapped: the static setup, handed it as its third parameter. */
 internal class PhotoSetup(val method: MethodReference)
 
-/** Calls Bitmap.compress, or hands a compress format to the helper some builds moved that call into. */
+/** Reads a compress format or hands one to a call, as the helper holding Bitmap.compress takes it. */
 private fun Method.compressesBitmap(): Boolean = readOnly().implementation?.instructions?.any { instruction ->
     when (val reference = (instruction as? ReferenceInstruction)?.reference) {
-        is MethodReference -> reference.definingClass == BITMAP && reference.name == "compress" ||
-            reference.parameterTypes.any { it.toString() == COMPRESS_FORMAT }
+        is MethodReference -> reference.parameterTypes.any { it.toString() == COMPRESS_FORMAT }
         is FieldReference -> reference.type == COMPRESS_FORMAT
         else -> false
     }
@@ -585,7 +587,7 @@ internal fun raisePhotoSize(step: PhotoSizeStep) {
 }
 
 /**
- * Where Instagram builds the encode from the server's upload settings (`0K64.A01` on 454): the method,
+ * Where Instagram builds the encode from the server's upload settings (`0cva.A01` on 386614099): the method,
  * the index of its call to the transcode builder, the registers that call hands the upload, size,
  * frame rate, expand flag and short side flag in, the route from the upload to its share type ([PostRoute]),
  * and two registers free at the call.
@@ -611,8 +613,8 @@ internal class PostRoute(val holder: FieldReference, val carrier: String, val po
 
 /**
  * The one instance method loading [TRANSCODE_DIMENSION], reading the server's reply with
- * JSONObject.optInt and calling a transcode builder (457 adds a second reader that only keeps the
- * settings, `JarvisVideoQualityProvider.H7v`, which calls none), that one call ([isTranscodeBuilderShape]) handed a size read
+ * JSONObject.optInt and calling a transcode builder (a second reader only keeps the settings and calls
+ * none, `JarvisVideoQualityProvider.A02` on 386614099), that one call ([isTranscodeBuilderShape]) handed a size read
  * from that reply, and the route from the upload that call is handed to its share type ([postRoute]).
  * Builds differ in how the method reaches the upload (a field of `this` on most, a field of `this` cast
  * to a merged class on some) and in whether the builder tests its media source for a share type at all,
@@ -651,13 +653,13 @@ internal fun findUploadSettings(): UploadSettings {
 }
 
 /**
- * Up to 459 the upload's network settings held the share type (`0eVn.A0L:0egB`). 460's (`0lCx`) hold
- * none, and no other field's class does. What's left is the object the ingestion step hands the upload
- * to keep the clip's render state on the post (`0ckL` on 386614099, `0cbR` on 386614098): its one field
- * is the post, the same post 459 read the share type from. So this takes the methods that build an
- * upload, and among what they create the one class whose only field is of a class with a share type
- * field and that goes in one field of the upload, by the interface that field takes. An upload built
- * anywhere else holds something else there, or nothing, and has no share type, as on 459.
+ * The upload's network settings (`0lCx` on 386614099) hold no share type, and no other field's class
+ * does. What's left is the object the ingestion step hands the upload to keep the clip's render state
+ * on the post (`0ckL` on 386614099, `0cbR` on 386614098): its one field is the post, which holds the
+ * share type. So this takes the methods that build an upload, and among what they create the one class
+ * whose only field is of a class with a share type field and that goes in one field of the upload, by
+ * the interface that field takes. An upload built anywhere else holds something else there, or
+ * nothing, and has no share type.
  */
 private fun postRoute(uploadType: String): PostRoute {
     fun ClassDef.own() = fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -676,7 +678,7 @@ private fun postRoute(uploadType: String): PostRoute {
 }
 
 /**
- * The transcode builder's shape (`0WeX.A00` on 454): three objects, the GOP length as a float, the
+ * The transcode builder's shape (`0fPt.A01` on 386614099): three objects, the GOP length as a float, the
  * size, the bitrate and the frame rate, whether to scale a smaller clip up to the size, and whether the
  * size caps the short side, answering the list of encodes.
  */

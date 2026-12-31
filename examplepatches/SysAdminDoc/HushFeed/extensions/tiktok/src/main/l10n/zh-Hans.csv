@@ -279,10 +279,10 @@ Name copied,名称已复制
 Black,黑色
 Block clipboard reads,阻止剪贴板读取
 Block contact list access,阻止联系人列表访问
-Block from a comment's menu,阻止评论菜单
+Block from a comment's menu,从评论菜单屏蔽评论者
 Block installed app scanning,阻止已安装的应用程序扫描
-Block location,街区位置
-Block motion sensors,块运动传感器
+Block location,屏蔽位置信息
+Block motion sensors,屏蔽运动传感器
 Block new bottom tabs,阻止新的底部标签
 Block new feed tabs,阻止新的信息流标签页
 Block popups,阻止弹出窗口
@@ -297,7 +297,7 @@ Unblock sound,取消阻止声音
 Blocked,被阻止
 Blocked %1$s,已屏蔽 %1$s
 Blocked %1$s. Unblock,已阻止 %1$s。解锁
-Blocked accounts,账号被冻结
+Blocked accounts,已屏蔽的账号
 Blocked and hidden creators,被屏蔽和隐藏的创作者
 Blocked caption words,屏蔽的标题文字
 Only show videos with these words,只显示含有这些词的视频
@@ -4324,3 +4324,25 @@ Glass,玻璃
 Size and names,大小和名称
 Highlight,高亮
 Behind the bar,底部栏后面
+Export your account lists,导出你的账号列表
+"Saves your reposts, likes, Favorites, comments, following and blocked accounts as CSV files in Download/Hushfeed, one per list. Nothing is removed.",把你的转发、点赞、收藏、评论、关注和已屏蔽的账号保存为 Download/Hushfeed 中的 CSV 文件，每个列表一个文件。不会删除任何内容.
+Pick the lists to export,选择要导出的列表
+Export (%1$d),导出 (%1$d)
+Exporting: %1$s (%2$s),正在导出：%1$s (%2$s)
+Saved to %1$s,已保存到 %1$s
+%1$s couldn't be read. Try again in a moment.,无法读取%1$s列表。请稍后再试.
+Only the first %1$s rows are in the file.,文件中只有前 %1$s 行.
+Import creators to hide,导入要隐藏的创作者
+"Adds the accounts in a file to Creators hidden on this phone: a following or blocked list Hushfeed saved, a text file with one @username or profile link per line, or your TikTok data export in JSON format, whose block list is read. Nothing is sent to TikTok.",把文件中的账号添加到“此手机上隐藏的创作者”：Hushfeed 保存的关注或已屏蔽列表、每行一个 @username 或主页链接的文本文件，或 JSON 格式的 TikTok 数据导出（会读取其中的屏蔽列表）。不会向 TikTok 发送任何内容.
+No accounts found in that file. Choose another one.,该文件中没有找到账号。请选择另一个文件.
+Creators added: %1$d. Already hidden: %2$d.,已添加创作者：%1$d。已隐藏：%2$d.
+"The list is full, so %1$d weren't added.",列表已满，所以有 %1$d 个没有添加.
+Reading the file,正在读取文件
+Separate settings for @%1$s,@%1$s 的单独设置
+Separate settings for this account,此账号的单独设置
+"Keeps a copy of Hushfeed's settings just for this account, starting from what's set now. Other accounts keep the shared settings.",为此账号单独保存一份 Hushfeed 设置，从当前的设置开始。其他账号继续使用共享设置.
+Sign in to TikTok to give an account its own settings.,登录 TikTok 即可为账号保留单独的设置.
+Couldn't save this account's settings. Try again.,无法保存此账号的设置。请重试.
+Restart to use @%1$s's settings,重新启动以使用 @%1$s 的设置
+Restart to use this account's settings,重新启动以使用此账号的设置
+Restart to use the shared settings,重新启动以使用共享设置

@@ -1,3 +1,23 @@
+## [1.5.0](https://github.com/way-lo/waylo-patches/compare/v1.4.1...v1.5.0) (2026-12-31)
+
+### ✨ New Features
+
+* **googlenews:** add MicroG build option for Morphe MicroG 8 (app.morphe.android.gms) ([92c0f44](https://github.com/way-lo/waylo-patches/commit/92c0f44f8cc46893f7188469c7e6cf04152d68f8)), closes [way-lo/waylo-patches#5](https://github.com/way-lo/waylo-patches/issues/5)
+
+### 🐛 Bug Fixes
+
+* **googlenews:** route push notifications through MicroG ([32efded](https://github.com/way-lo/waylo-patches/commit/32efdedbda1f541634bbccbbe507946aa842c402)), closes [#5](https://github.com/way-lo/waylo-patches/issues/5)
+
+## [1.5.0-dev.1](https://github.com/way-lo/waylo-patches/compare/v1.4.1...v1.5.0-dev.1) (2026-12-31)
+
+### ✨ New Features
+
+* **googlenews:** add MicroG build option for Morphe MicroG 8 (app.morphe.android.gms) ([92c0f44](https://github.com/way-lo/waylo-patches/commit/92c0f44f8cc46893f7188469c7e6cf04152d68f8)), closes [way-lo/waylo-patches#5](https://github.com/way-lo/waylo-patches/issues/5)
+
+### 🐛 Bug Fixes
+
+* **googlenews:** route push notifications through MicroG ([32efded](https://github.com/way-lo/waylo-patches/commit/32efdedbda1f541634bbccbbe507946aa842c402)), closes [#5](https://github.com/way-lo/waylo-patches/issues/5)
+
 ## [1.4.1](https://github.com/way-lo/waylo-patches/compare/v1.4.0...v1.4.1) (2026-12-12)
 
 ### 🐛 Bug Fixes

@@ -87,9 +87,9 @@ public final class ColorOs17Prefs {
     public static final int DEFAULT_CUSTOM_ENTER_COLOR = 0xFFFF2E93;
     public static final int DEFAULT_SIDE_PADDING_DP = 5;
     public static final int DEFAULT_FONT_SCALE_PCT = 100;
-    public static final int DEFAULT_CLIPBOARD_CHAR_LIMIT = 20000;
-    public static final int DEFAULT_CLIPBOARD_PREVIEW_LINES = 8;
-    public static final int DEFAULT_CLIPBOARD_RETENTION_HOURS = 24;
+    public static final int DEFAULT_CLIPBOARD_CHAR_LIMIT = 100000;
+    public static final int DEFAULT_CLIPBOARD_PREVIEW_LINES = 12;
+    public static final int DEFAULT_CLIPBOARD_RETENTION_HOURS = 0;
 
     private static final AtomicInteger VERSION = new AtomicInteger(1);
     private static volatile Config cachedConfig;
@@ -219,9 +219,9 @@ public final class ColorOs17Prefs {
                 DEFAULT_SIDE_PADDING_DP,
                 DEFAULT_FONT_SCALE_PCT,
                 true,
-                false,
+                true,
                 DEFAULT_CLIPBOARD_CHAR_LIMIT,
-                false,
+                true,
                 DEFAULT_CLIPBOARD_PREVIEW_LINES,
                 DEFAULT_CLIPBOARD_RETENTION_HOURS,
                 false
@@ -386,9 +386,9 @@ public final class ColorOs17Prefs {
                     clamp(sp.getInt(KEY_SIDE_PADDING_DP, DEFAULT_SIDE_PADDING_DP), 0, 24),
                     clamp(sp.getInt(KEY_FONT_SCALE_PCT, DEFAULT_FONT_SCALE_PCT), 80, 130),
                     sp.getBoolean(KEY_WRITING_TOOLS_GRADIENT, true),
-                    sp.getBoolean(KEY_CLIPBOARD_LIMIT_ENABLED, false),
+                    sp.getBoolean(KEY_CLIPBOARD_LIMIT_ENABLED, true),
                     clamp(sp.getInt(KEY_CLIPBOARD_CHAR_LIMIT, DEFAULT_CLIPBOARD_CHAR_LIMIT), 500, 100000),
-                    sp.getBoolean(KEY_CLIPBOARD_ENHANCE_ENABLED, false),
+                    sp.getBoolean(KEY_CLIPBOARD_ENHANCE_ENABLED, true),
                     clamp(sp.getInt(KEY_CLIPBOARD_PREVIEW_LINES, DEFAULT_CLIPBOARD_PREVIEW_LINES), 3, 20),
                     clamp(sp.getInt(KEY_CLIPBOARD_RETENTION_HOURS, DEFAULT_CLIPBOARD_RETENTION_HOURS), 0, 8760),
                     sp.getBoolean(KEY_CUSTOM_THEME_ENABLED, false)

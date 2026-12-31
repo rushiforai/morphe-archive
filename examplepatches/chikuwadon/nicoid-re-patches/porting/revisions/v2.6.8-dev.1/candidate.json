@@ -1,0 +1,20 @@
+{
+  "version": "2.6.8-dev.1",
+  "public_parent": {
+    "version": "2.6.7",
+    "bytes": 11504347,
+    "sha256": "8820177e66efe47005b78d8608646360c12386774b1dfd444fe4769b6517347f"
+  },
+  "raw": "c86b1e6410d0a564e850d13a668d4d4530a00ff013815abc155cd6c51d793e1c",
+  "mpp": "37c5483131f9c39f76e74807b5ea9b01cf226b5a92a46cb6de89a692b7632640",
+  "bytes": 11608861,
+  "changed_members": [
+    "META-INF/MANIFEST.MF",
+    "app/nicoid/patches/LegacyOkHttpPrune262.class",
+    "classes.dex",
+    "nicoid/helpers.mpe",
+    "nicoid/licenses/local-ng268/JSpecify-LICENSE.txt",
+    "nicoid/licenses/local-ng268/RE2J-LICENSE.txt",
+    "nicoid/method-delta.dex"
+  ]
+}

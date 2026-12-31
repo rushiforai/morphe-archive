@@ -3,6 +3,8 @@ package app.ayham.extension.music.automix;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Random;
+
 import org.junit.Test;
 
 public class MixTest {
@@ -30,9 +32,111 @@ public class MixTest {
         assertEquals(0, l.at(12), 1e-9);
     }
 
+    /** A lane read from its first point every time. */
+    private static double scan(Mix.Lane l, double t) {
+        double prevT = Double.NEGATIVE_INFINITY, prevV = l.rest;
+        for (double[] p : l.pts) {
+            if (t < p[0]) {
+                if (p[2] == 0 || prevT == Double.NEGATIVE_INFINITY) return prevV;
+                double f = (t - prevT) / (p[0] - prevT);
+                if (p[2] == 2 && prevV > 0 && p[1] > 0) return prevV * Math.pow(p[1] / prevV, f);
+                return prevV + (p[1] - prevV) * f;
+            }
+            prevT = p[0];
+            prevV = p[1];
+        }
+        return prevV;
+    }
+
+    private static void same(Mix.Lane l, double t) {
+        double want = scan(l, t), got = l.at(t);
+        if (Double.doubleToLongBits(want) != Double.doubleToLongBits(got)) throw new AssertionError("at " + t + ": " + got + ", not " + want);
+    }
+
+    /** Read in any order, a lane gives what a scan from its first point does, to the bit. */
+    private static void readsAsScanned(Mix.Lane l) {
+        double from = l.empty() ? 0 : l.pts.get(0)[0] - 0.1, to = l.empty() ? 1 : l.pts.get(l.pts.size() - 1)[0] + 0.1;
+        double step = 64 / 48000.0;
+        int n = (int) Math.ceil((to - from) / step);
+        for (int i = 0; i <= n; i++) {
+            same(l, from + i * step);
+            same(l, from + i * step);
+        }
+        for (int i = n; i >= 0; i--) same(l, from + i * step);
+        Random r = new Random(1);
+        for (int i = 0; i < 2000; i++) same(l, from + r.nextDouble() * (to - from));
+        // on the points themselves
+        for (double[] p : l.pts) same(l, p[0]);
+        same(l, Double.NaN);
+        same(l, (from + to) / 2);
+        same(l, Double.POSITIVE_INFINITY);
+        same(l, Double.NEGATIVE_INFINITY);
+        same(l, (from + to) / 2);
+    }
+
+    @Test
+    public void aLaneReadsTheSameInAnyOrder() {
+        readsAsScanned(new Mix.Lane(20));
+        // two points at one time, a set and both ramps
+        readsAsScanned(new Mix.Lane(1).set(1, 0).lin(0.2, 1).set(0.9, 1).lin(0.4, 2).exp(0.1, 2).exp(2, 3).set(0, 3.5));
+        // a ramp first: nothing to ramp from
+        readsAsScanned(new Mix.Lane(0).lin(1, 1).lin(0, 2));
+        // a point earlier than the one before it: the first one ahead still counts
+        readsAsScanned(new Mix.Lane(0).set(1, 0).lin(0.5, 2).set(0.3, 1).lin(0, 3));
+        Mix.Lane tail = new Mix.Lane(0).set(0, 1).lin(-12, 2);
+        tail.toRest(2.5);
+        assertEquals(4, tail.pts.size());
+        readsAsScanned(tail);
+    }
+
+    @Test
+    public void aLaneAddedToAfterAReadIsReadWhole() {
+        Mix.Lane l = new Mix.Lane(0).set(1, 0).lin(2, 1);
+        same(l, 5);
+        l.lin(4, 10);
+        same(l, 5);
+        l.set(7, 3);   // (earlier than the last point, and than the last read)
+        same(l, 6);
+        same(l, 11);
+        l.exp(9, 20);
+        same(l, 15);
+        l.curve(new float[]{0, 1, 0}, 21, 2);
+        same(l, 21.5);
+        readsAsScanned(l);
+    }
+
+    private static Mix sixteenSeconds(double lateSec) {
+        Planner.Plan p = new Planner.Plan();
+        p.style = "blend";
+        p.bars = 8;
+        p.bpm = 120;
+        p.beatSec = 0.5;
+        p.barSec = 2;
+        p.mixOutTrackTime = 160;
+        p.mixInTrackTime = 10;
+        p.durationSec = 16;
+        p.rate = 1;
+        p.outRate = 1;
+        p.inDelaySec = lateSec;
+        return Mix.blend(p, "a", "b", 200);
+    }
+
+    @Test
+    public void aBlendsLanesReadTheSameInAnyOrder() {
+        for (double late : new double[]{0, 3.2}) {
+            Mix m = sixteenSeconds(late);
+            assertTrue(m.out.gain.pts.size() > 600);
+            for (Mix.Deck d : new Mix.Deck[]{m.out, m.in})
+                for (Mix.Lane l : new Mix.Lane[]{d.gain, d.lowDb, d.hpHz, d.lpHz}) readsAsScanned(l);
+        }
+    }
+
     @Test
     public void equalPowerShapes() {
-        float[] in = Mix.ep(true), out = Mix.ep(false);
+        Planner.Plan p = new Planner.Plan();
+        p.style = "crossfade";
+        float[][] g = Curves.fades(p, 6);
+        float[] in = g[0], out = g[1];
         assertEquals(Mix.EP, in.length);
         assertEquals(0, in[0], 1e-7);
         assertEquals(1, in[Mix.EP - 1], 1e-7);

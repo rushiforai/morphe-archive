@@ -385,6 +385,29 @@ class ShopeeFarmPolicyTest {
     }
 
     @Test
+    void reminderDeliveryRejectsStaleEarlyAndDuplicateAlarms() {
+        java.util.TimeZone zone = ShopeeFarmDailyPolicy.ZONE;
+        long planned = vnMillis(2026, 12, 20, 23, 58, 0);
+        assertTrue(ShopeeFarmDailyPolicy.isDeliveryDue(planned + 60_000, planned, zone));
+        assertFalse(ShopeeFarmDailyPolicy.isDeliveryDue(planned - 1, planned, zone));
+        assertFalse(ShopeeFarmDailyPolicy.isDeliveryDue(planned + 120_000, planned, zone));
+        assertFalse(ShopeeFarmDailyPolicy.isDeliveryDue(planned, 0L, zone));
+    }
+
+    @Test
+    void missedReminderIsDeliveredOnceOnTheSameDay() {
+        java.util.TimeZone zone = ShopeeFarmDailyPolicy.ZONE;
+        long due = vnMillis(2026, 12, 20, 9, 0, 0);
+        long later = vnMillis(2026, 12, 20, 10, 0, 0);
+        long tomorrow = vnMillis(2026, 12, 21, 9, 0, 0);
+        assertEquals(later, ShopeeFarmDailyPolicy.trigger(later, due, 9, 0, zone));
+        assertEquals(tomorrow, ShopeeFarmDailyPolicy.trigger(later, 0L, 9, 0, zone));
+        assertEquals(tomorrow, ShopeeFarmDailyPolicy.trigger(later, tomorrow, 9, 0, zone));
+        // Off since yesterday, started before today's time.
+        assertEquals(tomorrow, ShopeeFarmDailyPolicy.trigger(vnMillis(2026, 12, 21, 7, 0, 0), due, 9, 0, zone));
+    }
+
+    @Test
     void isMainProcessNameAcceptsOnlyExactShopeeVnOrPhProcess() {
         assertTrue(ShopeeFarmFeatures.isMainProcessName("com.shopee.vn", "com.shopee.vn"));
         assertTrue(ShopeeFarmFeatures.isMainProcessName("com.shopee.ph", "com.shopee.ph"));

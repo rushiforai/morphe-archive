@@ -179,6 +179,57 @@ class Values(unittest.TestCase):
 
 
 class Screen(unittest.TestCase):
+    def test_update_reads_each_section_before_the_next_one_closes_it(self):
+        import tempfile
+        from unittest import mock
+
+        a = upgrade.arrays(FEATURES)
+        a["SWITCH"][2] = False
+        clipped = node(desc="Partial, 1 item, expand", bounds=(20, 100, 980, 147))
+        first = node(desc="Playback, 1 item, expand", bounds=(20, 150, 980, 198))
+        second = node(desc="Controls, 2 items, expand", bounds=(20, 210, 980, 310))
+        moved = dict(second, bounds=(20, 510, 980, 610))
+        help_button = node(desc="Help, expand", bounds=(20, 0, 980, 100))
+        last = [first] + switch_row("Two", False, 400)
+        screens = [[], [help_button, clipped, first, second], switch_row("Short", True, 200) + [moved], last, last]
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(upgrade.time, "sleep"), \
+                mock.patch.object(upgrade.tour, "titles", return_value=({"Short": "a.one"}, set())), \
+                mock.patch.object(upgrade.smoke, "adb", return_value="1080x2400") as adb, \
+                mock.patch.object(upgrade, "nodes_now", side_effect=[("xml", nodes) for nodes in screens]):
+            shown = upgrade.read_screen("serial", "pkg", a, pathlib.Path(folder))
+        self.assertEqual({"a.one": True, "a.two": False}, shown["values"])
+        self.assertEqual([(500, 174), (500, 560)], [c.args[-2:] for c in adb.call_args_list if "tap" in c.args])
+
+    def test_upgrade_reads_order_and_visibility_from_complete_consistent_switches(self):
+        a = upgrade.arrays(FEATURES)
+        a["LIST_KEYS"][0] = upgrade.HOLD
+        values = upgrade.other_values({upgrade.HOLD: ("list", "", None), upgrade.HIDDEN: ("list", "", None)})
+        self.assertEqual("audio_only\nsleep_timer\nchapters", values[upgrade.HIDDEN])
+        labels = ["Chapters", "Speed", "Mute", "Reload", "Quality", "Sleep", "Lock", "Danmaku", "Captions", "Audio", "Catch up"]
+        rows = [node(label, cls="android.widget.Switch", checkable=True, checked=i in (0, 2, 4, 7))
+                for i, label in enumerate(labels)]
+        parts = [switch_row("Two", True, 10) + rows[:6], rows[4:]]
+        self.assertEqual(values[upgrade.HOLD], upgrade.page_values(parts, a, 1)[upgrade.HOLD])
+        self.assertNotIn(upgrade.HOLD, upgrade.page_values(parts[:1], a, 1))
+        self.assertNotIn(upgrade.HOLD, upgrade.page_values([switch_row("Two", False, 10) + rows], a, 1))
+        self.assertNotIn(upgrade.HOLD, upgrade.tool_values([rows[:-1] + [dict(rows[-1], checkable=False)]], upgrade.HOLD))
+        self.assertEqual({}, upgrade.tool_values(parts + [[dict(rows[0], checked=False)]], upgrade.HOLD))
+        visible = [dict(row, checked=row["text"] != "Reload") for row in rows]
+        self.assertEqual({upgrade.HIDDEN: "reload"}, upgrade.tool_values([visible], upgrade.HIDDEN))
+        self.assertEqual(((200, 50), True),
+                         upgrade.reveal_target([node("Edit hold menu  ⌄", bounds=(0, 0, 400, 100))]))
+
+    def test_upgrade_expects_the_factory_launcher_only_for_empty_storage(self):
+        a = upgrade.arrays(FEATURES)
+        a["LIST_KEYS"][0] = upgrade.HOLD
+        reads = upgrade.other_values(upgrade.schema(FEATURES))
+        reads.update({"a.two": True, "playback.speed": True, "playback.mute_lock": True, upgrade.HOLD: ""})
+        expected = upgrade.must_show(reads, a, {"a.two"})
+        self.assertEqual(["mute", "danmaku", "speed", "quality", "sleep_timer"],
+                         [v for v in expected[upgrade.HOLD].splitlines() if not v.startswith("-")])
+        reads[upgrade.HOLD] = "reload\n-mute"
+        self.assertEqual("reload\n-mute", upgrade.must_show(reads, a, {"a.two"})[upgrade.HOLD])
+
     a = upgrade.arrays(FEATURES)
 
     def page(self):

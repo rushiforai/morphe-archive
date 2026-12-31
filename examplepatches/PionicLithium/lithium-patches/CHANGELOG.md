@@ -1,3 +1,9 @@
+## [2.1.0](https://github.com/PionicLithium/lithium-patches/compare/v2.0.0...v2.1.0) (2026-12-31)
+
+### Features
+
+* **meteofrance:** add relative humidity and improve cold startup ([6b5582a](https://github.com/PionicLithium/lithium-patches/commit/6b5582a73a46e8e7f005375a60d00d59bb7268e64cc39f6c41b513b7d889b672))
+
 ## [2.0.0](https://github.com/PionicLithium/lithium-patches/compare/v1.5.0...v2.0.0) (2026-12-26)
 
 ### ⚠ BREAKING CHANGES

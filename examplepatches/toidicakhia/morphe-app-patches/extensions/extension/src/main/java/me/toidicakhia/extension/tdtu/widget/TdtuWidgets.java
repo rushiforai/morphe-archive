@@ -247,7 +247,7 @@ public final class TdtuWidgets {
             int change = everyMinute
                     ? 1 : TdtuWidgetLogic.nextChange(snapshot, today, now, countdowns);
             long at = (minute + change) * MINUTE_MS;
-            if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
+            if (exact(alarms)) {
                 alarms.setExact(AlarmManager.RTC, at, tick);
             } else {
                 alarms.setWindow(AlarmManager.RTC, at, TICK_WINDOW_MS, tick);
@@ -257,6 +257,10 @@ public final class TdtuWidgets {
             Log.w(TAG, "Widget refresh failed", t);
             return null;
         }
+    }
+
+    static boolean exact(AlarmManager alarms) {
+        return Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms();
     }
 
     /** Loads settings, session and language too. Call off the main thread. */

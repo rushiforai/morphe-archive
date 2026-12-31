@@ -11,6 +11,7 @@ import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 
 private const val SETTINGS_ROW_METHOD =
     "Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" +
@@ -126,6 +127,12 @@ internal val locketSettingsCorePatch = bytecodePatch(
             if (rowCall < 0) {
                 throw PatchException("Could not locate Support row composable in profile menu.")
             }
+            // The preceding row already has its Composer in v19. v0 holds a boolean
+            // on this branch of r79.invoke, and cannot be passed as a Composer.
+            val row = supportMethod.instructions.toList()[rowCall] as RegisterRangeInstruction
+            if (row.startRegister != 8 || row.registerCount != 14) {
+                throw PatchException("Unexpected Locket profile row register layout")
+            }
             supportMethod.addInstructions(
                 rowCall + 1,
                 """
@@ -140,7 +147,6 @@ internal val locketSettingsCorePatch = bytecodePatch(
                     const-wide/16 v15, 0x0
                     const/16 v17, 0x0
                     const/16 v18, 0x0
-                    move-object/from16 v19, v0
                     const/16 v20, 0xd86
                     const/16 v21, 0x3e0
                     invoke-static/range {v8 .. v21}, Liag;->c(Lc9g;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;JZZLso6;II)V

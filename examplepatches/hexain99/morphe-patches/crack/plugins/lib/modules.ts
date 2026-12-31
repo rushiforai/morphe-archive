@@ -17,13 +17,14 @@ export function crackExport<Value>(name: string): Value | undefined {
  */
 export function defines<Exports>(checks: Record<string, (value: unknown) => boolean>) {
   const names = Object.keys(checks);
-  return (exports: unknown): exports is Exports =>
+  const filter = (exports: unknown): exports is Exports =>
     exports != null &&
     typeof exports === 'object' &&
     names.every((name) => {
       const value: unknown = Object.getOwnPropertyDescriptor(exports, name)?.value;
       return checks[name](value);
     });
+  return Object.assign(filter, { needs: names[0] });
 }
 
 /**

@@ -111,6 +111,8 @@ public final class PhotosFreeMove {
         public long since;
         public int state;
         public String note = "";
+        /** The old copy was archived: the new one is, once its file has left the phone. */
+        public boolean archive;
         /** When Photos' record first said the copy is uploaded, 0 before. */
         public long uploaded;
         /** Times Photos gave up on the copy. */
@@ -127,7 +129,8 @@ public final class PhotosFreeMove {
                     .put("origUri", origUri).put("origPath", origPath).put("origName", origName).put("local", local).put("bytes", bytes).put("chargedBytes", chargedBytes)
                     .put("takenAt", takenAt).put("video", video).put("mime", mime).put("copyUri", copyUri)
                     .put("copyKey", copyKey).put("since", since).put("state", state).put("note", note)
-                    .put("uploaded", uploaded).put("failures", failures);
+                    .put("uploaded", uploaded).put("failures", failures)
+                    .put("archive", archive);
         }
 
         static Job of(JSONObject o) {
@@ -152,6 +155,7 @@ public final class PhotosFreeMove {
             j.state = o.optInt("state");
             j.note = o.optString("note");
             j.uploaded = o.optLong("uploaded");
+            j.archive = o.optBoolean("archive");
             j.failures = o.optInt("failures");
             return j;
         }
@@ -292,7 +296,8 @@ public final class PhotosFreeMove {
         synchronized (LOCK) {
             load(context);
             List<Job> keep = new ArrayList<>();
-            for (Job j : jobs) if (j.state != DONE && j.state != FAILED) keep.add(j);
+            // A move still waiting to be archived stays until it is.
+            for (Job j : jobs) if ((j.state != DONE && j.state != FAILED) || (j.state == DONE && j.archive)) keep.add(j);
             jobs = keep;
             save(context);
         }
@@ -337,6 +342,7 @@ public final class PhotosFreeMove {
     }
 
     public static void start(Context context) {
+        archivePending(context);
         if (!relocated && !running()) {
             relocated = true;
             try {
@@ -627,12 +633,17 @@ public final class PhotosFreeMove {
         for (java.util.Map.Entry<Integer, List<Job>> e : byAccount.entrySet()) {
             List<String> keys = new ArrayList<>();
             for (Job j : e.getValue()) keys.add(j.dedupKey);
+            // Favourite, archive and albums first: once the old copy is in Trash there is nothing to read them from.
+            java.util.Map<Job, String> lost = new java.util.HashMap<>();
+            boolean kept = LokiSwitches.get(context, KEEP);
+            for (Job j : e.getValue()) lost.put(j, PhotosCarry.carry(context, j, kept && !j.fromCloud));
             boolean ok = PhotosInternals.trashCloudCopy(context, e.getKey(), keys);
             LokiLog.debug("photos free move: trash " + keys.size() + " old copies -> " + ok);
             for (Job j : e.getValue()) {
                 j.readyToTrash = false;
                 if (ok) {
-                    finishTrashed(context, j, "Old copy in Trash: empty Trash to get " + PhotosLibrary.size(j.chargedBytes) + " back");
+                    finishTrashed(context, j, "Old copy in Trash: empty Trash to get " + PhotosLibrary.size(j.chargedBytes)
+                            + " back" + lost.get(j));
                 } else if (now - j.since > SETTLE + INDEX_WAIT) {
                     fail(j, "Free copy is up, but the old copy could not be trashed: " + PhotosInternals.lastError
                             + ". Delete the old one in Photos yourself.");
@@ -704,7 +715,41 @@ public final class PhotosFreeMove {
             }
             if (done > 0) save(context);
         }
+        archivePending(context);
         return done;
+    }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean ARCHIVING = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /**
+     * Archives the finished moves whose old copy was archived, as soon as Photos has noticed that the file is off the
+     * phone (a few seconds after it goes). What is still on the phone stays noted and is tried again on the next call.
+     */
+    private static void archivePending(Context context) {
+        if (!ARCHIVING.compareAndSet(false, true)) return;
+        Context app = context.getApplicationContext();
+        new Thread(() -> {
+            try {
+                for (int attempt = 0; attempt < 24; attempt++) {
+                    List<Job> waiting = new ArrayList<>();
+                    synchronized (LOCK) {
+                        for (Job j : load(app)) if (j.archive && j.state == DONE && j.local != 1) waiting.add(j);
+                    }
+                    if (waiting.isEmpty()) return;
+                    for (Job j : waiting) {
+                        if (!PhotosCarry.onlyInCloud(app, j.account, j.copyKey)) continue;
+                        if (!PhotosCarry.archive(app, j.account, j.copyKey)) continue;
+                        synchronized (LOCK) {
+                            j.archive = false;
+                            save(app);
+                        }
+                    }
+                    sleep(5000);
+                }
+            } finally {
+                ARCHIVING.set(false);
+            }
+        }, "loki-archive").start();
     }
 
     /** Still a visible file (not deleted, not in Android's Trash). */
@@ -810,6 +855,14 @@ public final class PhotosFreeMove {
                 }
             }
             if (copied == 0) throw new IOException("The original is empty");
+            // Never go on with anything but the whole file: for a cloud-only video Photos can hand over Google's
+            // 360p streaming copy, and the real one would then go to Trash.
+            long expected = originalSize(context, j.account, j.dedupKey);
+            if (expected <= 0) expected = j.fromCloud ? j.chargedBytes : j.bytes;
+            if (expected <= 0 || copied != expected) {
+                throw new IOException("Not moved: got " + PhotosLibrary.size(copied) + " of a "
+                        + PhotosLibrary.size(expected) + " original, so the original stays as it is");
+            }
             PhotosDates.embed(stage, j.takenAt, j.video);
             if (!PhotosDedupBreaker.tag(stage, "loki-free:" + j.dedupKey)) {
                 throw new IOException("This file type cannot be tagged, so Google would match the old copy");
@@ -870,6 +923,18 @@ public final class PhotosFreeMove {
             return c.moveToFirst() ? c.getString(0) : null;
         } catch (Throwable error) {
             return null;
+        }
+    }
+
+    /** The size of the original in Google Photos, or 0 when it cannot be read. */
+    private static long originalSize(Context context, int account, String dedupKey) {
+        try (SQLiteDatabase db = open(context, account);
+             Cursor c = db.rawQuery("SELECT MAX(size_bytes) FROM remote_media WHERE dedup_key = ?",
+                     new String[]{dedupKey})) {
+            return c.moveToFirst() ? c.getLong(0) : 0;
+        } catch (Throwable error) {
+            LokiLog.note("photos free move: could not read the original's size: " + error);
+            return 0;
         }
     }
 

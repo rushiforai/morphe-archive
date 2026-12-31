@@ -21,6 +21,7 @@ import static app.morphe.extension.shared.utils.Utils.validateValue;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
@@ -29,6 +30,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.support.v7.widget.RecyclerView;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -742,6 +744,73 @@ public class PlayerPatch {
         }
     }
 
+    /** Top controls are inflated independently of the bottom row. Some, like captions, are rebound later. */
+    public static void styleTopButtonBackgrounds(View controlsView) {
+        if (!(controlsView instanceof ViewGroup controls) || !Settings.PLAYER_TOP_BUTTONS_BACKGROUND.get()
+                || Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.get()) return;
+
+        int alpha = SeekBarPreference.clampToRange(Settings.PLAYER_OTHER_OVERLAY_BACKGROUND_OPACITY) * 255 / 100;
+        if (alpha == 0) return;
+
+        int diameter = Utils.dipToPixels(36);
+        int castId = ResourceUtils.getIdIdentifier("media_route_button");
+        ViewTreeObserver.OnPreDrawListener listener = () -> {
+            if (!controls.isShown()) return true;
+
+            // Only walk top-aligned slots, including the scrollable row of rearranged buttons.
+            for (int i = 0; i < controls.getChildCount(); i++) {
+                View slot = controls.getChildAt(i);
+                if (slot.getLayoutParams() instanceof RelativeLayout.LayoutParams params
+                        && params.getRule(RelativeLayout.ALIGN_PARENT_TOP) != 0) {
+                    styleTopSlot(slot, castId, diameter, alpha);
+                }
+            }
+            return true;
+        };
+        WindowListeners.addWhileAttached(controls,
+                observer -> observer.addOnPreDrawListener(listener),
+                observer -> observer.removeOnPreDrawListener(listener));
+    }
+
+    private static void styleTopSlot(View view, int castId, int diameter, int alpha) {
+        if (view.getVisibility() != View.VISIBLE) return;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                styleTopSlot(group.getChildAt(i), castId, diameter, alpha);
+            }
+            return;
+        }
+        if (!(view instanceof ImageView) && (castId == 0 || view.getId() != castId)) return;
+
+        Drawable original = view.getBackground();
+        if (original instanceof TopButtonBackground || (original instanceof DrawableWrapper wrapper
+                && wrapper.getDrawable() instanceof TopButtonBackground)) return;
+
+        int size = Math.min(diameter, Math.min(view.getWidth(), view.getHeight()));
+        if (size <= 0) return;
+
+        int start = view.getPaddingStart();
+        int top = view.getPaddingTop();
+        int end = view.getPaddingEnd();
+        int bottom = view.getPaddingBottom();
+        // Detach first so View doesn't clear the ripple callback after it joins the new layer.
+        if (original != null) view.setBackground(null);
+        var circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(alpha << 24);
+        Drawable background = new TopButtonBackground(circle, size, original);
+        GlassPlayerControlsPatch.install(view, GlassPlayerControlsPatch.toGlass(background));
+        view.setPaddingRelative(start, top, end, bottom);
+    }
+
+    private static final class TopButtonBackground extends LayerDrawable {
+        TopButtonBackground(Drawable circle, int size, @Nullable Drawable original) {
+            super(original == null ? new Drawable[]{circle} : new Drawable[]{circle, original});
+            setLayerSize(0, size, size);
+            setLayerGravity(0, Gravity.CENTER);
+        }
+    }
+
     private static int controlBackgroundAlpha(IntegerSetting setting) {
         int percent = SeekBarPreference.clampToRange(setting);
         return percent == setting.defaultValue ? STOCK_CONTROL_BACKGROUND : percent * 255 / 100;
@@ -1264,6 +1333,13 @@ public class PlayerPatch {
 
     public static void hidePlayerFlyoutMenuQualityFooter(ListView listView, View view, Object object, boolean bool) {
         if (Settings.HIDE_PLAYER_FLYOUT_MENU_QUALITY_FOOTER.get()) {
+            // An empty footer still counts as a row. When the last quality exactly fills the panel,
+            // ListView reports another item below it but cannot scroll a zero-height row into view.
+            if (Settings.ADVANCED_VIDEO_QUALITY_MENU.get()
+                    && listView.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                return;
+            }
+
             view = new View(listView.getContext());
         }
 

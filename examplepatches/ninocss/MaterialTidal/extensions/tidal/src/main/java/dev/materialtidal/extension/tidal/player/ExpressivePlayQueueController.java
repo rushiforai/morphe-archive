@@ -269,6 +269,7 @@ final class ExpressivePlayQueueController {
     private Window dialogWindow;
     private float targetDimAmount = 0.27f;
     private ValueAnimator dimAnimator;
+    private ValueAnimator sheetSpringAnim;
     private ViewTreeObserver.OnPreDrawListener entrancePreDrawListener;
     private int entrancePreDrawSkips;
     private GradientDrawable handleDrawable;
@@ -1083,6 +1084,7 @@ final class ExpressivePlayQueueController {
         if (pq instanceof RecyclerView) {
             playQueueRv = (RecyclerView) pq;
             BY_RV.put(playQueueRv, this);
+            attachPullToDismiss(playQueueRv);
         }
         suggestionsContainer = ExpressiveMediaStyleKit.findView(
                 rootView, ExpressiveMediaStyleKit.getId(context, "suggestionsContainer"));
@@ -2105,6 +2107,7 @@ final class ExpressivePlayQueueController {
                 suggRoot, ExpressiveMediaStyleKit.getId(context, "recyclerView"));
         if (rv instanceof RecyclerView) {
             suggestionsRv = (RecyclerView) rv;
+            attachPullToDismiss(suggestionsRv);
             suggestionsRv.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
             BY_RV.put(suggestionsRv, this);
             // Remove TIDAL's 10dp bottom-margin ItemDecoration (gvh) so Suggested Tracks rows
@@ -3061,6 +3064,8 @@ final class ExpressivePlayQueueController {
         View tView = ExpressiveMediaStyleKit.findView(itemView, idTitle);
         View aView = ExpressiveMediaStyleKit.findView(itemView, idArtistName);
         View payView = ExpressiveMediaStyleKit.findView(itemView, idPayToStreamIcon);
+        View extraView = ExpressiveMediaStyleKit.findView(itemView, idExtraIcon);
+        View aiView = ExpressiveMediaStyleKit.findView(itemView, idAiIcon);
         View durationView = isSuggestions ? ExpressiveMediaStyleKit.findView(itemView, idDuration) : null;
         boolean isVideo = isSuggestions && durationView != null;
         View qualityBadge = isSuggestions ? ExpressiveMediaStyleKit.findView(itemView, idQualityBadge) : null;
@@ -3140,7 +3145,7 @@ final class ExpressivePlayQueueController {
                 styleSuggestedAddButton((ImageView) addBtn, palette, density, de);
             }
         } else if (itemView instanceof ViewGroup) {
-            ensureQueueRowLayout((ViewGroup) itemView, artView, moveBtn, aView, payView,
+            ensureQueueRowLayout((ViewGroup) itemView, artView, moveBtn, aView, payView, extraView, aiView,
                     idArtwork, idMoveButton, density, isCurrentlyPlaying, de);
         }
 
@@ -3424,6 +3429,8 @@ final class ExpressivePlayQueueController {
             View moveBtn,
             View artistView,
             View payView,
+            View extraView,
+            View aiView,
             int idArtwork,
             int idMoveButton,
             float density,
@@ -3498,11 +3505,29 @@ final class ExpressivePlayQueueController {
                 artView.setLayoutParams(alp);
             }
 
-            if (artistView != null && artistView.getLayoutParams() != null) {
-                setConstraintFields(artistView.getLayoutParams(), -2, -2, ID_ROW_OPTIONS_BTN, -2, -2, -2, -2);
+            // Re-anchor every child whose endToStart still points at moveButton (now on the far left)
+            // so the full title chain (title -> explicit -> videoIcon -> payToStreamIcon -> extraIcon -> aiIcon)
+            // stays intact and terminates cleanly at ID_ROW_OPTIONS_BTN.
+            boolean artistReanchored = false;
+            int childCount = row.getChildCount();
+            for (int i = 0; i < childCount; i++) {
+                View c = row.getChildAt(i);
+                if (c == null || c == moveBtn || c == artView || c == optBtn) {
+                    continue;
+                }
+                ViewGroup.LayoutParams clp = c.getLayoutParams();
+                if (getConstraintEndToStart(clp) == idMoveButton) {
+                    setConstraintFields(clp, -2, -2, ID_ROW_OPTIONS_BTN, -2, -2, -2, -2);
+                    c.setLayoutParams(clp);
+                    if (c == artistView) {
+                        artistReanchored = true;
+                    }
+                }
             }
-            if (payView != null && payView.getLayoutParams() != null) {
-                setConstraintFields(payView.getLayoutParams(), -2, -2, ID_ROW_OPTIONS_BTN, -2, -2, -2, -2);
+            if (!artistReanchored && artistView != null && artistView.getLayoutParams() != null) {
+                ViewGroup.LayoutParams aLp = artistView.getLayoutParams();
+                setConstraintFields(aLp, -2, -2, ID_ROW_OPTIONS_BTN, -2, -2, -2, -2);
+                artistView.setLayoutParams(aLp);
             }
         }
 
@@ -3514,11 +3539,12 @@ final class ExpressivePlayQueueController {
                 artistView.setLayoutParams(aMlp);
             }
         }
-        if (payView != null && payView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
-            ViewGroup.MarginLayoutParams pMlp = (ViewGroup.MarginLayoutParams) payView.getLayoutParams();
+        View titleTail = aiView != null ? aiView : (extraView != null ? extraView : payView);
+        if (titleTail != null && titleTail.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams pMlp = (ViewGroup.MarginLayoutParams) titleTail.getLayoutParams();
             if (pMlp.getMarginEnd() != textEndMargin) {
                 pMlp.setMarginEnd(textEndMargin);
-                payView.setLayoutParams(pMlp);
+                titleTail.setLayoutParams(pMlp);
             }
         }
     }
@@ -3636,6 +3662,22 @@ final class ExpressivePlayQueueController {
             }
         }
         return new ViewGroup.MarginLayoutParams(width, height);
+    }
+
+    private static int getConstraintEndToStart(ViewGroup.LayoutParams lp) {
+        if (lp == null) {
+            return -1;
+        }
+        Class<?> cls = lp.getClass();
+        if (!cls.getName().endsWith("ConstraintLayout$LayoutParams")) {
+            return -1;
+        }
+        try {
+            resolveConstraintFields(cls);
+            return clpEndToStartField != null ? clpEndToStartField.getInt(lp) : -1;
+        } catch (Throwable ignored) {
+            return -1;
+        }
     }
 
     /** Pass -2 to leave a ConstraintLayout$LayoutParams field untouched. */
@@ -3807,6 +3849,123 @@ final class ExpressivePlayQueueController {
         handleDrawable.setBounds(x, y, x + hw, y + hh);
     }
 
+    private static final int TAG_PULL_DISMISS = 0x7A4D5481;
+
+    /**
+     * Pull down anywhere in a queue/suggestions list scrolled to the top to drag the sheet closed.
+     * Ported from memehammad/CiderTidal (GPL-3.0).
+     */
+    private void attachPullToDismiss(RecyclerView rv) {
+        if (rv == null || rv.getTag(TAG_PULL_DISMISS) != null) {
+            return;
+        }
+        rv.setTag(TAG_PULL_DISMISS, Boolean.TRUE);
+        final float slop = ViewConfiguration.get(context).getScaledTouchSlop();
+        rv.addOnItemTouchListener(new RecyclerView.OnItemTouchListener() {
+            private float startX;
+            private float startY;
+            private float lastDy;
+            private boolean dragging;
+            private VelocityTracker vt;
+
+            private void recycleVt() {
+                if (vt != null) {
+                    vt.recycle();
+                    vt = null;
+                }
+            }
+
+            @Override
+            public boolean onInterceptTouchEvent(RecyclerView view, MotionEvent ev) {
+                if (dismissing || isDraggingItem) {
+                    recycleVt();
+                    return false;
+                }
+                switch (ev.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        cancelSheetSpring();
+                        startX = ev.getRawX();
+                        startY = ev.getRawY();
+                        dragging = false;
+                        lastDy = 0f;
+                        recycleVt();
+                        vt = VelocityTracker.obtain();
+                        vt.addMovement(ev);
+                        return false;
+                    case MotionEvent.ACTION_MOVE:
+                        if (vt != null) {
+                            vt.addMovement(ev);
+                        }
+                        float dy = ev.getRawY() - startY;
+                        float dx = ev.getRawX() - startX;
+                        if (dy > slop * 1.5f && dy > Math.abs(dx) * 1.4f && !view.canScrollVertically(-1)) {
+                            dragging = true;
+                            startY = ev.getRawY();
+                            if (menuOpen) {
+                                setMenuOpen(false);
+                            }
+                            return true;
+                        }
+                        return false;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        recycleVt();
+                        dragging = false;
+                        return false;
+                    default:
+                        return false;
+                }
+            }
+
+            @Override
+            public void onTouchEvent(RecyclerView view, MotionEvent ev) {
+                if (!dragging) {
+                    return;
+                }
+                if (vt != null) {
+                    vt.addMovement(ev);
+                }
+                switch (ev.getActionMasked()) {
+                    case MotionEvent.ACTION_MOVE: {
+                        float rawDy = ev.getRawY() - startY;
+                        lastDy = Math.max(0f, rawDy);
+                        setSheetTranslation(lastDy);
+                        layoutHandle(rootView.getWidth(), lastDy / dpf(140f));
+                        break;
+                    }
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL: {
+                        float vy = 0f;
+                        if (vt != null) {
+                            vt.computeCurrentVelocity(1000);
+                            vy = vt.getYVelocity();
+                            recycleVt();
+                        }
+                        layoutHandle(rootView.getWidth(), 0f);
+                        boolean fling = ev.getActionMasked() == MotionEvent.ACTION_UP
+                                && vy > dpf(900f) && lastDy > dpf(24f);
+                        if (lastDy > dpf(115f) || fling) {
+                            dismissSheetAnimated(vy);
+                        } else {
+                            animateSheetBack(vy);
+                        }
+                        dragging = false;
+                        break;
+                    }
+                    default:
+                        break;
+                }
+            }
+
+            @Override
+            public void onRequestDisallowInterceptTouchEvent(boolean disallowIntercept) {
+                if (disallowIntercept && !dragging) {
+                    recycleVt();
+                }
+            }
+        });
+    }
+
     private void attachChromeListeners() {
         if (toolbar != null) {
             final float slop = ViewConfiguration.get(context).getScaledTouchSlop();
@@ -3824,6 +3983,7 @@ final class ExpressivePlayQueueController {
                     }
                     switch (ev.getActionMasked()) {
                         case MotionEvent.ACTION_DOWN:
+                            cancelSheetSpring();
                             startY = ev.getRawY();
                             lastDy = 0f;
                             dragging = false;
@@ -3870,9 +4030,9 @@ final class ExpressivePlayQueueController {
                             boolean flingDown = ev.getActionMasked() == MotionEvent.ACTION_UP
                                     && vy > dpf(900f) && lastDy > dpf(24f);
                             if (dragging && (lastDy > dpf(115f) || flingDown)) {
-                                dismissSheetAnimated();
+                                dismissSheetAnimated(vy);
                             } else if (dragging) {
-                                animateSheetBack();
+                                animateSheetBack(vy);
                             }
                             dragging = false;
                             return true;
@@ -3950,34 +4110,48 @@ final class ExpressivePlayQueueController {
         }
     }
 
-    private void animateSheetBack() {
-        boolean reduced = isReducedMotion(context);
-        rootView.animate().cancel();
-        if (reduced) {
-            rootView.setTranslationY(0f);
-            if (actionOverlay != null) actionOverlay.setTranslationY(0f);
-            return;
-        }
-        rootView.animate()
-                .translationY(0f)
-                .setDuration(330L)
-                .setInterpolator(SPRING_SPATIAL)
-                .start();
-        if (actionOverlay != null) {
-            actionOverlay.animate().cancel();
-            actionOverlay.animate()
-                    .translationY(0f)
-                    .setDuration(330L)
-                    .setInterpolator(SPRING_SPATIAL)
-                    .start();
+    private void cancelSheetSpring() {
+        if (sheetSpringAnim != null) {
+            sheetSpringAnim.cancel();
+            sheetSpringAnim = null;
         }
     }
 
+    private void animateSheetBack() {
+        animateSheetBack(0f);
+    }
+
+    private void animateSheetBack(float vy) {
+        cancelSheetSpring();
+        boolean reduced = isReducedMotion(context);
+        rootView.animate().cancel();
+        if (actionOverlay != null) {
+            actionOverlay.animate().cancel();
+        }
+        if (reduced) {
+            setSheetTranslation(0f);
+            return;
+        }
+        float from = rootView.getTranslationY();
+        if (Math.abs(from) < 0.5f && Math.abs(vy) < 40f) {
+            setSheetTranslation(0f);
+            return;
+        }
+        float clampedVel = Math.max(-dpf(2600f), Math.min(dpf(2600f), vy));
+        sheetSpringAnim = MotionSpring.create(from, 0f, clampedVel, 0.88f, this::setSheetTranslation);
+        sheetSpringAnim.start();
+    }
+
     private void dismissSheetAnimated() {
+        dismissSheetAnimated(0f);
+    }
+
+    private void dismissSheetAnimated(float vy) {
         if (destroyed || dismissing) {
             return;
         }
         dismissing = true;
+        cancelSheetSpring();
         detachEntrancePreDraw();
         if (menuOpen) {
             setMenuOpen(false);
@@ -3993,11 +4167,18 @@ final class ExpressivePlayQueueController {
             return;
         }
         float targetY = rootView.getHeight() > 0 ? rootView.getHeight() : computeTargetSheetHeight();
-        animateDimTo(0f, 200L, DISMISS_ACCEL);
+        float curY = Math.max(0f, rootView.getTranslationY());
+        float remaining = Math.max(1f, targetY - curY);
+        long durMs = 230L;
+        if (vy > dpf(400f)) {
+            long estMs = Math.round((remaining / vy) * 1000f * 1.15f);
+            durMs = Math.max(120L, Math.min(230L, estMs));
+        }
+        animateDimTo(0f, Math.max(110L, durMs - 20L), DISMISS_ACCEL);
         rootView.animate().cancel();
         rootView.animate()
                 .translationY(targetY)
-                .setDuration(230L)
+                .setDuration(durMs)
                 .setInterpolator(DISMISS_ACCEL)
                 .withEndAction(this::dismissSheetNow)
                 .start();
@@ -4006,7 +4187,7 @@ final class ExpressivePlayQueueController {
             actionOverlay.animate()
                     .translationY(targetY)
                     .alpha(0f)
-                    .setDuration(200L)
+                    .setDuration(Math.max(110L, durMs - 20L))
                     .setInterpolator(DISMISS_ACCEL)
                     .start();
         }
@@ -4962,6 +5143,7 @@ final class ExpressivePlayQueueController {
 
     private void onDestroy() {
         destroyed = true;
+        cancelSheetSpring();
         detachEntrancePreDraw();
         if (dimAnimator != null) {
             dimAnimator.cancel();

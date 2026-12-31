@@ -45,6 +45,8 @@ val hideReadReceiptsPatch = patch(
     description = "Stops sending read receipts while keeping delivery receipts, and adds a Mark as read button to the chat toolbar to send one on demand.",
     default = true,
 ) {
+    category("Privacy & security")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

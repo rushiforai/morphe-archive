@@ -14,28 +14,31 @@ import javax.net.ssl.X509ExtendedKeyManager;
 
 /**
  * Client-side key manager that offers the KeyChain certificate chosen in the app.
- * Used for native HttpsURLConnection calls, which already run off the main thread.
+ * Used for native HTTP clients (HttpsURLConnection, OkHttp), which run off the main thread.
+ *
+ * The context is looked up on every call, so a key manager created before
+ * {@link ClientCertificateManager#initialize(Context)} still works once the app has started.
  */
 final class KeyChainKeyManager extends X509ExtendedKeyManager {
-    private final Context context;
-
-    KeyChainKeyManager(Context context) {
-        this.context = context;
+    private static String alias() {
+        Context context = ClientCertificateManager.getContext();
+        return context == null ? null : ClientCertificateManager.getAlias(context);
     }
 
     @Override
     public String chooseClientAlias(String[] keyTypes, Principal[] issuers, Socket socket) {
-        return ClientCertificateManager.getAlias(context);
+        return alias();
     }
 
     @Override
     public String chooseEngineClientAlias(String[] keyTypes, Principal[] issuers, SSLEngine engine) {
-        return ClientCertificateManager.getAlias(context);
+        return alias();
     }
 
     @Override
     public X509Certificate[] getCertificateChain(String alias) {
-        if (alias == null) return null;
+        Context context = ClientCertificateManager.getContext();
+        if (alias == null || context == null) return null;
         try {
             return KeyChain.getCertificateChain(context, alias);
         } catch (Exception e) {
@@ -46,7 +49,8 @@ final class KeyChainKeyManager extends X509ExtendedKeyManager {
 
     @Override
     public PrivateKey getPrivateKey(String alias) {
-        if (alias == null) return null;
+        Context context = ClientCertificateManager.getContext();
+        if (alias == null || context == null) return null;
         try {
             return KeyChain.getPrivateKey(context, alias);
         } catch (Exception e) {
@@ -57,7 +61,7 @@ final class KeyChainKeyManager extends X509ExtendedKeyManager {
 
     @Override
     public String[] getClientAliases(String keyType, Principal[] issuers) {
-        String alias = ClientCertificateManager.getAlias(context);
+        String alias = alias();
         return alias == null ? null : new String[]{alias};
     }
 

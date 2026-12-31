@@ -63,7 +63,52 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.repository_owner }}
           GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
-        run: ./gradlew :patches:test :extensions:extension:testDebugUnitTest :extensions:calculator:testDebugUnitTest
+        run: |
+          set -o pipefail
+          ./gradlew :patches:test :extensions:extension:testDebugUnitTest :extensions:calculator:testDebugUnitTest 2>&1 | tee /tmp/gradle-test.log
+
+      - name: Annotate failing unit tests
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          count = 0
+          for path in sorted(glob.glob("**/test-results/**/TEST-*.xml", recursive=True)):
+              try:
+                  root = ET.parse(path).getroot()
+              except Exception:
+                  continue
+              for tc in root.findall("testcase"):
+                  fail = tc.find("failure")
+                  if fail is None:
+                      fail = tc.find("error")
+                  if fail is not None:
+                      cls = tc.attrib.get("classname", "")
+                      name = tc.attrib.get("name", "")
+                      msg = (fail.attrib.get("message") or (fail.text or "")).strip().splitlines()[0][:240]
+                      print(f"::error title={cls}#{name}::{msg}")
+                      count += 1
+                      if count >= 15:
+                          break
+              if count >= 15:
+                  break
+          if count == 0 and os.path.exists("/tmp/gradle-test.log"):
+              with open("/tmp/gradle-test.log", "r", encoding="utf-8", errors="replace") as f:
+                  lines = [l.rstrip() for l in f]
+              err_lines = []
+              capture = 0
+              for l in lines:
+                  if "* What went wrong:" in l:
+                      capture = 12
+                  if capture > 0:
+                      if l.strip():
+                          err_lines.append(l)
+                      capture -= 1
+                  elif any(k in l for k in ("error:", "ERROR:", "Caused by:", "FAILED", "Exception", "Execution failed")):
+                      err_lines.append(l)
+              for l in err_lines[-15:]:
+                  print(f"::error title=gradle::{l[:240]}")
+          PY
 
       - name: Verify patches-list.json is up to date
         if: github.ref != 'refs/heads/dev' && !startsWith(github.ref, 'refs/heads/port/')

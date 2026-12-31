@@ -1,6 +1,11 @@
 package app.hamu86.extension.twitch;
 
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
+import android.widget.Toast;
 
 import org.json.JSONObject;
 
@@ -55,8 +60,43 @@ public final class StreamAdBlocker {
                     + " videoPlaybackAccessToken(id: $vodID, params: {platform: $platform, playerBackend: \"mediaplayer\", playerType: $playerType}) @include(if: $isVod) { value signature __typename }"
                     + " }";
 
-    /** Player types tried in this order. "embed" and "popout" have source quality, "autoplay" is 360p. */
-    private static final String[] BACKUP_PLAYER_TYPES = {"embed", "popout", "autoplay"};
+    /**
+     * Player types tried in this order. Both have source quality.
+     * "autoplay" is not used, because it is only 360p.
+     */
+    private static final String[] BACKUP_PLAYER_TYPES = {"embed", "popout"};
+
+    /**
+     * Playlist proxies in countries where Twitch shows no ads (TTV.LOL API).
+     * Only the master playlist is loaded through them. The video itself comes from Twitch directly.
+     * Run by volunteers, see https://github.com/2bc4/streamlink-ttvlol
+     */
+    private static final String[] PLAYLIST_PROXIES = {
+            "https://lb-eu.cdn-perfprod.com",
+            "https://eu.luminous.dev",
+            "https://lb-eu2.cdn-perfprod.com",
+            "https://lb-eu5.cdn-perfprod.com",
+            "https://eu2.luminous.dev",
+            "https://lb-as.cdn-perfprod.com",
+            "https://as.luminous.dev",
+    };
+    /** A proxy that failed is not tried again for this time. */
+    private static final long FAILED_PROXY_RETRY_MS = 5 * 60_000;
+    /** After this time no more proxies are tried, so the stream starts without a long wait. */
+    private static final long PROXY_DEADLINE_MS = 7_000;
+    private static final int PROXY_CONNECT_TIMEOUT_MS = 2_500;
+    private static final int PROXY_READ_TIMEOUT_MS = 4_000;
+
+    private static volatile String lastWorkingProxy;
+
+    /**
+     * The player loads the master playlist again from time to time.
+     * Every proxy request makes a new stream session, so the same master playlist is reused
+     * for this time. Otherwise the player would switch to a new session each time.
+     */
+    private static final long PROXIED_MASTER_REUSE_MS = 10 * 60_000;
+    private static final Map<String, StreamInfo> PROXIED_STREAMS = new ConcurrentHashMap<>();
+    private static final Map<String, Long> FAILED_PROXIES = new ConcurrentHashMap<>();
 
     /** After this time no more backups are tried for one request, so the player does not time out. */
     private static final long REQUEST_DEADLINE_MS = 6_000;
@@ -66,6 +106,18 @@ public final class StreamAdBlocker {
     private static final int MAX_KNOWN_PLAYLISTS = 300;
 
     private static final String DEVICE_ID = randomDeviceId();
+
+    /** Client ID of the Twitch Android app. The login token of the app only works with it. */
+    private static final String APP_CLIENT_ID = "kd1unb4b3q4t58fwlpcbzcbnm76a8fp";
+    private static final String SUBSCRIPTION_QUERY =
+            "query ChannelSubscriptionCheck($login: String!) { user(login: $login) { self { subscriptionBenefit { id } } } }";
+    /** The subscription of a channel is checked again after this time. */
+    private static final long SUBSCRIPTION_CACHE_MS = 30 * 60_000;
+    private static final int SUBSCRIPTION_TIMEOUT_MS = 2_500;
+    /** A failed subscription check is tried again after this time. */
+    private static final long SUBSCRIPTION_RETRY_MS = 2 * 60_000;
+    /** Channel to {subscribed, time checked}. */
+    private static final Map<String, Object[]> SUBSCRIPTION_CACHE = new ConcurrentHashMap<>();
 
     /** Media playlist url without query, to the stream it belongs to. */
     private static final Map<String, StreamInfo> STREAMS_BY_PLAYLIST = new ConcurrentHashMap<>();
@@ -105,6 +157,10 @@ public final class StreamAdBlocker {
 
         volatile String activeBackupType;
         volatile boolean blockingAds;
+
+        /** The master playlist came from a playlist proxy in a country without ads. */
+        volatile boolean proxied;
+        volatile String proxiedMaster;
 
         StreamInfo(String channel, String masterUrl) {
             this.channel = channel;
@@ -150,8 +206,127 @@ public final class StreamAdBlocker {
     }
 
     /**
+     * First step for a live stream master playlist.
+     * <p>
+     * If the stream may have ads, the master playlist is loaded through a playlist proxy
+     * in a country without ads. The player then plays that stream, which has no ads,
+     * without any switching.
+     *
+     * @return The master playlist from a proxy, or null to load the original master playlist
+     * and handle it with {@link #onMasterPlaylist}.
+     */
+    public static String getLiveMasterPlaylist(String url) {
+        try {
+            String channel = channelFromUrl(url);
+            if (channel == null) return null;
+
+            StreamInfo cached = PROXIED_STREAMS.get(channel);
+            if (cached != null && cached.proxiedMaster != null
+                    && System.currentTimeMillis() - cached.created < PROXIED_MASTER_REUSE_MS) {
+                for (Map.Entry<String, HlsPlaylists.Variant> entry : cached.variants.entrySet()) {
+                    STREAMS_BY_PLAYLIST.put(entry.getKey(), cached);
+                }
+                Log.d(TAG, "Live stream " + channel + ": reusing the proxied master playlist");
+                return cached.proxiedMaster;
+            }
+
+            String master = loadProxiedMaster(channel, url);
+            if (master == null) return null;
+
+            pruneOldStreams();
+            StreamInfo info = new StreamInfo(channel, url);
+            info.proxied = true;
+            info.proxiedMaster = master;
+            for (HlsPlaylists.Variant variant : HlsPlaylists.parseVariants(master)) {
+                String key = stripQuery(variant.url);
+                info.variants.put(key, variant);
+                STREAMS_BY_PLAYLIST.put(key, info);
+            }
+            if (info.variants.isEmpty()) return null;
+            PROXIED_STREAMS.put(channel, info);
+            Log.i(TAG, "Live stream " + channel + " with " + info.variants.size()
+                    + " qualities, using the stream of the playlist proxy");
+            showStatus(channel, "プロキシ経由で再生");
+            return master;
+        } catch (Throwable ex) {
+            Log.e(TAG, "getLiveMasterPlaylist failure", ex);
+            return null;
+        }
+    }
+
+    private static String loadProxiedMaster(String channel, String originalUrl) {
+        final long deadline = System.currentTimeMillis() + PROXY_DEADLINE_MS;
+
+        List<String> order = new ArrayList<>();
+        String last = lastWorkingProxy;
+        if (last != null) order.add(last);
+        for (String proxy : PLAYLIST_PROXIES) {
+            if (!order.contains(proxy)) order.add(proxy);
+        }
+
+        for (String proxy : order) {
+            if (System.currentTimeMillis() > deadline) break;
+            Long failedAt = FAILED_PROXIES.get(proxy);
+            if (failedAt != null && System.currentTimeMillis() - failedAt < FAILED_PROXY_RETRY_MS) continue;
+
+            try {
+                String master = proxyGet(proxyPlaylistUrl(proxy, channel, originalUrl));
+                if (master != null && master.startsWith("#EXTM3U") && master.contains("#EXT-X-STREAM-INF")) {
+                    if (!proxy.equals(lastWorkingProxy)) {
+                        lastWorkingProxy = proxy;
+                        Log.i(TAG, "Using playlist proxy " + proxy);
+                    }
+                    FAILED_PROXIES.remove(proxy);
+                    return master;
+                }
+                Log.d(TAG, "Playlist proxy " + proxy + " returned no playlist for " + channel);
+            } catch (Throwable ex) {
+                Log.d(TAG, "Playlist proxy " + proxy + " failed: " + ex);
+            }
+            FAILED_PROXIES.put(proxy, System.currentTimeMillis());
+            if (proxy.equals(lastWorkingProxy)) lastWorkingProxy = null;
+        }
+        Log.i(TAG, "No playlist proxy works for " + channel);
+        return null;
+    }
+
+    /**
+     * PROXY/playlist/CHANNEL.m3u8%3FQUERY, the query is encoded into the path (TTV.LOL API).
+     */
+    static String proxyPlaylistUrl(String proxy, String channel, String originalUrl) throws Exception {
+        String codecs = null;
+        try {
+            codecs = queryParameter(originalUrl, "supported_codecs");
+        } catch (Exception ignored) {
+        }
+        if (codecs == null || codecs.isEmpty()) codecs = "h264";
+
+        String query = "platform=web&allow_source=true&allow_audio_only=true&fast_bread=true"
+                + "&supported_codecs=" + codecs;
+        return proxy + "/playlist/" + URLEncoder.encode(channel, "UTF-8") + ".m3u8%3F"
+                + URLEncoder.encode(query, "UTF-8");
+    }
+
+    private static String proxyGet(String url) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            connection.setConnectTimeout(PROXY_CONNECT_TIMEOUT_MS);
+            connection.setReadTimeout(PROXY_READ_TIMEOUT_MS);
+            connection.setRequestProperty("Referer", "https://player.twitch.tv");
+            connection.setRequestProperty("Origin", "https://player.twitch.tv");
+            if (connection.getResponseCode() != 200) return null;
+            return readAll(connection.getInputStream());
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    /**
      * The master playlist is returned unchanged. The qualities in it are remembered,
      * so the media playlist requests that follow can be matched to this stream.
+     * <p>
+     * If the playback token of the app says this stream has no ads for the user
+     * (subscriber of the channel or Turbo), nothing is changed and the original stream is played.
      */
     public static String onMasterPlaylist(String url, String master) {
         try {
@@ -166,7 +341,8 @@ public final class StreamAdBlocker {
                 info.variants.put(key, variant);
                 STREAMS_BY_PLAYLIST.put(key, info);
             }
-            Log.d(TAG, "Live stream " + channel + " with " + info.variants.size() + " qualities");
+            Log.i(TAG, "Live stream " + channel + " with " + info.variants.size() + " qualities, blocking ads");
+            showStatus(channel, "差し替え方式で再生（プロキシ不通）");
         } catch (Throwable ex) {
             Log.e(TAG, "onMasterPlaylist failure", ex);
         }
@@ -174,7 +350,209 @@ public final class StreamAdBlocker {
     }
 
     /**
+     * Master playlist of a live stream that has no ads for the user (subscriber or Turbo).
+     * The request is not touched at all, so the stream starts exactly like in the original app.
+     */
+    public static boolean isAdFreeStream(String url) {
+        String reason = adFreeReason(url);
+        if (reason == null) return false;
+        String channel = channelFromUrl(url);
+        Log.i(TAG, "Live stream " + channel + ": " + reason + ", using the original stream");
+        showStatus(channel, "純正で再生（" + reason + "）");
+        return true;
+    }
+
+    /** Ad related fields of the playback token, to check the subscriber detection. */
+    static String tokenSummary(String url) {
+        try {
+            String token = queryParameter(url, "token");
+            if (token == null) return "トークンなし";
+            JSONObject json = new JSONObject(token);
+            StringBuilder fields = new StringBuilder();
+            for (String name : new String[]{"subscriber", "turbo", "server_ads", "show_ads", "hide_ads"}) {
+                fields.append(name).append('=').append(json.has(name) ? json.opt(name) : "なし").append(' ');
+            }
+            return fields.toString().trim();
+        } catch (Throwable ex) {
+            return "トークン読み取り不可";
+        }
+    }
+
+    /** Message last shown for each channel, so the same message is shown only once. */
+    private static final Map<String, String> SHOWN_STATUS = new ConcurrentHashMap<>();
+
+    /**
+     * Shows a short message at the bottom of the screen, once per channel and playback mode.
+     * The player loads the master playlist again from time to time, the message is not repeated then.
+     */
+    static void showStatus(String channel, String message) {
+        if (channel != null && message.equals(SHOWN_STATUS.put(channel, message))) return;
+        showStatus(channel == null ? message : channel + " は" + message);
+    }
+
+    /** Shows a short message at the bottom of the screen. */
+    static void showStatus(String message) {
+        try {
+            final Context context = (Context) Class.forName("android.app.ActivityThread")
+                    .getMethod("currentApplication").invoke(null);
+            if (context == null) return;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                try {
+                    Toast.makeText(context, "広告ブロック: " + message, Toast.LENGTH_LONG).show();
+                } catch (Throwable ignored) {
+                }
+            });
+        } catch (Throwable ex) {
+            Log.d(TAG, "showStatus failure: " + ex);
+        }
+    }
+
+    /**
+     * Reads the playback token in the master playlist url.
+     *
+     * @return Why the stream has no ads for the user, or null if it may have ads.
+     */
+    static String adFreeReason(String url) {
+        try {
+            String token = queryParameter(url, "token");
+            if (token == null) return null;
+            JSONObject json = new JSONObject(token);
+
+            StringBuilder fields = new StringBuilder();
+            for (String name : new String[]{"subscriber", "turbo", "server_ads", "show_ads", "hide_ads", "adblock"}) {
+                if (json.has(name)) fields.append(name).append('=').append(json.opt(name)).append(' ');
+            }
+            Log.d(TAG, "Token ad fields: " + fields);
+
+            if (json.optBoolean("subscriber", false)) return "subscriber";
+            if (json.optBoolean("turbo", false)) return "turbo";
+            if (json.optBoolean("hide_ads", false)) return "hide_ads";
+            if (json.has("server_ads") && !json.optBoolean("server_ads", true)) return "server_ads=false";
+            if (json.has("show_ads") && !json.optBoolean("show_ads", true)) return "show_ads=false";
+        } catch (Throwable ex) {
+            Log.d(TAG, "Token not readable: " + ex);
+        }
+        // The playback token of the Android app has no subscription information. Ask Twitch.
+        return subscriptionReason(channelFromUrl(url));
+    }
+
+    /**
+     * Checks with Twitch whether the logged in user has Turbo or is subscribed to the channel.
+     * Uses the login token of the app and sends it only to Twitch.
+     *
+     * @return "turbo", "subscriber", or null.
+     */
+    static String subscriptionReason(String channel) {
+        if (channel == null) return null;
+        try {
+            SharedPreferences prefs = userPreferences();
+            if (prefs == null) return null;
+
+            try {
+                if (prefs.getBoolean("is_turbo", false)) return "turbo";
+            } catch (ClassCastException ignored) {
+            }
+
+            String authToken = prefs.getString("authToken_v2", null);
+            if (authToken == null || authToken.isEmpty()) return null; // Not logged in.
+
+            Object[] cached = SUBSCRIPTION_CACHE.get(channel);
+            if (cached != null && System.currentTimeMillis() - (Long) cached[1] < SUBSCRIPTION_CACHE_MS) {
+                return (Boolean) cached[0] ? "subscriber" : null;
+            }
+
+            Boolean subscribed = querySubscription(channel, authToken);
+            if (subscribed == null) {
+                // Unknown, block ads. Checked again after a short time, so a failing check
+                // does not slow down every stream start.
+                SUBSCRIPTION_CACHE.put(channel, new Object[]{false,
+                        System.currentTimeMillis() - SUBSCRIPTION_CACHE_MS + SUBSCRIPTION_RETRY_MS});
+                return null;
+            }
+            SUBSCRIPTION_CACHE.put(channel, new Object[]{subscribed, System.currentTimeMillis()});
+            Log.i(TAG, channel + ": subscribed " + subscribed);
+            return subscribed ? "subscriber" : null;
+        } catch (Throwable ex) {
+            Log.d(TAG, "Subscription check failed: " + ex);
+            return null;
+        }
+    }
+
+    private static SharedPreferences userPreferences() throws Exception {
+        Context context = (Context) Class.forName("android.app.ActivityThread")
+                .getMethod("currentApplication").invoke(null);
+        if (context == null) return null;
+        SharedPreferences prefs = context.getSharedPreferences("twitch_user_prefs", Context.MODE_PRIVATE);
+        if (prefs.contains("authToken_v2")) return prefs;
+        // Older app versions.
+        return context.getSharedPreferences("user", Context.MODE_PRIVATE);
+    }
+
+    /**
+     * @return true or false, or null if the request failed.
+     */
+    private static Boolean querySubscription(String channel, String authToken) throws Exception {
+        JSONObject body = new JSONObject()
+                .put("operationName", "ChannelSubscriptionCheck")
+                .put("query", SUBSCRIPTION_QUERY)
+                .put("variables", new JSONObject().put("login", channel));
+
+        HttpURLConnection connection = (HttpURLConnection) new URL(GQL_URL).openConnection();
+        try {
+            connection.setConnectTimeout(SUBSCRIPTION_TIMEOUT_MS);
+            connection.setReadTimeout(SUBSCRIPTION_TIMEOUT_MS);
+            connection.setRequestMethod("POST");
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Client-ID", APP_CLIENT_ID);
+            connection.setRequestProperty("Authorization", "OAuth " + authToken);
+            connection.setRequestProperty("Content-Type", "application/json");
+            try (OutputStream out = connection.getOutputStream()) {
+                out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            if (connection.getResponseCode() != 200) {
+                Log.d(TAG, "Subscription check status " + connection.getResponseCode());
+                return null;
+            }
+            JSONObject json = new JSONObject(readAll(connection.getInputStream()));
+            JSONObject data = json.optJSONObject("data");
+            if (data == null) {
+                Log.d(TAG, "Subscription check error: " + json.opt("errors"));
+                return null;
+            }
+            JSONObject user = data.optJSONObject("user");
+            if (user == null) return null;
+            JSONObject self = user.optJSONObject("self");
+            if (self == null) return false;
+            return self.optJSONObject("subscriptionBenefit") != null;
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    static String queryParameter(String url, String name) throws Exception {
+        String rawQuery = new URI(url).getRawQuery();
+        if (rawQuery == null) return null;
+        for (String parameter : rawQuery.split("&")) {
+            int equals = parameter.indexOf('=');
+            if (equals < 0) continue;
+            if (URLDecoder.decode(parameter.substring(0, equals), "UTF-8").equals(name)) {
+                return URLDecoder.decode(parameter.substring(equals + 1), "UTF-8");
+            }
+        }
+        return null;
+    }
+
+    /**
      * @return The media playlist without ads, or null if the url is not a known live stream playlist.
+     * <p>
+     * To keep playback smooth, the player stays on one stream as long as possible.
+     * Every switch to another stream makes the player jump and buffer.
+     * <ol>
+     *     <li>The stream used last time is tried first.</li>
+     *     <li>If it has ads, the other source quality backup is tried.</li>
+     *     <li>If every backup has ads, the ads are removed from the stream used last time,
+     *     so the player waits for the ad to end and does not switch streams.</li>
+     * </ol>
      */
     public static String getMediaPlaylist(String url, Map<String, String> headers) throws IOException {
         final String key = stripQuery(url);
@@ -183,9 +561,33 @@ public final class StreamAdBlocker {
         final HlsPlaylists.Variant variant = info.variants.get(key);
         if (variant == null) return null;
 
-        final long deadline = System.currentTimeMillis() + REQUEST_DEADLINE_MS;
+        // Stream of the playlist proxy. Normally it has no ads, then nothing has to be done.
+        if (info.proxied && info.activeBackupType == null) {
+            String playlist = httpGet(url, headers);
+            if (playlist == null) {
+                // The session ended (stream restarted). Load a new master playlist next time.
+                PROXIED_STREAMS.remove(info.channel, info);
+                throw new IOException("Proxied stream playlist request failed");
+            }
+            if (!HlsPlaylists.hasAds(playlist)) {
+                setBlockingAds(info, false);
+                return playlist;
+            }
+            Log.i(TAG, info.channel + ": the proxied stream has ads, using backup streams");
+        }
 
-        for (String playerType : BACKUP_PLAYER_TYPES) {
+        final long deadline = System.currentTimeMillis() + REQUEST_DEADLINE_MS;
+        final String active = info.activeBackupType;
+
+        List<String> order = new ArrayList<>();
+        if (active != null) order.add(active);
+        for (String type : BACKUP_PLAYER_TYPES) {
+            if (!order.contains(type)) order.add(type);
+        }
+
+        String activeWithAds = null;
+
+        for (String playerType : order) {
             if (System.currentTimeMillis() > deadline) break;
 
             Long failedAt = info.failedTypes.get(playerType);
@@ -199,7 +601,7 @@ public final class StreamAdBlocker {
                 continue;
             }
             if (!HlsPlaylists.hasAds(playlist)) {
-                if (!playerType.equals(info.activeBackupType)) {
+                if (!playerType.equals(active)) {
                     info.activeBackupType = playerType;
                     Log.i(TAG, info.channel + ": using " + playerType + " stream " + variant);
                 }
@@ -207,14 +609,21 @@ public final class StreamAdBlocker {
                 return playlist;
             }
             Log.d(TAG, info.channel + ": " + playerType + " stream has ads");
+            if (playerType.equals(active)) activeWithAds = playlist;
         }
 
-        // No backup without ads. Use the original playlist and remove the ads.
+        // Every backup has ads. Stay on the same stream and remove the ads.
+        if (activeWithAds != null) {
+            setBlockingAds(info, true);
+            return HlsPlaylists.stripAdSegments(activeWithAds);
+        }
+
+        // No backup works. Use the original stream and remove the ads.
         String original = httpGet(url, headers);
         if (original == null) {
             throw new IOException("Original playlist request failed");
         }
-        if (info.activeBackupType != null) {
+        if (active != null) {
             info.activeBackupType = null;
             Log.i(TAG, info.channel + ": using the original stream");
         }

@@ -102,6 +102,10 @@ export const checkpoint = sqliteTable(
     rewoundFrom: integer('rewound_from').references((): AnySQLiteColumn => checkpoint.id),
     /** For a learned batch or a review: the model's summary, in Korean, of what it stored. Null when it stored nothing or was written before this was kept. */
     summary: text('summary'),
+    /** For a checkpoint with an input hash: how many messages at the chat's start no request read for how the characters speak. Null when it was written before this was kept, which means all it covers. */
+    speechUnread: integer('speech_unread'),
+    /** For what took out deleted messages: their positions, as the chat was numbered before. Null when it was written before this was kept. */
+    deletedPos: text('deleted_pos', { mode: 'json' }).$type<Array<number>>(),
   },
   (table) => [
     check('checkpoint_through_pos', sql`${table.throughPos} >= 0`),

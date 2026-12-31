@@ -24,6 +24,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.MotionEvent;
 import java.lang.ref.WeakReference;
+import java.util.function.Consumer;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function2;
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -32,6 +33,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 @SuppressWarnings("unused")
 public final class LocketHoldShutter {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final PrimaryTouch TOUCH = new PrimaryTouch(LocketHoldShutter::finish);
     private static WeakReference<Activity> owner = new WeakReference<>(null);
     private static WeakReference<Object> photoGesture = new WeakReference<>(null);
     private static WeakReference<Function1<Boolean, ?>> selectMode = new WeakReference<>(null);
@@ -43,7 +45,6 @@ public final class LocketHoldShutter {
     private static boolean video;
     private static boolean selectorEnabled;
     private static boolean selectorVideo;
-    private static int pointer = -1;
     private static boolean switching;
     private static boolean started;
     private static boolean restorePhoto;
@@ -75,7 +76,7 @@ public final class LocketHoldShutter {
 
     public static boolean watchPhoto(Object gesture) {
         if (restorePhoto && ready && !video && !selectorVideo) restorePhoto = false;
-        if (pointer < 0 || !ready || video || !selectorEnabled || selectMode.get() == null
+        if (!TOUCH.canWatch() || !ready || video || !selectorEnabled || selectMode.get() == null
                 || switching || restorePhoto || !LocketSettings.HOLD_SHUTTER_VIDEO.isActive()) {
             return false;
         }
@@ -90,7 +91,7 @@ public final class LocketHoldShutter {
     public static boolean onHold(Object gesture) {
         if (!isPhotoGesture(gesture)) return false;
         Function1<Boolean, ?> select = selectMode.get();
-        if (pointer >= 0 && ready && selectorEnabled && select != null && LocketSettings.HOLD_SHUTTER_VIDEO.isActive()) {
+        if (TOUCH.isHeld() && ready && selectorEnabled && select != null && LocketSettings.HOLD_SHUTTER_VIDEO.isActive()) {
             switching = true;
             select.invoke(true);
         }
@@ -98,7 +99,7 @@ public final class LocketHoldShutter {
     }
 
     private static void update() {
-        if (switching && !started && pointer >= 0 && video && ready) {
+        if (switching && !started && TOUCH.isHeld() && video && ready) {
             Function1<Object, ?> record = start.get();
             activeRelease = stop.get();
             if (record != null && activeRelease != null) {
@@ -113,7 +114,6 @@ public final class LocketHoldShutter {
     }
 
     private static void finish(boolean canceled) {
-        pointer = -1;
         if (!switching) return;
         switching = false;
         if (started && activeRelease != null) activeRelease.invoke(canceled, trigger);
@@ -127,25 +127,24 @@ public final class LocketHoldShutter {
 
     public static void onTouch(Activity activity, MotionEvent event) {
         int action = event.getActionMasked();
-        if (action == MotionEvent.ACTION_DOWN) {
-            finish(true);
+        boolean down = action == MotionEvent.ACTION_DOWN;
+        if (!down && activity != owner.get()) return;
+        int pointerId = down || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP
+                ? event.getPointerId(event.getActionIndex()) : -1;
+        TOUCH.onAction(action, pointerId);
+        if (down) {
             photoGesture.clear();
             owner = new WeakReference<>(activity);
-            pointer = event.getPointerId(0);
-        } else if (activity == owner.get()) {
-            if (action == MotionEvent.ACTION_CANCEL) finish(true);
-            if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP)
-                    && event.getPointerId(event.getActionIndex()) == pointer) finish(false);
         }
     }
 
     public static void onFocus(Activity activity, boolean focused) {
-        if (!focused && activity == owner.get()) finish(true);
+        if (!focused && activity == owner.get()) TOUCH.end(true);
     }
 
     public static void onDestroy(Activity activity) {
         if (activity != owner.get()) return;
-        finish(true);
+        TOUCH.end(true);
         MAIN.removeCallbacks(UPDATE);
         owner.clear();
         selectMode.clear();
@@ -153,5 +152,50 @@ public final class LocketHoldShutter {
         stop.clear();
         photoGesture.clear();
         restorePhoto = false;
+    }
+
+    static final class PrimaryTouch {
+        private final Consumer<Boolean> release;
+        private int pointer = -1;
+        private boolean sawSecondaryDown;
+
+        PrimaryTouch(Consumer<Boolean> release) {
+            this.release = release;
+        }
+
+        void onAction(int action, int pointerId) {
+            switch (action) {
+                case MotionEvent.ACTION_DOWN:
+                    end(true);
+                    pointer = pointerId;
+                    sawSecondaryDown = false;
+                    break;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    sawSecondaryDown = true;
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_POINTER_UP:
+                    if (pointerId == pointer) end(false);
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                    end(true);
+                    break;
+            }
+        }
+
+        boolean canWatch() {
+            // The shutter hook has no Android pointer ID; only accept an unambiguous start.
+            return isHeld() && !sawSecondaryDown;
+        }
+
+        boolean isHeld() {
+            return pointer >= 0;
+        }
+
+        void end(boolean canceled) {
+            if (!isHeld()) return;
+            pointer = -1;
+            release.accept(canceled);
+        }
     }
 }

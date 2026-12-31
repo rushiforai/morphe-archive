@@ -18,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
@@ -308,6 +309,23 @@ class SearchBarTest {
         val calls = method.code().mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
         assertEquals(2, calls.count { it == SEARCH_ICON_HELPER })
         assertTrue(calls.none { it == CHECK || it.startsWith("$SETTINGS->enabled") })
+    }
+
+    // #435: Show Search tab rides the same reads and stub, so whichever switch goes second leaves both as the first wrote them.
+    @Test fun theSecondSwitchOnTheHookFindsTheReadsAndTheStubDone() {
+        val method = searchList()
+        injectControl(INBOX_SEARCH_BAR, mapOf(INBOX_SEARCH_BAR to listOf(method)))
+        val once = method.code().map { it.opcode to (it as? ReferenceInstruction)?.reference?.toString() }
+        injectControl("tab_search_show", mapOf(INBOX_SEARCH_BAR to listOf(method)))
+        assertEquals(once, method.code().map { it.opcode to (it as? ReferenceInstruction)?.reference?.toString() })
+        assertEquals(2, method.code().count { (it as? ReferenceInstruction)?.reference?.toString() == SEARCH_ICON_HELPER })
+        assertTrue(method.searchIconSites().all { it.done })
+
+        val check = searchIconCheck(listOf(searchGetter(), searchList()), lookup(searchConfig()))
+        assertFalse(searchIconStub().searchIconStubWritten(check))
+        assertTrue(searchIconReader(searchIconStub(), check).searchIconStubWritten(check))
+        assertFalse(searchIconReader(searchIconStub(), check).searchIconStubWritten(searchIconCheck(listOf(searchList(check = "$CONFIG->B1S(J)Z")),
+            lookup(searchConfig(check = "$CONFIG->B1S(J)Z")))))
     }
 
     @Test fun theStubBecomesThisBuildsOwnCheckAskedTheWayMessengerAsksIt() {

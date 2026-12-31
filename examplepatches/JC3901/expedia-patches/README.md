@@ -6,7 +6,11 @@ Patches for the [Expedia](https://play.google.com/store/apps/details?id=com.expe
 They:
 
 - **stop the trackers**: AppsFlyer, Quantum Metric session recording, Datadog, Firebase and Google Analytics,
-  Crashlytics, Firebase Performance, Facebook app events and Google Engage;
+  Crashlytics, Firebase Performance, Facebook app events and Google Engage, plus Expedia's own clickstream
+  analytics and remote logs;
+- **remove the AI assistant**: the AI trip planner banners and the AI "property expert" on hotel pages and in trip
+  details;
+- **turn off Live Updates**: no check-in countdown pinned to your lock screen and status bar (Android 16);
 - **answer Expedia's cookie questions with no**: "performance" and "social media" always, and "marketing" too if
   you want;
 - **remove permissions** the app doesn't need: phone state, the advertising ID, and if you want the microphone
@@ -14,9 +18,9 @@ They:
 - **allow screenshots** on checkout, payment and car rental pages, so you can keep your own copy of a price or a
   booking;
 - **hide sponsored content**: the advertisers' banners, videos, galleries and listings on the home screen, on hotel
-  pages and in trip details;
+  pages, in the Trips list and in trip details;
 - **clean up the home screen**: Expedia's own promotions (credit card, refer a friend, One Key banners, the
-  incentive offer), the travel insurance carousel, the limited-time deals carousel and the AI assistant banner;
+  incentive offer), the travel insurance carousel, and the limited-time deals carousel;
 - **skip start-up nags**: onboarding screens, the location and notification prompts at start, and the "complete
   your profile" sheet;
 - **take out the nags**: the Google Play rating prompt, the Play Store update prompt, the "Turn on notifications"
@@ -26,9 +30,9 @@ They:
 - **a Patch settings screen inside the app** with a switch for each of these, so you can turn one off without
   patching again.
 
-Works with Expedia **2026.46.0** on Android 10 or newer.
+Works with Expedia **2026.50.0** (recommended) and **2026.46.0**, on Android 10 or newer.
 
-> **Status: first release, tested by patching only.** Every patch applies to Expedia 2026.46.0 and the patched
+> **Status: tested by patching only.** Every patch applies to Expedia 2026.50.0 and 2026.46.0 and the patched
 > code has been checked, but the patched app hasn't been run on a phone yet. Before you rely on it for a real
 > booking, try it with your account and check that searching and checkout work. Please
 > [open an issue](https://github.com/JC3901/expedia-patches/issues) if something breaks.
@@ -41,9 +45,9 @@ Works with Expedia **2026.46.0** on Android 10 or newer.
 2. Add this repository as a patch source: open
    [this link](https://morphe.software/add-source?github=JC3901/expedia-patches) on your phone, or in Morphe
    Manager add `https://github.com/JC3901/expedia-patches` as a source.
-3. Download **Expedia 2026.46.0** as an **APKM** bundle from
-   [APKMirror](https://www.apkmirror.com/apk/expedia/expedia-hotels-flights-cars/) (pick the bundle, not a
-   single APK). Pick the file in Morphe Manager.
+3. Download **Expedia 2026.50.0** as an **APKM** bundle from
+   [APKMirror](https://www.apkmirror.com/apk/expedia/expedia-hotels-flights-cars/expedia-hotels-flights-cars-2026-50-0-release/)
+   (pick the **arm64-v8a** bundle, not a single APK). Pick the file in Morphe Manager.
 4. Morphe Manager patches with the patches that are on by default. To pick others, such as **Decline marketing
    consent**, first turn on Settings > **Expert mode** in Morphe Manager; you then choose the patches before
    patching.
@@ -58,13 +62,15 @@ Open **Account > Settings** in the patched app and tap the **⚙ Patch settings*
 lists the patches you picked that can be switched on and off in the app:
 
 - Block tracking
+- Block Expedia analytics
 - Decline marketing consent (if you patched it in)
 - Hide sponsored content
 - Hide home promos
 - Hide insurance offers
 - Hide limited-time deals
-- Hide AI assistant banner
+- Hide AI assistant
 - Fewer start-up nags
+- Disable Live Updates
 - Allow screenshots
 - Disable prompts
 - Hide surveys
@@ -88,17 +94,19 @@ which stay off even if you switch Block tracking off).
 
 | Patch | On by default | What it does |
 | --- | --- | --- |
+| Block Expedia analytics | Yes | Stops Expedia's own clickstream analytics and remote logs. |
 | Block tracking | Yes | Stops AppsFlyer, Quantum Metric, Datadog, Firebase and Google Analytics, Crashlytics, Firebase Performance, Facebook app events and Google Engage. Answers the "performance" and "social media" cookie questions with no and removes the advertising ID permissions. |
 | Decline marketing consent | No | Answers the "targeting" (marketing) cookie question with no. Push notifications may stop (see below). |
 | Remove unneeded permissions | Yes | Removes phone state access. |
 | Remove microphone access | No | Removes the microphone permission. Voice features stop working. |
 | Remove calendar access | No | Removes calendar access. "Add to calendar" stops working. |
-| Hide sponsored content | Yes | Hides the ads on the home screen, on hotel and other product pages and in trip details. |
+| Hide sponsored content | Yes | Hides the ads on the home screen, on hotel and other product pages, in the Trips list and in trip details. |
 | Hide home promos | Yes | Takes Expedia's own promotions off the home screen. |
 | Hide insurance offers | Yes | Takes the travel insurance carousel off the home screen. |
 | Hide limited-time deals | Yes | Takes the limited-time deals carousel off the home screen. |
-| Hide AI assistant banner | Yes | Takes the AI trip planning assistant's banner off the home screen. |
+| Hide AI assistant | Yes | Takes the AI trip planner banners and the AI "property expert" out of the app. |
 | Fewer start-up nags | Yes | No onboarding screens, start-up location and notification prompts or "complete your profile" sheet. |
+| Disable Live Updates | Yes | No check-in Live Updates notification on the lock screen and status bar (Expedia 2026.50+, Android 16). |
 | Allow screenshots | Yes | Allows screenshots and screen recording on the pages that block them. |
 | Disable prompts | Yes | No "Rate this app" prompts, no Play Store update prompt or banner and no "Turn on notifications" banner. |
 | Hide surveys | Yes | No Qualtrics feedback surveys. |
@@ -131,6 +139,15 @@ off, the same as when you decline in the EU. On top of that, it switches some tr
 Left alone on purpose: sign-in, payment, Klarna/Affirm, captcha and Expedia's anti-fraud checks (the "trust
 widget" and Arkose). Blocking those could stop you signing in or booking.
 
+### Block Expedia analytics
+
+Block tracking stops the third-party trackers. This one stops Expedia's own:
+
+- **clickstream**: the events the app records for every screen you open, search you make, listing you see and
+  button you tap, uploaded to Expedia. Every event goes through one publisher, which now drops it before it is
+  stored;
+- **remote logs**: the app's logs and errors, uploaded to expedia.com.
+
 ### Decline marketing consent
 
 Off by default. Answers the "targeting" cookie question with no as well: Salesforce marketing, the marketing
@@ -146,8 +163,8 @@ removes `READ_PRIVILEGED_PHONE_STATE`, which a store app can never get anyway.
 
 ### Allow screenshots
 
-The web checkout, payments, flight checkout, activities checkout and car rental pages mark their window as
-secure, so screenshots and recordings come out black. The patch finds every place in the app that sets this flag
+The web checkout, payments, flight checkout, activities checkout and car rental pages, and (from 2026.50) the
+card verification (3-D Secure) screens, mark their window as secure, so screenshots and recordings come out black. The patch finds every place in the app that sets this flag
 and takes it out. Other window settings are left as they were.
 
 ### Hide sponsored content
@@ -159,6 +176,7 @@ This patch hides:
   sponsored multi-listing ad. The cards are taken out of the home screen, so no gaps are left;
 - on **hotel and other product pages**: the sponsored travel carousel, the contextual carousel and the partner
   gallery. The page leaves these components out, as it does when Expedia switches them off;
+- in the **Trips list**: the sponsored tile (new in Expedia 2026.50);
 - in **trip details**: the partner gallery.
 
 Not yet: sponsored hotels inside the search results list (see [Not done yet](#not-done-yet)).
@@ -180,9 +198,24 @@ is part of Expedia's checkout page and stays, so read that page carefully.
 Takes the limited-time deals carousel (Black Friday and other sales) off the home screen. Other deals and
 recommendations stay.
 
-### Hide AI assistant banner
+### Hide AI assistant
 
-Takes the AI trip planning assistant's banner off the home screen.
+Takes Expedia's AI assistant out of the app:
+
+- the AI trip planner banner on the home screen, and the same banner wherever Expedia's server-built pages place
+  it;
+- on **hotel pages**: the AI "property expert" banner, its floating button and its answer sheet. The page leaves
+  them out, as it does when Expedia switches them off;
+- in **trip details**: the property expert blocks.
+
+Customer support chat (the virtual agent in Trips) stays, because it is also the way to reach Expedia's support.
+
+### Disable Live Updates
+
+From Expedia 2026.50, the app posts a Live Updates notification on Android 16 before a hotel check-in: a
+countdown pinned to the lock screen and status bar, with the access code and directions. This patch stops it, and
+removes the Live Updates permission (`POST_PROMOTED_NOTIFICATIONS`), so even with the switch off in Patch
+settings the notification shows as an ordinary one and isn't pinned. Your booking details stay in Trips.
 
 ### Fewer start-up nags
 
@@ -265,7 +298,7 @@ bundle (with the `MORPHE_SIGNING_KEY` repository secret), creates a GitHub relea
 To test a bundle against an APKM with the [Morphe CLI](https://github.com/MorpheApp/morphe-cli):
 
 ```bash
-java -jar morphe-cli.jar patch --patches=patches/build/libs/patches-1.3.1.mpp -o expedia-patched.apk expedia.apkm
+java -jar morphe-cli.jar patch --patches=patches/build/libs/patches-1.5.0.mpp -o expedia-patched.apk expedia.apkm
 ```
 
 ## Credits and licence

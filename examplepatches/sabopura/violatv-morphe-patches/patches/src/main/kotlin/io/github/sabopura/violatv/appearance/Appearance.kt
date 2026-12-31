@@ -41,6 +41,7 @@ val appearancePatch = bytecodePatch(name = Group.APPEARANCE.patchName, descripti
     execute {
         // Lays its values over the app's resources from the app's start (the core start hook calls it): no hook of its own.
         applyFeature(Registry.nocturne) { startWithApp() }
+        applyFeature(Registry.customFonts) { startWithApp() }
 
         applyFeature(Registry.clearStage) {
             // The message bar's view hands its background over as it takes it from the bar's layout: Clear Stage lays

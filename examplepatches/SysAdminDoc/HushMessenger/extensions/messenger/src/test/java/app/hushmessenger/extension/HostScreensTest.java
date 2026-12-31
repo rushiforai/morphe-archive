@@ -865,20 +865,27 @@ public class HostScreensTest {
     }
 
     @Test public void aWatcherThatCantLoadLeavesTheOthersAndMessengersStartAlone() {
+        // Every watcher Messenger's Application gets at start; the one that fails must leave the rest registered.
+        List<Class<?>> watchers = List.of(SettingsReopen.FirstScreen.class, SecondIconNote.class, HostScreens.LeavingMessenger.class);
         Object[][] cases = {
             {SettingsReopen.FirstScreen.class, new NoClassDefFoundError("app/hushmessenger/extension/SettingsReopen$FirstScreen"),
-                HostScreens.LeavingMessenger.class, "Can't watch for the first screen after a restart"},
+                "Can't watch for the first screen after a restart"},
+            {SecondIconNote.class, new NoClassDefFoundError("app/hushmessenger/extension/SecondIconNote"),
+                "Can't watch for the chat list to explain the second icon"},
             {HostScreens.LeavingMessenger.class, new ExceptionInInitializerError("static init"),
-                SettingsReopen.FirstScreen.class, "Can't watch for Messenger leaving the screen"},
+                "Can't watch for Messenger leaving the screen"},
         };
         for (Object[] item : cases) {
             ShadowLog.clear();
             FailingApplication app = new FailingApplication((Class<?>) item[0], (Error) item[1]);
             HostScreens.applicationCreated(app);
-            assertEquals(1, app.registered.size());
-            assertTrue(((Class<?>) item[2]).isInstance(app.registered.get(0)));
+            assertEquals(watchers.size() - 1, app.registered.size());
+            for (Class<?> watcher : watchers) {
+                if (watcher == item[0]) continue;
+                assertTrue(watcher.getSimpleName() + " still watches", app.registered.stream().anyMatch(watcher::isInstance));
+            }
             assertEquals(1, ShadowLog.getLogsForTag("HushMessenger").stream()
-                .filter(entry -> item[3].equals(entry.msg) && entry.throwable == item[1]).count());
+                .filter(entry -> item[2].equals(entry.msg) && entry.throwable == item[1]).count());
         }
     }
 

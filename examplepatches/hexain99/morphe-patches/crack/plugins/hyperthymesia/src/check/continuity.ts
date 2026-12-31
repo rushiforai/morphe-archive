@@ -1,33 +1,37 @@
-// The continuity check: when the story has finished a reply, whether one of its sentences
-// contradicts what the room remembers. The sentences worth asking about are found as recall finds
-// memories (candidates.ts): by semantic search alone in a room that finds by it, a cloud encoder
-// included, and by their words in a room that does not. A reply with none, such as one that cannot
-// be encoded in a room that finds by semantic search, asks nothing. The others go to a decision model in one
-// request, one yes-or-no question per pair, and only the surest contradiction is kept, as a flag on
+// The continuity check: when the story has finished a reply, whether it contradicts what the room
+// remembers. The memories worth asking about are found by the reply, the player's message it answers,
+// and the replies before it in a room that recalls by them, as recall finds memories (candidates.ts):
+// by semantic search alone in a room that finds by it, a cloud encoder included, and by their words in
+// a room that does not. A reply for which none is found, such as one that cannot be encoded in a room
+// that finds by semantic search, asks nothing. The others go to a decision model in one
+// request, one yes-or-no question per memory, and only the surest contradiction is kept, as a flag on
 // that reply for the player to read. Nothing here changes a message, and nothing waits for it: the
 // check starts after the reply and is dropped when the chat moves on.
 //
-// It sends sentences of the reply, the player's message before it, and the memories they are
-// checked against, and a cloud encoder the reply's sentences, so only rooms whose player turned it on ask.
+// It sends sentences of the reply or all of it, the player's message before it, and the memories they
+// are checked against, and a cloud encoder every text it finds memories by, so only rooms whose player
+// turned it on ask.
 import type { AbortSignalLike } from '@azure/abort-controller';
 import type { Ai, NoulQuestion } from '../../../ai/src/api.ts';
 import { statement } from '../compose/recall.ts';
 import type { Entry, RoomView } from '../store/view.ts';
+import { errorMessage } from '../../../lib/util.ts';
 import { candidates, sentences } from './candidates.ts';
-import type { Pair } from './candidates.ts';
+import type { Close, CloseTo, Exchange, Pair } from './candidates.ts';
 import type { Criteria, PromptEdit } from '../prompts.ts';
 import renderQuestion from './question.hbs';
 
-/** The probability from which a sentence counts as contradicting a memory. A first guess, not measured. */
+/** The probability from which a reply counts as contradicting a memory. A first guess, not measured. */
 export const CONTRADICTS = 0.9;
 const TIMEOUT_MS = 15_000;
 
-/** A sentence of a reply that contradicts an entry, as the decision model found. */
+/** A reply that contradicts an entry, as the decision model found. */
 export interface Flag {
   messageId: string;
   /** The reply's text when it was checked. The flag stands only for this text. */
   reply: string;
-  passage: string;
+  /** The sentence that contradicts it, or absent when the whole reply was asked about. */
+  passage?: string;
   entry: Entry;
 }
 
@@ -52,13 +56,18 @@ export interface ContinuityDeps {
   /** The room's prepared view, when it is in memory. */
   view(chatId: string): RoomView | undefined;
   /**
+   * What came before a stored reply: the player's message it answers, and the earlier replies the room
+   * recalls by. Null when the chat's messages do not hold the reply. Rejects when they cannot be read.
+   */
+  before(chatId: string, messageId: string): Promise<Omit<Exchange, 'reply'> | null>;
+  /**
    * For each text, the entries semantically close to it, nearest first, by the room's encoder, a
    * cloud one included. Null when the texts cannot be encoded.
    */
   near?(
     entries: ReadonlyArray<Entry>,
     texts: ReadonlyArray<string>,
-  ): Promise<ReadonlyArray<ReadonlyArray<{ revision: number; score: number }>> | null>;
+  ): Promise<ReadonlyArray<ReadonlyArray<Close>> | null>;
   /** Whether rooms find memories by semantic search, never by words, as recall does. */
   semantic?(): boolean;
   /** The player's edit of what counts as a contradiction. */
@@ -74,10 +83,17 @@ export const CONTRADICTION: Criteria = {
     'The sentence agrees with the memory or is about something else, or the reply or player_message shows the change happening, such as a handover, a move, or a kept promise, or the sentence is a flashback, a lie, a guess, a wish, or a hypothetical, or who or what it speaks of is unclear.',
 };
 
-const CONTRADICTION_BY_RULES: Criteria = {
-  true: 'By the rules, the sentence contradicts the memory.',
-  false: 'By the rules, the sentence does not contradict the memory.',
+/** The same of a whole reply. */
+const REPLY_CONTRADICTION: Criteria = {
+  true: 'The reply states as fact, in the present of the story, something that cannot be true while the memory holds, and nothing in the reply or player_message explains the change.',
+  false:
+    'The reply agrees with the memory or says nothing of what it is about, or the reply or player_message shows the change happening, such as a handover, a move, or a kept promise, or what contradicts it is a flashback, a lie, a guess, a wish, or a hypothetical, or who or what it speaks of is unclear.',
 };
+
+const byRules = (asked: string): Criteria => ({
+  true: `By the rules, the ${asked} contradicts the memory.`,
+  false: `By the rules, the ${asked} does not contradict the memory.`,
+});
 
 function question(pair: Pair, edit: PromptEdit): NoulQuestion {
   return {
@@ -87,7 +103,11 @@ function question(pair: Pair, edit: PromptEdit): NoulQuestion {
       passage: pair.passage,
       around: pair.around,
     }),
-    criteria: edit.own ? CONTRADICTION_BY_RULES : CONTRADICTION,
+    criteria: edit.own
+      ? byRules(pair.passage ? 'sentence' : 'reply')
+      : pair.passage
+        ? CONTRADICTION
+        : REPLY_CONTRADICTION,
   };
 }
 
@@ -125,21 +145,43 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
     notify();
   }
 
-  /**
-   * In a room that finds by semantic search, the entries semantically close to each of the reply's
-   * sentences, by the sentence's place, and none for a reply that cannot be encoded. Undefined in a
-   * room that pairs by words.
-   */
-  async function nearOf(
-    view: RoomView,
+  /** The reply with what came before it as stored, or with what the player last sent when that cannot be read. */
+  async function exchangeOf(
+    chatId: string,
+    held: Room,
+    messageId: string,
     reply: string,
-  ): Promise<Map<number, ReadonlyArray<{ revision: number; score: number }>> | undefined> {
+  ): Promise<Exchange> {
+    const before = await deps.before(chatId, messageId).catch((error: unknown) => {
+      deps.warn(
+        `Cannot read what came before the reply ${messageId} of chat ${chatId}: ${errorMessage(error)}`,
+      );
+      return null;
+    });
+    return { reply, ...(before ?? { message: held.asked, earlier: [] }) };
+  }
+
+  /**
+   * In a room that finds by semantic search, the entries semantically close to each text, and none when
+   * they cannot be encoded. Undefined in a room that finds by words.
+   */
+  async function closeTo(
+    view: RoomView,
+    { reply, message, earlier }: Exchange,
+  ): Promise<CloseTo | undefined> {
     if (!deps.semantic?.()) {
       return undefined;
     }
-    const all = sentences(reply);
-    const found = all.length ? await deps.near?.(view.entries, all) : null;
-    return new Map(found ? all.map((_, index) => [index, found[index] ?? []]) : []);
+    const own = sentences(reply);
+    const asked = message.trim() ? [message] : [];
+    const texts = [...own, ...asked, ...earlier];
+    const found = (texts.length && (await deps.near?.(view.entries, texts))) || [];
+    const replies = own.length + asked.length;
+    return {
+      sentences: found.slice(0, own.length),
+      message: found.slice(own.length, replies).flat(),
+      earlier: found.slice(replies),
+    };
   }
 
   async function check(
@@ -153,11 +195,15 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
   ): Promise<void> {
     // Read through a function, since the chat can move on during each wait.
     const stopped = () => signal.aborted;
-    const near = await nearOf(view, reply);
+    const exchange = await exchangeOf(chatId, held, messageId, reply);
     if (stopped()) {
       return;
     }
-    const pairs = candidates(view, reply, near);
+    const close = await closeTo(view, exchange);
+    if (stopped()) {
+      return;
+    }
+    const pairs = candidates(view, exchange, close);
     if (!pairs.length) {
       held.cancel = undefined;
       return;
@@ -165,7 +211,11 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
     const questions = Object.fromEntries(
       pairs.map((pair, index) => [`pair_${index}`, question(pair, deps.prompt())]),
     );
-    const answer = await deps.ai.decide({ player_message: held.asked }, questions, {
+    const state = {
+      player_message: exchange.message,
+      ...(pairs.some((pair) => !pair.passage) && { reply }),
+    };
+    const answer = await deps.ai.decide(state, questions, {
       credential,
       timeoutMs: TIMEOUT_MS,
       signal,

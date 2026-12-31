@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { execFile, execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
+const execFileAsync = promisify(execFile);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const statePath = join(root, 'local', 'apk-updates', 'watch.json');
 const apps = [
@@ -108,8 +110,8 @@ function isCandidate(item, supported) {
 }
 
 // APKPure may only list one arm64 variant. Never derive a sibling's build code.
-function missingVariants(items, supported) {
-    const known = new Set([...supported, ...items].map(item => item.versionName));
+export function missingVariants(items, supported, available) {
+    const known = new Set([...supported, ...items, ...available].map(item => item.versionName));
     const reviews = new Map();
     for (const item of items) {
         const match = /^(\d+\.\d+\.\d+)\.(sa|ve)\.arm64$/.exec(item.versionName);
@@ -130,15 +132,117 @@ function missingVariants(items, supported) {
     return [...reviews.values()];
 }
 
-async function inspect(app, previous, review) {
-    const supported = supportedVersions(app);
-    if (!supported.length) throw new Error('対応バージョンの記録がありません');
+const mirror = 'https://www.apkmirror.com';
+const folders = { Google: 'google-search', Gemini: 'google-gemini' };
+
+export function releasePages(html, name) {
+    const folder = '/apk/google-inc/' + folders[name] + '/';
+    const pages = new Set();
+    for (const [, path] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/gi)) {
+        if (!path.startsWith(folder)) continue;
+        const slug = path.slice(folder.length);
+        if (/^(?:google-app|google-gemini)-\d+(?:-\d+)+(?:-release)?-release\/$/.test(slug) &&
+            slug.startsWith(name === 'Google' ? 'google-app-' : 'google-gemini-')) {
+            pages.add(mirror + path);
+        }
+    }
+    if (!pages.size) throw new Error('APKMirror のリリース一覧を読み取れません');
+    return [...pages];
+}
+
+export function mirrorVariants(html, name, page) {
+    const app = apps.find(item => item.name === name);
+    const rows = html.split(/<div\b[^>]*class="table-row\b[^"]*"[^>]*>/i).slice(1);
+    let parsed = 0;
+    const result = [];
+    for (const row of rows) {
+        const link = /<a\b[^>]*href="([a-z0-9_./-]+-android-apk-download\/)"[^>]*>([\s\S]*?)<\/a>/i.exec(row);
+        if (!link || !link[1].startsWith(new URL(page).pathname)) continue;
+        const versionName = link[2].replace(/<[^>]+>/g, '').trim();
+        const versionCode = Number(/<span class="colorLightBlack">\s*(\d+)\s*<\/span>/.exec(row)?.[1]);
+        const badge = /class="apkm-badge[^"]*"[^>]*>\s*(APK|BUNDLE)\b/.exec(row)?.[1];
+        if (!Number.isSafeInteger(versionCode) || versionCode <= 0 || !badge) continue;
+        parsed++;
+        if (!app.versionPattern.test(versionName) || !/<div\b[^>]*class="table-cell\b[^"]*"[^>]*>\s*(?:arm64-v8a|universal)\b/i.test(row)) continue;
+        if (name === 'Google' && !/\.(ve|sa)\.arm64$/.test(versionName)) continue;
+        result.push({
+            versionName, versionCode, format: badge === 'BUNDLE' ? 'XAPK' : 'APK',
+            minimumAndroid: /Android\s+([\d.]+L?)\+/.exec(row.replace(/<[^>]*>/g, ''))?.[1] ?? null,
+            url: mirror + link[1], source: 'APKMirror'
+        });
+    }
+    // An x86-only release is valid and must not be announced as arm64.
+    if (!parsed) throw new Error('APKMirror のバリアントを読み取れません ' + page);
+    return result;
+}
+
+async function mirrorHtml(url) {
+    if (process.platform === 'darwin') {
+        const compiled = join(root, 'scripts', 'apkmirror-reader');
+        const [cmd, args] = existsSync(compiled)
+            ? [compiled, [url]]
+            : ['/usr/bin/swift', [compiled + '.swift', url]];
+        const { stdout } = await execFileAsync(cmd, args, { timeout: 40000, maxBuffer: 5 * 1024 * 1024 });
+        return stdout;
+    }
+    const response = await fetch(url, { signal: AbortSignal.timeout(16000), redirect: 'error' });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return response.text();
+}
+
+async function inspectMirror(app, errors) {
+    const index = await mirrorHtml(mirror + '/apk/google-inc/' + folders[app.name] + '/');
+    const pages = releasePages(index, app.name);
+    // Recheck recent tables for late variants. Read both apps even if one host fails.
+    const results = [];
+    for (const page of pages.slice(0, app.name === 'Google' ? 4 : 2)) {
+        try {
+            results.push(...mirrorVariants(await mirrorHtml(page), app.name, page));
+        } catch (error) {
+            errors.push('APKMirror ' + page + ' ' + error.message);
+        }
+    }
+    return results;
+}
+
+export function mergeListings(items) {
+    const variants = new Map();
+    for (const item of items) {
+        const id = item.versionName + ':' + item.versionCode;
+        const previous = variants.get(id);
+        if (!previous || (previous.format !== 'APK' && item.format === 'APK')) variants.set(id, item);
+    }
+    return [...variants.values()].sort((a, b) => compare(b, a));
+}
+
+async function inspectPure(app) {
     const origin = 'https://apkpure.net';
     const url = `${origin}/${app.slug}/${app.packageName}/versions`;
     const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
-    if (!response.ok) throw new Error(`APKPure HTTP ${response.status}`);
+    if (!response.ok) throw new Error('HTTP ' + response.status);
     if (new URL(response.url).origin !== origin) throw new Error('一覧の取得先が変更されました');
-    const available = parseVersions(await response.text(), app, origin);
+    return parseVersions(await response.text(), app, origin).map(item => ({ ...item, source: 'APKPure' }));
+}
+
+async function inspect(app, previous, review) {
+    const supported = supportedVersions(app);
+    if (!supported.length) throw new Error('対応バージョンの記録がありません');
+    const errors = [];
+    const sources = {};
+    const listings = await Promise.allSettled([inspectMirror(app, errors), inspectPure(app)]);
+    const items = [];
+    listings.forEach((result, index) => {
+        const name = ['APKMirror', 'APKPure'][index];
+        if (result.status === 'rejected') errors.push(name + ' ' + result.reason.message);
+        else {
+            const list = mergeListings(result.value);
+            sources[name] = list[0] ?? null;
+            items.push(...list);
+        }
+    });
+    const available = mergeListings(items);
+    if (!available.length) throw new Error(errors.join(' / ') || '配布一覧が空です');
+
     const seen = new Set(previous?.seen ?? []);
     const changes = available.filter(item =>
         isCandidate(item, supported) &&
@@ -146,11 +250,12 @@ async function inspect(app, previous, review) {
         (review || !seen.has(identity(item)))
     );
     return {
-        changes,
+        changes, errors,
         reviews: app.name === 'Google' ? missingVariants(
-            review ? [...changes, ...supported] : changes, supported
+            review ? [...changes, ...supported] : changes, supported, available
         ) : [],
         state: {
+            sources, errors,
             latestListed: available[0],
             latestSupported: supported[0],
             seen: [...new Set([...seen, ...changes.map(identity)])]
@@ -182,6 +287,7 @@ async function main() {
             failures.push(`${app.name} ${result.reason.message}`);
             return;
         }
+        failures.push(...result.value.errors.map(error => app.name + " " + error));
         reviews.push(...result.value.reviews);
         state.apps[app.packageName] = result.value.state;
         for (const item of result.value.changes) changes.push({ app: app.name, packageName: app.packageName, ...item });
@@ -206,7 +312,7 @@ async function main() {
     if (failures.length) process.exitCode = 1;
 }
 
-main().catch(error => {
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main().catch(error => {
     console.error(`ERROR ${error.message}`);
     process.exitCode = 1;
 });

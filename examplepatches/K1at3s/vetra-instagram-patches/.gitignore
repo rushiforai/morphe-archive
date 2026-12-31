@@ -35,3 +35,4 @@ node_modules/
 *.pem
 .env
 .env.*
+__pycache__/

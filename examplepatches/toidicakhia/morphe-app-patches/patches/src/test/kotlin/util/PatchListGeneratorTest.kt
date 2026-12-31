@@ -26,7 +26,7 @@ class PatchListGeneratorTest {
                 writeBytes(byteArrayOf(4))
                 setLastModified(4_000L)
             }
-            val newMpp = File(dir, "patches-1.0.1.mpp").apply {
+            val newMpp = File(dir, "patches-1.0.1-resources.1.mpp").apply {
                 writeBytes(byteArrayOf(3))
                 setLastModified(2_000L)
             }

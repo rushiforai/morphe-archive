@@ -53,8 +53,6 @@ enum SwitchSetting implements PatchSwitch {
             "attachment_off", RestartPolicy.LIVE),
     REMOVE_MODEL_SWITCH_SUGGESTIONS(SettingSection.MESSAGE_BOX, AppliedPatches.REMOVE_MODEL_SWITCH_SUGGESTIONS,
             PatchSettings.REMOVE_MODEL_SWITCH_SUGGESTIONS, "chat_off", RestartPolicy.LIVE),
-    SHOW_EXPERT_AND_VISION_MODELS(SettingSection.MESSAGE_BOX, AppliedPatches.SHOW_EXPERT_AND_VISION_MODELS,
-            PatchSettings.SHOW_EXPERT_AND_VISION_MODELS, "models", RestartPolicy.REQUIRED),
     STANDARD_HOME_GREETING(SettingSection.HOME, AppliedPatches.STANDARD_HOME_GREETING,
             PatchSettings.STANDARD_HOME_GREETING, "greeting", RestartPolicy.REQUIRED),
     SWIPE_TO_OPEN_SETTINGS(SettingSection.HOME, AppliedPatches.SWIPE_TO_OPEN_SETTINGS, PatchSettings.SWIPE_TO_SETTINGS,

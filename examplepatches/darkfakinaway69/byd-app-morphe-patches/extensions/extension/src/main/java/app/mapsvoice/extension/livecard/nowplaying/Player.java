@@ -2,19 +2,18 @@ package app.mapsvoice.extension.livecard.nowplaying;
 
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.media.MediaMetadata;
 import android.media.browse.MediaBrowser;
 import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.text.TextUtils;
 import android.util.Log;
+import android.view.KeyEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,12 +22,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Maps' side of the "Live card: Now playing": connects to the music apps' players (their MediaBrowserService, like
- * Android Auto does) and keeps their media controllers. With several music apps, the card follows the one playing
- * (the one that started playing last, else the one shown last). Everything runs on the main thread.
+ * Maps' side of the "Live card: Now playing": the media controllers of the music apps. With several, the card follows the
+ * one playing (the one that started playing last, else the one shown last). Everything runs on the main thread.
  * <p>
- * YouTube Music only accepts apps on its allowlist; "Live card: Now playing support", applied to YouTube Music, adds
- * Maps to it.
+ * Two ways to an app's player (owner, 2026-12-30):
+ * <ul>
+ * <li>with notification access ({@link MusicAccess}): Android tells which players there are, of any app, patched or not;</li>
+ * <li>YouTube Music and Spotify are also asked to let Maps connect to their player service, like Android Auto. Only a copy
+ * patched with "Live card: Now playing support" does. It then also sends lyrics (the only way to Spotify's), and
+ * works without notification access.</li>
+ * </ul>
  */
 final class Player {
     interface Listener {
@@ -44,9 +47,12 @@ final class Player {
     /**
      * An app that refuses (not patched with "Live card: Now playing support") is asked again less and less often:
      * 15 s, 30 s, 1 min, ... up to 10 min. Each try starts the app's player service, so asking every 15 s kept waking
-     * an unpatched app all the time. Reinstalling or updating the app (patching it) asks again straight away.
+     * an unpatched app all the time. With notification access it is asked only once: the card doesn't need it.
+     * Reinstalling or updating the app (patching it) asks again straight away.
      */
     private static final long REFUSED_MAX_MS = 10 * 60_000;
+    /** An app that doesn't answer a button within this doesn't listen to Maps: it gets a media key instead. */
+    private static final long ANSWER_MS = 1_500;
 
     /** An app that refused: how many times in a row, when to ask next, and the install it refused from. */
     private static final class Refusal {
@@ -71,12 +77,25 @@ final class Player {
     private List<String> songAppsBefore = new ArrayList<>();
     private boolean wanted;
     private final Runnable retry = this::connect;
+    /** Android's list of players, while Maps may see it; null: it may not (or not asked yet). */
+    private MediaSessionManager sessions;
+    /** Maps has notification access, and Android refuses the list all the same. */
+    private boolean blocked;
+    private final MediaSessionManager.OnActiveSessionsChangedListener sessionsChanged = this::follow;
 
-    /** A connection to one music app's player. */
+    /** One music app's player. */
     private final class Link {
-        final ComponentName service;
+        final String pkg;
+        /** Its player service, asked to let Maps connect (YouTube Music and Spotify only), or null. */
+        ComponentName service;
         MediaBrowser browser;
+        /** The service let Maps in: the app is patched. */
+        boolean connected;
         MediaController controller;
+        /** Its song and state changes so far: whether it answers Maps' buttons. */
+        int changes;
+        /** It doesn't: it gets media keys. */
+        boolean keys;
         MediaMetadata metadata;
         PlaybackState state;
         Bundle extras;
@@ -87,6 +106,7 @@ final class Player {
             @Override
             public void onMetadataChanged(MediaMetadata m) {
                 metadata = m;
+                changes++;
                 changed(Link.this);
             }
 
@@ -94,6 +114,7 @@ final class Player {
             public void onPlaybackStateChanged(PlaybackState s) {
                 boolean was = isPlaying(state);
                 state = s;
+                changes++;
                 if (!was && isPlaying(s)) playingSince = SystemClock.uptimeMillis();
                 changed(Link.this);
             }
@@ -106,14 +127,15 @@ final class Player {
 
             @Override
             public void onSessionDestroyed() {
-                Log.i(NowPlaying.TAG, service.getPackageName() + "'s player closed");
+                Log.i(NowPlaying.TAG, pkg + "'s player closed");
                 drop(Link.this);
+                if (sessions != null) follow(activeSessions());   // it may have another one
                 later();
             }
         };
 
-        Link(ComponentName service) {
-            this.service = service;
+        Link(String pkg) {
+            this.pkg = pkg;
         }
     }
 
@@ -141,42 +163,157 @@ final class Player {
     /** Maps is in the background: let the music apps go. */
     void stop() {
         wanted = false;
+        letGo();
+    }
+
+    private void letGo() {
         main.removeCallbacks(retry);
+        unwatch();
         for (Link link : new ArrayList<>(links.values())) drop(link);
         links.clear();
     }
 
-    /** Connects to every music app found that isn't connected yet. */
+    /** Notification access may have been given, or taken away: looks again. */
+    void accessChanged() {
+        if (!wanted || MusicAccess.given(context) == (sessions != null || blocked)) return;
+        refreshApps();
+    }
+
+    /** Notification access was given, but Android refuses the list of players. */
+    boolean isBlocked() {
+        return blocked;
+    }
+
+    /** Follows the players Android tells of, and connects to the apps that let Maps in and aren't connected yet. */
     private void connect() {
         main.removeCallbacks(retry);
         if (!wanted) return;
-        // No card turned on (and no music apps set in the patch's options): nothing to look for, and no asking again.
-        if (!NowPlayingSettings.LiveApps.anyOn(NowPlayingSettings.prefs(context)) && NowPlaying.musicApps().length == 0) {
-            Log.i(NowPlaying.TAG, "no Live card turned on: not looking for music apps");
+        if (!NowPlayingSettings.LiveApps.musicOn(NowPlayingSettings.prefs(context))) {
+            Log.i(NowPlaying.TAG, "the music card is off: not looking for music apps");
             return;
         }
+        boolean sees = watch();
         List<ComponentName> services = findServices();
-        if (services.isEmpty()) {
-            String[] apps = NowPlaying.musicApps();
-            Log.i(NowPlaying.TAG, "no music app found" + (apps.length == 0 ? "" : " (" + TextUtils.join(", ", apps)
-                    + ")"));
+        if (services.isEmpty() && !sees) {
+            Log.i(NowPlaying.TAG, "no notification access, and no music app found");
             later();
             return;
         }
         boolean missing = false;
         for (ComponentName service : services) {
-            Link link = links.get(service.getPackageName());
-            if (link != null && link.browser != null) continue;
-            if (waitingAfterRefusal(service.getPackageName())) {
-                missing = true;
+            Link link = link(service.getPackageName());
+            link.service = service;
+            if (link.browser != null) continue;
+            if (waitingAfterRefusal(link.pkg, sees)) {
+                missing |= !sees;
                 continue;
             }
-            link = new Link(service);
-            links.put(service.getPackageName(), link);
             if (!open(link)) missing = true;
         }
         if (missing) later();
     }
+
+    private Link link(String pkg) {
+        Link link = links.get(pkg);
+        if (link == null) {
+            link = new Link(pkg);
+            links.put(pkg, link);
+        }
+        return link;
+    }
+
+    // Android's list of players (notification access).
+
+    /** Starts listening to the list, and follows what is in it now. False: Maps may not see it. */
+    private boolean watch() {
+        blocked = false;
+        if (!MusicAccess.given(context)) {
+            unwatch();
+            return false;
+        }
+        if (sessions == null) {
+            try {
+                MediaSessionManager manager = context.getSystemService(MediaSessionManager.class);
+                manager.addOnActiveSessionsChangedListener(sessionsChanged, MusicAccess.component(context), main);
+                sessions = manager;
+                Log.i(NowPlaying.TAG, "notification access: following every player");
+            } catch (Throwable t) {   // on the list, but refused all the same
+                Log.w(NowPlaying.TAG, "notification access doesn't show the players", t);
+                blocked = true;
+                return false;
+            }
+        }
+        follow(activeSessions());
+        return true;
+    }
+
+    private void unwatch() {
+        if (sessions == null) return;
+        try {
+            sessions.removeOnActiveSessionsChangedListener(sessionsChanged);
+        } catch (Throwable ignored) {
+        }
+        sessions = null;
+    }
+
+    private List<MediaController> activeSessions() {
+        try {
+            return sessions.getActiveSessions(MusicAccess.component(context));
+        } catch (Throwable t) {
+            Log.w(NowPlaying.TAG, "could not read the players", t);
+            return null;
+        }
+    }
+
+    /**
+     * The players there are now, the most important first. An app Maps is connected to keeps that player. An app no longer
+     * in the list keeps its card until its player closes: some leave the list while paused.
+     */
+    private void follow(List<MediaController> players) {
+        if (!wanted || players == null) return;
+        Map<String, MediaController> best = new LinkedHashMap<>();
+        for (MediaController c : players) {
+            String pkg = c.getPackageName();
+            if (pkg == null || pkg.equals(context.getPackageName()) || !mayShow(pkg)) continue;
+            MediaController other = best.get(pkg);
+            if (other == null || rank(c) > rank(other)) best.put(pkg, c);
+        }
+        for (Map.Entry<String, MediaController> e : best.entrySet()) {
+            Link link = link(e.getKey());
+            if (!link.connected) use(link, e.getValue());
+        }
+    }
+
+    /** Of an app's several players: the one playing a song, else one with a song. */
+    private static int rank(MediaController c) {
+        if (title(c.getMetadata()) == null) return 0;
+        return isPlaying(c.getPlaybackState()) ? 2 : 1;
+    }
+
+    /** The "Music apps" patch option limits the card to its apps. */
+    private static boolean mayShow(String pkg) {
+        String[] only = NowPlaying.musicApps();
+        if (only.length == 0) return true;
+        for (String app : only) if (app.equals(pkg)) return true;
+        return false;
+    }
+
+    /** From now on the link follows this player. */
+    private void use(Link link, MediaController controller) {
+        if (link.controller != null) {
+            if (link.controller.getSessionToken().equals(controller.getSessionToken())) return;
+            release(link);
+        }
+        link.controller = controller;
+        controller.registerCallback(link.callback, main);
+        link.metadata = controller.getMetadata();
+        link.state = controller.getPlaybackState();
+        link.extras = controller.getExtras();
+        if (isPlaying(link.state)) link.playingSince = SystemClock.uptimeMillis();
+        changed(link);
+    }
+
+    // The player services of patched apps.
 
     private boolean open(final Link link) {
         final ComponentName service = link.service;
@@ -187,40 +324,34 @@ final class Player {
                 public void onConnected() {
                     if (link.browser != b[0]) return;
                     try {
-                        link.controller = new MediaController(context, b[0].getSessionToken());
-                        link.controller.registerCallback(link.callback, main);
-                        link.metadata = link.controller.getMetadata();
-                        link.state = link.controller.getPlaybackState();
-                        link.extras = link.controller.getExtras();
-                        if (isPlaying(link.state)) link.playingSince = SystemClock.uptimeMillis();
-                        refusals.remove(service.getPackageName());
-                        Log.i(NowPlaying.TAG, "connected to " + service.getPackageName());
-                        changed(link);
+                        MediaController controller = new MediaController(context, b[0].getSessionToken());
+                        link.connected = true;
+                        link.keys = false;
+                        refusals.remove(link.pkg);
+                        Log.i(NowPlaying.TAG, "connected to " + link.pkg);
+                        use(link, controller);
                     } catch (Throwable t) {
                         Log.w(NowPlaying.TAG, "no media controller", t);
-                        drop(link);
-                        later();
+                        lost(link);
                     }
                 }
 
                 @Override
                 public void onConnectionFailed() {
                     if (link.browser != b[0]) return;
-                    long wait = refused(service.getPackageName());
-                    Log.w(NowPlaying.TAG, service.getPackageName() + " refused the connection (YouTube Music or Spotify: "
-                            + "is it patched with \"Live card: Now playing support\"?); asking again in "
-                            + (wait / 1000) + " s");
                     link.browser = null;
-                    drop(link);
-                    later();
+                    long wait = refused(link.pkg);
+                    boolean sees = sessions != null;
+                    Log.i(NowPlaying.TAG, link.pkg + " isn't patched with \"Live card: Now playing support\""
+                            + (sees ? "" : "; asking again in " + (wait / 1000) + " s"));
+                    if (!sees) later();
                 }
 
                 @Override
                 public void onConnectionSuspended() {
                     if (link.browser != b[0]) return;
                     link.browser = null;
-                    drop(link);
-                    later();
+                    lost(link);
                 }
             }, null);
             link.browser = b[0];
@@ -231,6 +362,27 @@ final class Player {
             link.browser = null;
             return false;
         }
+    }
+
+    /** The app's player service went away: its player may still be in Android's list. */
+    private void lost(Link link) {
+        drop(link);
+        if (sessions != null) follow(activeSessions());
+        later();
+    }
+
+    /**
+     * Whether the installed [app] (YouTube Music or Spotify) is patched for the card: true or false once it answered, null
+     * before (or not installed).
+     */
+    Boolean patched(String app) {
+        Boolean answer = null;
+        for (Link l : links.values()) {
+            if (!app.equals(MusicApps.of(l.pkg))) continue;
+            if (l.connected) return true;
+            if (refusals.containsKey(l.pkg)) answer = false;
+        }
+        return answer;
     }
 
     /** Notes a refusal by [pkg]; returns how long until it is asked again. */
@@ -247,15 +399,18 @@ final class Player {
         return wait;
     }
 
-    /** True while [pkg] refused lately and isn't due to be asked again (unless it was reinstalled or updated). */
-    private boolean waitingAfterRefusal(String pkg) {
+    /**
+     * True while [pkg] refused lately and isn't due to be asked again (unless it was reinstalled or updated); with
+     * notification access ([once]) it isn't asked again.
+     */
+    private boolean waitingAfterRefusal(String pkg, boolean once) {
         Refusal r = refusals.get(pkg);
         if (r == null) return false;
         if (installed(pkg) != r.installed) {   // patched (reinstalled or updated) since: ask now
             refusals.remove(pkg);
             return false;
         }
-        return SystemClock.uptimeMillis() < r.nextAt;
+        return once || SystemClock.uptimeMillis() < r.nextAt;
     }
 
     /** When [pkg] was last installed or updated, or 0. */
@@ -273,13 +428,7 @@ final class Player {
     }
 
     private void drop(Link link) {
-        if (link.controller != null) {
-            try {
-                link.controller.unregisterCallback(link.callback);
-            } catch (Throwable ignored) {
-            }
-            link.controller = null;
-        }
+        release(link);
         if (link.browser != null) {
             try {
                 link.browser.disconnect();
@@ -287,10 +436,20 @@ final class Player {
             }
             link.browser = null;
         }
+        link.connected = false;
         link.metadata = null;
         link.state = null;
         link.extras = null;
         changed(link);
+    }
+
+    private static void release(Link link) {
+        if (link.controller == null) return;
+        try {
+            link.controller.unregisterCallback(link.callback);
+        } catch (Throwable ignored) {
+        }
+        link.controller = null;
     }
 
     /** A music app's song or state changed: the card follows the one playing, and is told if that changed. */
@@ -298,7 +457,7 @@ final class Player {
         Link before = active;
         Link best = null;
         for (Link l : links.values()) {
-            if (isPlaying(l.state) && l.metadata != null && (best == null || l.playingSince > best.playingSince)) {
+            if (isPlaying(l.state) && title(l.metadata) != null && (best == null || l.playingSince > best.playingSince)) {
                 best = l;
             }
         }
@@ -309,10 +468,10 @@ final class Player {
         } else {
             chosen = null;
         }
-        if (best == null && active != null && active.metadata != null) best = active;   // paused: stays
+        if (best == null && active != null && title(active.metadata) != null) best = active;   // paused: stays
         if (best == null) {
             for (Link l : links.values()) {
-                if (l.metadata != null) {
+                if (title(l.metadata) != null) {
                     best = l;
                     break;
                 }
@@ -320,7 +479,7 @@ final class Player {
         }
         active = best;
         if (active != before && active != null && before != null) {
-            Log.i(NowPlaying.TAG, "following " + active.service.getPackageName());
+            Log.i(NowPlaying.TAG, "following " + active.pkg);
         }
         List<String> apps = songApps();
         boolean appsChanged = !apps.equals(songAppsBefore);
@@ -330,7 +489,7 @@ final class Player {
 
     /** A song is playing or paused in this app (stopped or none: no). */
     private static boolean hasSong(Link l) {
-        if (l.metadata == null || l.state == null) return false;
+        if (title(l.metadata) == null || l.state == null) return false;
         int st = l.state.getState();
         return st != PlaybackState.STATE_NONE && st != PlaybackState.STATE_STOPPED && st != PlaybackState.STATE_ERROR;
     }
@@ -338,29 +497,21 @@ final class Player {
     /** The music apps with a song playing or paused, in a steady order: one card each, swiped sideways. */
     List<String> songApps() {
         List<String> apps = new ArrayList<>();
-        for (Link l : links.values()) if (hasSong(l)) apps.add(l.service.getPackageName());
+        for (Link l : links.values()) if (hasSong(l)) apps.add(l.pkg);
         return apps;
     }
 
     /** The package of the music app the card follows, or null. */
     String activePackage() {
-        return active == null ? null : active.service.getPackageName();
+        return active == null ? null : active.pkg;
     }
 
-    /**
-     * Settings → Live cards changed (a card shown or not, another copy of an app chosen): lets go of the apps no longer
-     * used, connects to the new ones, and the card follows another app if its own went.
-     */
+    /** Settings → Live cards changed, or what Maps may see: starts again with what is on now. */
     void refreshApps() {
         if (!wanted) return;
-        List<ComponentName> keep = findServices();
-        for (Link link : new ArrayList<>(links.values())) {
-            if (keep.contains(link.service)) continue;
-            drop(link);
-            links.remove(link.service.getPackageName());
-            if (link == active) active = null;
-            if (link == chosen) chosen = null;
-        }
+        letGo();
+        active = null;
+        chosen = null;
         connect();
         changed(null);
     }
@@ -372,7 +523,7 @@ final class Player {
         if (l == active) return true;
         chosen = l;
         chosenAt = SystemClock.uptimeMillis();
-        Log.i(NowPlaying.TAG, "card swiped to " + l.service.getPackageName());
+        Log.i(NowPlaying.TAG, "card swiped to " + l.pkg);
         changed(l);
         return true;
     }
@@ -392,36 +543,31 @@ final class Player {
     }
 
     /**
-     * The music apps' players: the patch option's apps (in its order), else YouTube Music (a renamed, patched one
-     * first, else Google's).
+     * The player services that may let Maps in: of YouTube Music and Spotify, of each the copy playing now, else a patched,
+     * renamed one before the original, the newest of several ({@link MusicApps}). With the "Music apps" option: its apps.
      */
     private List<ComponentName> findServices() {
         List<ComponentName> found = new ArrayList<>();
-        android.content.SharedPreferences prefs = NowPlayingSettings.prefs(context);
-        for (ComponentName c : findAllServices()) {
-            if (NowPlayingSettings.LiveApps.shown(prefs, c.getPackageName())) found.add(c);   // Cards shown
-        }
-        return found;
-    }
-
-    private List<ComponentName> findAllServices() {
-        List<ComponentName> found = new ArrayList<>();
         try {
             List<ResolveInfo> all = MusicApps.players(context);
-            String[] apps = NowPlaying.musicApps();
-            if (apps.length > 0) {
-                for (String app : apps) {
-                    ComponentName c = service(all, app);
-                    if (c != null) found.add(c);
-                }
-                return found;
+            for (String pkg : NowPlaying.musicApps()) {
+                ComponentName c = service(all, pkg);
+                if (c != null) found.add(c);
             }
-            // No "Music apps" option: YouTube Music and Spotify, each the copy chosen in its card's settings, else
-            // (Automatic) a patched, renamed one before the original, the newest of several (MusicApps).
-            android.content.SharedPreferences prefs = NowPlayingSettings.prefs(context);
-            for (String app : NowPlayingSettings.LiveApps.ALL) {
-                MusicApps.Copy copy = MusicApps.used(prefs, app, MusicApps.copies(context, all, app));
-                ComponentName c = copy == null ? null : service(all, copy.pkg);
+            if (NowPlaying.musicApps().length > 0) return found;
+            for (String app : MusicApps.ALL) {
+                String pkg = null;
+                for (Link l : links.values()) {
+                    if (l.controller != null && app.equals(MusicApps.of(l.pkg))) {
+                        pkg = l.pkg;
+                        break;
+                    }
+                }
+                if (pkg == null) {
+                    List<MusicApps.Copy> copies = MusicApps.copies(context, all, app);
+                    if (!copies.isEmpty()) pkg = copies.get(0).pkg;
+                }
+                ComponentName c = pkg == null ? null : service(all, pkg);
                 if (c != null) found.add(c);
             }
         } catch (Throwable t) {
@@ -448,7 +594,12 @@ final class Player {
     /** The music app the card follows (for its icon), or null. */
     String connectedPackage() {
         Link a = active;
-        return a == null ? null : a.service.getPackageName();
+        return a == null ? null : a.pkg;
+    }
+
+    /** The app the card follows is patched: it sends lyrics itself. */
+    boolean activePatched() {
+        return active != null && active.connected;
     }
 
     private MediaController controller() {
@@ -458,21 +609,54 @@ final class Player {
 
     // Controls.
 
-    void playPause() {
-        MediaController c = controller();
+    private interface Press {
+        void on(MediaController.TransportControls controls);
+    }
+
+    /**
+     * Sends a button to the player. An app that isn't patched may drop buttons of apps it doesn't know, without a word
+     * (Spotify looks the sender up): when nothing at all happens, it gets the media key instead, now and from then on.
+     */
+    private void press(int key, Press press) {
+        final Link link = active;
+        final MediaController c = controller();
         if (c == null) return;
-        if (isPlaying(active.state)) c.getTransportControls().pause();
-        else c.getTransportControls().play();
+        if (link.keys) {
+            pressKey(c, key);
+            return;
+        }
+        final int before = link.changes;
+        press.on(c.getTransportControls());
+        if (link.connected) return;
+        main.postDelayed(() -> {
+            if (link.controller != c || link.connected || link.changes != before) return;
+            Log.i(NowPlaying.TAG, link.pkg + " didn't answer the button: media keys from now on");
+            link.keys = true;
+            pressKey(c, key);
+        }, ANSWER_MS);
+    }
+
+    private static void pressKey(MediaController c, int key) {
+        try {
+            c.dispatchMediaButtonEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
+            c.dispatchMediaButtonEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+        } catch (Throwable t) {
+            Log.w(NowPlaying.TAG, "could not press a media key", t);
+        }
+    }
+
+    void playPause() {
+        if (active == null) return;
+        if (isPlaying(active.state)) press(KeyEvent.KEYCODE_MEDIA_PAUSE, MediaController.TransportControls::pause);
+        else press(KeyEvent.KEYCODE_MEDIA_PLAY, MediaController.TransportControls::play);
     }
 
     void previous() {
-        MediaController c = controller();
-        if (c != null) c.getTransportControls().skipToPrevious();
+        press(KeyEvent.KEYCODE_MEDIA_PREVIOUS, MediaController.TransportControls::skipToPrevious);
     }
 
     void next() {
-        MediaController c = controller();
-        if (c != null) c.getTransportControls().skipToNext();
+        press(KeyEvent.KEYCODE_MEDIA_NEXT, MediaController.TransportControls::skipToNext);
     }
 
     /** One of the music app's own actions (like, shuffle, repeat: its PlaybackState custom actions, or compat's). */
@@ -500,6 +684,16 @@ final class Player {
     void seekTo(long ms) {
         MediaController c = controller();
         if (c != null) c.getTransportControls().seekTo(Math.max(0, ms));
+    }
+
+    /** The song's title, or null (some players name none, or only a blank). */
+    static String title(MediaMetadata m) {
+        if (m == null) return null;
+        for (String key : new String[]{MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE}) {
+            String title = m.getString(key);
+            if (title != null && !title.trim().isEmpty()) return title;
+        }
+        return null;
     }
 
     static boolean isPlaying(PlaybackState s) {

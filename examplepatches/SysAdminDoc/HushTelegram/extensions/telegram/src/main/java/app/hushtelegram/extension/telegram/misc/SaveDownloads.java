@@ -67,7 +67,8 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * videos have Telegram's own Save to gallery, and GIFs, voice and round videos stay put. Nothing
  * from a secret chat, self-destructing media, or a chat or message that doesn't allow saving. A
  * second switch, off until turned on, lets that last kind through (#29), and with it photos and
- * videos from such a chat too, since Save to gallery is gone there. A third, also off until turned
+ * videos from such a chat too, since Save to gallery is gone there. A video counts in whichever of
+ * its qualities Telegram streamed or downloaded, see {@link #finished}. A third, also off until turned
  * on, lets view-once and self-destructing photos, videos, voice and round videos through (#9).
  * Telegram keeps those encrypted, so their copy is decrypted on the way, see {@link #open}. A
  * fourth, off until turned on, lets a secret chat's through as well, on top of the second (#82).
@@ -128,6 +129,9 @@ public final class SaveDownloads {
 
         /** Whether the message is view-once or self-destructing media, in any chat. False for anything that isn't a message. */
         boolean timedMedia(Object message);
+
+        /** Each quality Telegram has of the message's video, its own document first, or null for anything that isn't a message. */
+        List<?> qualities(Object message);
     }
 
     static Telegram telegram = new Telegram() {
@@ -180,14 +184,59 @@ public final class SaveDownloads {
         public boolean timedMedia(Object message) {
             return SaveDownloads.timedMedia(message);
         }
+
+        @Override
+        public List<?> qualities(Object message) {
+            return SaveDownloads.qualities(message);
+        }
     };
 
-    /** Copies run here one at a time, off Telegram's download queue. Tests swap in a direct one. */
-    static Executor work = Executors.newSingleThreadExecutor(task -> {
+    /**
+     * Copies run here one at a time, off Telegram's download queue, each knowing how many duress
+     * wipes there had been when it was queued (see {@link #save}). Tests swap in a direct one.
+     */
+    static Executor work = queuedAt(Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "HushTelegram SaveDownloads");
         thread.setDaemon(true);
         return thread;
-    });
+    }));
+
+    /** Guards the list of copies against a duress wipe: the count of wipes, and each write to the list. */
+    private static final Object RECEIPTS_LOCK = new Object();
+    /** How many duress wipes this run has seen. A copy from before one writes nothing after it. */
+    private static volatile long wipes;
+    /** The wipe count when the task running on this thread was queued, set by {@link #queuedAt}. */
+    private static final ThreadLocal<Long> QUEUED = new ThreadLocal<>();
+
+    /** [executor], with each task told the wipe count from when it was queued. */
+    static Executor queuedAt(Executor executor) {
+        return task -> {
+            long queued = wipes;
+            executor.execute(() -> {
+                QUEUED.set(queued);
+                try {
+                    task.run();
+                } finally {
+                    QUEUED.remove();
+                }
+            });
+        };
+    }
+
+    /**
+     * What a duress passcode clears (#79): the list of copies, and the files found waiting. A copy
+     * queued or under way before it writes no note after it, and one that hadn't reached Downloads
+     * yet never does.
+     */
+    static void forgetCopies() {
+        synchronized (RECEIPTS_LOCK) {
+            wipes++;
+            if (!Utils.getContext().getSharedPreferences(RECEIPTS, Context.MODE_PRIVATE).edit().clear().commit()) {
+                throw new IllegalStateException("Couldn't clear " + RECEIPTS);
+            }
+        }
+        forgetFound();
+    }
 
     /**
      * Injected at the start of the finished-download callback, on FileLoader's queue.
@@ -439,7 +488,7 @@ public final class SaveDownloads {
     /** The copy a message's finished file gets, or null when it stays in Telegram. */
     private static Runnable check(String name, File file, Object message) {
         if (telegram.timedMedia(message)) return timed(name, file, message);
-        Object document = telegram.document(message);
+        Object document = finished(name, message);
         // A message's thumbnail or cover loads with the message as its parent too; only the document itself counts.
         if (document == null || !name.equals(telegram.attachName(document)) || !telegram.fileOrSong(message)) {
             return restrictedMedia(name, file, message, document);
@@ -455,6 +504,23 @@ public final class SaveDownloads {
         if (!ticked(kind)) return null;
         if (restricted) HookStatus.counted(FamilyNames.SAVE_DOWNLOADS, secret ? SECRET : RESTRICTED);
         return () -> save(file, display, name, restricted, secret, false, kind);
+    }
+
+    /**
+     * The message's document, or the quality of its video that finished. Telegram names a video it
+     * has in other qualities by the best one, while it streams and downloads whichever quality it
+     * picked, each under its own name, so that one stands in for the video under the same rules.
+     */
+    private static Object finished(String name, Object message) {
+        Object document = telegram.document(message);
+        if (document == null || name.equals(telegram.attachName(document))) return document;
+        List<?> qualities = telegram.qualities(message);
+        if (qualities != null) {
+            for (Object quality : qualities) {
+                if (quality != null && name.equals(telegram.attachName(quality))) return quality;
+            }
+        }
+        return document;
     }
 
     /**
@@ -489,7 +555,7 @@ public final class SaveDownloads {
      * from a secret chat only with the fourth on as well (#82).
      */
     private static Runnable timed(String name, File file, Object message) {
-        Object document = telegram.document(message);
+        Object document = finished(name, message);
         // A video's or voice message's file is its document, a photo's the size the chat shows.
         Object media = document != null ? document : telegram.photo(message);
         if (media == null || !name.equals(telegram.attachName(media))) return null;
@@ -603,9 +669,11 @@ public final class SaveDownloads {
      */
     private static String save(File file, String name, String document, boolean restricted, boolean secret, boolean timed, Kind kind) {
         boolean manual = kind == null;
+        Long queued = QUEUED.get();
+        long since = queued != null ? queued : wipes;
         try {
-            // Turned off or paused while it waited behind other copies.
-            if (!wanted(restricted, secret, timed, kind)) {
+            // Turned off or paused while it waited behind other copies, or a duress wipe came first.
+            if (!wanted(restricted, secret, timed, kind) || since != wipes) {
                 HookStatus.counted(FamilyNames.SAVE_DOWNLOADS, DROPPED);
                 return null;
             }
@@ -619,7 +687,7 @@ public final class SaveDownloads {
                 HookStatus.counted(FamilyNames.SAVE_DOWNLOADS, "file already in shared storage");
                 return manual ? ALREADY_SAVED : null;
             }
-            String result = copy(context, file, name, document, restricted, secret, timed, kind);
+            String result = copy(context, file, name, document, restricted, secret, timed, kind, since);
             HookStatus.counted(FamilyNames.SAVE_DOWNLOADS, result);
             return result;
         } catch (Throwable failure) {
@@ -661,21 +729,23 @@ public final class SaveDownloads {
      * Copies into MediaStore's Downloads, hidden until it's whole, and says what happened. An entry
      * added after the list began is only ever matched by its note, since another file can share its
      * name and size. One added before it is taken once by name and size, see {@link #OLDER_COPY}.
+     * [since] is the duress wipe count the copy started under: a wipe after it drops the copy
+     * before it shows up, and writes no note.
      */
     @RequiresApi(Build.VERSION_CODES.Q)
     private static String copy(Context context, File file, String name, String document, boolean restricted, boolean secret, boolean timed,
-            Kind kind) throws IOException {
+            Kind kind, long since) throws IOException {
         ContentResolver resolver = context.getContentResolver();
         Uri downloads = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
         SharedPreferences receipts = context.getSharedPreferences(RECEIPTS, Context.MODE_PRIVATE);
         long earlier = receipts.getLong(document, -1);
         if (earlier >= 0 && exists(resolver, ContentUris.withAppendedId(downloads, earlier))) return ALREADY_SAVED;
-        long began = began(receipts);
+        long began = began(receipts, since);
         // A noted copy that's gone was deleted on purpose, so it's made again rather than matched.
         if (earlier < 0) {
             long older = olderCopy(resolver, receipts, name, file.length(), began);
             if (older >= 0) {
-                remember(receipts, document, older);
+                remember(receipts, document, older, since);
                 return ALREADY_SAVED;
             }
         }
@@ -694,8 +764,8 @@ public final class SaveDownloads {
                 byte[] buffer = new byte[64 * 1024];
                 for (int read; (read = in.read(buffer)) != -1; ) out.write(buffer, 0, read);
             }
-            // Turned off or paused while it was written: the hidden entry goes and nothing shows up.
-            if (!wanted(restricted, secret, timed, kind)) {
+            // Turned off or paused while it was written, or a duress wipe ran: the hidden entry goes and nothing shows up.
+            if (!wanted(restricted, secret, timed, kind) || since != wipes) {
                 resolver.delete(pending, null, null);
                 return DROPPED;
             }
@@ -710,7 +780,7 @@ public final class SaveDownloads {
             }
             throw failure;
         }
-        remember(receipts, document, ContentUris.parseId(pending));
+        remember(receipts, document, ContentUris.parseId(pending), since);
         return SAVED;
     }
 
@@ -755,11 +825,15 @@ public final class SaveDownloads {
     }
 
     /** When the list began, in MediaStore's seconds, written by the first copy that finds none. -1 if it can't be saved. */
-    private static long began(SharedPreferences receipts) {
+    private static long began(SharedPreferences receipts, long since) {
         long began = receipts.getLong(BEGAN, -1);
         if (began >= 0) return began;
         began = System.currentTimeMillis() / 1000;
-        return receipts.edit().putLong(BEGAN, began).commit() ? began : -1;
+        synchronized (RECEIPTS_LOCK) {
+            // A duress wipe since the copy began: the list stays empty.
+            if (since != wipes) return -1;
+            return receipts.edit().putLong(BEGAN, began).commit() ? began : -1;
+        }
     }
 
     /**
@@ -788,8 +862,18 @@ public final class SaveDownloads {
         return all;
     }
 
-    /** Notes the entry holding [document], and drops the oldest notes past {@link #MAX_RECEIPTS}. */
-    private static void remember(SharedPreferences receipts, String document, long entry) {
+    /**
+     * Notes the entry holding [document], and drops the oldest notes past {@link #MAX_RECEIPTS}.
+     * Nothing is noted once a duress wipe has run since the copy began.
+     */
+    private static void remember(SharedPreferences receipts, String document, long entry, long since) {
+        synchronized (RECEIPTS_LOCK) {
+            if (since != wipes) return;
+            note(receipts, document, entry);
+        }
+    }
+
+    private static void note(SharedPreferences receipts, String document, long entry) {
         Map<String, ?> all = notes(receipts);
         SharedPreferences.Editor edit = receipts.edit().putLong(document, entry);
         int over = all.size() + (all.containsKey(document) ? 0 : 1) - MAX_RECEIPTS;
@@ -831,6 +915,9 @@ public final class SaveDownloads {
 
     /** {@code isSecretMedia()}: view-once or self-destructing media, in a secret chat or not. */
     public static boolean timedMedia(Object message) { return false; }
+
+    /** {@code messageOwner.media.document}, then each of {@code messageOwner.media.alt_documents}, or null for anything that isn't a message. */
+    public static List<?> qualities(Object message) { return null; }
 
     /** {@code FileLoader.getDocumentFileName(document)}. */
     public static String documentName(Object document) { return null; }

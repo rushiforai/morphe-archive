@@ -8,6 +8,8 @@ plugins {
 
 // Not an app to install: a container for the cards' code and resources, loaded by livecard/carinfo/CardModule.
 android {
+    // The texts in every language, shared by the extension and the Compose cards.
+    sourceSets["main"].java.srcDir("../../../extensions/extension/src/words/java")
     namespace = "app.mapsvoice.cards"
     compileSdk = 37          // Material 3 1.5.0 needs it to build
     defaultConfig {

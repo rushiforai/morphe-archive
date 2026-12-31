@@ -10,6 +10,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.showshin.patches.chesscom.board.highlightsCorePatch
+import app.showshin.patches.chesscom.board.legalMovesCorePatch
 import app.showshin.patches.chesscom.misc.settings.settingsPatch
 import app.showshin.patches.chesscom.shared.Constants
 import app.showshin.patches.chesscom.shared.markFeaturePatched
@@ -101,7 +103,7 @@ val arcadePatch = bytecodePatch(
 ) {
     compatibleWith(Constants.COMPATIBILITY)
 
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, legalMovesCorePatch, highlightsCorePatch)
 
     execute {
         markFeaturePatched("arcadePatched")
@@ -297,154 +299,6 @@ val arcadePatch = bytecodePatch(
                 }
             }
         }
-        // Board painters: last move outlined in the mover's colour, and the website's move hints.
-        mutableClassDefBy(LastMovePainterFingerprint.originalClassDef).methods.single { method ->
-            method.returnType == "V" && method.parameterTypes.size == 6 &&
-                method.parameterTypes[0].toString() == "Landroid/graphics/Canvas;" &&
-                method.parameterTypes[1].toString() == "Z" &&
-                method.parameterTypes[2].toString() == "F" &&
-                method.parameterTypes[3].toString() == "F" &&
-                method.parameterTypes[4].toString() == "Lcom/chess/chessboard/a;"
-        }.apply {
-            val shown = firstFieldRead(FUNCTION0)
-            val squares = firstFieldRead(PROVIDER)
-            // 4.10.23 keeps the parameters above v15, so copy them into low locals first.
-            addInstructionsWithLabels(
-                0,
-                """
-                    invoke-static { }, $ARCADE->enabled()Z
-                    move-result v0
-                    if-eqz v0, :morphe_highlights
-                    move-object/from16 v0, p0
-                    iget-object v0, v0, $shown
-                    invoke-interface { v0 }, $FUNCTION0->invoke()Ljava/lang/Object;
-                    move-result-object v0
-                    move-object/from16 v1, p0
-                    iget-object v1, v1, $squares
-                    invoke-interface { v1 }, $PROVIDER->get()Ljava/lang/Object;
-                    move-result-object v1
-                    move-object/from16 v2, p1
-                    move/from16 v3, p2
-                    move/from16 v4, p4
-                    move-object/from16 v5, p5
-                    move-object/from16 v6, p6
-                    invoke-static/range { v0 .. v6 }, $ARCADE->drawLastMove(Ljava/lang/Object;Ljava/lang/Object;Landroid/graphics/Canvas;ZFLjava/lang/Object;Ljava/lang/Object;)V
-                    return-void
-                """,
-                ExternalLabel("morphe_highlights", getInstruction(0)),
-            )
-        }
-
-        mutableClassDefBy(LegalMovesPainterFingerprint.originalClassDef).methods.single { method ->
-            method.returnType == "V" && method.parameterTypes.size == 6 &&
-                method.parameterTypes[0].toString() == "Landroid/graphics/Canvas;" &&
-                method.parameterTypes[1].toString() == "Z" &&
-                method.parameterTypes[2].toString() == "F" &&
-                method.parameterTypes[3].toString() == "F" &&
-                method.parameterTypes[4].toString() == "Lcom/chess/chessboard/a;"
-        }.apply {
-            val shown = firstFieldRead(FUNCTION0)
-            val moves = firstFieldRead(PROVIDER)
-            // The available moves of the position, as the painter itself reads them.
-            val hintsOf = instructions.firstNotNullOfOrNull { instruction ->
-                instruction.methodReference()?.takeIf {
-                    instruction.opcode == Opcode.INVOKE_VIRTUAL && it.parameterTypes.map { type -> type.toString() } == listOf(BOARD) &&
-                        it.returnType == "Ljava/util/Set;"
-                }
-            }
-            if (hintsOf != null) {
-                addInstructionsWithLabels(
-                    0,
-                    """
-                        invoke-static { }, $ARCADE->enabled()Z
-                        move-result v0
-                        if-eqz v0, :morphe_hints
-                        move-object/from16 v0, p0
-                        iget-object v0, v0, $shown
-                        invoke-interface { v0 }, $FUNCTION0->invoke()Ljava/lang/Object;
-                        move-result-object v0
-                        move-object/from16 v1, p0
-                        iget-object v1, v1, $moves
-                        invoke-interface { v1 }, $PROVIDER->get()Ljava/lang/Object;
-                        move-result-object v1
-                        check-cast v1, ${hintsOf.definingClass}
-                        move-object/from16 v6, p5
-                        invoke-virtual { v1, v6 }, $hintsOf
-                        move-result-object v1
-                        move-object/from16 v2, p1
-                        move/from16 v3, p2
-                        move/from16 v4, p4
-                        move-object/from16 v5, p6
-                        invoke-static/range { v0 .. v5 }, $ARCADE->drawHints(Ljava/lang/Object;Ljava/lang/Object;Landroid/graphics/Canvas;ZFLjava/lang/Object;)Z
-                        move-result v0
-                        if-eqz v0, :morphe_hints
-                        return-void
-                    """,
-                    ExternalLabel("morphe_hints", getInstruction(0)),
-                )
-            } else {
-                // 4.10.23+ R8 inlined hint collection into a LinkedHashSet field looped via Iterable.iterator().
-                val cached = instructions.indexOfFirst {
-                    it.opcode == Opcode.IGET_OBJECT && it.fieldReference()?.type == "Ljava/util/LinkedHashSet;"
-                }
-                if (cached < 0) throw PatchException("The move hints were not found")
-                val hints = getInstruction<TwoRegisterInstruction>(cached).registerA
-                val loop = (cached + 1 until instructions.size).firstOrNull { index ->
-                    instructions[index].methodReference()?.let {
-                        it.definingClass == "Ljava/lang/Iterable;" && it.name == "iterator"
-                    } == true && (instructions[index] as? FiveRegisterInstruction)?.registerC == hints
-                } ?: throw PatchException("The move hints loop was not found")
-                replaceInstruction(loop, "invoke-static/range { v$hints .. v$hints }, $ARCADE->hints(Ljava/lang/Object;)Ljava/lang/Object;")
-                addInstructions(
-                    loop + 1,
-                    """
-                        move-result-object v$hints
-                        check-cast v$hints, Ljava/lang/Iterable;
-                        invoke-interface/range { v$hints .. v$hints }, Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;
-                    """,
-                )
-                addInstruction(0, "invoke-static/range { p0 .. p4 }, $ARCADE->hintsFrame(Ljava/lang/Object;Landroid/graphics/Canvas;ZFF)V")
-            }
-        }
-
-        // v2 board legal-move view (used by Rated Puzzles): draw the same Arcade move hints.
-        classDefByOrNull { classDef ->
-            classDef.type.startsWith("Lcom/chess/chessboard/v2/") &&
-                classDef.superclass == "Landroid/view/View;" &&
-                classDef.methods.any {
-                    it.name == "getPossibleMovesHighlights" && it.parameterTypes.isEmpty() &&
-                        it.returnType == "Ljava/util/Set;"
-                }
-        }?.let { v2HintsClass ->
-            val flipGetter = v2HintsClass.methods.singleOrNull {
-                it.parameterTypes.isEmpty() && it.returnType == "Z"
-            } ?: return@let
-            mutableClassDefBy(v2HintsClass).methods.single {
-                it.name == "onDraw" && it.parameters() == listOf("Landroid/graphics/Canvas;") && it.returnType == "V"
-            }.apply {
-                val type = v2HintsClass.type
-                addInstructionsWithLabels(
-                    0,
-                    """
-                        invoke-static { }, $ARCADE->enabled()Z
-                        move-result v0
-                        if-eqz v0, :morphe_v2_hints
-                        move-object/from16 v0, p0
-                        move-object/from16 v1, p1
-                        invoke-virtual { v0 }, $type->${flipGetter.name}()Z
-                        move-result v2
-                        invoke-virtual { v0 }, $type->getSquareSize()F
-                        move-result v3
-                        invoke-virtual { v0 }, $type->getPossibleMovesHighlights()Ljava/util/Set;
-                        move-result-object v4
-                        invoke-static/range { v0 .. v4 }, $ARCADE->drawV2Hints(Landroid/view/View;Landroid/graphics/Canvas;ZFLjava/lang/Object;)Z
-                        move-result v0
-                        if-eqz v0, :morphe_v2_hints
-                        return-void
-                    """,
-                    ExternalLabel("morphe_v2_hints", getInstruction(0)),
-                )
-            }
-        }
+        // Board painters: last move & move hints are hooked by highlightsCorePatch and legalMovesCorePatch.
     }
 }

@@ -221,22 +221,42 @@ public final class GboardRamblerBanglaLexicon {
     }
 
     /**
-     * Repairs malformed geminate+ya clusters such as স্সয়া → স্যা only when the resulting word is
-     * present in the authoritative valid lexicon. Valid input is returned earlier, so it is never
-     * touched, and user-dictionary overrides run before this method.
+     * Repairs malformed geminate+ya clusters (e.g., স্সয়া/স্সযা/সমশ্শয়া → সমস্যা), extra
+     * gemination before yophola (কল্ল্যাণ → কল্যাণ), and non-geminate C+য় (সমসয়া → সমস্যা)
+     * only when the repaired word exists in the authoritative valid lexicon.
      */
+    private static boolean isSibilant(char c) { return c == '\u09b8' || c == '\u09b6' || c == '\u09b7'; }
+    private static boolean isSameOrSibilantPair(char a, char b) { return a == b || (isSibilant(a) && isSibilant(b)); }
+
     private static String repairGeminateYaToJofolaInValid(Snapshot s, String word) {
-        if (word == null || word.length() < 4 || word.indexOf('\u09cd') < 0) return null;
-        for (int i = 0; i + 3 < word.length(); i++) {
-            if (word.charAt(i + 1) != '\u09cd' || word.charAt(i + 2) != word.charAt(i)) continue;
-            int ya = i + 3;
-            boolean decomposed = word.charAt(ya) == '\u09af'
-                    && ya + 1 < word.length() && word.charAt(ya + 1) == '\u09bc';
-            boolean precomposed = word.charAt(ya) == '\u09df';
-            if (!decomposed && !precomposed) continue;
-            int end = ya + (decomposed ? 2 : 1);
-            String candidate = word.substring(0, i) + word.charAt(i) + "\u09cd\u09af" + word.substring(end);
-            if (containsWord(s, candidate)) return candidate;
+        if (word == null || word.length() < 4) return null;
+        int n = word.length();
+        if (word.indexOf('\u09cd') >= 0) {
+            for (int i = 0; i + 3 < n; i++) {
+                char c1 = word.charAt(i), c2 = word.charAt(i + 2);
+                if (word.charAt(i + 1) != '\u09cd' || !isSameOrSibilantPair(c1, c2)) continue;
+                int ya = i + 3, end = -1;
+                if (ya + 1 < n && word.charAt(ya) == '\u09af' && word.charAt(ya + 1) == '\u09bc') end = ya + 2;
+                else if (word.charAt(ya) == '\u09df' || word.charAt(ya) == '\u09af') end = ya + 1;
+                else if (ya + 1 < n && word.charAt(ya) == '\u09cd' && word.charAt(ya + 1) == '\u09af') end = ya + 2;
+                if (end < 0) continue;
+                String candidate = word.substring(0, i) + c1 + "\u09cd\u09af" + word.substring(end);
+                if (containsWord(s, candidate)) return candidate;
+                String homophone = repairSingleHomophoneInValid(s, candidate);
+                if (homophone != null) return homophone;
+            }
+        }
+        if (!hasValidStemAndSuffix(s, word)) {
+            for (int i = 0; i + 1 < n; i++) {
+                char c = word.charAt(i);
+                if (!isBnConsonant(c) || (i > 0 && word.charAt(i - 1) == '\u09cd')) continue;
+                int end = -1;
+                if (i + 2 < n && word.charAt(i + 1) == '\u09af' && word.charAt(i + 2) == '\u09bc') end = i + 3;
+                else if (word.charAt(i + 1) == '\u09df') end = i + 2;
+                if (end < 0) continue;
+                String candidate = word.substring(0, i) + c + "\u09cd\u09af" + word.substring(end);
+                if (containsWord(s, candidate)) return candidate;
+            }
         }
         return null;
     }
@@ -316,8 +336,57 @@ public final class GboardRamblerBanglaLexicon {
         }
         if (word.contains("\u09a8\u09cd\u09a8")) { String hit = matchValidOrSameLenL1(s, word.replace("\u09a8\u09cd\u09a8", "\u09a8\u09cd\u09af")); if (hit != null) return hit; }
         char c0 = word.charAt(0);
-        return (word.length() >= 4 && (c0 == '\u09b8' || c0 == '\u09a6' || c0 == '\u09a4' || c0 == '\u09a8') && word.charAt(1) != '\u09cd' && word.charAt(1) != '\u09bc')
-                ? matchValidOrSameLenL1(s, word.substring(0, 1) + "\u09cd\u09ac" + word.substring(1)) : null;
+        if (word.length() >= 4 && (c0 == '\u09b8' || c0 == '\u09a6' || c0 == '\u09a4' || c0 == '\u09a8') && word.charAt(1) != '\u09cd' && word.charAt(1) != '\u09bc') {
+            String initHit = matchValidOrSameLenL1(s, word.substring(0, 1) + "\u09cd\u09ac" + word.substring(1));
+            if (initHit != null) return initHit;
+        }
+        return repairMedialGeminateConjunctInValid(s, word);
+    }
+
+    private static final String[] SIBILANT_BASES = {"\u09b8", "\u09b6", "\u09b7"};
+    private static final char[] PHOLA_SECONDS = {'\u09af', '\u09ac', '\u09ae'};
+
+    /** Repairs spoken geminate assimilations (e.g. সমস্সা→সমস্যা, বক্তব্ব→বক্তব্য, আত্তীয়→আত্মীয়, সাহাজ্জ→সাহায্য) on a unique lexicon hit. */
+    private static String repairMedialGeminateConjunctInValid(Snapshot s, String word) {
+        if (word == null || word.length() < 4 || word.indexOf('\u09cd') < 0) return null;
+        String uniqueDirect = null, uniqueHomo = null;
+        for (int i = 0, n = word.length(); i + 2 < n; i++) {
+            char c1 = word.charAt(i), c2 = word.charAt(i + 2);
+            if (word.charAt(i + 1) != '\u09cd' || !isSameOrSibilantPair(c1, c2)) continue;
+            String prefix = word.substring(0, i), tail = word.substring(i + 3);
+            int baseCount = isSibilant(c1) ? 3 : 1;
+            for (int b = 0; b < baseCount; b++) {
+                String base = baseCount == 3 ? SIBILANT_BASES[b] : String.valueOf(c1);
+                for (char sec : PHOLA_SECONDS) {
+                    String cand = prefix + base + '\u09cd' + sec + tail;
+                    if (containsWord(s, cand)) {
+                        if (uniqueDirect == null) uniqueDirect = cand;
+                        else if (!uniqueDirect.equals(cand)) return null;
+                    } else if (uniqueDirect == null) {
+                        String h = repairSingleHomophoneInValid(s, cand);
+                        if (h != null) {
+                            if (uniqueHomo == null) uniqueHomo = h;
+                            else if (!uniqueHomo.equals(h)) uniqueHomo = "";
+                        }
+                    }
+                }
+            }
+            if (c1 == '\u099c' && c2 == '\u099c') {
+                String cand = prefix + "\u09af\u09cd\u09af" + tail;
+                if (containsWord(s, cand)) {
+                    if (uniqueDirect == null) uniqueDirect = cand;
+                    else if (!uniqueDirect.equals(cand)) return null;
+                } else if (uniqueDirect == null) {
+                    String h = repairSingleHomophoneInValid(s, cand);
+                    if (h != null) {
+                        if (uniqueHomo == null) uniqueHomo = h;
+                        else if (!uniqueHomo.equals(h)) uniqueHomo = "";
+                    }
+                }
+            }
+        }
+        if (uniqueDirect != null) return uniqueDirect;
+        return (uniqueHomo != null && !uniqueHomo.isEmpty()) ? uniqueHomo : null;
     }
 
     private static String matchValidOrSameLenL1(Snapshot s, String cand) {

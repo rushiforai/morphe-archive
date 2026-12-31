@@ -95,6 +95,16 @@ class ViewNamesGate(unittest.TestCase):
                                                         "c_view": ["B.java"], "box_view": ["B.java"], "d_view": ["B.java"],
                                                         "e_view": ["B.java"], "f_view": ["B.java"]})
 
+    def test_react_tags_need_the_tag_key_and_literal_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = pathlib.Path(folder) / 'Ad.java'
+            source.write_text('new NamedViews().testIds("ad-link", "ad-info")', encoding="utf-8")
+            self.assertEqual(view_names.names(folder), {"react_test_id": ["Ad.java"]})
+            for arguments in ["", '""', "unknown", '"ok", unknown']:
+                source.write_text(f"new NamedViews().testIds({arguments})", encoding="utf-8")
+                with self.assertRaises(view_names.Unreadable):
+                    view_names.names(folder)
+
     def test_what_it_cant_read_fails(self):
         # Review of Q2, finding 4: these were read as no names at all, and passed.
         # Review of Q2b, finding 3: these were read as no names (or an empty name), and passed: what an array holds, an

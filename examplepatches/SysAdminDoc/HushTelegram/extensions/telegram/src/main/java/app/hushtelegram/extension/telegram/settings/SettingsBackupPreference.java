@@ -695,6 +695,35 @@ public class SettingsBackupPreference extends Preference {
         SettingsBackup.Snapshot snapshot = SettingsBackup.Snapshot.fromBundle(chosen);
         // A preview read before the lock went on is answered by the lock too.
         if (snapshot == null || SettingsLock.refuses()) return;
+        // The switches ask for the passcode before they show hidden chats or accounts again, and a
+        // file mustn't be the way round them. Cancel leaves the whole file out.
+        if (unlocksHidden(snapshot)) {
+            page.askPasscode(() -> write(page, snapshot));
+            return;
+        }
+        write(page, snapshot);
+    }
+
+    /**
+     * Whether [snapshot] would turn off Hide picked chats or its passcode while that passcode is on,
+     * Hide accounts or its lock while that lock is on, or Lock picked chats while it's on.
+     */
+    static boolean unlocksHidden(SettingsBackup.Snapshot snapshot) {
+        Map<Setting<?>, Object> changes = snapshot.changes();
+        return HushTelegramPreferenceFragment.passcodeOn()
+                && (turnsOff(changes, Settings.HIDDEN_CHATS) || turnsOff(changes, Settings.HIDDEN_CHATS_PASSCODE))
+                || HushTelegramPreferenceFragment.accountsLockOn()
+                && (turnsOff(changes, Settings.HIDE_ACCOUNTS) || turnsOff(changes, Settings.HIDDEN_ACCOUNTS_LOCK))
+                || HushTelegramPreferenceFragment.chatLockOn() && turnsOff(changes, Settings.CHAT_LOCK);
+    }
+
+    private static boolean turnsOff(Map<Setting<?>, Object> changes, BooleanSetting setting) {
+        return Boolean.FALSE.equals(changes.get(setting));
+    }
+
+    private static void write(HushTelegramPreferenceFragment page, SettingsBackup.Snapshot snapshot) {
+        // The lock may have gone on while the passcode was asked for.
+        if (SettingsLock.refuses()) return;
         Run run = start(IMPORT, L10n.t("Importing settings"));
         if (run == null) return;
         // For what the file names, a page shows what the store now holds rather than reading its own

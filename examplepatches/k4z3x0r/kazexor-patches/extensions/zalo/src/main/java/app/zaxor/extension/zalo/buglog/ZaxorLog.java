@@ -110,6 +110,7 @@ public final class ZaxorLog {
         try {
             if (context == null || appContext != null) return;
             appContext = context;
+            app.zaxor.extension.zalo.shared.ZaloEnv.rememberAppContext(context);
             processName = currentProcessName(context);
             mainProcess = processName == null || processName.equals(context.getPackageName());
             String suffix = mainProcess || processName == null || !processName.contains(":")

@@ -4,7 +4,8 @@
  *
  * Ported from the Notesnook fingerprints in hxreborn/morphe-patches (GPLv3),
  * re-resolved for 3.4.18: React Native's Kotlin rewrite moved the OkHttp callback
- * out of NetworkingModule$ResponseHandler into sendRequestInternal$2.
+ * out of NetworkingModule$ResponseHandler into sendRequestInternal$2. The same
+ * shape holds in 3.4.19.
  */
 
 package dev.hyzor.patches.notesnook.premium
@@ -15,7 +16,7 @@ import app.morphe.patcher.methodCall
 /**
  * The OkHttp callback React Native's networking module registers for every request.
  *
- * In the RN build Notesnook 3.4.18 ships, the callback no longer lives on
+ * In the RN build Notesnook 3.4.19 ships, the callback no longer lives on
  * `NetworkingModule$ResponseHandler` itself (that class became a data holder with
  * `supports()`/`toResponseData()`); the `okhttp3.Callback` implementation is the anonymous
  * class `NetworkingModule$sendRequestInternal$2`. Its `onResponse` reads the response body

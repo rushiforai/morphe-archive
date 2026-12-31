@@ -10,6 +10,7 @@ import android.view.Window;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.SeekBar;
 
+import app.voidhack.extension.applemusic.immersive.ImmersivePlayerController;
 
 /** Keeps control touches with their views until a downward drag claims the stream. */
 final class GlassPlayerControlsTouch {
@@ -136,6 +137,10 @@ final class GlassPlayerControlsTouch {
         AccessibilityManager accessibility = (AccessibilityManager)
                 sheet.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
         if (accessibility != null && accessibility.isTouchExplorationEnabled()) return false;
+        if (ImmersivePlayerController.hidesChrome(controls)) {
+            if (contains(LiquidGlass.findVisible(page, "voidhack_landscape_lyrics"), x, y)) return false;
+            return contains(controls, x, y) || contains(page.findViewWithTag("app.voidhack.sing.controls"), x, y);
+        }
         if (controls == null || contains(LiquidGlass.findVisible(page, "vocal_ctrl"), x, y)) return false;
         View progress = LiquidGlass.find(controls, "progress");
         if (progress instanceof SeekBar && contains(progress, x, y)) return false;

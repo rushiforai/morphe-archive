@@ -32,6 +32,10 @@ private const val INSTANT_EXCEPTION = "Ljava/lang/Exception;"
 private const val INSTANT_SHUTTER_CALL = "Lapp/hushmessenger/extension/InstantGallery;->shutter(Ljava/lang/Object;Ljava/lang/Object;)I"
 private const val INSTANT_ANSWER_CALL = "Lapp/hushmessenger/extension/InstantGallery;->answer(Ljava/lang/Object;)I"
 private const val INSTANT_FRAME_CALL = "Lapp/hushmessenger/extension/InstantGallery;->frame(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;"
+private const val INSTANT_RING_CALL = "Lapp/hushmessenger/extension/InstantGalleryButton;->ring(Landroid/view/View;)V"
+
+/** #427: the Instants shutter, a FrameLayout that keeps its real name in every 591 build. */
+internal const val INSTANT_RING = "Lcom/facebook/messaging/quicksnap/creation/ui/ImmersiveCenterRing;"
 private val INSTANT_STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 private val INSTANT_INSTANCE_CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE)
 private val INSTANT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
@@ -173,9 +177,17 @@ internal fun findInstantSites(classes: Iterable<ClassDef>, listener: String, hel
 }
 
 /**
- * The shutter, the sender and the frame builder their listener's helper calls. Nothing unless every capture callback
- * names one listener and all three are in [classes]: the gallery needs the hold at the shutter, the gate at the sender
- * and the drop at the photo read.
+ * #427: the shutter ring's onLayout, the framework's override: an instance method with code taking (ZIIII) and
+ * returning nothing. The gallery button is put beside the ring from here.
+ */
+internal fun Method.isInstantRingLayout() = definingClass == INSTANT_RING && name == "onLayout" &&
+    instantParams() == listOf("Z", "I", "I", "I", "I") && returnType == "V" && !AccessFlags.STATIC.isSet(accessFlags) &&
+    !AccessFlags.ABSTRACT.isSet(accessFlags) && implementation != null
+
+/**
+ * The shutter, the sender, the frame builder their listener's helper calls, and the shutter ring's onLayout. Nothing
+ * unless every capture callback names one listener and all four are in [classes]: the gallery needs the hold at the
+ * shutter, the gate at the sender and the drop at the photo read, and its button needs the ring.
  */
 internal fun findInstantGallery(classes: Iterable<ClassDef>): List<Method> {
     val captures = instantCaptures.sites(classes)
@@ -183,10 +195,12 @@ internal fun findInstantGallery(classes: Iterable<ClassDef>): List<Method> {
     val (listener, helper) = captures.map { (cls, capture) -> cls.type to capture.instantHelperCall().toString() }.distinct().singleOrNull()
         ?: return emptyList()
     val builder = captures.first().first.methods.first { it.hookId() == helper }.instantBuilderCall().toString()
-    val frame = classes.classesByType()[builder.substringBefore("->")]?.methods?.singleOrNull { it.hookId() == builder }
+    val types = classes.classesByType()
+    val frame = types[builder.substringBefore("->")]?.methods?.singleOrNull { it.hookId() == builder }
         ?: return emptyList()
     val (shutter, sender) = findInstantSites(classes, listener, helper) ?: return emptyList()
-    return listOf(shutter, sender, frame)
+    val ring = types[INSTANT_RING]?.methods?.singleOrNull { it.isInstantRingLayout() } ?: return emptyList()
+    return listOf(shutter, sender, frame, ring)
 }
 
 /** The sender's shape: an instance method taking a Bitmap and the photo operation and answering a boolean. */
@@ -206,9 +220,15 @@ private fun Method.instantParameterWord(type: String): Int? {
 /**
  * The shutter and the sender take an entry check: two locals neither has used yet when it starts, and nothing landing
  * on its first instruction. The frame builder takes a check after each of its 1 to 4 photo reads, none of them a
- * landing. Each read is a frame builder's (the static hook) and is returned. The other two return none.
+ * landing. Each read is a frame builder's (the static hook) and is returned. The other two return none. The ring's
+ * onLayout takes a call at its start, which needs no local, and returns none either.
  */
 internal fun MutableMethod.validateInstantGallery(): List<InstantFrameRead> {
+    if (definingClass == INSTANT_RING) {
+        if (!isInstantRingLayout()) instantChanged("${hookId()} isn't the shutter ring's onLayout")
+        if (0 in jumpTargets()) instantChanged("a branch to the start of ${hookId()}")
+        return emptyList()
+    }
     if (AccessFlags.STATIC.isSet(accessFlags)) {
         val reads = instantFrameReads()
         if (reads.isEmpty() || reads.size > 4) instantChanged("${reads.size} photo reads in ${hookId()}")
@@ -232,10 +252,15 @@ internal fun MutableMethod.validateInstantGallery(): List<InstantFrameRead> {
  * keeps the held operation from the frame of the camera's preview Messenger answers it with as the camera closes. Each
  * photo read in the frame builder goes through the extension, which throws on a back-out, into the helper's own drop.
  * Off, Pause, safe mode and every other operation run as Messenger wrote them. [siblings] are the control's other hooks,
- * where the shutter finds the sender's operation type.
+ * where the shutter finds the sender's operation type. The ring hands itself to the extension each time it's laid out,
+ * before its own layout, for the gallery button beside it (#427).
  */
 internal fun MutableMethod.injectInstantGallery(siblings: List<Method>) {
     val reads = validateInstantGallery()
+    if (definingClass == INSTANT_RING) {
+        addInstructions(0, "invoke-static/range {p0 .. p0}, $INSTANT_RING_CALL")
+        return
+    }
     if (AccessFlags.STATIC.isSet(accessFlags)) {
         // Bottom up, so the earlier indexes stay where they were read.
         for (read in reads.sortedByDescending { it.at }) {

@@ -72,6 +72,7 @@ import io.github.sabopura.violatv.Fields;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Switches;
+import io.github.sabopura.violatv.layout.Amoled;
 import io.github.sabopura.violatv.playback.Tools;
 
 /**
@@ -494,6 +495,8 @@ public class StreamTintTest {
         Switches.choose(Features.CHOICE_INTERFACE_STREAM_TINT_STRENGTH, "60");
         StreamTint.look(activity, decor);
         assertEquals(0.6, session.strength, 1e-9);
+        assertTrue(session.moving);
+        assertEquals(full, tinted.entry.shown);
         session.frame(Long.MAX_VALUE / 2);
         assertNotEquals(full, tinted.entry.shown);
         // The screen leaves its window in the middle of a move: the move ends where it was going, and the tint with it.
@@ -1138,6 +1141,56 @@ public class StreamTintTest {
     }
 
     @Test
+    public void amoledTakesChatBeforeTheFirstFrameAndKeepsItWhenTintStops() {
+        when(decor.getChildCount()).thenReturn(1);
+        when(decor.getChildAt(0)).thenReturn(video);
+        int[] color = {Nocturne.CHAT_VEIL};
+        ColorDrawable veil = mock(ColorDrawable.class);
+        when(veil.getColor()).thenAnswer(call -> color[0]);
+        when(veil.mutate()).thenReturn(veil);
+        doAnswer(call -> color[0] = call.getArgument(0)).when(veil).setColor(anyInt());
+        View chat = viewWith(veil);
+        GradientDrawable body = shape(Nocturne.BG, false);
+        viewWith(body);
+        StreamTint.Session session = looked();
+        assertTrue(chat.getBackground() instanceof StreamTint.Tinted);
+        assertNull(session.stream);
+
+        Switches.set(Features.INTERFACE_AMOLED, true);
+        Amoled.paint(activity, decor);
+        session = looked();
+        assertNull(session.stream);
+        assertSame(veil, chat.getBackground());
+        assertEquals(0xD9000000, veil.getColor());
+        assertEquals(0xFF000000, current(body));
+        session.tick();
+        Switches.set(Features.INTERFACE_STREAM_TINT, false);
+        Amoled.paint(activity, decor);
+        StreamTint.look(activity, decor);
+        assertNull(StreamTint.session);
+        assertEquals(0xD9000000, veil.getColor());
+        assertEquals(0xFF000000, current(body));
+        Switches.set(Features.INTERFACE_AMOLED, false);
+        Amoled.paint(activity, decor);
+        assertEquals(Nocturne.CHAT_VEIL, veil.getColor());
+        assertEquals(Nocturne.BG, current(body));
+
+        // Both switches can change while the player is behind settings.
+        Switches.set(Features.INTERFACE_STREAM_TINT, true);
+        looked().tick();
+        Switches.set(Features.INTERFACE_STREAM_TINT, false);
+        Switches.set(Features.INTERFACE_AMOLED, true);
+        Amoled.paint(activity, decor);
+        StreamTint.look(activity, decor);
+        assertNull(StreamTint.session);
+        assertNull(StreamTint.carried);
+        assertEquals(0xD9000000, veil.getColor());
+        assertEquals(0xFF000000, current(body));
+        Switches.set(Features.INTERFACE_AMOLED, false);
+        Amoled.paint(activity, decor);
+    }
+
+    @Test
     public void withAmoledOnTheScreenBasesAndGlowStayUntintedWhileSurfacesTint() {
         // QA 1.1.0, Q20-2: AMOLED paints Nocturne.BG pure black; screen bases and under-video glow must stay untinted
         // so the chat list does not jump from pure black header to a bright tinted green band.
@@ -1145,15 +1198,16 @@ public class StreamTintTest {
         Switches.choose(Features.CHOICE_INTERFACE_STREAM_TINT_STRENGTH, "80");
         StreamTint.Session session = looked();
         session.tick();
-        assertEquals("screen base stays untinted under AMOLED", Nocturne.BG, session.shown(Nocturne.BG));
-        assertEquals("translucent screen base stays untinted under AMOLED", 0xD90C0B11, session.shown(0xD90C0B11));
+        assertEquals("screen base is black under AMOLED", 0xFF000000, session.shown(Nocturne.BG));
+        assertEquals("chat stays black at its original opacity", 0xD9000000, session.shown(0xD90C0B11));
         assertEquals("under-video glow is suppressed under AMOLED", 0, session.glowShown >>> 24);
         assertNotEquals("surfaces still take the stream tint under AMOLED", Nocturne.S1, session.shown(Nocturne.S1));
 
         // Toggling AMOLED off live brings back the screen tint and under-video glow.
         Switches.set(Features.INTERFACE_AMOLED, false);
-        StreamTint.look(activity, decor);
+        session = looked();
         assertNotEquals("screen base tints once AMOLED turns off", Nocturne.BG, session.shown(Nocturne.BG));
+        assertNotEquals(0xD9000000, session.shown(0xD90C0B11));
         assertTrue("under-video glow returns once AMOLED turns off", (session.glowShown >>> 24) > 0);
 
         // If AMOLED failed in Guard, StreamTint treats it as off.

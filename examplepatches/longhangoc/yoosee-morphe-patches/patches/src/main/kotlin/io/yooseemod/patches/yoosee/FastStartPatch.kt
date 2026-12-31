@@ -20,7 +20,7 @@ private val AD_STARTUP_METADATA = setOf(
 @Suppress("unused")
 val fastStartPatch = patch(
     name = "Yoosee Fast Start",
-    description = "Removes ad/tracking startup providers from AndroidManifest.xml, skips ad SDK & eager WebView pre-initialization on launch, and removes the forced 500ms splash screen delay for faster startup and lower RAM usage.",
+    description = "Removes ad/tracking startup providers from AndroidManifest.xml, skips ad SDK initialization on launch, and removes the forced 500ms splash screen delay for faster startup and lower RAM usage.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_YOOSEE)
@@ -55,20 +55,7 @@ val fastStartPatch = patch(
             """
         )
 
-        // 3. Skip eager WebView pre-initialization during cold start (WebView still loads lazily when needed).
-        WebViewInitiatorInitFingerprint.method.addInstructions(
-            0,
-            """
-                invoke-static {}, $EXTENSION_CLASS->isFastStart()Z
-                move-result v0
-                if-eqz v0, :skip_morphe_webview_preinit
-                return-void
-                :skip_morphe_webview_preinit
-                nop
-            """
-        )
-
-        // 4. Strip ad & telemetry auto-init ContentProviders and AndroidX Startup initializers
+        // 3. Strip ad & telemetry auto-init ContentProviders and AndroidX Startup initializers
         //    that otherwise run before Application.onCreate().
         resourceXml("AndroidManifest.xml").use { manifest ->
             manifest.elements("provider")

@@ -1,0 +1,42 @@
+name: Sources health
+
+# Every 6 hours, asks the real Blitzer.de and Radarbot servers what Waze asks them (lufop/health.py). One issue
+# while one of them does not answer or can no longer be read, closed once it can. This never touches the releases.
+
+on:
+  schedule:
+    - cron: '47 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Keep the schedule alive
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        run: gh workflow enable health.yml -R "$GITHUB_REPOSITORY"
+
+      - name: Ask them, and once more 5 minutes later if that fails
+        run: |
+          WELL=true
+          python3 lufop/health.py | tee health.log || true
+          if grep -q FAILED health.log; then sleep 300; python3 lufop/health.py | tee health.log || true; fi
+          if ! grep -q "^ok" health.log || grep -q FAILED health.log; then WELL=false; fi
+          {
+            echo "Une source de radars ne répond plus comme avant. Les autres continuent, et Waze garde ce qu'il a déjà."
+            echo "*A camera source no longer answers as before. The others go on.*"
+            echo; echo '```'; cat health.log; echo '```'
+            echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > body.md
+          python3 lufop/issue.py "Source de radars en panne / camera source down" "$WELL" body.md

@@ -130,6 +130,7 @@ final class Sketches {
         toggle(Settings.SHOW_FILTERED_POST_TAGS, Sketches::filteredPostTags);
         toggle(Settings.MARK_REBLOGGED_POSTS, Sketches::markRebloggedPosts);
         toggle(Settings.PAUSE_ANIMATED_AVATARS, Sketches::pauseAnimatedAvatars);
+        toggle(Settings.SQUARE_AVATARS, Sketches::squareAvatars);
         toggle(Settings.HIDE_NAME_BADGES, Sketches::hideNameBadges);
         // Interface: text and colors.
         toggle(Settings.TEXT_SIZE, Sketches::biggerText);
@@ -603,6 +604,27 @@ final class Sketches {
         for (int i = 1; i <= 2; i++) {
             p.outline(4 - i * 1.4f, middle - 3.5f - i * 1.4f, 11 + i * 1.4f, middle + 3.5f + i * 1.4f, 2.4f, 0.6f, p.accent);
         }
+    }
+
+    /**
+     * The posts' avatars as circles, the first in the accent, then the same avatars as the squares
+     * with rounded corners older Tumblr versions drew.
+     */
+    private static void squareAvatars(Phone p, boolean on) {
+        p.statusBar();
+        float top = p.header(STATUS, 0, 0) + 2;
+        for (int n = 0; top < TABS_TOP; n++) {
+            Post post = p.post();
+            int avatar = n == 0 ? p.accent : post.avatar;
+            post.avatar = 0;
+            float end = p.draw(post, top);
+            float middle = top + 6;
+            if (on) p.rect(4, middle - 3.5f, 11, middle + 3.5f, 1.6f, avatar);
+            else p.circle(7.5f, middle, 3.5f, avatar);
+            top = end + 4;
+        }
+        p.tabBar(ALL_TABS, -1, 0, -1, 0);
+        p.navigationBar();
     }
 
     /** A badge after the blog's name in the post's header, in the accent, then the name alone in its place. */

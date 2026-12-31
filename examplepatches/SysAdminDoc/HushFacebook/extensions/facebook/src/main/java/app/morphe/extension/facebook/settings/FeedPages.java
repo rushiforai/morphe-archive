@@ -1079,6 +1079,19 @@ final class FeedPages {
             Utils.showToastShort(SeenPosts.clearedMessage());
             return true;
         });
+        // Home's end note names this switch; this row lets the seen posts back for one visit
+        // without turning it off, which would empty the list.
+        Row visit = new Row(context);
+        visit.setTitle(L10n.t("Show seen posts until Facebook restarts"));
+        visit.setSummary(showingSummary());
+        visit.setPersistent(false);
+        visit.actsAtOnce = true;
+        visit.setOnPreferenceClickListener(p -> {
+            boolean showing = SeenPosts.toggleShowingThisVisit();
+            visit.setSummary(showingSummary());
+            Utils.showToastShort(showing ? showingSummary() : L10n.t("Seen posts are hidden again."));
+            return true;
+        });
         // The keep time follows the switch and is greyed out until it's on. Forget seen posts
         // works either way, so a list is never out of reach.
         onceMore.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
@@ -1087,12 +1100,14 @@ final class FeedPages {
             swiped.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue() && Settings.SEEN_POSTS_IN_REELS.savedValue());
         }
         keep.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
+        visit.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
         seen.setOnPreferenceChangeListener((preference, value) -> {
             boolean now = Boolean.TRUE.equals(value);
             onceMore.setEnabled(now);
             if (inReels != null) inReels.setEnabled(now);
             if (swiped != null) swiped.setEnabled(now && Settings.SEEN_POSTS_IN_REELS.savedValue());
             keep.setEnabled(now);
+            visit.setEnabled(now);
             // Off forgets the list. The file goes on a background thread.
             if (!now) SeenPosts.clear();
             return true;
@@ -1102,7 +1117,15 @@ final class FeedPages {
         if (inReels != null) feed.addPreference(inReels);
         if (swiped != null) feed.addPreference(swiped);
         feed.addPreference(keep);
+        feed.addPreference(visit);
         feed.addPreference(forget);
+    }
+
+    /** What Show seen posts until Facebook restarts says it does, on or off. */
+    private static String showingSummary() {
+        return SeenPosts.showingThisVisit()
+                ? L10n.t("Seen posts show on Home until Facebook restarts. Pull Home down to load them.")
+                : L10n.t("Lets the posts you've seen back on Home for now. The switch and the list stay as they are.");
     }
 
     /** Whether this build can leave a post's song out of its subtitle (#533), counted in with Keep post dates by a test. */
@@ -1448,6 +1471,9 @@ final class FeedPages {
             comments.addPreference(toggle(context, Settings.DEFAULT_COMMENT_ORDER,
                     L10n.t("Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.")));
             comments.addPreference(commentOrderRow(context));
+            comments.addPreference(toggle(context, Settings.COMMENT_ORDER_IN_POST_MENU,
+                    L10n.t("Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. "
+                            + "The order you pick there is how that post's comments open until restart.")));
         }
         if (summaries) {
             comments.addPreference(toggle(context, Settings.HIDE_META_AI_SUMMARIES,
@@ -1570,6 +1596,9 @@ final class FeedPages {
                     L10n.t("In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.")));
             comments.addPreference(toggle(context, Settings.HOLD_REACTOR_PICTURE,
                     L10n.t("In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.")));
+            comments.addPreference(toggle(context, Settings.TAP_REACTOR_PICTURE,
+                    L10n.t("With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile."))
+                    .needs(Settings.HOLD_REACTOR_PICTURE));
             comments.addPreference(toggle(context, Settings.POST_MENU_BLOCK,
                     L10n.t("A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.")));
             comments.addPreference(toggle(context, Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS,

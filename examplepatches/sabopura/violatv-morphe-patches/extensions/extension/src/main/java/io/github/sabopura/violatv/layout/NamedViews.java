@@ -83,7 +83,7 @@ public final class NamedViews {
     }
 
     /** Also hides React Native views whose react_test_id tag matches any of [tags]. */
-    NamedViews testIds(String... tags) {
+    public NamedViews testIds(String... tags) {
         this.testIds = tags;
         return this;
     }
@@ -144,6 +144,14 @@ public final class NamedViews {
         if (listened.put(view, Boolean.TRUE) == null) view.addOnAttachStateChangeListener(leaving);
         view.setVisibility(View.GONE);
         return true;
+    }
+
+    /** Fabric can reset a React control to VISIBLE when its text changes, without laying out the window.
+     * Check only the controls we hid. A recycled view may already belong to another control. */
+    public void rehideReactControls() {
+        for (View view : hidden.keySet()) {
+            if (view.getVisibility() == View.VISIBLE && hasTestId(view)) hide(view);
+        }
     }
 
     private static boolean contains(int[] ids, int id) {

@@ -112,6 +112,28 @@ class SignIn(unittest.TestCase):
                     mock.patch.object(every_version.time, "sleep"):
                 return every_version.on_device("emulator-5578", apkm, build, "31.0.0", "somechannel")
 
+    def test_a_stalled_original_is_not_reported_as_playing(self):
+        # The stock app can stay on LandingActivity or reach a player whose clock never starts.
+        pkg = every_version.smoke.OFFICIAL
+        focus = f"  mCurrentFocus=Window{{1 u0 {pkg}/.LandingActivity}}"
+        playing = [("PLAYING", 1)]
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(every_version.smoke, "adb", return_value="launcher"), \
+                mock.patch.object(every_version.smoke, "install_official", return_value=True), \
+                mock.patch.object(every_version.time, "sleep"), \
+                mock.patch.object(every_version, "open_stream") as opened:
+            for top, states in [("", []), (every_version.PLAYER_VIEW, playing)]:
+                opened.return_value = focus, top, states, states
+                original = every_version.original_focus("emulator-5578", "test.apkm", pathlib.Path(folder), "live")
+                problems, stream = self.on_device(original)
+                self.assertEqual("", stream)
+                self.assertIn("could not verify playback in the original Twitch of this version", problems)
+            opened.return_value = focus, every_version.PLAYER_VIEW, playing, [("PLAYING", 2)]
+            self.assertEqual(focus, every_version.original_focus("emulator-5578", "test.apkm", pathlib.Path(folder), "live"))
+            login = self.LOGIN.replace(PACKAGE, pkg)
+            opened.return_value = login, "", [], []
+            self.assertEqual(login, every_version.original_focus("emulator-5578", "test.apkm", pathlib.Path(folder), "live"))
+
     def test_the_sign_in_screen_the_original_shows_too_leaves_the_stream_not_checked(self):
         problems, stream = self.on_device(self.LOGIN.replace(PACKAGE, "tv.twitch.android.app"))
         self.assertEqual([], problems)

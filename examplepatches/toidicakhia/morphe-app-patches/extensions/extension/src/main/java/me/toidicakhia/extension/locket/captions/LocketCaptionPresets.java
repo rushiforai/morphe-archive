@@ -209,7 +209,7 @@ public final class LocketCaptionPresets {
     }
 
     /**
-     * Rebuilds the native {@code Lze2("⭐ Custom", items)} section from the current settings and
+     * Rebuilds the native Custom and social sections from the current settings and
      * emits an updated {@code Ln3e} into {@code Ld1e.i:Liue} via {@code Ln3e.a(..., 0x39ffff)} +
      * {@code Liue.m(null, updated)}, refreshing both the Capture Review caption pager and the
      * Captions picker bottom sheet live without touching index 0 ({@code "General"}).
@@ -330,8 +330,7 @@ public final class LocketCaptionPresets {
         ensureNativeLiveHandlesResolved();
         Method captionFactory = cachedCaptionFactoryMethod;
         Constructor<?> sectionCtor = cachedSectionCtor;
-        if (captionFactory == null || sectionCtor == null || cachedCaptionItemCtor == null
-                || cachedDecorativeKind == null || cachedStyleCtor == null) {
+        if (captionFactory == null || sectionCtor == null) {
             return null;
         }
         try {
@@ -374,7 +373,7 @@ public final class LocketCaptionPresets {
         return captionFactory.invoke(null, idSuffix, LocketBatteryTag.fill(card.text), card.emoji, colors, card.textColorHex);
     }
 
-    private static String resolveSelectedCaptionId(List<Object> sections, String currentSelected) {
+    private static String resolveSelectedCaptionId(List<?> sections, String currentSelected) {
         String firstId = null;
         Set<String> availableIds = new HashSet<>();
         for (Object section : sections) {
@@ -405,7 +404,7 @@ public final class LocketCaptionPresets {
         return firstId;
     }
 
-    private static Object invokeSendUiCopy(Object currentState, List<Object> updatedSections, String resolvedSelectedId)
+    private static Object invokeSendUiCopy(Object currentState, List<?> updatedSections, String resolvedSelectedId)
             throws Exception {
         Method copyMethod = resolveSendUiCopyMethod(currentState.getClass());
         if (copyMethod == null) {

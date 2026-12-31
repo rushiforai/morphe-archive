@@ -13,22 +13,60 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
-// Names are obfuscated and belong to X 12.53.0-prod.01.
-private const val ROOM_CLASS = "Lcom/x/spaces/ui/room/b;"
+// Participant and role names are the same in X 12.53.0-prod.01 and
+// 12.54.3-prod.01: model/u fields a (user id), c, d (role), e (muted),
+// g (audio level), h; model/y enum values Host/CoHost/Speaker/Listener.
 private const val PARTICIPANT = "Lcom/x/spaces/model/u;"
 private const val ROLE = "Lcom/x/spaces/model/y;"
 private const val MODIFIER = "Landroidx/compose/ui/Modifier;"
 private const val COMPOSER = "Landroidx/compose/runtime/Composer;"
-private const val SCALE_CLASS = "Landroidx/compose/ui/draw/j;"
 private const val PULSE_CLASS = "Lapp/template/extension/xswipe/SpacePulse;"
 private const val PULSE = "xsPulse"
+
+/**
+ * Obfuscated anchors that moved between 12.53 and 12.54.3.
+ *
+ * The participant cell was com.x.spaces.ui.room.b.L in 12.53; R8 repackaged
+ * the room composables in 12.54.3, so the cell is
+ * com.google.android.gms.internal.mlkit_vision_common.o6.o (room/b still
+ * exists there as an unrelated data class). The avatar size(64.dp) call
+ * moved foundation/layout/v3.q -> s3.q, the composer anchor
+ * runtime/i.I(Composer, Object, Function2) -> i.K (12.53 also has an i.K
+ * with that signature but a different body, so the name is picked per
+ * version, never searched as either), and Modifier.scale moved
+ * ui/draw/j.j -> ui/draw/k.k. The animation calls below
+ * (animation/core/f0.b, g.t, j.b, h.getValue) are identical in both.
+ */
+private class PulseAnchors(
+    val roomClass: String,
+    val sizeClass: String,
+    val composerMethod: String,
+    val scaleClass: String,
+    val scaleMethod: String,
+)
+
+private val PULSE_1253 = PulseAnchors(
+    roomClass = "Lcom/x/spaces/ui/room/b;",
+    sizeClass = "Landroidx/compose/foundation/layout/v3;",
+    composerMethod = "I",
+    scaleClass = "Landroidx/compose/ui/draw/j;",
+    scaleMethod = "j",
+)
+
+private val PULSE_1254 = PulseAnchors(
+    roomClass = "Lcom/google/android/gms/internal/mlkit_vision_common/o6;",
+    sizeClass = "Landroidx/compose/foundation/layout/s3;",
+    composerMethod = "K",
+    scaleClass = "Landroidx/compose/ui/draw/k;",
+    scaleMethod = "k",
+)
 
 private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference?.toString().orEmpty()
 
 @Suppress("unused")
 val spaceAvatarPulsePatch = patch(
     name = "Speaker avatar pulse",
-    description = "Experimental: in a Space, a speaker's picture grows and shrinks with how loud their voice is. Open mics are slightly bigger than muted ones.",
+    description = "In a Space, a speaker's picture grows and shrinks with how loud their voice is. Open mics are slightly bigger than muted ones.",
     default = true
 ) {
     category("Spaces")
@@ -37,17 +75,32 @@ val spaceAvatarPulsePatch = patch(
     dependsOn(xExtensionPatch)
 
     execute {
-        val room = mutableClassDefBy(ROOM_CLASS)
+        // The participant cell, matched by signature shape: identical in
+        // both versions except the flow type (flow/j in 12.53, flow/k in
+        // 12.54.3). Unique in each version.
+        fun isCell(parameters: List<String>) =
+            parameters.size == 11 && parameters[0] == PARTICIPANT &&
+                parameters[1] == "Z" && parameters[2] == "Z" &&
+                parameters[3] == "Ljava/lang/Long;" && parameters[4] == "Z" &&
+                parameters[5] == "Lkotlin/jvm/functions/Function1;" &&
+                parameters[6] == MODIFIER &&
+                parameters[7].startsWith("Lkotlinx/coroutines/flow/") &&
+                parameters[8] == "Ljava/lang/String;" &&
+                parameters[9] == COMPOSER && parameters[10] == "I"
 
-        // The participant cell.
+        val oldRoom = mutableClassDefBy(PULSE_1253.roomClass)
+        val is1253 = oldRoom.methods.any { isCell(it.parameterTypes.map { type -> type.toString() }) }
+        val anchors = if (is1253) PULSE_1253 else PULSE_1254
+        val room = if (is1253) oldRoom else mutableClassDefBy(anchors.roomClass)
+
         val cell = room.methods.first { method ->
-            method.name == "L" && method.parameterTypes.firstOrNull()?.toString() == PARTICIPANT
+            isCell(method.parameterTypes.map { it.toString() })
         }
         val code = cell.implementation!!.instructions.toList()
 
         // The avatar size modifier: size(64.dp).
         val size = code.indexOfFirst {
-            it.reference().startsWith("Landroidx/compose/foundation/layout/v3;->q($MODIFIER")
+            it.reference().startsWith("${anchors.sizeClass}->q($MODIFIER")
         }
         require(size >= 0) { "Speaker avatar pulse: avatar not found" }
 
@@ -57,7 +110,7 @@ val spaceAvatarPulsePatch = patch(
             it.reference().startsWith("$PARTICIPANT->c:")
         } as TwoRegisterInstruction).registerB
         val composerRegister = (before.last {
-            it.reference().startsWith("Landroidx/compose/runtime/i;->I($COMPOSER")
+            it.reference().startsWith("Landroidx/compose/runtime/i;->${anchors.composerMethod}(${COMPOSER}Ljava/lang/Object;")
         } as FiveRegisterInstruction).registerC
 
         require(maxOf(modifierRegister, participantRegister, composerRegister) < 16) {
@@ -68,13 +121,13 @@ val spaceAvatarPulsePatch = patch(
         cell.addInstructions(
             size + 2,
             """
-                invoke-static { v$modifierRegister, v$participantRegister, v$composerRegister }, $ROOM_CLASS->$PULSE($MODIFIER$PARTICIPANT$COMPOSER)$MODIFIER
+                invoke-static { v$modifierRegister, v$participantRegister, v$composerRegister }, ${anchors.roomClass}->$PULSE($MODIFIER$PARTICIPANT$COMPOSER)$MODIFIER
                 move-result-object v$modifierRegister
             """
         )
 
         val pulse = ImmutableMethod(
-            ROOM_CLASS,
+            anchors.roomClass,
             PULSE,
             listOf(MODIFIER, PARTICIPANT, COMPOSER).map { ImmutableMethodParameter(it, null, null) },
             MODIFIER,
@@ -118,7 +171,7 @@ val spaceAvatarPulsePatch = patch(
                 check-cast v0, Ljava/lang/Float;
                 invoke-virtual { v0 }, Ljava/lang/Float;->floatValue()F
                 move-result v0
-                invoke-static { p0, v0, v0 }, $SCALE_CLASS->j(${MODIFIER}FF)$MODIFIER
+                invoke-static { p0, v0, v0 }, ${anchors.scaleClass}->${anchors.scaleMethod}(${MODIFIER}FF)$MODIFIER
                 move-result-object v0
                 return-object v0
             """

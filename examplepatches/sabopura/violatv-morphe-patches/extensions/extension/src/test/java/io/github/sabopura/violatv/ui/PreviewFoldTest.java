@@ -35,7 +35,7 @@ public class PreviewFoldTest {
         when(context.getResources()).thenReturn(resources);
         when(context.getApplicationInfo()).thenReturn(new ApplicationInfo());
         when(context.getPackageName()).thenReturn("tv.twitch.android.app");
-        HomePreview preview = spy(new HomePreview(context, Palette.of(context), TwitchStyle.of(context), false));
+        HomePreview preview = spy(new HomePreview(context, Palette.of(context), TwitchStyle.of(context), false, true));
         doReturn(resources).when(preview).getResources();
         return preview;
     }

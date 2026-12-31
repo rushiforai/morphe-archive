@@ -129,6 +129,16 @@ public final class ModernChat {
         return fresh;
     }
 
+    /** {@code ChatFrameLayout.getImageBackground()}: the colour or wallpaper it paints behind the messages, or null. */
+    static Drawable chatBackground(View frame) {
+        try {
+            return (Drawable) frame.getClass().getMethod("getImageBackground").invoke(frame);
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "chat background unavailable", failure);
+            return null;
+        }
+    }
+
     private static int onColor(int background) {
         try {
             return AccentColor.uiOnColor(background, 0xFFFFFFFF);

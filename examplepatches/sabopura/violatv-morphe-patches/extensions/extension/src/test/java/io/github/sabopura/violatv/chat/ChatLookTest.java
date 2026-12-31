@@ -111,19 +111,13 @@ public class ChatLookTest {
         boolean[] values = Features.DEFAULT_ON.clone();
         values[Features.CHAT_LOOK] = true;
         values[Features.CHAT_IMAGE_SIZE] = true;
-        switches(values);
+        Switches.replace(values);
         choices(Features.CHOICE_DEFAULT.clone());
         ChatLook.patched = Patched.parse("{\"twitch\":\"32.2.0\",\"applied\":{\"chat.image_size\":[]},\"skipped\":{}}");
         ChatLook.CHAT_IMAGES.clear();
         Field fitted = ChatLook.class.getDeclaredField("fitted");
         fitted.setAccessible(true);
         fitted.set(null, new WeakReference<Drawable>(null));
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
     }
 
     private static void choices(String[] values) throws ReflectiveOperationException {
@@ -290,12 +284,10 @@ public class ChatLookTest {
     public void offOrAfterAFailureNothingChanges() throws ReflectiveOperationException {
         Text text = new Text(40f, 0xFFEFEFF1);
         ChatLook.Look look = new ChatLook.Look(list(1, Arrays.asList(new Row(text))));
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.CHAT_LOOK] = false;
-        switches(values);
+        Switches.defaultsWithOff(Features.CHAT_LOOK);
         frame(look);
         assertEquals(40f, text.size, 0f);
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.CHAT_LOOK));
+        Switches.truncateAt(Features.CHAT_LOOK);
         frame(look);
         assertEquals(40f, text.size, 0f);
         assertTrue(Guard.failed(Features.CHAT_LOOK));
@@ -484,12 +476,12 @@ public class ChatLookTest {
         choose(Features.CHOICE_CHAT_IMAGE_SIZE_EMOTE, "larger");
         boolean[] values = Features.DEFAULT_ON.clone();
         values[Features.CHAT_IMAGE_SIZE] = true;
-        switches(values);
+        Switches.replace(values);
         assertEquals(101, imageSize(63, Kind.Emote));
         assertEquals(1.6f, ChatLook.emoteScale(), 0f);
         values[Features.CHAT_IMAGE_SIZE] = false;
         values[Features.CHAT_LOOK] = true;
-        switches(values);
+        Switches.replace(values);
         assertEquals(63, imageSize(63, Kind.Emote));
         assertEquals(1f, ChatLook.emoteScale(), 0f);
     }
@@ -510,12 +502,12 @@ public class ChatLookTest {
         choose(Features.CHOICE_CHAT_IMAGE_SIZE_EMOTE, "larger");
         boolean[] values = Features.DEFAULT_ON.clone();
         values[Features.CHAT_IMAGE_SIZE] = false;
-        switches(values);
+        Switches.replace(values);
         assertEquals(63, imageSize(63, Kind.Emote));
         assertEquals(1f, ChatLook.emoteScale(), 0f);
         values[Features.CHAT_IMAGE_SIZE] = true;
         values[Features.CHAT_LOOK] = true;
-        switches(values);
+        Switches.replace(values);
         Drawable image = chatImage();
         try (MockedStatic<ChatLook> chat = mockStatic(ChatLook.class, CALLS_REAL_METHODS)) {
             chat.when(() -> ChatLook.kindOf(image)).thenThrow(new IllegalStateException("changed"));
@@ -556,19 +548,19 @@ public class ChatLookTest {
         verify(notAList, never()).getViewTreeObserver();
         boolean[] values = Features.DEFAULT_ON.clone();
         values[Features.CHAT_LOOK] = false;
-        switches(values);
+        Switches.replace(values);
         ViewGroup off = mock(ViewGroup.class);
         assertSame(off, ChatLook.list(off));
         verify(off, never()).getViewTreeObserver();
-        switches(Features.DEFAULT_ON.clone());
+        Switches.replace(Features.DEFAULT_ON.clone());
         when(list.getViewTreeObserver()).thenThrow(new IllegalStateException("dead"));
         values = Features.DEFAULT_ON.clone();
         values[Features.CHAT_LOOK] = true;
-        switches(values);
+        Switches.replace(values);
         assertSame(list, ChatLook.list(list));
         assertTrue(Guard.failed(Features.CHAT_LOOK));
         // A list that takes no listener at all: the hook catches it, and Twitch gets its list.
-        io.github.sabopura.violatv.core.Switches.unfail(Features.CHAT_LOOK);
+        Switches.unfail(Features.CHAT_LOOK);
         ViewGroup refusing = mock(ViewGroup.class);
         org.mockito.Mockito.doThrow(new IllegalStateException("a newer Android")).when(refusing).addOnAttachStateChangeListener(any());
         assertSame(refusing, ChatLook.list(refusing));

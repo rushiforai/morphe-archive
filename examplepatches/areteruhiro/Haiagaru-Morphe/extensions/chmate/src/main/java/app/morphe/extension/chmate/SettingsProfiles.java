@@ -15,6 +15,7 @@ public final class SettingsProfiles {
     static final String MIME_TYPE="application/vnd.haiagaru.settings", FILE_NAME="Haiagaru-settings.haiagaru";
     /** A change marker without creating a settings-link target for external preferences. */
     static final int CHANGE_MARKER_TAG=0x7e0b0022;
+    static final int CHANGE_MARKER_KEYS_TAG=0x7e0b00a4;
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private interface Rule{boolean accepts(Object value);}
     private static final Map<String,Rule> RULES=new java.util.concurrent.ConcurrentHashMap<>();
@@ -123,10 +124,17 @@ public final class SettingsProfiles {
         booleanKey(BoardCookies.KEY);defaultValue(BoardCookies.KEY,false);
         booleanKey(TemporaryIdNg.SHOW_OPTION);defaultValue(TemporaryIdNg.SHOW_OPTION,TemporaryIdNg.DEFAULT);
         booleanKey(FirstResponseNg.KEY);defaultValue(FirstResponseNg.KEY,FirstResponseNg.DEFAULT);
-        booleanKey(MediaViewerBackGesture.DOUBLE_BACK);
+        booleanKey(MediaViewerBackGesture.DOUBLE_BACK);defaultValue(MediaViewerBackGesture.DOUBLE_BACK,false);
         booleanKey(NativeImagePaging.ENABLED);defaultValue(NativeImagePaging.ENABLED,false);
         numberKey(NativeImagePaging.NEXT,0,4);defaultValue(NativeImagePaging.NEXT,NativeImagePaging.defaultDirection(activity,NativeImagePaging.NEXT));
         numberKey(NativeImagePaging.PREVIOUS,0,4);defaultValue(NativeImagePaging.PREVIOUS,NativeImagePaging.defaultDirection(activity,NativeImagePaging.PREVIOUS));
+        for(String key:new String[]{"videoSwipeBrightness","videoSwipeVolume","videoDoubleTapSeek"}){
+            booleanKey(key);defaultValue(key,false);
+        }
+        booleanKey("videoAutoplay");defaultValue("videoAutoplay",VideoViewerSettings.VIDEO_AUTOPLAY_DEFAULT);
+        booleanKey(VideoViewerSettings.GIF_AUTOPLAY);defaultValue(VideoViewerSettings.GIF_AUTOPLAY,VideoViewerSettings.GIF_AUTOPLAY_DEFAULT);
+        booleanKey("videoYoutubeEnabled");defaultValue("videoYoutubeEnabled",true);
+        choiceKey("videoDoubleTapSeconds",new HashSet<>(Arrays.asList(5,10,15,30,60)));defaultValue("videoDoubleTapSeconds",10);
         numberKey(ViewerCornerControls.BACK,0,3);defaultValue(ViewerCornerControls.BACK,1);
         numberKey(ViewerCornerControls.MORE,0,3);defaultValue(ViewerCornerControls.MORE,0);
         numberKey(VideoViewerSettings.INLINE_LIMIT,1,8);defaultValue(VideoViewerSettings.INLINE_LIMIT,2);
@@ -177,6 +185,7 @@ public final class SettingsProfiles {
             booleanKey(key);defaultValue(key,false);
         }
         booleanKey(VideoViewerSettings.GIF_DEDICATED);defaultValue(VideoViewerSettings.GIF_DEDICATED,false);
+        booleanKey("videoViewerEnabled");defaultValue("videoViewerEnabled",true);
         numberKey(VideoPlaybackDestination.MODE,0,4);defaultValue(VideoPlaybackDestination.MODE,VideoPlaybackDestination.STANDARD);
         stringKey(VideoPlaybackDestination.APP);defaultValue(VideoPlaybackDestination.APP,"");
         RULES.put("userAgent",value->value instanceof String&&ViewingUserAgentRules.valid((String)value));
@@ -192,7 +201,7 @@ public final class SettingsProfiles {
         for(String key:new String[]{ThreadSearchOptions.MENU_SEARCH,ThreadSearchOptions.MENU_SELECTION}){booleanKey(key);defaultValue(key,true);}
         for(String key:new String[]{ThreadSearchOptions.ID,ThreadSearchOptions.WACCHOI,ThreadSearchOptions.NAME}){booleanKey(key);defaultValue(key,false);}
         for(String key:new String[]{VideoViewerSettings.HOLD_SPEED,VideoViewerSettings.TAP_CONTROLS,VideoViewerSettings.CHMATE_GESTURES,
-                VideoViewerSettings.MEDIA_SWIPE,VideoViewerSettings.GIF_AUTOPLAY,VideoViewerSettings.LETTERBOX_TOUCH}){booleanKey(key);defaultValue(key,true);}
+                VideoViewerSettings.MEDIA_SWIPE,VideoViewerSettings.LETTERBOX_TOUCH}){booleanKey(key);defaultValue(key,true);}
         choiceKey("update191TimeoutSeconds",new HashSet<>(Arrays.asList(0,30,60,120)));defaultValue("update191TimeoutSeconds",60);
         numberKey("checkerHeaderPercent",10,60);
         numberKey("hissiViewerResponseSpacingDp",0,20);
@@ -232,6 +241,7 @@ public final class SettingsProfiles {
             try{SiteCardExclusions.parse((String)v);return true;}catch(IllegalArgumentException invalid){return false;}});
         defaultValue(SiteCardExclusions.KEY,SiteCardExclusions.DEFAULT);
         booleanKey(XPostPreviewPosition.ENABLED);
+        booleanKey(XPostMetadata.MEDIA_FALLBACK);defaultValue(XPostMetadata.MEDIA_FALLBACK,true);
         defaultValue(XPostPreviewPosition.ENABLED,true);
         booleanKey(ReadingPosition.ENABLED);
         booleanKey(EmojiFontFallback.ENABLED);
@@ -314,6 +324,15 @@ public final class SettingsProfiles {
         if (external instanceof String) return (String) external;
         Object linked = view == null ? null : view.getTag(SettingLinkEntry.KEY_TAG);
         return linked instanceof String ? (String) linked : null;
+    }
+
+    static boolean hasChangedSetting(android.view.View view, Set<String> customized) {
+        String key = changedSettingKey(view);
+        if (key != null && customized.contains(key)) return true;
+        Object group = view == null ? null : view.getTag(CHANGE_MARKER_KEYS_TAG);
+        if (group instanceof String[]) for (String child : (String[]) group)
+            if (customized.contains(child)) return true;
+        return false;
     }
 
     // Only these feature stores contain preset-managed controls. ChMate preferences,
@@ -773,6 +792,7 @@ public final class SettingsProfiles {
         ExpertSettings.enableOptimizations(out);
         out.put(FastUiAnimations.KEY,true);
         out.put(PosterIdChainNg.PERFORMANCE_KEY,true);
+        out.put(VideoPlaybackDestination.MODE,VideoPlaybackDestination.STANDARD);
         out.put("urlVideoFetchMode",0);
         out.put(GifAutoFetchPolicy.KEY,6);
         out.put(MobileMediaPolicy.IMAGE,3);

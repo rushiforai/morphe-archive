@@ -172,6 +172,9 @@ public final class GboardPatchesSettingsContract {
 
         default void showMessage(String message) {
         }
+
+        default void updatePrimaryAction(String title, String summary, boolean enabled) {
+        }
     }
 
     public static void refresh(FeatureHost host) {
@@ -290,6 +293,11 @@ public final class GboardPatchesSettingsContract {
 
     public static void showMessage(FeatureHost host, String message) {
         submit(host, adapter -> adapter.showMessage(message));
+    }
+
+    public static void updatePrimaryAction(
+            FeatureHost host, String title, String summary, boolean enabled) {
+        submit(host, adapter -> adapter.updatePrimaryAction(title, summary, enabled));
     }
 
     private static void submit(FeatureHost host, Intent intent) {
@@ -490,13 +498,23 @@ public final class GboardPatchesSettingsContract {
 
     public abstract static class PreviewMedia {
         private final String caption;
+        private final boolean selected;
 
         protected PreviewMedia(String caption) {
+            this(caption, false);
+        }
+
+        protected PreviewMedia(String caption, boolean selected) {
             this.caption = caption;
+            this.selected = selected;
         }
 
         public String getCaption() {
             return caption;
+        }
+
+        public boolean isSelected() {
+            return selected;
         }
     }
 
@@ -517,11 +535,15 @@ public final class GboardPatchesSettingsContract {
         private final String assetPath;
 
         public static PreviewVideo fromAsset(String assetPath, String caption) {
-            return new PreviewVideo(assetPath, caption);
+            return new PreviewVideo(assetPath, caption, false);
         }
 
-        private PreviewVideo(String assetPath, String caption) {
-            super(caption);
+        public static PreviewVideo fromAsset(String assetPath, String caption, boolean selected) {
+            return new PreviewVideo(assetPath, caption, selected);
+        }
+
+        private PreviewVideo(String assetPath, String caption, boolean selected) {
+            super(caption, selected);
             this.assetPath = assetPath;
         }
 
@@ -889,6 +911,8 @@ public final class GboardPatchesSettingsContract {
             return this;
         }
 
+        private boolean restartExempt;
+
         public Row setRestartRequired(String restartKey) {
             this.restartKey = restartKey == null || restartKey.isEmpty() ? null : restartKey;
             return this;
@@ -900,6 +924,18 @@ public final class GboardPatchesSettingsContract {
 
         public boolean isRestartRequired() {
             return restartKey != null;
+        }
+
+        public Row setRestartExempt(boolean restartExempt) {
+            this.restartExempt = restartExempt;
+            if (restartExempt) {
+                this.restartKey = null;
+            }
+            return this;
+        }
+
+        public boolean isRestartExempt() {
+            return restartExempt;
         }
 
         public Row setMasterToggle(boolean masterToggle) {

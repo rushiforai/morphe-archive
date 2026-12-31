@@ -1,13 +1,13 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-12-08.
  */
 
 package app.morphe.extension.music.patches;
 
 import android.view.View;
-import android.view.ViewParent;
 
 import androidx.annotation.Nullable;
 
@@ -24,8 +24,7 @@ import java.util.WeakHashMap;
  * and the move made to the artwork on top of it is then made twice. The position in the section is not changed by
  * a move of the section, so the target the app finds is the same docked or not.
  * <p>
- * The artwork (the player) is not in the section, and is moved on its own, by the same offset. It is only moved
- * on its own if no ancestor of it is moved, so no view is moved twice.
+ * MusicGlassArtworkTransform aligns the cover with the resulting window position, wherever it is parented.
  */
 final class MusicGlassDockShift {
     /**
@@ -33,21 +32,13 @@ final class MusicGlassDockShift {
      */
     private final Map<View, MusicGlassTranslationShift> shifts = new WeakHashMap<>();
 
-    /**
-     * Moves the section of the miniplayer and the artwork down on top of the translation the app gives them,
-     * or puts them back if the offset is 0.
-     *
-     * @param artwork The artwork of the player, or null if it is not there.
-     */
-    void apply(View miniplayer, @Nullable View artwork, float offset) {
+    void apply(View miniplayer, float offset) {
         if (offset == 0) {
             restore();
             return;
         }
 
-        View section = getSection(miniplayer);
-        shiftDown(section, offset);
-        if (artwork != null && !isInside(artwork, section)) shiftDown(artwork, offset);
+        shiftDown(getSection(miniplayer), offset);
     }
 
     /**
@@ -75,13 +66,6 @@ final class MusicGlassDockShift {
     @Nullable
     private static View getSection(View miniplayer) {
         return miniplayer.getParent() instanceof View section ? section : null;
-    }
-
-    private static boolean isInside(View view, @Nullable View ancestor) {
-        for (ViewParent parent = view.getParent(); parent != null; parent = parent.getParent()) {
-            if (parent == ancestor) return true;
-        }
-        return false;
     }
 
     private void shiftDown(@Nullable View view, float offset) {

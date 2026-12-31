@@ -20,8 +20,8 @@ Patch bundle created by **Error404rt** using Morphe Patches.
 
 **🎯 Supported versions:**
 
-| 11.1 |
-| :---: |
+| 11.3 | 11.1 |
+| :---: | :---: |
 
 | 💊 Patch | 📜 Description | ⚙️ Options |
 |----------|----------------|-----------|
@@ -35,9 +35,11 @@ Patch bundle created by **Error404rt** using Morphe Patches.
 
 ### Always show other sources
 
-This patch for Anixart 11.1 shows **Search for other options** even when the app would list only official services. The button starts Anixart's built-in search. The patch does not change network settings or guarantee that a provider's videos are reachable.
+This patch shows **Search for other options** even when the app would list only official services. The button starts Anixart's built-in search. The patch does not change network settings or guarantee that a provider's videos are reachable.
 
 ### Remove telemetry
+
+The patch leaves watch history and watched episode synchronization intact.
 
 This patch disables analytics and telemetry collection: AppMetrica initialization and event reporting, Firebase Analytics registration, Anixart's own playback telemetry and Yandex Mobile Ads SDK initialization. Push notifications keep working through Firebase Cloud Messaging and AppMetrica Push (a device token is still sent to those push services for delivery).
 

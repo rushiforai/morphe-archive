@@ -4164,7 +4164,7 @@ How many fingers you hold down on a post or reel to save it.	จำนวนน�
 How long your fingers stay down before the save starts.	ระยะเวลาที่นิ้วต้องแตะค้างไว้ก่อนเริ่มบันทึก
 How round the rounded corners are.	ความโค้งมนของมุมโค้ง
 How far the glow reaches out from a post's photo or video.	ระยะที่แสงเรืองแผ่ออกจากรูปภาพหรือวิดีโอของโพสต์
-How quickly the glow follows the colors of a playing video.	ความเร็วที่แสงเรืองเปลี่ยนตามสีของวิดีโอที่กำลังเล่น
+How quickly the glow follows the colors of a playing video. Fast uses the most battery.	ความเร็วที่แสงเรืองเปลี่ยนตามสีของวิดีโอที่กำลังเล่น ตัวเลือกเร็วใช้แบตเตอรี่มากที่สุด
 How thick the progress bar along the top of a story is.	ความหนาของแถบความคืบหน้าที่ด้านบนของสตอรี่
 Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	บัญชีใดที่ยังอยู่ในแถวสตอรี่ด้านบนของหน้าหลัก ตามเครื่องหมายยืนยันของ Instagram
 What a swipe right on Home opens.	สิ่งที่การปัดขวาบนหน้าหลักจะเปิด
@@ -4355,6 +4355,10 @@ Saved %s	บันทึกเมื่อ %s
 Open captions on the post	เปิดคำบรรยายบนโพสต์
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	การแตะ "เพิ่มเติม" หรือคำบรรยายบนโพสต์ในฟีดจะแสดงคำบรรยายทั้งหมดตรงนั้นแทนการเปิดความคิดเห็น ปุ่มความคิดเห็นยังคงเปิดความคิดเห็นได้
+# context: Reels settings: title of a switch that makes tapping "more" on a reel's cut caption open the whole caption on the reel instead of the caption and comments sheet (discussion #1168). The same words as Open captions on the post in Feed settings, for a reel
+Open captions on the reel	เปิดคำบรรยายบนรีลส์
+# context: Reels settings: help text for Open captions on the reel (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text over a reel
+Tapping "more" or the caption on a reel shows the whole caption right there instead of opening the comments. The comment button still opens them.	การแตะ "เพิ่มเติม" หรือคำบรรยายบนรีลส์จะแสดงคำบรรยายทั้งหมดตรงนั้นแทนการเปิดความคิดเห็น ปุ่มความคิดเห็นยังคงเปิดความคิดเห็นได้
 # context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
 Zoom view once photos	ซูมรูปภาพที่ดูได้ครั้งเดียว
 # context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
@@ -4528,3 +4532,40 @@ How big the name on a shared post's card is. At the standard setting it's the si
 # context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
 Glass top bars on Explore, profiles and Messages	แถบด้านบนแบบกระจกในสำรวจ โปรไฟล์ และข้อความ
 The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	แถบด้านบนในสำรวจ โปรไฟล์ และกล่องข้อความจะกลายเป็นกระจกฝ้าเหมือนแถบด้านบนแบบโปร่งแสงในหน้าหลัก และสิ่งที่เลื่อนขึ้นไปใต้แถบจะมองเห็นแบบเบลอ ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ
+# context: Search comments, the box over a post's comments (#1292): three small toggles under the search field. Regex reads what's typed as a regular expression, Username (its own row) looks only at the name of who wrote each comment, Exact name makes that name match whole; Invalid pattern shows beside the field when the regular expression typed can't be used
+Regex	Regex
+Exact name	ชื่อตรงทั้งหมด
+Invalid pattern	รูปแบบไม่ถูกต้อง
+# context: Clear all button in notifications switch (#1291): its row under Notifications, the pill it puts on Instagram's Notifications page that hides every notification there on this phone alone (long press brings them back), the cover after a tap with Undo, and its toasts
+Clear all button in notifications	ปุ่มล้างทั้งหมดในการแจ้งเตือน
+Puts a Clear all button on your notifications. A tap hides every notification there now, on this phone only, and new ones still show up. Hold the button to bring the cleared ones back. Instagram isn't told.	เพิ่มปุ่มล้างทั้งหมดในการแจ้งเตือนของคุณ แตะเพื่อซ่อนการแจ้งเตือนทั้งหมดที่มีอยู่ตอนนี้ เฉพาะในโทรศัพท์เครื่องนี้ และการแจ้งเตือนใหม่ยังแสดงตามปกติ กดปุ่มค้างไว้เพื่อนำรายการที่ล้างกลับมา Instagram จะไม่รู้
+Clear all	ล้างทั้งหมด
+Show cleared notifications	แสดงการแจ้งเตือนที่ล้างแล้ว
+All caught up	ดูครบหมดแล้ว
+New notifications show up here as they come in.	การแจ้งเตือนใหม่จะแสดงที่นี่เมื่อเข้ามา
+Nothing new to clear.	ไม่มีรายการใหม่ให้ล้าง
+They come back when the page reloads.	จะกลับมาเมื่อโหลดหน้านี้ใหม่
+Nothing cleared to bring back.	ไม่มีอะไรให้นำกลับมา
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	เปลี่ยนเสียงในการโทร
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	เปลี่ยนเสียงของคุณที่อีกฝ่ายได้ยินในการโทรด้วยเสียงหรือวิดีโอ คุณยังได้ยินเสียงตัวเองตามปกติ มีผลตั้งแต่การโทรครั้งถัดไป
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	เสียงในการโทร
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	เสียงทุ้มขึ้น
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	เสียงแหลมขึ้น
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	เสียงหุ่นยนต์
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	อีกฝ่ายจะได้ยินเสียงของคุณทุ้มขึ้น
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	อีกฝ่ายจะได้ยินเสียงของคุณแหลมขึ้น
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	อีกฝ่ายจะได้ยินเสียงของคุณเป็นเสียงหึ่งแบบหุ่นยนต์
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	เปิด "เปลี่ยนเสียงในการโทร" เพื่อใช้ตัวเลือกนี้
+# context: Stories > title and summary of Save stories with their song, the switch after Links in the story menu (#1112): a photo story with a music sticker, saved from the story editor before posting, also gets a video copy in the gallery that plays the song's picked clip
+Save stories with their song	บันทึกสตอรี่พร้อมเพลง
+Saving a photo story with a song from the story editor also saves a video copy that plays the clip you picked.	เมื่อบันทึกสตอรี่รูปภาพที่มีเพลงจากหน้าแก้ไขสตอรี่ จะบันทึกสำเนาวิดีโอที่เล่นท่อนเพลงที่คุณเลือกไว้ด้วย

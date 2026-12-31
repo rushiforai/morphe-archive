@@ -24,6 +24,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -44,6 +48,7 @@ public class KeepDeletedTest {
     private static final KeepDeleted.Keys REAL_KEYS = KeepDeleted.keys;
     private static final KeepDeleted.Accounts REAL_ACCOUNTS = KeepDeleted.accounts;
     private static final java.util.function.LongSupplier REAL_CLOCK = KeepDeleted.clock;
+    private static final java.util.concurrent.Executor REAL_WORK = KeepDeleted.work;
     private static final KeepSecretTimed.Telegram REAL_SECRET_KIND = KeepSecretTimed.telegram;
     private static final KeepSecretTimed.Helpers REAL_HELPERS = KeepSecretTimed.helpers;
     private static final long SELF = 99;
@@ -81,6 +86,7 @@ public class KeepDeletedTest {
         KeepDeleted.keys = REAL_KEYS;
         KeepDeleted.accounts = REAL_ACCOUNTS;
         KeepDeleted.clock = REAL_CLOCK;
+        KeepDeleted.work = REAL_WORK;
         KeepDeleted.STOCK.remove();
         KeepDeleted.forgetAllForTests();
         HookStatus.clear();
@@ -264,6 +270,8 @@ public class KeepDeletedTest {
                     return chats;
                 }
 
+                @Override public ArrayList<Integer> inDialog(long dialogId) { throw new AssertionError("never read whole"); }
+
                 @Override public KeepDeleted.Source source() { return telegram; }
             };
         };
@@ -302,6 +310,8 @@ public class KeepDeletedTest {
 
             @Override public Map<Long, ArrayList<Integer>> byRandom(List<Long> randoms) { throw new AssertionError("never looked up"); }
 
+            @Override public ArrayList<Integer> inDialog(long dialogId) { throw new AssertionError("never read whole"); }
+
             @Override public KeepDeleted.Source source() { return telegram; }
         };
         ArrayList<Object> pending = new ArrayList<>(Arrays.asList(70L));
@@ -312,6 +322,115 @@ public class KeepDeletedTest {
         KeepSecretTimed.deletes(pending, new Object());
         assertEquals(Arrays.asList(70L), pending);
         assertTrue(String.join("\n", HookStatus.report()).contains("secret chat deletion"));
+    }
+
+    @Test public void aSecretChatHistoryTheyClearStaysMarkedDeletedOnlyWithBothSwitchesOn() {
+        // #82: clearing a secret chat's history for both sends one service message, and Telegram
+        // empties the whole chat on this phone right away, open or not.
+        KeepSecretTimed.telegram = dialogId -> dialogId == SECRET;
+        Fake telegram = new Fake(
+                new KeepDeleted.Row(SECRET, -7, false, false, false),
+                new KeepDeleted.Row(SECRET, -8, true, false, false));
+        List<Long> read = new ArrayList<>();
+        Object helper = new Object();
+        List<Object> helpersAsked = new ArrayList<>();
+        KeepSecretTimed.helpers = given -> {
+            helpersAsked.add(given);
+            return new KeepSecretTimed.Deletes() {
+                @Override public void post(Runnable work) { telegram.post(work); }
+
+                @Override public Map<Long, ArrayList<Integer>> byRandom(List<Long> randoms) { throw new AssertionError("never looked up"); }
+
+                @Override public ArrayList<Integer> inDialog(long dialogId) {
+                    read.add(dialogId);
+                    return ids(-7, -8);
+                }
+
+                @Override public KeepDeleted.Source source() { return telegram; }
+            };
+        };
+
+        assertFalse("off by default Telegram empties it", KeepSecretTimed.historyCleared(helper, SECRET));
+        Settings.KEEP_DELETED_MESSAGES.save(true);
+        assertFalse("with Keep self-destructing secret chat messages off", KeepSecretTimed.historyCleared(helper, SECRET));
+        Settings.KEEP_DELETED_MESSAGES.save(false);
+        Settings.KEEP_SECRET_TIMED.save(true);
+        assertFalse("with Keep deleted messages off", KeepSecretTimed.historyCleared(helper, SECRET));
+        assertTrue(telegram.posted.isEmpty());
+
+        Settings.KEEP_DELETED_MESSAGES.save(true);
+        assertTrue("with both on Telegram's emptying is skipped", KeepSecretTimed.historyCleared(helper, SECRET));
+        assertEquals(Arrays.asList(helper), helpersAsked);
+        assertEquals("the chat is read on the storage queue", 1, telegram.posted.size());
+        assertTrue(read.isEmpty());
+        telegram.posted.get(0).run();
+
+        assertEquals(Arrays.asList(SECRET), read);
+        assertTrue("theirs stays, marked deleted", KeepDeleted.isKept(SELF, SECRET, -7));
+        assertFalse(KeepDeleted.isKept(SELF, SECRET, -8));
+        assertEquals("yours goes Telegram's way", Arrays.asList(SECRET + ":[-8]:0"), telegram.stock);
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains("secret chat histories the other person cleared kept"));
+
+        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+        assertFalse("paused, Telegram empties it", KeepSecretTimed.historyCleared(helper, SECRET));
+    }
+
+    @Test public void aClearedSecretChatHistoryTheQueueWontTakeStaysWithTelegram() {
+        Settings.KEEP_DELETED_MESSAGES.save(true);
+        Settings.KEEP_SECRET_TIMED.save(true);
+        Fake telegram = new Fake();
+        telegram.refusePost = true;
+        KeepSecretTimed.helpers = given -> new KeepSecretTimed.Deletes() {
+            @Override public void post(Runnable work) { telegram.post(work); }
+
+            @Override public Map<Long, ArrayList<Integer>> byRandom(List<Long> randoms) { throw new AssertionError("never looked up"); }
+
+            @Override public ArrayList<Integer> inDialog(long dialogId) { throw new AssertionError("never read"); }
+
+            @Override public KeepDeleted.Source source() { return telegram; }
+        };
+        assertFalse(KeepSecretTimed.historyCleared(new Object(), SECRET));
+
+        KeepSecretTimed.helpers = given -> { throw new IllegalStateException("no account"); };
+        assertFalse(KeepSecretTimed.historyCleared(new Object(), SECRET));
+        assertTrue(String.join("\n", HookStatus.report()).contains("cleared secret chat"));
+    }
+
+    @Test public void aSecretChatMessageWhoseTimerRanOutIsLabelledOnTheAccountThatHasIt() {
+        // #82: kept by Keep self-destructing secret chat messages, it shows the deleted label too.
+        KeepSecretTimed.telegram = dialogId -> dialogId == SECRET;
+        Settings.KEEP_SECRET_TIMED.save(true);
+        Fake owner = new Fake(
+                new KeepDeleted.Row(SECRET, -7, false, true, false),
+                new KeepDeleted.Row(SECRET, -8, true, true, false));
+        Fake other = new Fake();
+        other.self = 77;
+        KeepDeleted.accounts = () -> Arrays.asList(owner, other);
+        ArrayList<Object> due = new ArrayList<>(Arrays.asList(-7, -8));
+
+        assertTrue(KeepSecretTimed.task(due, SECRET).isEmpty());
+        assertTrue("with Keep deleted messages off nothing is labelled", owner.posted.isEmpty());
+
+        Settings.KEEP_DELETED_MESSAGES.save(true);
+        assertTrue("still kept", KeepSecretTimed.task(due, SECRET).isEmpty());
+        assertEquals(Arrays.asList(-7, -8), due);
+        assertEquals("each account looks on its storage queue", 1, owner.posted.size());
+        assertEquals(1, other.posted.size());
+        assertFalse(KeepDeleted.isKept(SELF, SECRET, -7));
+        owner.posted.get(0).run();
+        other.posted.get(0).run();
+
+        assertTrue("theirs", KeepDeleted.isKept(SELF, SECRET, -7));
+        assertTrue("and yours, since the timer ran out on both", KeepDeleted.isKept(SELF, SECRET, -8));
+        assertFalse(KeepDeleted.isKept(77, SECRET, -7));
+        assertTrue("nothing goes to Telegram's deletion", owner.stock.isEmpty());
+
+        owner.refusePost = true;
+        assertTrue("a queue that won't take it leaves it kept, unlabelled", KeepSecretTimed.task(new ArrayList<>(Arrays.asList(-9)), SECRET).isEmpty());
+        KeepDeleted.accounts = () -> { throw new ClassNotFoundException("no Telegram"); };
+        assertTrue(KeepSecretTimed.task(new ArrayList<>(Arrays.asList(-9)), SECRET).isEmpty());
+        assertTrue(String.join("\n", HookStatus.report()).contains("secret chat timer label"));
     }
 
     @Test public void viewOnceMediaTheSenderDeletesStaysWhileKeepTimedMediaHoldsIt() {
@@ -1123,9 +1242,84 @@ public class KeepDeletedTest {
         assertEquals(Arrays.asList("10:[1]:0"), telegram.stock);
     }
 
+    @Test public void theMessageABubbleMeasuredIsLetGoOnceItsTimeIsHandedOver() {
+        Settings.KEEP_DELETED_MESSAGES.save(true);
+        KeepDeleted.remember(SELF, Arrays.asList(new long[] {10, 1}));
+        KeepDeleted.keys = message -> new long[] {SELF, 10, 1};
+        assertEquals("deleted 9:41 PM", measured(null).toString());
+        // Telegram formats times outside a bubble's measuring too, as the chat list does.
+        assertEquals("9:41 PM", KeepDeleted.labelled("9:41 PM"));
+
+        // A measuring that put no label in lets go the same way.
+        KeepDeleted.measuring(new Object());
+        CharSequence text = "9:41 PM";
+        assertSame(text, KeepDeleted.painted(text));
+        assertEquals("9:41 PM", KeepDeleted.labelled("9:41 PM"));
+    }
+
+    @Test public void aWipeLetsGoOfTheBubbleBeingMeasured() {
+        Settings.KEEP_DELETED_MESSAGES.save(true);
+        Settings.RED_DELETED_LABEL.save(true);
+        KeepDeleted.remember(SELF, Arrays.asList(new long[] {10, 1}));
+        KeepDeleted.keys = message -> new long[] {SELF, 10, 1};
+        KeepDeleted.measuring(new Object());
+        String label = KeepDeleted.labelled("9:41 PM");
+        assertEquals("deleted 9:41 PM", label);
+
+        KeepDeleted.forgetAll();
+        assertFalse("a label put in before the wipe isn't painted after it", KeepDeleted.painted(label) instanceof Spanned);
+        KeepDeleted.remember(SELF, Arrays.asList(new long[] {10, 1}));
+        assertEquals("and the message it was measuring isn't held", "9:41 PM", KeepDeleted.labelled("9:41 PM"));
+    }
+
+    @Test public void theHourlyLookIsntDoneOnTheThreadDrawingTheBubble() throws Exception {
+        Settings.KEEP_DELETED_DAYS.save(7);
+        CountDownLatch asked = new CountDownLatch(1);
+        AtomicReference<Thread> on = new AtomicReference<>();
+        KeepDeleted.accounts = () -> {
+            on.set(Thread.currentThread());
+            asked.countDown();
+            return Collections.emptyList();
+        };
+        KeepDeleted.measuring(new Object());
+        assertTrue(asked.await(5, TimeUnit.SECONDS));
+        assertNotSame("it reads the saved lists", Thread.currentThread(), on.get());
+    }
+
+    @Test public void aClockSetBackDoesntHoldTheHourlyLookBack() throws Exception {
+        long[] now = {START + 1000 * DAY};
+        KeepDeleted.clock = () -> now[0];
+        Settings.KEEP_DELETED_DAYS.save(7);
+        Semaphore asked = new Semaphore(0);
+        KeepDeleted.accounts = () -> {
+            asked.release();
+            return Collections.emptyList();
+        };
+        KeepDeleted.measuring(new Object());
+        assertTrue(asked.tryAcquire(5, TimeUnit.SECONDS));
+
+        // The clock ran years ahead and is put right: the next look doesn't wait for it to catch up.
+        now[0] = START;
+        KeepDeleted.measuring(new Object());
+        assertTrue("looked again", asked.tryAcquire(5, TimeUnit.SECONDS));
+        // Then once an hour as before, with the clock nudged back a minute inside it.
+        now[0] = START + 30 * 60_000;
+        KeepDeleted.measuring(new Object());
+        now[0] -= 60_000;
+        KeepDeleted.measuring(new Object());
+        now[0] = START + KeepDeleted.SWEEP_EVERY - 1;
+        KeepDeleted.measuring(new Object());
+        assertFalse(asked.tryAcquire(300, TimeUnit.MILLISECONDS));
+        now[0] += 1;
+        KeepDeleted.measuring(new Object());
+        assertTrue(asked.tryAcquire(5, TimeUnit.SECONDS));
+    }
+
     @Test public void bubblesBeingDrawnLookAboutOnceAnHour() {
         long[] now = {START};
         KeepDeleted.clock = () -> now[0];
+        // The look runs on a worker; here it runs as soon as it's handed over.
+        KeepDeleted.work = Runnable::run;
         KeepDeleted.remember(SELF, Arrays.asList(new long[] {10, 1}));
         Fake telegram = new Fake();
         KeepDeleted.accounts = () -> Collections.singletonList(telegram);

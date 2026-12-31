@@ -37,6 +37,7 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import app.hushtelegram.extension.shared.HostLanguageForTests;
 import app.hushtelegram.extension.shared.SettingsContextRule;
 
 @RunWith(RobolectricTestRunner.class)
@@ -115,19 +116,25 @@ public class CustomDialogTest {
         }
     }
 
+    /**
+     * Arabic set the way Telegram sets it: the JVM default and the application's resources, while the
+     * activity's configuration keeps reading left to right (emulator, 2026-12-30). The dialog still
+     * mirrors, and its English message keeps its period at the end while it sits on the right.
+     */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void actionsReflowForActualWidthAndMirrorWithoutChangingHostFlagsOrTheme() {
-        try (ActivityController<Activity> activity = Robolectric.buildActivity(Activity.class).setup()) {
-            Configuration configuration = new Configuration(activity.get().getResources().getConfiguration());
-            configuration.setLocale(new Locale("ar"));
-            activity.get().getResources().updateConfiguration(configuration, activity.get().getResources().getDisplayMetrics());
+        try (ActivityController<HostLanguageForTests.Host> activity =
+                     Robolectric.buildActivity(HostLanguageForTests.Host.class).setup();
+             HostLanguageForTests arabic = HostLanguageForTests.set(new Locale("ar"))) {
+            assertEquals("the activity reads left to right, as on the phone",
+                    View.LAYOUT_DIRECTION_LTR, activity.get().getResources().getConfiguration().getLayoutDirection());
             Context host = new ContextWrapper(activity.get()) {
                 private final ApplicationInfo info = new ApplicationInfo(activity.get().getApplicationInfo());
                 { info.flags &= ~ApplicationInfo.FLAG_SUPPORTS_RTL; }
                 @Override public ApplicationInfo getApplicationInfo() { return info; }
             };
-            Pair<Dialog, LinearLayout> result = CustomDialog.create(host, "إرسال الرسالة", null, null,
-                    "Send", () -> {}, () -> {}, "Keep", () -> {}, true);
+            Pair<Dialog, LinearLayout> result = CustomDialog.create(host, "إرسال الرسالة",
+                    "Copy a short report to the clipboard.", null, "Send", () -> {}, () -> {}, "Keep", () -> {}, true);
             result.first.show();
             try {
                 measure(result.second, 640, 900);
@@ -137,6 +144,11 @@ public class CustomDialogTest {
                 assertEquals(LinearLayout.HORIZONTAL, actions.getOrientation());
                 assertEquals(View.LAYOUT_DIRECTION_RTL, result.second.getLayoutDirection());
                 assertTrue(keep.getLeft() > send.getLeft());
+                TextView message = (TextView) ((ViewGroup) scroll(result.second).getChildAt(0)).getChildAt(0);
+                android.text.Layout lines = message.getLayout();
+                assertEquals("the message lost its period to the left",
+                        android.text.Layout.DIR_LEFT_TO_RIGHT, lines.getParagraphDirection(0));
+                assertEquals("the message sits on the left", lines.getWidth(), lines.getLineRight(0), 1.5f);
                 assertSame(host.getTheme(), result.second.getContext().getTheme());
                 assertEquals(0, host.getApplicationInfo().flags & ApplicationInfo.FLAG_SUPPORTS_RTL);
 

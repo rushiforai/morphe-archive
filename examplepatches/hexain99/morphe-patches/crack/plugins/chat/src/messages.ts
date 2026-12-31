@@ -59,7 +59,7 @@
 // whether its plugin is switched on or even running does not matter for that.
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { REPLY_LIMIT } from './api.ts';
-import type { Addition, Block, Receipt, Room, Snapshot } from './api.ts';
+import type { Addition, Block, Draft, Receipt, Room, Snapshot } from './api.ts';
 import { assemble, SEPARATOR } from './compose.ts';
 import type { Answering, Plan } from './coordinator.ts';
 import { isEventMessage, lastOfPlayer } from '../../lib/crack-chat.ts';
@@ -74,7 +74,6 @@ const AHEAD = -1;
 const UNHELD = '직전 답변에 넣지 못했습니다.';
 const TOO_LATE = '제때 넣지 못했습니다.';
 const NO_ROOM = '직전 답변에 넣을 공간이 부족합니다.';
-const NO_REPLY = '넣을 수 있는 직전 답변이 없습니다.';
 const NO_RECORDS = '메시지 기록을 읽지 못했습니다.';
 
 type Cleanup = Snapshot['cleanup'];
@@ -186,13 +185,17 @@ export interface Messages {
   /**
    * `addToReplies` for the one reply the draft's message answers: for a message going out
    * `prevMessageId` or the chat's newest message, and for a reroll the one before its message.
+   * Resolves to whether the reply holds the text: false only when there is no such reply or no space
+   * in it, and it holds nothing of the plugin. Rejects when it may hold something, or that is not known.
    */
   addToReplyBefore(
     pluginId: string,
     draft: Answering,
     write: Write,
     signal: AbortSignalLike,
-  ): Promise<void>;
+  ): Promise<boolean>;
+  /** How long a text the reply before the draft's message may be given, when the blocks of `replaced` leave it. 0 without such a reply. */
+  spaceInReplyBefore(draft: Draft, replaced: ReadonlyArray<string>): Promise<number>;
   /** Crack refused the exchange's message, or never stored it. */
   refused(exchange: Exchange): void;
   /** Crack stored a message of the player's. Every stored message counts as a turn of its chat. */
@@ -261,6 +264,9 @@ const visible = (original: string, blocks: ReadonlyArray<Held>) =>
     original,
     blocks.filter((block) => !withReply(block)),
   );
+/** How long a text the reply takes next to the blocks. */
+const spaceIn = (original: string, blocks: ReadonlyArray<Held>) =>
+  REPLY_LIMIT - render(original, blocks).length - SEPARATOR.length;
 const expired = ({ cleanup, turns }: Held) =>
   typeof cleanup === 'object' && turns >= cleanup.afterTurns;
 const ahead = (block: Held) => block.turns < 0;
@@ -543,9 +549,12 @@ export function createMessages(deps: MessagesDeps): Messages {
       const original = record?.original ?? current.content;
       const had = record?.blocks ?? [];
       const others = had.filter((block) => block.pluginId !== pluginId);
-      const room = REPLY_LIMIT - render(original, others).length - SEPARATOR.length;
+      const room = spaceIn(original, others);
       const text = write(room);
       if (!text || text.length > room) {
+        if (others.length < had.length) {
+          store({ ...ref, original, blocks: had, text: current.content, tried: null, attempts: 0 });
+        }
         problem = NO_ROOM;
         return;
       }
@@ -571,17 +580,17 @@ export function createMessages(deps: MessagesDeps): Messages {
     return problem;
   }
 
-  /** Has the replies hold what the plugin writes for each, or none of them. */
+  /** Has the replies hold what the plugin writes for each, or none of them. Resolves to why they do not, or to '' when they do. */
   async function holdAll(
     pluginId: string,
     room: Room,
     writes: ReadonlyArray<[messageId: string, write: Write]>,
     signal: AbortSignalLike,
     turns = AHEAD,
-  ): Promise<void> {
+  ): Promise<string> {
     await loaded;
     if (!writable) {
-      throw new Error(NO_RECORDS);
+      return NO_RECORDS;
     }
     const holding: Array<MessageRef> = [];
     for (const [messageId, write] of writes) {
@@ -593,9 +602,24 @@ export function createMessages(deps: MessagesDeps): Messages {
       if (problem || signal.aborted) {
         const added = (block: Held) => block.pluginId === pluginId && withReply(block);
         await Promise.all(holding.map((each) => takeOut(each, added)));
-        throw new Error(signal.aborted ? TOO_LATE : problem);
+        return signal.aborted ? TOO_LATE : problem;
       }
     }
+    return '';
+  }
+
+  /** The reply the draft's message answers, or undefined when no reply of the story comes before it. */
+  async function replyBefore(draft: Draft) {
+    // An event's direction is listed as a message of its own after the reply that holds it.
+    const recent = (await deps.recent(draft.room)).filter(({ kind }) => kind !== 'eventDirection');
+    const at =
+      draft.kind === 'reroll'
+        ? recent.findIndex(({ id }) => id === draft.messageId) - 1
+        : draft.kind === 'send' && draft.prevMessageId
+          ? recent.findIndex(({ id }) => id === draft.prevMessageId)
+          : recent.length - 1;
+    const reply = at < 0 ? undefined : recent[at];
+    return reply?.role === 'assistant' && !isEventMessage(reply) ? reply : undefined;
   }
 
   async function attach(
@@ -693,29 +717,50 @@ export function createMessages(deps: MessagesDeps): Messages {
 
     async addToReplyBefore(pluginId, draft, write, signal) {
       const { room } = draft;
-      // An event's direction is listed as a message of its own after the reply that holds it.
-      const recent = (await deps.recent(room)).filter(({ kind }) => kind !== 'eventDirection');
-      const at =
-        draft.kind === 'reroll'
-          ? recent.findIndex(({ id }) => id === draft.messageId) - 1
-          : draft.prevMessageId
-            ? recent.findIndex(({ id }) => id === draft.prevMessageId)
-            : recent.length - 1;
-      const reply = at < 0 ? undefined : recent[at];
-      if (reply?.role !== 'assistant' || isEventMessage(reply)) {
-        throw new Error(NO_REPLY);
+      const reply = await replyBefore(draft);
+      if (!reply) {
+        return false;
       }
       const turns = draft.kind === 'reroll' ? 0 : AHEAD;
-      await holdAll(pluginId, room, [[reply.id, write]], signal, turns);
+      const problem = await holdAll(pluginId, room, [[reply.id, write]], signal, turns);
+      if (problem === NO_ROOM) {
+        // What an earlier message left there would go to the story next to what goes elsewhere now.
+        const ref: MessageRef = { room, messageId: reply.id };
+        const own = (block: Held) => block.pluginId === pluginId && withReply(block);
+        await takeOut(ref, own);
+        const record = records.get(refKey(ref));
+        if (!record || !blocksOf(record).some(own)) {
+          return false;
+        }
+      }
+      if (problem) {
+        throw new Error(problem);
+      }
+      return true;
     },
 
-    addToReplies: (pluginId, room, additions, signal) =>
-      holdAll(
+    async spaceInReplyBefore(draft, replaced) {
+      await loaded;
+      const reply = await replyBefore(draft);
+      if (!reply) {
+        return 0;
+      }
+      const record = sourceOf({ room: draft.room, messageId: reply.id }, reply.content);
+      const staying = (record?.blocks ?? []).filter(({ pluginId }) => !replaced.includes(pluginId));
+      return Math.max(0, spaceIn(record?.original ?? reply.content, staying));
+    },
+
+    async addToReplies(pluginId, room, additions, signal) {
+      const problem = await holdAll(
         pluginId,
         room,
         additions.map(({ messageId, text }) => [messageId, () => text]),
         signal,
-      ),
+      );
+      if (problem) {
+        throw new Error(problem);
+      }
+    },
 
     refused(exchange) {
       over(exchange);

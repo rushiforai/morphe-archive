@@ -72,6 +72,8 @@ val customSoundsPatch = patch(
     description = "Sets custom notification and incoming-call sounds.",
     default = true,
 ) {
+    category("Notifications")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

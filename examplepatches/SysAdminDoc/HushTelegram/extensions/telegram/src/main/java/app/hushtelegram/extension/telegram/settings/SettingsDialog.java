@@ -48,6 +48,7 @@ import androidx.annotation.Nullable;
 
 import app.hushtelegram.extension.shared.L10n;
 import app.hushtelegram.extension.shared.Logger;
+import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.telegram.misc.MainTabs;
 import app.hushtelegram.extension.telegram.misc.PinnedSearch;
 import app.hushtelegram.extension.telegram.misc.TranslateBar;
@@ -90,8 +91,6 @@ public final class SettingsDialog extends DialogFragment {
     /** The argument naming the page the screen opens on: a route of {@link SettingsNavigation}. */
     static final String START_PAGE = "hushtelegram_start_page";
 
-    /** Marks the toolbar's Pause, Resume or Undo button. */
-    static final String PAUSE_ACTION = "hushtelegram_toolbar_pause";
     /** Tags of the screen's own parts, for the tests. */
     static final String RISK_NOTICE = "hushtelegram_risk_notice";
     static final String RISK_GOT_IT = "hushtelegram_risk_got_it";
@@ -122,8 +121,6 @@ public final class SettingsDialog extends DialogFragment {
     private android.widget.ImageButton searchButton;
     /** Whether the bar's search button opened the field, which stays open while it has words. */
     private boolean searchOpened;
-    /** Pause, Resume or Undo, which {@link SettingsNavigation} labels and shows on the main page. */
-    Button pauseAction;
     private LinearLayout searchBox;
     private EditText search;
     private TextView results;
@@ -212,7 +209,7 @@ public final class SettingsDialog extends DialogFragment {
         // The column scrolls; the restart and undo bars stay under it at the foot of the screen.
         LinearLayout frame = new LinearLayout(getContext());
         frame.setOrientation(LinearLayout.VERTICAL);
-        frame.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
+        frame.setLayoutDirection(Utils.languageLayoutDirection());
         frame.setBackgroundColor(palette.background);
         HeaderColumn root = new HeaderColumn(getContext());
         column = root;
@@ -279,34 +276,9 @@ public final class SettingsDialog extends DialogFragment {
         // A long name shrinks to fit rather than lose its end.
         SettingsHeader.fitName(pageTitle);
 
-        pauseAction = new Button(getContext());
-        pauseAction.setTag(PAUSE_ACTION);
-        pauseAction.setAllCaps(false);
-        pauseAction.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        pauseAction.setTextColor(palette.heading);
-        pauseAction.setBackground(new InsetDrawable(palette.control(pauseAction,
-                palette.background, ScreenColors.BUTTON_RADIUS, true), 0, dp(6), 0, dp(6)));
-        pauseAction.setMinWidth(dp(48));
-        pauseAction.setMinHeight(dp(48));
-        pauseAction.setMinimumWidth(dp(48));
-        pauseAction.setMinimumHeight(dp(48));
-        pauseAction.setPadding(dp(14), 0, dp(14), 0);
-        pauseAction.setVisibility(View.GONE);
-        // From one and a half times the text size the title and Pause share one line badly, so
-        // Pause goes under the title there.
-        if (getResources().getConfiguration().fontScale >= 1.5f) {
-            LinearLayout stack = new LinearLayout(getContext());
-            stack.setOrientation(LinearLayout.VERTICAL);
-            stack.addView(pageTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-            stack.addView(pauseAction, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-            bar.addView(stack, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        } else {
-            bar.addView(pageTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            bar.addView(pauseAction, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
+        // Nothing else in the bar (the 2026-12-28 template): Pause has its own page on the main
+        // page, and the status card carries Resume or Undo once it's paused.
+        bar.addView(pageTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         searchButton = searchButton(palette);
         bar.addView(searchButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
         root.addView(bar);
@@ -1064,8 +1036,11 @@ public final class SettingsDialog extends DialogFragment {
                 getResources().getDisplayMetrics()));
     }
 
-    /** Whether the phone's language reads right to left, so the way back points right. */
-    private boolean rightToLeft() {
-        return getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+    /**
+     * Whether Telegram's language reads right to left, so the way back points right. Read from the
+     * language: Telegram leaves the activity's configuration left to right in Arabic.
+     */
+    private static boolean rightToLeft() {
+        return Utils.languageLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
     }
 }

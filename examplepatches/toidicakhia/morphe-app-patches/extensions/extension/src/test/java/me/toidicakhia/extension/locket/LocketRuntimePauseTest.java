@@ -21,6 +21,7 @@ package me.toidicakhia.extension.locket;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import android.content.SharedPreferences;
@@ -120,7 +121,6 @@ class LocketRuntimePauseTest {
 
             LocketRuntime.addUnlockSocialConfigConstants(values);
             LocketRuntime.addHideClutterConfigConstants(values);
-            LocketRuntime.addStreakConfigConstant(values);
             LocketRuntime.addGoldConfigConstants(values);
             LocketRuntime.addCameraConfigConstant(values);
             LocketRuntime.addBackCameraConfigConstant(values);
@@ -130,7 +130,6 @@ class LocketRuntimePauseTest {
             LocketRuntime.addUnsendMessageConfigConstant(values);
             LocketRuntime.addGhostChatConfigConstant(values);
             LocketRuntime.addGhostLocketsConfigConstant(values);
-            LocketRuntime.addQrScannerConfigConstant(values);
             LocketRuntime.addEmailLoginConfigConstant(values);
             LocketRuntime.addUploadDebugConfigConstant(values);
 
@@ -186,6 +185,93 @@ class LocketRuntimePauseTest {
             setPreferencesField("cachedPreferences", null);
             setPreferencesField("appContext", null);
         }
+    }
+
+    @Test
+    void qrConfigReadAppliesBothNativeGatesEvenWithoutAConfigSnapshot() throws Exception {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        setPreferencesField("appContext", null);
+        setPreferencesField("cachedPreferences", prefs);
+        LocketSettings.unmarkApplied("qrScanner");
+        LocketSettings.setPausedForTest(false);
+        String stock = "{\"profile_enabled\":false,\"scanning_enabled\":true}";
+        try {
+            assertNull(LocketRuntime.resolveQrScannerConfig(null));
+            assertEquals(stock, LocketRuntime.resolveQrScannerConfig(stock));
+
+            LocketSettings.markQrScannerPatchApplied();
+            assertQrGates(LocketRuntime.resolveQrScannerConfig(null), true);
+            assertQrGates(LocketRuntime.resolveQrScannerConfig(stock), true);
+
+            prefs.edit().putBoolean(LocketSettings.QR_SCANNER.key(), false).apply();
+            assertQrGates(LocketRuntime.resolveQrScannerConfig(stock), false);
+
+            LocketSettings.setPausedForTest(true);
+            assertNull(LocketRuntime.resolveQrScannerConfig(null));
+            assertEquals(stock, LocketRuntime.resolveQrScannerConfig(stock));
+        } finally {
+            LocketSettings.setPausedForTest(null);
+            LocketSettings.unmarkApplied("qrScanner");
+            setPreferencesField("cachedPreferences", null);
+        }
+    }
+
+    @Test
+    void qrToggleLeavesSourceSnapshotsAvailableWhenPaused() throws Exception {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        setPreferencesField("appContext", null);
+        setPreferencesField("cachedPreferences", prefs);
+        LocketSettings.markQrScannerPatchApplied();
+        LocketSettings.setPausedForTest(false);
+        String key = "android_qr_code_config";
+        String stock = "{\"profile_enabled\":false,\"scanning_enabled\":true}";
+        try {
+            Map<String, String> snapshot = new HashMap<>();
+            snapshot.put(key, stock);
+            LocketRuntime.addConfigConstants(snapshot);
+            assertEquals(stock, snapshot.get(key));
+            assertQrGates(LocketRuntime.resolveQrScannerConfig(snapshot.get(key)), true);
+
+            LocketSettings.setPausedForTest(true);
+            assertEquals(stock, LocketRuntime.resolveQrScannerConfig(snapshot.get(key)));
+        } finally {
+            LocketSettings.setPausedForTest(null);
+            LocketSettings.unmarkApplied("qrScanner");
+            setPreferencesField("cachedPreferences", null);
+        }
+    }
+
+    @Test
+    void qrConfigReadHonorsExplicitConfigEditorOverride() throws Exception {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        setPreferencesField("appContext", null);
+        setPreferencesField("cachedPreferences", prefs);
+        LocketSettings.markQrScannerPatchApplied();
+        LocketSettings.markConfigEditorPatchApplied();
+        LocketSettings.setPausedForTest(false);
+        String manual = "{\"profile_enabled\":true,\"scanning_enabled\":false}";
+        try {
+            prefs.edit().putString(LocketSettings.CONFIG_OVERRIDES.key(), "android_qr_code_config=" + manual).apply();
+            assertEquals(manual, LocketRuntime.resolveQrScannerConfig(null));
+
+            Map<String, String> snapshot = new HashMap<>();
+            LocketRuntime.applyUserConfigOverrides(snapshot);
+            assertEquals(manual, snapshot.get("android_qr_code_config"));
+
+            prefs.edit().putBoolean(LocketSettings.CONFIG_OVERRIDES_ENABLED.key(), false).apply();
+            assertQrGates(LocketRuntime.resolveQrScannerConfig(null), true);
+        } finally {
+            LocketSettings.setPausedForTest(null);
+            LocketSettings.unmarkApplied("configEditor");
+            LocketSettings.unmarkApplied("qrScanner");
+            setPreferencesField("cachedPreferences", null);
+        }
+    }
+
+    private static void assertQrGates(String config, boolean enabled) throws JSONException {
+        JSONObject gates = new JSONObject(config);
+        assertEquals(enabled, gates.getBoolean("profile_enabled"));
+        assertEquals(enabled, gates.getBoolean("scanning_enabled"));
     }
 
     @Test

@@ -1,0 +1,128 @@
+{
+  "branches": [
+    "main",
+    {
+      "name": "dev",
+      "prerelease": true
+    }
+  ],
+  "plugins": [
+    [
+      "@semantic-release/commit-analyzer",
+      {
+        "releaseRules": [
+          {
+            "breaking": true,
+            "release": "major"
+          },
+          {
+            "type": "fix",
+            "release": "patch"
+          },
+          {
+            "type": "feat",
+            "release": "minor"
+          },
+          {
+            "type": "bump",
+            "release": "patch"
+          },
+          {
+            "type": "perf",
+            "release": "patch"
+          },
+          {
+            "type": "build",
+            "scope": "Needs bump",
+            "release": "patch"
+          }
+        ]
+      }
+    ],
+    [
+      "@semantic-release/release-notes-generator",
+      {
+        "preset": "conventionalcommits",
+        "presetConfig": {
+          "types": [
+            {
+              "type": "feat",
+              "section": "\u2728 New Features",
+              "hidden": false
+            },
+            {
+              "type": "perf",
+              "section": "\ud83d\udd27 Improvements",
+              "hidden": false
+            },
+            {
+              "type": "fix",
+              "section": "\ud83d\udc1b Bug Fixes",
+              "hidden": false
+            },
+            {
+              "type": "bump",
+              "section": "\ud83d\ude80 Updated App Support",
+              "hidden": false
+            },
+            {
+              "type": "build",
+              "hidden": true
+            }
+          ]
+        }
+      }
+    ],
+    [
+      "@MorpheApp/changelog",
+      {
+        "changelogTitle": "# Changelog",
+        "releaseJson": {
+          "path": "patches-bundle.json",
+          "downloadUrlTemplate": "https://${host}/${owner}/${repo}/releases/download/v${version}/lens-enhanced-${version}.mpp",
+          "signatureUrlTemplate": "",
+          "publicKeyPath": "morphe-signing.pub"
+        }
+      }
+    ],
+    [
+      "@semantic-release/exec",
+      {
+        "prepareCmd": "python3 tools/release.py ${nextRelease.version} && ./gradlew --no-daemon clean :patches:generatePatchesList :patches:test :extensions:extension:testDebugUnitTest && node verify-signature.mjs patches/build/libs/lens-enhanced-${nextRelease.version}.mpp patches-bundle.json && python3 tools/check-bundle.py && python3 tools/release.py ${nextRelease.version} --verify"
+      }
+    ],
+    [
+      "@semantic-release/git",
+      {
+        "assets": [
+          "CHANGELOG.md",
+          "gradle.properties",
+          "patches-list.json",
+          "README.md"
+        ],
+        "message": "chore: Release v${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
+      }
+    ],
+    [
+      "@semantic-release/github",
+      {
+        "assets": [
+          {
+            "path": "patches/build/libs/lens-enhanced-*.mpp"
+          },
+          {
+            "path": "patches-list.json"
+          }
+        ],
+        "successComment": false,
+        "failComment": false
+      }
+    ],
+    [
+      "@semantic-release/exec",
+      {
+        "successCmd": "git add patches-bundle.json && git commit -m \"chore: Publish v${nextRelease.version} in patches-bundle.json [skip ci]\" && git push origin HEAD:${branch.name}"
+      }
+    ]
+  ]
+}

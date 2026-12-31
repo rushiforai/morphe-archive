@@ -9,6 +9,7 @@ package app.crimera.patches.instagram.misc.improveImageViewing
 import app.crimera.patches.instagram.utils.Constants.EXTENDED_IMAGE_URL_CLASS
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.string
@@ -21,7 +22,8 @@ internal object SetDPIMetricsFingerprint : Fingerprint(
     filters = listOf(
         opcode(Opcode.FILLED_NEW_ARRAY),
         opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
-        string("%sdpi; %sx%s", location = MatchAfterImmediately()),
+        // Another patch may already read the array between the two.
+        string("%sdpi; %sx%s", location = MatchAfterWithin(4)),
     ),
 )
 

@@ -18,12 +18,11 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.Rect;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceScreen;
 import android.preference.TwoStatePreference;
-import android.text.Spanned;
-import android.text.style.ImageSpan;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -146,10 +145,8 @@ public class SettingsRedesignTest {
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void theQuestionMarkIsAPlainHintGrayGlyph() {
         TextView title = bound(page.findPreference(Settings.HIDE_ADS.key)).findViewById(android.R.id.title);
-        Spanned text = (Spanned) title.getText();
-        ImageSpan[] marks = text.getSpans(0, text.length(), ImageSpan.class);
-        assertEquals(1, marks.length);
-        DescriptionInfo.Mark mark = (DescriptionInfo.Mark) marks[0].getDrawable();
+        assertTrue(DescriptionInfo.marked(title));
+        DescriptionInfo.Mark mark = (DescriptionInfo.Mark) title.getCompoundDrawablesRelative()[2];
         ScreenColors colors = ScreenColors.DEFAULT;
         assertEquals(colors.hint, mark.color);
         assertTrue(ScreenColorsTest.contrast(colors.hint, colors.card) >= 3);
@@ -164,6 +161,54 @@ public class SettingsRedesignTest {
             for (int y = 0; y < size && !inked; y++) inked = drawn.getPixel(x, y) == colors.hint;
         }
         assertTrue("no ? drawn in the hint gray", inked);
+    }
+
+    /**
+     * Every switch's "?" stands in one column just before its switch, whatever its title's length,
+     * as on the settings template's category page. It used to trail each title, so a short name
+     * put it in the middle of the row (device pass, 2026-12-30).
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theQuestionMarksStandInOneColumnJustBeforeTheSwitches() {
+        int column = -1;
+        int near = Math.round(24 * controller.get().getResources().getDisplayMetrics().density);
+        for (String key : new String[]{Settings.HIDE_ADS.key, Settings.AMOLED_BLACK.key, Settings.ALLOW_SCREENSHOTS.key}) {
+            Preference row = page.findPreference(key);
+            assertTrue(key + " keeps no description behind a ?", DescriptionInfo.behindInfo(row));
+            View view = bound(row);
+            // In the list a row takes the page's direction; alone it has none to take, and a title's
+            // end drawable is only placed once its direction is known.
+            view.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            measure(view);
+            int[] mark = ink(view, view.findViewById(android.R.id.title), ScreenColors.DEFAULT.hint);
+            assertTrue(key + ": no ? drawn", mark[1] >= mark[0]);
+            View widget = view.findViewById(android.R.id.widget_frame);
+            Rect frame = new Rect(0, 0, widget.getWidth(), widget.getHeight());
+            ((ViewGroup) view).offsetDescendantRectToMyCoords(widget, frame);
+            assertTrue(key + ": the ? runs into the switch", mark[1] < frame.left);
+            assertTrue(key + ": the ? trails its title, " + (frame.left - mark[1]) + " px short of the switch",
+                    frame.left - mark[1] <= near);
+            if (column < 0) column = mark[0];
+            else assertEquals(key + ": the ? left the column", column, mark[0], 2);
+        }
+    }
+
+    /** The leftmost and rightmost x in [row] where [title]'s area draws exactly [color]. */
+    private static int[] ink(View row, TextView title, int color) {
+        Bitmap drawn = Bitmap.createBitmap(row.getWidth(), row.getHeight(), Bitmap.Config.ARGB_8888);
+        row.draw(new Canvas(drawn));
+        Rect area = new Rect(0, 0, title.getWidth(), title.getHeight());
+        ((ViewGroup) row).offsetDescendantRectToMyCoords(title, area);
+        int left = Integer.MAX_VALUE, right = -1;
+        for (int x = Math.max(0, area.left); x < Math.min(drawn.getWidth(), area.right); x++) {
+            for (int y = Math.max(0, area.top); y < Math.min(drawn.getHeight(), area.bottom); y++) {
+                if (drawn.getPixel(x, y) != color) continue;
+                left = Math.min(left, x);
+                right = Math.max(right, x);
+            }
+        }
+        drawn.recycle();
+        return new int[]{left, right};
     }
 
     /** Reset to defaults is the page's action: its name alone, in the heading blue, with no icon. */
@@ -213,7 +258,7 @@ public class SettingsRedesignTest {
             View view = shown(at);
             assertEquals(key + ": a line under the title", View.GONE, view.findViewById(android.R.id.summary).getVisibility());
             TextView title = view.findViewById(android.R.id.title);
-            assertTrue(key + ": what it's for isn't behind a ?", DescriptionInfo.markAt(title.getText()) >= 0);
+            assertTrue(key + ": what it's for isn't behind a ?", DescriptionInfo.marked(title));
         }
         Preference report = (Preference) list().getItemAtPosition(position(SettingsNavigation.REPORT));
         report.setSummary("Opened in your browser");

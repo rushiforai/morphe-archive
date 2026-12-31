@@ -31,6 +31,9 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -408,6 +411,8 @@ public final class CustomLocationPicker {
         mapContainer.setClipToOutline(true);
 
         final View nativeMap = CustomLocationBridge.createMapView(ctx, selected[0], selected[1]);
+        final WebView[] osmWeb = new WebView[1];
+        final boolean[] usingOsm = new boolean[] { nativeMap == null };
         final Handler mainHandler = new Handler(Looper.getMainLooper());
         final AtomicInteger geoToken = new AtomicInteger(0);
 
@@ -435,27 +440,122 @@ public final class CustomLocationPicker {
             });
         };
 
+        // Interactive OSM slippy tile WebView map (works without MicroG or Google Maps signature)
+        try {
+            WebView wv = new WebView(ctx);
+            WebSettings ws = wv.getSettings();
+            ws.setJavaScriptEnabled(true);
+            ws.setDomStorageEnabled(true);
+            ws.setUserAgentString("KazeXor-Zalo-Map/1.0 (Android)");
+            wv.setBackgroundColor(dark ? 0xFF1A2535 : 0xFFEAEFF5);
+            wv.addJavascriptInterface(new Object() {
+                @JavascriptInterface
+                public void onMoveEnd(double lat, double lng) {
+                    if (!isValidLatLng(lat, lng)) return;
+                    mainHandler.post(() -> {
+                        if (!dialog.isShowing()) return;
+                        if (Math.abs(lat - selected[0]) > 1e-6 || Math.abs(lng - selected[1]) > 1e-6) {
+                            selected[0] = lat;
+                            selected[1] = lng;
+                            refreshAddress.run();
+                        }
+                    });
+                }
+            }, "KazeMap");
+            wv.loadDataWithBaseURL(
+                "https://tile.openstreetmap.org/",
+                buildOsmMapHtml(selected[0], selected[1], dark),
+                "text/html",
+                "UTF-8",
+                null);
+            osmWeb[0] = wv;
+        } catch (Throwable ignored) {
+            osmWeb[0] = null;
+        }
+
         if (nativeMap != null) {
-            try {
-                CustomLocationBridge.dispatchMapLifecycle(nativeMap, 0, null);
-            } catch (Throwable ignored) {
-                // Best-effort lifecycle init.
-            }
             mapContainer.addView(nativeMap, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            try {
-                CustomLocationBridge.dispatchMapLifecycle(nativeMap, 1, null);
-                CustomLocationBridge.dispatchMapLifecycle(nativeMap, 2, null);
-            } catch (Throwable ignored) {
-                // Best-effort lifecycle start/resume.
-            }
+        }
+        if (osmWeb[0] != null) {
+            osmWeb[0].setVisibility(usingOsm[0] ? View.VISIBLE : View.GONE);
+            mapContainer.addView(osmWeb[0], new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
 
+        final java.util.function.BiConsumer<Double, Double> syncMapCenter = (lat, lng) -> {
+            if (nativeMap != null) {
+                CustomLocationBridge.moveMapCamera(nativeMap, lat, lng);
+            }
+            if (osmWeb[0] != null) {
+                String js = String.format(Locale.US, "if(window.setMapCenter)window.setMapCenter(%.6f,%.6f);", lat, lng);
+                osmWeb[0].evaluateJavascript(js, null);
+            }
+        };
+
+        if (nativeMap != null || osmWeb[0] != null) {
             // Center Pin Overlay
             PinVectorView centerPin = new PinVectorView(ctx, accent);
             int pinDp = dp(ctx, 36);
             FrameLayout.LayoutParams centerLp = new FrameLayout.LayoutParams(pinDp, pinDp, Gravity.CENTER);
             centerLp.bottomMargin = dp(ctx, 18);
             mapContainer.addView(centerPin, centerLp);
+
+            // Map engine switcher chip (OSM <-> Google Map)
+            if (nativeMap != null && osmWeb[0] != null) {
+                TextView modeChip = new TextView(ctx);
+                modeChip.setText(usingOsm[0] ? "OSM" : "GMap");
+                modeChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+                modeChip.setTypeface(null, android.graphics.Typeface.BOLD);
+                modeChip.setTextColor(dark ? 0xFFE6EDF7 : 0xFF1F2937);
+                modeChip.setPadding(dp(ctx, 10), dp(ctx, 5), dp(ctx, 10), dp(ctx, 5));
+                GradientDrawable chipBg = new GradientDrawable();
+                chipBg.setCornerRadius(dp(ctx, 12));
+                chipBg.setColor(dark ? 0xDD1A2433 : 0xEEFFFFFF);
+                chipBg.setStroke(dp(ctx, 1), borderCol);
+                modeChip.setBackground(chipBg);
+                FrameLayout.LayoutParams modeLp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+                modeLp.setMargins(dp(ctx, 10), dp(ctx, 10), 0, 0);
+                modeChip.setOnClickListener(v -> {
+                    usingOsm[0] = !usingOsm[0];
+                    nativeMap.setVisibility(usingOsm[0] ? View.GONE : View.VISIBLE);
+                    osmWeb[0].setVisibility(usingOsm[0] ? View.VISIBLE : View.GONE);
+                    modeChip.setText(usingOsm[0] ? "OSM" : "GMap");
+                    syncMapCenter.accept(selected[0], selected[1]);
+                });
+                mapContainer.addView(modeChip, modeLp);
+
+                // Auto-fallback to OSM if ZaloMapView fails to initialize GoogleMap (e.g. missing MicroG / signature)
+                dialog.setOnShowListener(d -> {
+                    try {
+                        CustomLocationBridge.dispatchMapLifecycle(nativeMap, 0, null);
+                        CustomLocationBridge.dispatchMapLifecycle(nativeMap, 1, null);
+                        CustomLocationBridge.dispatchMapLifecycle(nativeMap, 2, null);
+                    } catch (Throwable ignored) {
+                        // Best-effort lifecycle init.
+                    }
+                    mainHandler.postDelayed(() -> {
+                        if (!dialog.isShowing() || usingOsm[0]) return;
+                        double[] probe = new double[2];
+                        if (!CustomLocationBridge.readMapCenter(nativeMap, probe)) {
+                            usingOsm[0] = true;
+                            nativeMap.setVisibility(View.GONE);
+                            osmWeb[0].setVisibility(View.VISIBLE);
+                            modeChip.setText("OSM");
+                            syncMapCenter.accept(selected[0], selected[1]);
+                        }
+                    }, 1400);
+                });
+            } else if (nativeMap != null) {
+                dialog.setOnShowListener(d -> {
+                    try {
+                        CustomLocationBridge.dispatchMapLifecycle(nativeMap, 0, null);
+                        CustomLocationBridge.dispatchMapLifecycle(nativeMap, 1, null);
+                        CustomLocationBridge.dispatchMapLifecycle(nativeMap, 2, null);
+                    } catch (Throwable ignored) {}
+                });
+            }
 
             // Recenter GPS button
             TextView gpsBtn = new TextView(ctx);
@@ -475,13 +575,14 @@ public final class CustomLocationPicker {
                 double[] gps = resolveInitialCoordinates(ctx, picker);
                 selected[0] = gps[0];
                 selected[1] = gps[1];
-                CustomLocationBridge.moveMapCamera(nativeMap, gps[0], gps[1]);
+                syncMapCenter.accept(gps[0], gps[1]);
                 refreshAddress.run();
             });
             mapContainer.addView(gpsBtn, gpsLp);
 
-            // Poll center coordinates smoothly after user finishes dragging the map.
+            // Poll center coordinates smoothly after user finishes dragging nativeMap.
             final Runnable readCenterTask = () -> {
+                if (usingOsm[0] || nativeMap == null) return;
                 double[] center = new double[2];
                 if (CustomLocationBridge.readMapCenter(nativeMap, center) && isValidLatLng(center[0], center[1])) {
                     if (Math.abs(center[0] - selected[0]) > 1e-6 || Math.abs(center[1] - selected[1]) > 1e-6) {
@@ -492,11 +593,13 @@ public final class CustomLocationPicker {
                 }
             };
             onMapTouchRelease[0] = () -> {
-                mainHandler.removeCallbacks(readCenterTask);
-                mainHandler.postDelayed(readCenterTask, 320);
+                if (!usingOsm[0] && nativeMap != null) {
+                    mainHandler.removeCallbacks(readCenterTask);
+                    mainHandler.postDelayed(readCenterTask, 320);
+                }
             };
         } else {
-            // Fallback coordinate card when ZaloMapView / MicroG is unavailable
+            // Fallback coordinate card when neither nativeMap nor WebView is available
             TextView fallbackNote = new TextView(ctx);
             fallbackNote.setGravity(Gravity.CENTER);
             fallbackNote.setPadding(dp(ctx, 20), dp(ctx, 20), dp(ctx, 20), dp(ctx, 20));
@@ -542,9 +645,7 @@ public final class CustomLocationPicker {
                 selected[1] = pin.lng;
                 selectedTitle[0] = pin.title;
                 selectedAddress[0] = pin.address;
-                if (nativeMap != null) {
-                    CustomLocationBridge.moveMapCamera(nativeMap, pin.lat, pin.lng);
-                }
+                syncMapCenter.accept(pin.lat, pin.lng);
                 coordsView.setText(formatCoordinates(pin.lat, pin.lng));
                 addressView.setText(!pin.address.isEmpty() ? pin.address : pin.title);
             });
@@ -560,9 +661,7 @@ public final class CustomLocationPicker {
                 resultsBox.setVisibility(View.GONE);
                 selected[0] = parsed[0];
                 selected[1] = parsed[1];
-                if (nativeMap != null) {
-                    CustomLocationBridge.moveMapCamera(nativeMap, parsed[0], parsed[1]);
-                }
+                syncMapCenter.accept(parsed[0], parsed[1]);
                 refreshAddress.run();
                 return;
             }
@@ -611,9 +710,7 @@ public final class CustomLocationPicker {
                             selected[1] = item.lng;
                             selectedTitle[0] = item.title;
                             selectedAddress[0] = item.address;
-                            if (nativeMap != null) {
-                                CustomLocationBridge.moveMapCamera(nativeMap, item.lat, item.lng);
-                            }
+                            syncMapCenter.accept(item.lat, item.lng);
                             coordsView.setText(formatCoordinates(item.lat, item.lng));
                             addressView.setText(!item.address.isEmpty() ? item.address : item.title);
                         });
@@ -704,6 +801,12 @@ public final class CustomLocationPicker {
         root.addView(footer, footerLp);
 
         dialog.setOnDismissListener(d -> {
+            if (osmWeb[0] != null) {
+                try {
+                    osmWeb[0].removeAllViews();
+                    osmWeb[0].destroy();
+                } catch (Throwable ignored) {}
+            }
             if (nativeMap != null) {
                 try {
                     CustomLocationBridge.dispatchMapLifecycle(nativeMap, 3, null);
@@ -724,6 +827,49 @@ public final class CustomLocationPicker {
         }
         dialog.show();
         refreshAddress.run();
+    }
+
+    /** Self-contained OpenStreetMap slippy tile canvas (zero external JS dependencies). */
+    public static String buildOsmMapHtml(double initLat, double initLng, boolean dark) {
+        String bg = dark ? "#1A2535" : "#EAEFF5";
+        String filter = dark ? "invert(90%) hue-rotate(180deg) brightness(95%) contrast(90%)" : "none";
+        return String.format(Locale.US,
+            "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'>"
+            + "<style>html,body{margin:0;padding:0;width:100%%;height:100%%;overflow:hidden;background:%s;touch-action:none;}"
+            + "canvas{display:block;width:100%%;height:100%%;filter:%s;}"
+            + ".z{position:fixed;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:5;}"
+            + ".z button{width:34px;height:34px;border-radius:10px;border:1px solid rgba(0,0,0,.18);background:rgba(255,255,255,.92);font:700 18px/1 sans-serif;color:#111;}"
+            + "</style></head><body><canvas id='c'></canvas>"
+            + "<div class='z'><button onclick='zoomBy(1)'>+</button><button onclick='zoomBy(-1)'>−</button></div>"
+            + "<script>"
+            + "const cv=document.getElementById('c'),ctx=cv.getContext('2d'),tiles=new Map();"
+            + "let lat=%.6f,lng=%.6f,z=16,drag=false,lx=0,ly=0;"
+            + "function resize(){const r=window.devicePixelRatio||1;cv.width=innerWidth*r;cv.height=innerHeight*r;ctx.setTransform(r,0,0,r,0,0);draw();}"
+            + "function lng2x(lo,zm){return (lo+180)/360*Math.pow(2,zm);}"
+            + "function lat2y(la,zm){const r=la*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,zm);}"
+            + "function x2lng(x,zm){return x/Math.pow(2,zm)*360-180;}"
+            + "function y2lat(y,zm){const n=Math.PI-2*Math.PI*y/Math.pow(2,zm);return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)));}"
+            + "function draw(){const w=innerWidth,h=innerHeight,cx=lng2x(lng,z),cy=lat2y(lat,z),ts=256;"
+            + "ctx.fillStyle='%s';ctx.fillRect(0,0,w,h);const max=Math.pow(2,z);"
+            + "const x0=Math.floor(cx-w/2/ts)-1,x1=Math.floor(cx+w/2/ts)+1,y0=Math.floor(cy-h/2/ts)-1,y1=Math.floor(cy+h/2/ts)+1;"
+            + "for(let tx=x0;tx<=x1;tx++){for(let ty=y0;ty<=y1;ty++){if(ty<0||ty>=max)continue;"
+            + "const wx=((tx%%max)+max)%%max,k=z+'/'+wx+'/'+ty;let im=tiles.get(k);"
+            + "if(!im){im=new Image();im.crossOrigin='anonymous';im.onload=draw;im.src='https://tile.openstreetmap.org/'+k+'.png';tiles.set(k,im);}"
+            + "if(im.complete&&im.naturalWidth>0){ctx.drawImage(im,Math.round(w/2+(tx-cx)*ts),Math.round(h/2+(ty-cy)*ts),ts,ts);}}}}"
+            + "function notify(){if(window.KazeMap&&KazeMap.onMoveEnd)KazeMap.onMoveEnd(lat,lng);}"
+            + "function pan(dx,dy){const ts=256,nx=lng2x(lng,z)-dx/ts,ny=lat2y(lat,z)-dy/ts;"
+            + "lng=Math.max(-180,Math.min(180,x2lng(nx,z)));lat=Math.max(-85,Math.min(85,y2lat(ny,z)));draw();}"
+            + "window.zoomBy=function(d){z=Math.max(3,Math.min(19,z+d));draw();notify();};"
+            + "window.setMapCenter=function(la,lo){lat=la;lng=lo;draw();};"
+            + "cv.addEventListener('touchstart',e=>{if(e.touches.length===1){drag=true;lx=e.touches[0].clientX;ly=e.touches[0].clientY;}},{passive:true});"
+            + "cv.addEventListener('touchmove',e=>{if(!drag||e.touches.length!==1)return;const x=e.touches[0].clientX,y=e.touches[0].clientY;pan(x-lx,y-ly);lx=x;ly=y;},{passive:true});"
+            + "cv.addEventListener('touchend',()=>{if(drag){drag=false;notify();}});"
+            + "cv.addEventListener('mousedown',e=>{drag=true;lx=e.clientX;ly=e.clientY;});"
+            + "window.addEventListener('mousemove',e=>{if(!drag)return;pan(e.clientX-lx,e.clientY-ly);lx=e.clientX;ly=e.clientY;});"
+            + "window.addEventListener('mouseup',()=>{if(drag){drag=false;notify();}});"
+            + "window.addEventListener('resize',resize);resize();"
+            + "</script></body></html>",
+            bg, filter, initLat, initLng, bg);
     }
 
     private static TextView buildPillButton(Context ctx, String label, int bgColor, int fgColor, int heightPx) {

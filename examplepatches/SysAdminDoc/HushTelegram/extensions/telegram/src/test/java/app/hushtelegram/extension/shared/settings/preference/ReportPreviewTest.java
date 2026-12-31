@@ -15,6 +15,8 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.pm.ApplicationInfo;
 import android.os.Environment;
 import android.view.View;
 import android.view.ViewGroup;
@@ -32,6 +34,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
@@ -45,6 +48,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 
+import app.hushtelegram.extension.shared.HostLanguageForTests;
 import app.hushtelegram.extension.shared.SettingsContextRule;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.WorkerPoolForTests;
@@ -154,6 +158,71 @@ public class ReportPreviewTest {
             assertEquals("Cancel saved something", 0, savedFiles().length);
             assertFalse(row.isBusy());
         }
+    }
+
+    // Telegram turns the framework's right to left layout off, and puts its language in the JVM
+    // default and the application's resources only: the activity's configuration stays left to
+    // right (emulator, 2026-12-30). In Arabic both dialogs still lay out right to left the way
+    // CustomDialog does. Their English sentences keep their own direction, so a period stays at the
+    // end, and sit at the start of the mirrored layout. The report reads left to right, and the
+    // host keeps its own flags.
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void inARightToLeftLanguageTheRowsAndBoxesMirrorButTheReportStaysLeftToRight() throws Exception {
+        try (ActivityController<HostLanguageForTests.Host> controller =
+                     Robolectric.buildActivity(HostLanguageForTests.Host.class).setup();
+             HostLanguageForTests arabic = HostLanguageForTests.set(new Locale("ar"))) {
+            Activity activity = controller.get();
+            assertEquals("the activity reads left to right, as on the phone",
+                    View.LAYOUT_DIRECTION_LTR, activity.getResources().getConfiguration().getLayoutDirection());
+            Context host = new ContextWrapper(activity) {
+                private final ApplicationInfo info = new ApplicationInfo(activity.getApplicationInfo());
+                { info.flags &= ~ApplicationInfo.FLAG_SUPPORTS_RTL; }
+                @Override public ApplicationInfo getApplicationInfo() { return info; }
+            };
+            ExportDiagnosticReportPreference row = new ExportDiagnosticReportPreference(host);
+
+            row.getOnPreferenceClickListener().onPreferenceClick(row);
+            AlertDialog choices = (AlertDialog) ShadowAlertDialog.getLatestAlertDialog();
+            View choicesRoot = laidOut(choices);
+            assertEquals(View.LAYOUT_DIRECTION_RTL, choicesRoot.getLayoutDirection());
+            assertEquals(View.LAYOUT_DIRECTION_RTL, choices.getListView().getLayoutDirection());
+            assertEquals(View.TEXT_DIRECTION_FIRST_STRONG, choices.getListView().getTextDirection());
+            assertReadsFromTheRight(title(choices));
+
+            ViewGroup content = openPreview(row);
+            AlertDialog preview = (AlertDialog) ShadowAlertDialog.getLatestAlertDialog();
+            laidOut(preview);
+            assertReadsFromTheRight(title(preview));
+            assertEquals(View.LAYOUT_DIRECTION_RTL, content.getLayoutDirection());
+            assertReadsFromTheRight((TextView) content.getChildAt(0));
+            for (CheckBox box : boxes(content)) {
+                assertEquals(box.getText().toString(), View.LAYOUT_DIRECTION_RTL, box.getLayoutDirection());
+                assertReadsFromTheRight(box);
+            }
+            TextView body = body(content);
+            assertEquals(View.LAYOUT_DIRECTION_LTR, body.getLayoutDirection());
+            assertEquals(View.TEXT_DIRECTION_LTR, body.getTextDirection());
+            assertEquals(0, host.getApplicationInfo().flags & ApplicationInfo.FLAG_SUPPORTS_RTL);
+        }
+    }
+
+    /** English [text] in a mirrored layout: read left to right, its lines flush with the right edge. */
+    private static void assertReadsFromTheRight(TextView text) {
+        String name = "\"" + text.getText() + "\"";
+        assertEquals(name + " isn't mirrored", View.LAYOUT_DIRECTION_RTL, text.getLayoutDirection());
+        android.text.Layout layout = text.getLayout();
+        assertNotNull(name + " was never laid out", layout);
+        assertEquals(name + " lost its period to the left", android.text.Layout.DIR_LEFT_TO_RIGHT, layout.getParagraphDirection(0));
+        for (int line = 0; line < layout.getLineCount(); line++) {
+            assertEquals(name + " line " + line + " sits on the left", layout.getWidth(), layout.getLineRight(line), 1.5f);
+        }
+    }
+
+    private static TextView title(AlertDialog dialog) {
+        int id = android.content.res.Resources.getSystem().getIdentifier("alertTitle", "id", "android");
+        TextView title = dialog.getWindow().getDecorView().findViewById(id);
+        assertNotNull("no title", title);
+        return title;
     }
 
     @Test public void copyFromTheRowTakesOnlyWhatsTicked() throws Exception {
@@ -392,6 +461,17 @@ public class ReportPreviewTest {
         ViewGroup content = previewContent();
         assertNotNull("the preview didn't open", content);
         return content;
+    }
+
+    /** Measures and lays out a shown dialog, so its views have worked out their direction. */
+    private static View laidOut(AlertDialog dialog) {
+        ShadowLooper.idleMainLooper();
+        View root = dialog.getWindow().getDecorView();
+        int width = Math.round(360 * root.getResources().getDisplayMetrics().density);
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(width * 2, View.MeasureSpec.AT_MOST));
+        root.layout(0, 0, width, root.getMeasuredHeight());
+        return root;
     }
 
     private static ViewGroup previewContent() {

@@ -52,10 +52,12 @@ private object SearchSettingHeaderFingerprint : Fingerprint(
 @Suppress("unused")
 val modernUiPatch = patch(
     name = "Modern UI",
-    description = "Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden; double-tap a text message to react. Each part can be turned off.",
+    description = "Reskins the main and chat screens: flat header, floating chat header with a menu, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden; double-tap a text message to react. Each part can be turned off.",
     // Off by default until it has had more testing on devices.
     default = false,
 ) {
+    category("Appearance")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",
@@ -64,7 +66,7 @@ val modernUiPatch = patch(
         targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, doubleTapReactPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

@@ -53,6 +53,8 @@ val installApkFilesPatch = patch(
         "Adds the permission to request app installs.",
     default = true,
 ) {
+    category("Media & files")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

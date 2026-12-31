@@ -18,8 +18,10 @@
  */
 package me.toidicakhia.extension.locket.camera;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -102,11 +104,58 @@ class LocketCustomFiltersTest {
         for (int i = 0; i < pixels.length; i++) {
             pixels[i] = 0xFF000000 | (i * 10);
         }
-        LocketFilmProcessor.mosaicPixels(pixels, 5, 4, 2);
+        LocketFilmProcessor.mosaicPixels(pixels, 5, 4, 2, null);
         assertEquals(pixels[0], pixels[6]);
         assertEquals(0xFF000000 | (0 + 10 + 50 + 60) / 4, pixels[0]);
         assertEquals(0xFF000000 | (40 + 90) / 2, pixels[4]);
         assertFalse(pixels[0] == pixels[2]);
+    }
+
+    @Test
+    void retroPixelPresetsUseDistinctPalettes() {
+        String[] ids = {"pixel_game_boy", "pixel_pastel", "pixel_pico8"};
+        int[] expected = {0xFF306230, 0xFF47415E, 0xFF5F574F};
+        for (int i = 0; i < ids.length; i++) {
+            assertTrue(LocketFilmStyle.isValidId(ids[i]));
+            LocketFilmStyle.Preset preset = LocketFilmStyle.presetFor(ids[i]);
+            assertEquals("Special", preset.category);
+            assertTrue(preset.pixelTiles > 0);
+            int[] pixel = {0xFF555555};
+            LocketFilmProcessor.mosaicPixels(pixel, 1, 1, preset.pixelTiles, preset.pixelPalette);
+            assertEquals(expected[i], pixel[0], ids[i]);
+        }
+    }
+
+    @Test
+    void pixelArtQuantizesAveragedTilesAndPreservesEdgeTransparency() {
+        int[] pixels = {
+                0xFF000000, 0xFFFFFFFF, 0xFF29ADFF,
+                0xFFFFFFFF, 0xFF000000, 0x00000000,
+        };
+        int[] palette = LocketFilmStyle.presetFor("pixel_pico8").pixelPalette;
+
+        LocketFilmProcessor.mosaicPixels(pixels, 3, 2, 1, palette);
+
+        assertArrayEquals(new int[] {
+                0xFF83769C, 0xFF83769C, 0x7F29ADFF,
+                0xFF83769C, 0xFF83769C, 0x7F29ADFF,
+        }, pixels);
+    }
+
+    @Test
+    void emptyPixelPaletteFallsBackWithoutCrashing() {
+        LocketFilmStyle.Preset preset = LocketFilmStyle.presetFor("pixel_game_boy");
+        int[] originalPalette = preset.pixelPalette;
+        preset.pixelPalette = new int[0];
+        try {
+            assertDoesNotThrow(() -> LocketFilmProcessor.applyToPixelPacked(
+                    preset, 0x12, 0x34, 0x56, 0, 0, 1, 1, new double[3]));
+            int[] pixels = {0xFF123456};
+            LocketFilmProcessor.mosaicPixels(pixels, 1, 1, 1, preset.pixelPalette);
+            assertEquals(0xFF123456, pixels[0]);
+        } finally {
+            preset.pixelPalette = originalPalette;
+        }
     }
 
     @Test

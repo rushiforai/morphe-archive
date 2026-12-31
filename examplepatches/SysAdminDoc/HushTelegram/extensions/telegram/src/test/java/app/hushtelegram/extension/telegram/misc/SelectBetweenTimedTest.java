@@ -159,6 +159,7 @@ public class SelectBetweenTimedTest {
                 sentMarks.add(request);
                 return true;
             }
+            @Override public long[] place(Object message) { return new long[] {0, 100L, ((Msg) message).id}; }
         };
         GhostMode.requests = new GhostMode.Requests() {
             @Override public int account() { return 0; }

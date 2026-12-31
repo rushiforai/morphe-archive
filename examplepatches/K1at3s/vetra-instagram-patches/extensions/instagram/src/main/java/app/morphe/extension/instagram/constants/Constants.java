@@ -68,6 +68,8 @@ public class Constants {
     public static final String PIKO_FRAGMENT_FONT = "piko_frag_font";
     public static final String PIKO_FRAGMENT_GLASS_NAVIGATION_BAR = "piko_frag_glass_navigation_bar";
     public static final String PIKO_FRAGMENT_SECURITY = "piko_frag_security";
+    public static final String PIKO_FRAGMENT_SYSTEM = "piko_frag_system";
+    public static final String PIKO_FRAGMENT_SENT_REQUESTS = "piko_frag_sent_requests";
 
     public static void load() {
         StorageUtils.setStorageAccessLauncher(ctx -> ActivityHook.launchFragment(ctx, "piko_download_set_path"));

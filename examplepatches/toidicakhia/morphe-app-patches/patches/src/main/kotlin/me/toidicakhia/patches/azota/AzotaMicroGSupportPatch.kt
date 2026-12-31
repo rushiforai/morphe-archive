@@ -11,7 +11,7 @@ import me.toidicakhia.patches.shared.gms.microGResourcePatch
 
 /**
  * Redirects Google Play Services and AndroidX Credential Manager calls in Azota Student
- * to MicroG-RE (or a custom GmsCore vendor group ID) without requiring stock GMS or
+ * to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) without requiring stock GMS or
  * an `.mpe` extension payload.
  *
  * Independent sibling of [azotaSpoofFirebaseCertPatch]: both depend on
@@ -20,7 +20,7 @@ import me.toidicakhia.patches.shared.gms.microGResourcePatch
 @Suppress("unused")
 val azotaMicroGSupportPatch = patch(
     name = "MicroG-RE support",
-    description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+    description = "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
     default = false,
 ) {
     compatibleWith(AzotaConstants.COMPATIBILITY)

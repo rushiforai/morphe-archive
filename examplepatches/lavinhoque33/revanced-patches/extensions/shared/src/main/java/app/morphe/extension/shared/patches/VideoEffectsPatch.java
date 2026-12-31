@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  */
 
@@ -47,6 +48,7 @@ import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
 import app.morphe.extension.shared.utils.Logger;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 
 /**
@@ -329,6 +331,7 @@ public final class VideoEffectsPatch {
      * The program that the app made, and if it was made with the effect shaders.
      * Only used on the render thread, as are all program fields.
      */
+    private static volatile boolean shaderRebuilt;
     private static int appProgram;
     private static boolean appProgramHasEffects;
 
@@ -445,6 +448,14 @@ public final class VideoEffectsPatch {
      */
     @Nullable
     private static volatile String currentVideoId;
+
+    // Null follows the default. An empty string explicitly turns the effect off for this video.
+    @Nullable
+    private static volatile String temporaryEffect;
+
+    // Only spans the YouTube flyout's own dismissal and delayed relaunch.
+    @Nullable
+    private static PlayerReload pendingReload;
 
     /**
      * The last video drawn with the effect shader.
@@ -635,7 +646,7 @@ public final class VideoEffectsPatch {
      *         or code that shows the video as it is if no effect is selected.
      */
     private static String getSelectedCustomEffectCode() {
-        String name = SharedYouTubeSettings.VIDEO_EFFECT.get();
+        String name = activeEffect();
         if (!name.isEmpty()) {
             CustomEffect effect = findCustomEffect(name);
             if (effect != null) return effect.code;
@@ -863,15 +874,100 @@ public final class VideoEffectsPatch {
         return videoId != null && videoId.equals(lastEffectVideoId);
     }
 
+    static String activeEffect() {
+        String override = temporaryEffect;
+        return override == null ? SharedYouTubeSettings.VIDEO_EFFECT.get() : override;
+    }
+
+    public static synchronized void selectFromPlayer(String videoId, String name) {
+        // The response ID is available before the first visible frame, even when choosing Off.
+        setVideoId(videoId);
+        if (Boolean.FALSE.equals(Setting.getSettingFromPath("morphe_video_effect_remember").get())) {
+            temporaryEffect = name;
+        } else {
+            SharedYouTubeSettings.VIDEO_EFFECT.save(name);
+            temporaryEffect = null;
+        }
+    }
+
+    public static synchronized void updateTemporaryEffect(@Nullable String oldName, String newName) {
+        if (oldName != null && oldName.equals(temporaryEffect)) {
+            temporaryEffect = newName;
+        }
+    }
+
     private static boolean isEnabled() {
-        return !SharedYouTubeSettings.VIDEO_EFFECT.get().isEmpty();
+        return !activeEffect().isEmpty();
+    }
+
+    private static boolean needsPipeline() {
+        // Renderer setup can precede the video ID callback. Temporary Off must not
+        // prevent the next video from starting with its saved effect.
+        String override = temporaryEffect;
+        if (override != null && !override.isEmpty()) return true;
+        if (!SharedYouTubeSettings.VIDEO_EFFECT.get().isEmpty()) return true;
+
+        Setting<?> preload = Setting.getSettingFromPath("morphe_video_effect_preload");
+        return preload != null && Boolean.TRUE.equals(preload.get());
     }
 
     /**
      * Injection point.
      */
-    public static void setVideoId(String videoId) {
+    public static synchronized void setVideoId(String videoId) {
+        if (videoId == null || videoId.isEmpty() || videoId.equals(currentVideoId)) return;
+
+        pendingReload = null;
+        temporaryEffect = null;
         currentVideoId = videoId;
+    }
+
+    /** A new controller or a reopened player takes priority over a delayed launch, even for the same ID. */
+    public static synchronized void onPlayerOpened() {
+        if (pendingReload == null) return;
+        pendingReload = null;
+        endPlayback();
+    }
+
+    public static synchronized PlayerReload beginPlayerReload(String videoId, Runnable launch) {
+        setVideoId(videoId);
+        pendingReload = new PlayerReload(launch);
+        return pendingReload;
+    }
+
+    /** Only the latest uninterrupted request can reopen the player, even for two reloads of the same ID. */
+    public static final class PlayerReload implements Runnable {
+        private final Runnable launch;
+
+        private PlayerReload(Runnable launch) {
+            this.launch = launch;
+        }
+
+        public boolean cancel() {
+            synchronized (VideoEffectsPatch.class) {
+                if (pendingReload != this) return false;
+                pendingReload = null;
+                return true;
+            }
+        }
+
+        @Override
+        public void run() {
+            if (cancel()) launch.run();
+        }
+    }
+
+    /** YouTube injection point. Only type zero closes the player. */
+    public static void onPlayerDismissed(int dismissType) {
+        if (dismissType == 0) endPlayback();
+    }
+
+    public static synchronized void endPlayback() {
+        lastEffectVideoId = null;
+        if (pendingReload != null) return;
+
+        temporaryEffect = null;
+        currentVideoId = null;
     }
 
     /**
@@ -879,7 +975,7 @@ public final class VideoEffectsPatch {
      * Turns on the OpenGL renderer that YouTube can draw videos with.
      */
     public static boolean useGlVideoRenderer(boolean original) {
-        final boolean useRenderer = original || isEnabled();
+        final boolean useRenderer = original || needsPipeline();
         glVideoRendererUsed = useRenderer;
         if (!useRenderer) {
             // The same video can open again without the renderer.
@@ -894,7 +990,7 @@ public final class VideoEffectsPatch {
      * Videos with DRM still get a secure surface view, as the app picks it before this check.
      */
     public static boolean useSecureSurfaceView(boolean original) {
-        return original && !isEnabled();
+        return original && !needsPipeline();
     }
 
     /**
@@ -905,7 +1001,7 @@ public final class VideoEffectsPatch {
      */
     public static <T extends Enum<T>> T getVideoViewType(T viewType) {
         try {
-            if (isEnabled()) {
+            if (needsPipeline()) {
                 return Enum.valueOf(viewType.getDeclaringClass(), SURFACE_VIEW_TYPE);
             }
         } catch (Exception ex) {
@@ -918,7 +1014,7 @@ public final class VideoEffectsPatch {
      * Injection point.
      */
     public static String getVertexShader(String original) {
-        return isEnabled() ? VERTEX_SHADER : original;
+        return needsPipeline() ? VERTEX_SHADER : original;
     }
 
     /**
@@ -926,10 +1022,13 @@ public final class VideoEffectsPatch {
      */
     public static String getFragmentShader(String original) {
         try {
-            return isEnabled() ? getEffectFragmentShader() : original;
+            return needsPipeline() ? getEffectFragmentShader() : original;
         } catch (Exception ex) {
             Logger.printException(() -> "getFragmentShader failure", ex);
             return original;
+        } finally {
+            // A new renderer can reuse the same GL program number with different uniforms.
+            shaderRebuilt = true;
         }
     }
 
@@ -958,9 +1057,12 @@ public final class VideoEffectsPatch {
      * @return The program of the app, or a program made with newer custom effect code.
      */
     private static int findProgramToUse(int program) {
-        if (program != appProgram) {
+        if (shaderRebuilt || program != appProgram) {
+            shaderRebuilt = false;
+            lastProgram = 0;
             appProgram = program;
-            appProgramHasEffects = GLES20.glGetUniformLocation(program, "uEffect") >= 0;
+            // A passthrough shader has identical branches, so drivers can optimize out uEffect.
+            appProgramHasEffects = GLES20.glGetUniformLocation(program, "uVideoTransfer") >= 0;
             // Belongs to the old program, and maybe to a context that no longer exists.
             deleteCustomProgram();
             // The program was made from the last shader that getFragmentShader() returned.
@@ -998,14 +1100,14 @@ public final class VideoEffectsPatch {
         }
 
         // Program with the original shader.
-        if (effectLocation < 0) return;
+        if (videoTransferLocation < 0) return;
 
         // The last frames of a renderer can be drawn after the app stops using it.
         if (glVideoRendererUsed) {
             lastEffectVideoId = currentVideoId;
         }
 
-        GLES20.glUniform1i(effectLocation, isEnabled() ? 1 : 0);
+        if (effectLocation >= 0) GLES20.glUniform1i(effectLocation, isEnabled() ? 1 : 0);
         GLES20.glUniform1f(timeLocation, (SystemClock.elapsedRealtime() % TIME_WRAP_MILLISECONDS) / 1000f);
         GLES20.glGetIntegerv(GLES20.GL_VIEWPORT, viewport, 0);
         GLES20.glUniform2f(resolutionLocation, viewport[2], viewport[3]);
@@ -1045,7 +1147,7 @@ public final class VideoEffectsPatch {
                                           EGLConfig[] configs, int configsOffset, int configSize,
                                           int[] configCount, int configCountOffset) {
         try {
-            if (isEnabled() && isHdrOutputSupported(display)) {
+            if (needsPipeline() && isHdrOutputSupported(display)) {
                 EGLConfig config = findHdrConfig(display, attributes, attributesOffset);
                 if (config != null) {
                     configs[configsOffset] = config;
@@ -1089,7 +1191,7 @@ public final class VideoEffectsPatch {
     }
 
     private static boolean isEffectShaderUsed() {
-        return isEnabled() || appProgramHasEffects;
+        return appProgramHasEffects || needsPipeline();
     }
 
     /**

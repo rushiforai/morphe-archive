@@ -12,6 +12,9 @@ public enum Setting {
     VIDEO_SCREEN_TIMEOUT(
             "video_screen_timeout", Group.VIDEO, "Let the screen turn off",
             "When no video is playing, the phone's own screen timeout applies.", false),
+    CLOSE_POPUP(
+            "close_popup", Group.VIDEO, "Close the popup at the end",
+            "Closes the popup player when its video ends, inside X and outside it.", false),
     TIMELINE_VIEW_COUNT(
             "timeline_view_count", Group.POSTS, "Views on timeline posts",
             "Shows the view count where X shows the Grok button instead.", true),
@@ -78,6 +81,8 @@ public enum Setting {
                 return IncludedPatches.disableVideoLoop();
             case VIDEO_SCREEN_TIMEOUT:
                 return IncludedPatches.videoScreenTimeout();
+            case CLOSE_POPUP:
+                return IncludedPatches.closePopup();
             default:
                 return IncludedPatches.showViewCount();
         }

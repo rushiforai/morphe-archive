@@ -118,19 +118,27 @@ public final class NotificationCheck {
         boolean quiet;
     }
 
-    /**
-     * The check's lines for this phone, in the language shown; [pushFix] says whether the push notification fix is in.
-     * When the phone can't be read, one line says so and the feature stops for this start.
-     */
-    public static List<Line> lines(Context context, boolean pushFix, boolean japanese) {
+    /** Both sections use the same phone state, including a single read of the registration file. */
+    public static final class Result {
+        public final List<Line> lines;
+        public final List<Line> kinds;
+
+        Result(List<Line> lines, List<Line> kinds) {
+            this.lines = lines;
+            this.kinds = kinds;
+        }
+    }
+
+    public static Result check(Context context, boolean pushFix, boolean japanese) {
         try {
-            return said(read(context, pushFix), japanese);
+            Phone phone = read(context, pushFix);
+            return new Result(said(phone, japanese), kinds(phone, japanese));
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
             List<Line> none = new ArrayList<>();
             none.add(new Line(NOTE, japanese ? "通知の診断" : "Notification check",
                     japanese ? "この端末の状態を読めませんでした。" : "Couldn't read this phone's state.", NONE, null));
-            return none;
+            return new Result(none, new ArrayList<>());
         }
     }
 
@@ -182,19 +190,6 @@ public final class NotificationCheck {
         phone.optimized = !power.isIgnoringBatteryOptimizations(context.getPackageName());
         phone.restricted = sdk >= Build.VERSION_CODES.P && ((ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE)).isBackgroundRestricted();
         return phone;
-    }
-
-    /**
-     * Twitch's kinds of notifications on this phone, each a line to its Android switch: green while on, grey while off;
-     * one line saying so before Twitch made them (it does after it starts). Empty when the phone can't be read (the feature then stops for this start).
-     */
-    public static List<Line> kinds(Context context, boolean japanese) {
-        try {
-            return kinds(read(context, false), japanese);
-        } catch (Throwable error) {
-            Guard.failed(FEATURE, error);
-            return new ArrayList<>();
-        }
     }
 
     static List<Line> kinds(Phone phone, boolean japanese) {

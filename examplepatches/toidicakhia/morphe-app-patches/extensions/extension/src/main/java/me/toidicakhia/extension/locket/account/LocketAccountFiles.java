@@ -31,7 +31,7 @@ import org.json.JSONObject;
 
 /**
  * Keeps one set of app data per account inside the app's private storage. A switch is only written
- * down here; {@link #applyPending()} moves the files at the next start, before the app opens any
+ * down here; {@link #applyPending} moves the files at the next start, before the app opens any
  * of them. Every step is a rename that can be repeated, so an interrupted switch is completed at
  * the start after.
  */
@@ -69,11 +69,12 @@ final class LocketAccountFiles {
         write(new File(root, INDEX), index);
     }
 
-    void requestSwitch(String from, String to) throws IOException, JSONException {
+    void requestSwitch(String from, String to, String widgetFriends) throws IOException, JSONException {
         if (!isId(from) || !isId(to) || from.equals(to)) {
             throw new IOException("Invalid account switch");
         }
-        write(new File(root, PENDING), new JSONObject().put("from", from).put("to", to).put("stored", false));
+        write(new File(root, PENDING), new JSONObject().put("from", from).put("to", to)
+                .put("stored", false).put("widgetFriends", widgetFriends));
     }
 
     boolean hasPending() {
@@ -81,7 +82,7 @@ final class LocketAccountFiles {
     }
 
     /** Returns true when an account was switched. */
-    boolean applyPending() throws IOException, JSONException {
+    boolean applyPending(java.util.function.Consumer<String> restoreWidgetFriends) throws IOException, JSONException {
         File file = new File(root, PENDING);
         JSONObject pending = read(file);
         if (pending == null) {
@@ -99,6 +100,9 @@ final class LocketAccountFiles {
         }
         move(folder(to), dataDir);
         saveIndex(index().put("active", to));
+        if (pending.has("widgetFriends")) {
+            restoreWidgetFriends.accept(pending.getString("widgetFriends"));
+        }
         Files.deleteIfExists(file.toPath());
         return true;
     }

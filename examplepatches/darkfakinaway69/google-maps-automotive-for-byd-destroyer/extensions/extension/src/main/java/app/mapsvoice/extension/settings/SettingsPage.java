@@ -1,18 +1,22 @@
 package app.mapsvoice.extension.settings;
 
+import static app.mapsvoice.words.Words.t;
+
+import app.mapsvoice.words.Words;
+
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.res.TypedArray;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorFilter;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.PathShape;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -55,8 +59,8 @@ public final class SettingsPage {
 
         private Row(int kind, String title, String summary, boolean checked, Runnable action, SwitchAction toggle) {
             this.kind = kind;
-            this.title = title;
-            this.summary = summary;
+            this.title = t(title);
+            this.summary = t(summary);
             this.checked = checked;
             this.action = action;
             this.toggle = toggle;
@@ -88,7 +92,7 @@ public final class SettingsPage {
         /** The choices side by side, as buttons (like BYD Destroyer Assistant's settings), instead of a list on a page. */
         public static Row segmented(String title, String summary, String[] labels, int chosen, java.util.function.IntConsumer pick) {
             Row row = new Row(SEGMENTED, title, summary, false, null, null);
-            row.labels = labels;
+            row.labels = Words.all(labels);
             row.chosen = chosen;
             row.pick = pick;
             return row;
@@ -195,14 +199,14 @@ public final class SettingsPage {
             header.setGravity(Gravity.CENTER_VERTICAL);
             header.setPadding(style.headerInset, 0, style.margin, 0);
             ImageView back = new ImageView(host);
-            back.setImageDrawable(new Arrow(style.titleColor, style.dp(24), 0));
+            back.setImageDrawable(arrow(style.titleColor, style.dp(24), 0));
             back.setScaleType(ImageView.ScaleType.CENTER);
-            back.setContentDescription("Back");
+            back.setContentDescription(t("Back"));
             back.setBackground(ripple(host, true));
             back.setOnClickListener(v -> close());
             header.addView(back, new LinearLayout.LayoutParams(style.dp(64), style.dp(64)));
             TextView heading = new TextView(host);
-            heading.setText(title);
+            heading.setText(t(title));
             heading.setSingleLine(true);
             heading.setEllipsize(TextUtils.TruncateAt.END);
             heading.setTextColor(style.titleColor);
@@ -424,7 +428,7 @@ public final class SettingsPage {
                 android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
                         android.content.res.ColorStateList.valueOf((style.titleColor & 0x00FFFFFF) | 0x33000000), shape, null);
                 b.setBackground(ripple);
-                b.setContentDescription(row.title + ": " + row.labels[i] + (on ? ", chosen" : ""));
+                b.setContentDescription(on ? t("{0}: {1}, chosen", row.title, row.labels[i]) : row.title + ": " + row.labels[i]);
                 b.setOnClickListener(v -> {
                     if (index != row.chosen) row.pick.accept(index);
                     refresh();
@@ -438,7 +442,7 @@ public final class SettingsPage {
 
         private View moveButton(String description, int angle, Runnable move) {
             ImageView button = new ImageView(host);
-            button.setImageDrawable(new Arrow(style.titleColor, style.dp(24), angle));
+            button.setImageDrawable(arrow(style.titleColor, style.dp(24), angle));
             button.setScaleType(ImageView.ScaleType.CENTER);
             button.setContentDescription(description);
             button.setBackground(ripple(host, true));
@@ -553,60 +557,27 @@ public final class SettingsPage {
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
     }
 
-    /** Material's back arrow, turned [angle] degrees clockwise (90: up, -90: down). */
-    private static final class Arrow extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final int size, angle;
-
-        Arrow(int color, int size, int angle) {
-            this.size = size;
-            this.angle = angle;
-            paint.setColor(color);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(size / 12f);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            float s = size, x = getBounds().exactCenterX() - s / 2, y = getBounds().exactCenterY() - s / 2;
-            Path p = new Path();
-            p.moveTo(x + s * 0.83f, y + s * 0.5f);
-            p.lineTo(x + s * 0.17f, y + s * 0.5f);
-            p.moveTo(x + s * 0.5f, y + s * 0.17f);
-            p.lineTo(x + s * 0.17f, y + s * 0.5f);
-            p.lineTo(x + s * 0.5f, y + s * 0.83f);
-            canvas.save();
-            canvas.rotate(angle, getBounds().exactCenterX(), getBounds().exactCenterY());
-            canvas.drawPath(p, paint);
-            canvas.restore();
-        }
-
-        @Override
-        public int getIntrinsicWidth() {
-            return size;
-        }
-
-        @Override
-        public int getIntrinsicHeight() {
-            return size;
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter filter) {
-            paint.setColorFilter(filter);
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
+    /** Material's back arrow, drawn on its grid of 24, [size] px large and turned [angle] degrees clockwise (90: up, -90: down). */
+    private static Drawable arrow(int color, int size, int angle) {
+        Path lines = new Path();
+        lines.moveTo(20, 12);
+        lines.lineTo(4, 12);
+        lines.moveTo(12, 4);
+        lines.lineTo(4, 12);
+        lines.lineTo(12, 20);
+        Matrix turn = new Matrix();
+        turn.setRotate(angle, 12, 12);
+        lines.transform(turn);
+        ShapeDrawable arrow = new ShapeDrawable(new PathShape(lines, 24, 24));
+        arrow.setIntrinsicWidth(size);
+        arrow.setIntrinsicHeight(size);
+        Paint pen = arrow.getPaint();
+        pen.setColor(color);
+        pen.setStyle(Paint.Style.STROKE);
+        pen.setStrokeWidth(2);
+        pen.setStrokeJoin(Paint.Join.ROUND);
+        pen.setStrokeCap(Paint.Cap.ROUND);
+        return arrow;
     }
 
     private SettingsPage() {

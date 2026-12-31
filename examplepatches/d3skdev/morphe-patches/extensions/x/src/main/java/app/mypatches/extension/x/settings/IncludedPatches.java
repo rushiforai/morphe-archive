@@ -14,6 +14,10 @@ final class IncludedPatches {
         return false;
     }
 
+    static boolean closePopup() {
+        return false;
+    }
+
     static boolean showViewCount() {
         return false;
     }

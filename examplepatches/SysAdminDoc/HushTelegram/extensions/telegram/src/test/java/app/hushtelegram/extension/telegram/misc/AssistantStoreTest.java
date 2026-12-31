@@ -132,6 +132,47 @@ public class AssistantStoreTest {
         }
     }
 
+    /**
+     * The key is sealed with a Keystore key in the file, like the other secrets, and one saved
+     * before that is sealed the first time it's read. A sealed key that won't open stays as it was
+     * written while the rest changes, so a lost Keystore key doesn't also lose the file's copy.
+     */
+    @Test public void theKeyIsSealedInTheFile() throws Exception {
+        SecretPrefs.Keys real = SecretPrefs.keys;
+        SecretPrefs.keys = new SecretPrefsTest.SoftwareKeys();
+        try {
+            assertTrue(AssistantStore.saveService(-1, service("a")));
+            assertFalse("no key in the clear", text().contains(KEY));
+            AssistantStore.forgetForTests();
+            assertEquals(KEY + "a", AssistantStore.service().key);
+
+            Files.write(file().toPath(), ("{\"services\":[{\"name\":\"b\",\"address\":\"https://b.example.com/v1\","
+                    + "\"model\":\"m\",\"api_key\":\"" + KEY + "b\"}],\"using\":0}").getBytes(StandardCharsets.UTF_8));
+            AssistantStore.forgetForTests();
+            assertEquals("a key from before reads as it was", KEY + "b", AssistantStore.service().key);
+            assertFalse("and is sealed as it's read", text().contains(KEY));
+
+            String sealed = savedKey();
+            SecretPrefs.keys = new SecretPrefsTest.SoftwareKeys();
+            AssistantStore.forgetForTests();
+            assertEquals("a key that won't open reads as none", "", AssistantStore.service().key);
+            assertTrue(AssistantStore.savePrompt(-1, new AssistantStore.Prompt("p", "text")));
+            assertTrue(AssistantStore.saveService(0, new AssistantStore.Service("b2", "https://b.example.com/v1", "m", "")));
+            assertEquals("its sealed copy stays", sealed, savedKey());
+            assertEquals("b2", AssistantStore.service().name);
+            assertTrue(AssistantStore.saveService(0, new AssistantStore.Service("b2", "https://b.example.com/v1", "m", KEY + "new")));
+            assertNotEquals("a new key replaces it", sealed, savedKey());
+            AssistantStore.forgetForTests();
+            assertEquals(KEY + "new", AssistantStore.service().key);
+        } finally {
+            SecretPrefs.keys = real;
+        }
+    }
+
+    private static String savedKey() throws Exception {
+        return new org.json.JSONObject(text()).getJSONArray("services").getJSONObject(0).getString("api_key");
+    }
+
     @Test public void aWriteThatFailsChangesNothing() throws Exception {
         assertTrue(AssistantStore.saveService(-1, service("a")));
         File blocked = new File(file().getPath() + ".new");

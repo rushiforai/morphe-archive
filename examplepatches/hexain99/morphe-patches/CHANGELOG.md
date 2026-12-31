@@ -1,3 +1,27 @@
+## [2026.12.11](https://github.com/hexain99/morphe-patches/compare/v2026.12.10...v2026.12.11) (2026-12-30)
+
+### ✨ New Features
+
+* **Crack - Quality of life:** Add a `쿠지 요청 버튼 숨기기` switch that hides the Kuji request button and its bubble on story pages
+* **Crack - Hyperthymesia:** Remember how characters address each other, including 반말 or 존댓말, and send it with messages only when recall finds both characters in your draft or the AI's last two replies
+* **Crack - Quality of life:** Add a `기본 대화 세트 숨기기` switch, on by default, that hides Crack's built-in chat sets, and rename the hide-all switch `모든 대화 세트 숨기기`
+
+### 🔧 Improvements
+
+* **Crack - Hyperthymesia:** Group automatic memories into one count in the composer and above sent messages, and open them in a sheet that also lists memories left out for lack of space
+* **Crack - Quality of life:** Open the query parameter editor on a long press for any chat image with two or more parameters, and rename its switch to `이미지 쿼리 파라미터 편집`
+* **Crack - Hyperthymesia:** Keep times in learned memories correct by dating them from the story's own dates or a named event, so "내일" no longer drifts
+* **Crack - Hyperthymesia:** Tell the story's AI that a "내일" or "어제" in an older memory does not count from today
+* **Crack - Hyperthymesia:** Show the memory review the newest message each memory is from, so newer facts win over older conflicting ones
+* **Crack - Hyperthymesia:** Attach memories to your message when the last reply is missing or cannot hold them, with `AI의 직전 답변에 붙이기` on
+* **Crack - Hyperthymesia:** Check replies against every memory recall finds, with no limit of three, including memories found by your message or earlier replies
+* **Crack - Pin last-known-good bundle:** Update the pinned bundle for Crack 2.2.13 to the latest forced update
+
+### 🐛 Bug Fixes
+
+* **Crack - Hyperthymesia:** Fix memories counting as older than newer ones after earlier messages are deleted from a chat
+* **Crack - Quality of life:** Fix the empty event flow sheet showing over the chat input after unfolding a foldable phone
+
 ## [2026.12.10](https://github.com/hexain99/morphe-patches/compare/v2026.12.9...v2026.12.10) (2026-12-29)
 
 ### ✨ New Features

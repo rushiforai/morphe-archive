@@ -876,3 +876,6 @@ Groups the reply, reblog and like buttons together at the right of the footer un
 # context: the Hide asks switch on the Feed page, and its summary. An ask is Tumblr's question feature: a question sent to a blog that the blog answers in a post. Use the word for asks and questions the Tag the asker rows use.
 Hide asks	질문 숨기기
 Takes answered asks, and reblogs of them, out of your dashboard. Blogs, tags, search and your inbox still show them.	답변한 질문과 그 리블로그를 대시보드에서 숨겨요. 블로그, 태그, 검색, 받은 편지함에는 계속 표시돼요.
+# context: the Square avatars switch on the Interface page, and its summary. Tumblr draws profile pictures (avatars) as circles; with this on they're drawn as squares with rounded corners, as older Tumblr versions did. Use the word for avatar the Pause animated avatars row uses.
+Square avatars	네모난 아바타
+Draws profile pictures as rounded squares instead of circles, the way older Tumblr versions did. Your blog's own avatar shape stays as you set it.	프로필 사진을 원 대신 모서리가 둥근 네모로 보여 줘요. 예전 Tumblr처럼요. 내 블로그에서 정한 아바타 모양은 그대로예요.

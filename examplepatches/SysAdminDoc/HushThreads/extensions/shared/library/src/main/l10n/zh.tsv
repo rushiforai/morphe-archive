@@ -220,7 +220,7 @@ Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to 
 Hide the Instagram button	隐藏 Instagram 按钮
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	移除个人主页顶部的 Instagram 按钮，包括你自己和他人的主页。重新启动 Threads 后生效。
 Hide the Create group button	隐藏“创建群组”按钮
-Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	在分享面板中选择两人或更多人时，只提供“分别发送”，不再显示“创建群组”。你仍可从私信中创建群组。
+The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.	分享面板不再显示“创建群组”，搜索框旁和选择两人或更多人时“分别发送”下方都不会出现。你仍可从私信中创建群组。
 # context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
 Hide suggested people when sharing	分享时隐藏推荐用户
 The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	分享面板只列出你已有的聊天，不显示 Threads 推荐的用户。你仍可通过搜索找到任何人。

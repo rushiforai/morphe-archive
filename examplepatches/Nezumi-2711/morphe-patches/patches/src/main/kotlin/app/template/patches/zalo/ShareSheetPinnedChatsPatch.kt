@@ -45,6 +45,8 @@ val shareSheetPinnedChatsPatch = patch(
     description = "Adds your pinned chats to the top of the share and forward sheet, plus a Pin to share sheet switch in chat info.",
     default = true,
 ) {
+    category("Chat")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",
@@ -53,7 +55,7 @@ val shareSheetPinnedChatsPatch = patch(
         targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
-    dependsOn(chatInfoRowsPatch)
+    dependsOn(nativeSignaturePatch, chatInfoRowsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

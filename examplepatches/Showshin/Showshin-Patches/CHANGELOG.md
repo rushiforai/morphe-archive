@@ -1,3 +1,43 @@
+# [1.26.1](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.26.1) (2026-12-30)
+
+### Highlights
+
+* **Customizable Move Highlights (#12):** added **Move highlights** inside **Board colors** (works independently on both v1 and v2 boards, yields to Arcade animations when enabled) with a live 4-square board preview:
+  * **Last move:** custom color (`8` presets + custom picker) and **Opacity** (`10%–100%`).
+  * **Selected square:** switch between **Fill**, **Border**, and **Glow** styles with custom color and **Opacity** (`10%–100%`), plus **Border width** (`1–6 dp`) or **Glow radius** (`25%–150%`).
+  * **King in check:** optional custom check-square color and **Opacity** (`10%–100%`).
+* **ChessBird Game Review source & full-screen Web Reviews:**
+  * Added **ChessBird** (`chessbird.online`, local Stockfish 18 WASM, no login required) as the 6th Game Review source with a symmetrical 3×2 chooser grid, transparent logo, automatic PGN import & review start, ad/popup blocking, and native back-arrow integration.
+  * Removed the redundant top bar from both **ChessBird** and **Chessigma** for a clean full-screen review experience, and upgraded Chessigma's integration to hide promo/navbar clutter, auto-dismiss post-review sign-in nags and promo popups, click `Use normal analysis` cleanly without stalling Stockfish, and always format PGN headers with the required blank-line separator.
+* **Sharper `Brilliant (!!)` / `Great (!)` / `Miss (✖)` classification:**
+  * **`Brilliant (!!)`:** extended PV trade filtering to 4 plies (`downThroughout`, permitting mid-exchange recaptures when still down ≥ 2 pawns) and added a `600k`-node Pass 2 confirmation on warm workers exclusively for sacrifice candidates (0 ms overhead on normal games, reducing horizon-noise false positives on Lite 300k).
+  * **`Great (!)`:** excludes obvious Mate-in-1 deliveries, recognizes unique blunder refutations, and catches narrow non-capture check escapes (2–4 legal moves).
+  * **`Miss (✖)`:** detects missed opponent-blunder punishments and missed unique winning tactics (excluding routine equal trades).
+* **Local Stockfish Round 2 efficiency:**
+  * Switched parallel review scheduling to guided backward chunking (`5 → 1` plies per batch, preserving transposition-table continuity and forced-move reuse), scaled `Stockfish Lite` up to **6 workers** on 8-core ≥ 4 GB devices, added an in-memory `CloudEval` LRU cache with 2-way HTTP pipelining, and removed redundant UCI setup on fresh local workers.
+
+### UI & Translations
+
+* Full 10-language parity across all 9 translation tables (`459/459` keys, 0 missing).
+
+# [1.26.0](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.26.0) (2026-12-30)
+
+### Highlights
+
+* **Native Arrows in Puzzles (#10):** merged puzzle arrow support into **Arrows in games**, adding native `Arrows` and `Clear` buttons directly to **Rated Puzzles**, **Lichess Puzzles**, **Daily Puzzle**, **Learning / Custom / Review Puzzles**, and **Puzzle Battle** (Puzzle Rush stays untouched).
+* **Customizable Stockfish arrow colors & bot turn filter (#11):**
+  * Arrows against bots (**Show against bots**) now only show on your turn and clear immediately while the bot is moving.
+  * Added per-line Stockfish arrow **color** (`ColorPicker`) and **opacity** (`10%–100%` SeekBars) with a live 3-arrow preview and one-tap **Reset** in **Stockfish analysis** — defaults to Chess.com green (`#9FCF3F`) at `80% / 50% / 30%`.
+* **Customizable Legal move dots (#11):** added **Legal move dots** inside **Board colors** (off by default; works on both v1 and v2 boards even when Board colors is off, yielding to Arcade animations when enabled) with a live 4-square preview, 8 color presets + custom picker, and **Opacity** (`10%–100%`), **Size** (`50%–150%`), and **Glow** (`0%–100%`) SeekBars.
+* **HD Levy Blunder Stare & flush Coach framing:**
+  * Coach Levy smoothly crossfades (`280ms` ease-in-out) to the HD staring blunder reaction on blunders in Game Review and Play Coach, and smoothly fades back to live animation on any other expression without reloading Rive.
+  * Seated the Coach avatar flush against the top edge of the chessboard on board screens (Game Review, Puzzles, Play Coach, and Play Bots).
+
+### UI & Translations
+
+* Renamed the first Accent preset from `"Chess.com green"` to **`"Default"`**.
+* Aligned SeekBars, hex codes, and percentage columns across **Stockfish analysis** and **Board colors**, with full 10-language parity (`449/449` keys).
+
 # [1.25.0](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.25.0) (2026-12-30)
 
 ### Highlights

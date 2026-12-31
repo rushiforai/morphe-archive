@@ -324,12 +324,11 @@ public final class ShopeeFarmRunner implements Application.ActivityLifecycleCall
         if (!target.getGlobalVisibleRect(rect) || rect.isEmpty()) return false;
         if (target.isClickable() && target.performClick()) return true;
         // React Native Pressability listens to the activity's normal touch stream.
+        // getGlobalVisibleRect is already relative to the decor view, also in split screen.
         View root = activity.getWindow().getDecorView();
-        int[] origin = new int[2];
-        root.getLocationOnScreen(origin);
         long now = SystemClock.uptimeMillis();
-        float x = rect.exactCenterX() - origin[0];
-        float y = rect.exactCenterY() - origin[1];
+        float x = rect.exactCenterX();
+        float y = rect.exactCenterY();
         MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
         MotionEvent up = MotionEvent.obtain(now, now + 80L, MotionEvent.ACTION_UP, x, y, 0);
         boolean accepted = root.dispatchTouchEvent(down);

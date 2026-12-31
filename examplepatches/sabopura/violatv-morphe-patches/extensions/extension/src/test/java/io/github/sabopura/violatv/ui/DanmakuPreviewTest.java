@@ -18,6 +18,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.graphics.RectF;
 import android.os.SystemClock;
 import android.util.DisplayMetrics;
@@ -30,6 +31,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
+import io.github.sabopura.violatv.appearance.CustomFonts;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Switches;
 
@@ -58,6 +60,23 @@ public class DanmakuPreviewTest {
     @After
     public void tearDown() {
         Switches.reset();
+    }
+
+    @Test
+    public void changingTheFontUpdatesBothOutlineAndInk() {
+        Typeface chosen = mock(Typeface.class);
+        try (MockedStatic<CustomFonts> fonts = mockStatic(CustomFonts.class);
+             org.mockito.MockedConstruction<Paint> paints = org.mockito.Mockito.mockConstruction(Paint.class)) {
+            fonts.when(() -> CustomFonts.displayFace(null)).thenReturn(chosen);
+            DanmakuPreview preview = spy(new DanmakuPreview(context, Palette.of(context), TwitchStyle.of(context), true));
+            doReturn(resources).when(preview).getResources();
+            Switches.set(Features.DANMAKU_CHAT, false);
+            preview.draw(mock(Canvas.class), mock(RectF.class));
+            long styled = paints.constructed().stream().filter(p -> mockingDetails(p).getInvocations().stream()
+                    .anyMatch(call -> call.getMethod().getName().equals("setTypeface")
+                            && call.getArgument(0) == chosen)).count();
+            assertEquals(2L, styled);
+        }
     }
 
     @Test

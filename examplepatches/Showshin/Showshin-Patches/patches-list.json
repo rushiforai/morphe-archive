@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. It is generated with ./gradlew generatePatchesList for every release. Manually editing this file can break third party tools that use this file.",
-  "version": "1.25.0",
+  "version": "1.26.1",
   "patches": [
     {
       "name": "AMOLED Black",
@@ -155,6 +155,8 @@
       "default": true,
       "category": null,
       "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": [
@@ -180,7 +182,7 @@
     },
     {
       "name": "Arrows in games",
-      "description": "Adds Arrows and Clear buttons to game screens (live, daily, bots, coach, archived, pass and play). While Arrows is on, dragging on the board draws an arrow and tapping marks a square, as on the website, and pieces don't move.",
+      "description": "Adds Arrows and Clear buttons to game and puzzle screens (live, daily, bots, coach, puzzles, archived, pass and play). While Arrows is on, dragging on the board draws an arrow and tapping marks a square, as on the website, and pieces don't move.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -242,10 +244,12 @@
     },
     {
       "name": "Board colors",
-      "description": "Choose the board's square colours: your own, or one of chess.com's colour themes, on every board of the app. In Showshin's Patches → Board colors.",
+      "description": "Choose the board's square colours and customize legal move dots and move highlights (last move, selected square, check) on every board of the app. In Showshin's Patches → Board colors.",
       "default": true,
       "category": null,
       "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": [
@@ -886,12 +890,13 @@
     },
     {
       "name": "Unlimited Game Review",
-      "description": "Game Review lets you pick a reviewer (and choose which sources show — picking one opens it directly): Chess.com, Stockfish 19 on your phone (offline, no daily limit, Full or built-in Lite — lighter and faster with matching review accuracy, via the Stockfish analysis patch), Stockfish on your computer (over Wi-Fi), Lichess (online with your Lichess account), or Chessigma (in-app WebView via Chessigma's public API, no login required). The phone and Lichess judge moves the Lichess way (?! inaccuracies, ? mistakes, ?? blunders, accuracy and centipawn loss) in chess.com's own review screen, and the phone marks the remaining moves Best, Excellent or Good. Finished games only; a live game on screen is never analysed. Companion patches in this bundle add Stockfish on your computer, Great (!) / Brilliant (!!) / Tricky (!?) marks, plus built-in offline Tactical Coach commentary across 10 languages. Select Unlimited Game Review from this bundle only. In-app Lichess and Chessigma WebViews do not work with root mounting.",
+      "description": "Game Review lets you pick a reviewer (and choose which sources show — picking one opens it directly): Chess.com, Stockfish 19 on your phone (offline, no daily limit, Full or built-in Lite — lighter and faster with matching review accuracy, via the Stockfish analysis patch), Stockfish on your computer (over Wi-Fi), Lichess (online with your Lichess account), Chessigma, or ChessBird (in-app WebViews, no login required). The phone and Lichess judge moves the Lichess way (?! inaccuracies, ? mistakes, ?? blunders, accuracy and centipawn loss) in chess.com's own review screen, and the phone marks the remaining moves Best, Excellent or Good. Finished games only; a live game on screen is never analysed. Companion patches in this bundle add Stockfish on your computer, Great (!) / Brilliant (!!) / Tricky (!?) marks, plus built-in offline Tactical Coach commentary across 10 languages. Select Unlimited Game Review from this bundle only. In-app Lichess, Chessigma and ChessBird WebViews do not work with root mounting.",
       "default": true,
       "category": null,
       "dependencies": [
         "BytecodePatch",
-        "Patch"
+        "Patch",
+        "BytecodePatch"
       ],
       "compatiblePackages": [
         {
@@ -920,6 +925,7 @@
       "default": true,
       "category": null,
       "dependencies": [
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": [

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="TrueQueue">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5B45D6"/>
+      <stop offset="1" stop-color="#241A5E"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#background)"/>
+  <rect x="96" y="112" width="320" height="88" rx="28" fill="#FFC95C"/>
+  <path d="M136 132v48l40-24z" fill="#241A5E" stroke="#241A5E" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="96" y="232" width="320" height="64" rx="24" fill="#fff" opacity=".85"/>
+  <rect x="96" y="328" width="240" height="64" rx="24" fill="#fff" opacity=".45"/>
+</svg>

@@ -618,6 +618,27 @@ public class ChoiceBackupTest {
         }
     }
 
+    /** #452: Messenger closed while the picker was open, and the page that came back for its answer left the file empty. */
+    @Test public void aSaveWaitingOnItsPickerStillWritesTheFileAfterThePageOpensAgain() throws Exception {
+        Settings.preferences.edit().putBoolean("stories", true).commit();
+        Bundle saved = new Bundle();
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            screen.get().getWindow().getDecorView().findViewWithTag("save_choices_file").performClick();
+            screen.get().onSaveInstanceState(saved);
+        }
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).create(saved).start().resume()) {
+            Uri uri = Uri.parse("content://choices/save-after-reopen");
+            Shadows.shadowOf(screen.get().getContentResolver()).registerOutputStream(uri, output);
+            ShadowToast.reset();
+            screen.get().onActivityResult(SettingsActivity.SAVE_CHOICES, Activity.RESULT_OK, new Intent().setData(uri));
+            awaitToast("Choices file saved");
+        }
+        String written = output.toString(StandardCharsets.UTF_8);
+        assertTrue(written, written.startsWith(ChoiceCodec.HEADER));
+        assertEquals(true, ChoiceCodec.parse(written).get("stories"));
+    }
+
     @Test public void pickerCannotReadOrOverwritePrivateFiles() throws Exception {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             SettingsActivity activity = screen.get();
@@ -1325,6 +1346,8 @@ public class ChoiceBackupTest {
         assertEquals(0, OwnFont.shift(Settings.preferences));
         assertEquals(-10, ChoiceCodec.clean(ChoiceCodec.value(OwnFont.SHIFT_KEY), -10));
         assertEquals(0xFF123456, ChoiceCodec.clean(ChoiceCodec.value(HomeHeader.COLOR), 0x00123456));
+        assertEquals("Chat tags come back through their own reader", "t\t1\t3\tWork\nc\tana\t1\tAna",
+            ChoiceCodec.clean(ChoiceCodec.value(ChatTags.SAVED + "100"), "t\t1\t11\tWork\nnonsense\nc\tana\t1,9\tAna"));
         assertNull(ChoiceCodec.clean(ChoiceCodec.value(InvisibleButtons.LEVELS), "999\tReply"));
         assertNull(ChoiceCodec.clean(ChoiceCodec.value(InvisibleButtons.LEVELS), "bad line without tab"));
         assertNull(ChoiceCodec.clean(ChoiceCodec.value(InvisibleButtons.LEVELS), "-1\tReply"));
@@ -1335,6 +1358,8 @@ public class ChoiceBackupTest {
         assertEquals(SeeThroughTabBar.FROSTED, ChoiceCodec.clean(ChoiceCodec.value(SeeThroughTabBar.LEVEL), SeeThroughTabBar.FROSTED));
         assertNull(ChoiceCodec.clean(ChoiceCodec.value(StoryRowSize.LEVEL), "10"));
         assertEquals("90", ChoiceCodec.clean(ChoiceCodec.value(StoryRowSize.LEVEL), "90"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(MessageEffect.PICK), "1000"));
+        assertEquals("4", ChoiceCodec.clean(ChoiceCodec.value(MessageEffect.PICK), "4"));
         assertNull(ChoiceCodec.clean(ChoiceCodec.value(Settings.THIN_RING_LEVEL), "99"));
         assertNull(ChoiceCodec.clean(ChoiceCodec.value(TabIcons.SIZE), "999"));
         assertNull(ChoiceCodec.clean(ChoiceCodec.value(BubbleCorners.SIZE), "16"));
@@ -1353,6 +1378,8 @@ public class ChoiceBackupTest {
         assertEquals(CallCaptions.UNTRANSLATED, ChoiceCodec.clean(ChoiceCodec.value(CallCaptions.SHOWN_LANGUAGE), CallCaptions.UNTRANSLATED));
         assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallCaptions.DETECT_LANGUAGES), "en-US,not a tag"));
         assertEquals("en-US,es-ES", ChoiceCodec.clean(ChoiceCodec.value(CallCaptions.DETECT_LANGUAGES), "en-US,es-ES"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(OwnChatSounds.LEVEL), "110"));
+        assertEquals("50", ChoiceCodec.clean(ChoiceCodec.value(OwnChatSounds.LEVEL), "50"));
         assertNull(ChoiceCodec.clean(ChoiceCodec.value(ChatMenuItems.HIDDEN), "row\u0000evil"));
         assertEquals("Archive\nMute", ChoiceCodec.clean(ChoiceCodec.value(ChatMenuItems.HIDDEN), "Archive\nMute"));
     }

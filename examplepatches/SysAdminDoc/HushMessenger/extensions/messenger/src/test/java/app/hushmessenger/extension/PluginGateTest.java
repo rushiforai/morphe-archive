@@ -94,6 +94,23 @@ public class PluginGateTest {
         assertEquals("The tab bar reads the same held answer", Boolean.TRUE, Settings.bottomTabs.get(Settings.SHOW_PEOPLE_TAB));
     }
 
+    // #435: the Search tab's button throws without its plugin, and the top bar's search icon would be a second way in.
+    @Test public void showSearchTabLetsTheTabsContentInAndKeepsTheTopBarIconOutUntilARestart() {
+        Settings.preferences.edit().putBoolean(Settings.SHOW_SEARCH_TAB, true).commit();
+        assertEquals(1, PluginGate.answer(PluginGate.SEARCH_TAB_CONTENT));
+        assertEquals(-1, PluginGate.answer(PluginGate.SEARCH_BUTTON));
+        assertTrue(Settings.lastActive(Settings.SHOW_SEARCH_TAB) > 0);
+        assertEquals("The tab bar reads the same held answer", Boolean.TRUE, Settings.bottomTabs.get(Settings.SHOW_SEARCH_TAB));
+        assertEquals("Nothing else changes", 0, PluginGate.answer(PluginGate.PEOPLE_TAB_CONTENT));
+
+        Settings.preferences.edit().putBoolean(Settings.SHOW_SEARCH_TAB, false).commit();
+        assertEquals(1, PluginGate.answer(PluginGate.SEARCH_TAB_CONTENT));
+        restart();
+        assertEquals(0, PluginGate.answer(PluginGate.SEARCH_TAB_CONTENT));
+        assertEquals(0, PluginGate.answer(PluginGate.SEARCH_BUTTON));
+        assertTrue(shipped.contains(Settings.SHOW_SEARCH_TAB));
+    }
+
     @Test public void hidePeopleTabWinsAndTheContentStaysMessengers() {
         Settings.preferences.edit().putBoolean(Settings.SHOW_PEOPLE_TAB, true).putBoolean("tab_people", true).commit();
         assertEquals(0, PluginGate.answer(PluginGate.PEOPLE_TAB_CONTENT));

@@ -20,6 +20,7 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
+import android.os.SystemClock;
 import android.view.View;
 
 import java.util.HashMap;
@@ -40,6 +41,8 @@ import io.github.sabopura.violatv.core.Switches;
 /** P4: each channel's volume (Twitch's own player volume) and video speed come back when it is on screen. */
 public class ChannelMemoryTest {
     private PlayerFixture fixture;
+    private MockedStatic<SystemClock> clock;
+    private long elapsed = 120_000L;
     private MockedStatic<ChannelMemory> bridges;
     private final Store store = new Store();
     private final Object presenter = new Object();
@@ -149,6 +152,8 @@ public class ChannelMemoryTest {
     @Before
     public void start() {
         fixture = new PlayerFixture();
+        clock = mockStatic(SystemClock.class);
+        clock.when(SystemClock::elapsedRealtime).thenAnswer(call -> elapsed);
         view = fixture.theatreView();
         wrapper = fixture.onScreen(presenter, view, media, 0L);
         when(fixture.context.getSharedPreferences(ChannelMemory.FILE, Context.MODE_PRIVATE)).thenReturn(store);
@@ -224,6 +229,7 @@ public class ChannelMemoryTest {
     public void stop() {
         bridges.close();
         fixture.close();
+        clock.close();
     }
 
     private void tick() {
@@ -240,8 +246,8 @@ public class ChannelMemoryTest {
     }
 
     /** The video came on screen long enough ago that its speed is the viewer's. */
-    private static void settled() {
-        PlayerFixture.write(ChannelMemory.class, "since", System.currentTimeMillis() - ChannelMemory.SETTLE_MILLIS - 1);
+    private void settled() {
+        elapsed += ChannelMemory.SETTLE_MILLIS + 1;
     }
 
     @Test
@@ -312,6 +318,20 @@ public class ChannelMemoryTest {
         settled();
         tick();
         assertFalse(store.contains("quietfern"));
+    }
+
+    @Test
+    public void returningToNormalSpeedAfterTheLoadIsAViewerChoice() {
+        ChannelMemory.save(store, "nightowl", 1f, 1.5f);
+        aVideo("Nightowl", "v1");
+        rate = 1f;
+        tick();
+        assertEquals(1.5f, rate, 0.001f);
+        elapsed += ChannelMemory.SETTLE_MILLIS;
+        rate = 1f;
+        tick();
+        assertEquals(1f, rate, 0.001f);
+        assertEquals(1f, ChannelMemory.kept(store, "nightowl")[1], 0.001f);
     }
 
     @Test
@@ -514,9 +534,9 @@ public class ChannelMemoryTest {
     @Test
     public void theRowShowsTheChannelsLevelAndItsListPicksOne() {
         assertTrue(ChannelMemory.shown());
-        assertEquals("Volume for this channel: 100%", ChannelMemory.label());
+        assertEquals("Channel memory · Volume 100%", ChannelMemory.label());
         ChannelMemory.save(store, "nightowl", 0.4f, 0f);
-        assertEquals("Volume for this channel: 40%", ChannelMemory.label());
+        assertEquals("Channel memory · Volume 40%", ChannelMemory.label());
         AtomicReference<DialogInterface.OnClickListener> listener = new AtomicReference<>();
         AtomicReference<Integer> checked = new AtomicReference<>();
         try (MockedConstruction<AlertDialog.Builder> dialogs = mockConstruction(AlertDialog.Builder.class, (builder, context) -> {
@@ -537,13 +557,13 @@ public class ChannelMemoryTest {
         // Nothing on screen: no row, and a tap does nothing.
         io.github.sabopura.violatv.Fields.noPlayer();
         assertFalse(ChannelMemory.shown());
-        assertEquals("Volume for this channel: 100%", ChannelMemory.label());
+        assertEquals("Channel memory · Volume 100%", ChannelMemory.label());
         ChannelMemory.choose();
     }
 
     @Test
     public void aBadOrMissingValueIs100AndNoSpeed() {
-        store.values.put("a", "loud");
+        store.values.put("a", "loud;0");
         store.values.put("b", "0.01;9");
         store.values.put("c", "0.5");
         assertArrayEquals(new float[]{1f, 0f}, ChannelMemory.kept(store, "a"), 0.001f);
@@ -551,6 +571,122 @@ public class ChannelMemoryTest {
         assertArrayEquals(new float[]{1f, 0f}, ChannelMemory.kept(store, "c"), 0.001f);
         assertArrayEquals(new float[]{1f, 0f}, ChannelMemory.kept(store, "none"), 0.001f);
         assertEquals("55%", ChannelMemory.percent(0.55f));
+    }
+
+    /** The existing volume dialog exposes the channel actions even on a stream with no speed row. */
+    private DialogInterface.OnClickListener action(String expected) {
+        AtomicReference<DialogInterface.OnClickListener> click = new AtomicReference<>();
+        try (MockedConstruction<AlertDialog.Builder> dialogs = mockConstruction(AlertDialog.Builder.class, (builder, context) -> {
+            when(builder.setTitle(any(CharSequence.class))).thenReturn(builder);
+            when(builder.setSingleChoiceItems(any(CharSequence[].class), anyInt(), any())).thenReturn(builder);
+            when(builder.setPositiveButton(eq(expected), any())).thenAnswer(call -> {
+                click.set(call.getArgument(1));
+                return builder;
+            });
+            when(builder.setNeutralButton(eq(expected), any())).thenAnswer(call -> {
+                click.set(call.getArgument(1));
+                return builder;
+            });
+        })) {
+            ChannelMemory.choose();
+            assertEquals(1, dialogs.constructed().size());
+        }
+        org.junit.Assert.assertNotNull(expected, click.get());
+        return click.get();
+    }
+
+    @Test
+    public void resetInThePlayerForgetsOnlyThisChannelsVolumeAndSpeed() {
+        aVideo("Nightowl", "v1");
+        ChannelMemory.save(store, "quietfern", 0.7f, 2f);
+        ChannelMemory.save(store, "nightowl", 0.55f, 1.5f);
+        ChannelMemory.rememberCaptions(fixture.context, true);
+        ChannelMemory.rememberTranslation(fixture.context, false);
+        tick();
+        assertEquals(1.5f, rate, 0.001f);
+        try (Mute mute = new Mute()) {
+            mute.mute();
+            action("Reset volume and speed").onClick(null, 0);
+            assertEquals(0f, volume, 0.001f);
+            mute.unmute();
+        }
+        settled();
+        tick();
+        assertEquals(1f, volume, 0.001f);
+        assertEquals(1f, rate, 0.001f);
+        assertArrayEquals(new float[]{1f, 0f}, ChannelMemory.kept(store, "nightowl"), 0.001f);
+        assertArrayEquals(new int[]{1, 0, -1}, ChannelMemory.overrides(store, "nightowl"));
+        assertArrayEquals(new float[]{0.7f, 2f}, ChannelMemory.kept(store, "quietfern"), 0.001f);
+    }
+
+    @Test
+    public void includingWhileMutedRestoresTheSavedLevelBeforeUnmute() {
+        ChannelMemory.save(store, "nightowl", 0.25f, 0f);
+        tick();
+        try (Mute mute = new Mute()) {
+            mute.mute();
+            action("Exclude channel").onClick(null, 0);
+            assertEquals(1f, mute.behind, 0.001f);
+            action("Include channel").onClick(null, 0);
+            assertEquals(0f, volume, 0.001f);
+            assertEquals(0.25f, mute.behind, 0.001f);
+            mute.unmute();
+            assertEquals(0.25f, volume, 0.001f);
+        }
+    }
+
+    @Test
+    public void anExcludedChannelUsesDefaultsUntilItIsIncludedAgain() {
+        aVideo("Nightowl", "v1");
+        ChannelMemory.save(store, "nightowl", 0.4f, 1.5f);
+        ChannelMemory.rememberCaptions(fixture.context, true);
+        ChannelMemory.rememberTranslation(fixture.context, false);
+        tick();
+        action("Exclude channel").onClick(null, 0);
+        tick();
+        assertEquals(1f, rate, 0.001f);
+        assertEquals(1f, volume, 0.001f);
+        assertEquals("Channel memory: Excluded", ChannelMemory.label());
+        assertEquals(ChannelMemory.UNSET, ChannelMemory.captionsOverride(fixture.context));
+        assertEquals(ChannelMemory.UNSET, ChannelMemory.translationOverride(fixture.context));
+        assertFalse(ChannelMemory.rememberCaptions(fixture.context, false));
+        assertFalse(ChannelMemory.rememberTranslation(fixture.context, true));
+        ChannelMemory.onDanmakuToggled(fixture.context, false, true);
+        assertFalse(store.contains(ChannelMemory.META_GLOBAL_DANMAKU));
+        rate = 1.75f;
+        settled();
+        tick();
+        assertEquals(1.75f, rate, 0.001f);
+        action("Include channel").onClick(null, 0);
+        tick();
+        assertEquals(1.5f, rate, 0.001f);
+        assertEquals(0.4f, volume, 0.001f);
+        assertArrayEquals(new int[]{1, 0, -1}, ChannelMemory.overrides(store, "nightowl"));
+    }
+
+    @Test
+    public void theDialogCannotChangeADifferentChannelAndAnExclusionFitsTheLimit() {
+        DialogInterface.OnClickListener stale = action("Exclude channel");
+        channel = "Quietfern";
+        stale.onClick(null, 0);
+        assertTrue(store.values.isEmpty());
+        for (int i = 0; i < ChannelMemory.MOST; i++) store.values.put("c" + i, "0.50;0.00;" + (1000 + i));
+        action("Exclude channel").onClick(null, 0);
+        assertEquals(ChannelMemory.MOST, store.values.size());
+        assertFalse(store.contains("c0"));
+        assertTrue(store.contains("quietfern"));
+        action("Include channel").onClick(null, 0);
+        assertFalse(store.contains("quietfern"));
+        action("Reset volume and speed").onClick(null, 0);
+        fixture.events.verify(() -> PlayerEvents.setRate(any(), any()), never());
+    }
+
+    @Test
+    public void aRejectedVolumeChangeDoesNotStopTwitch() {
+        bridges.when(() -> ChannelMemory.setVolume(any(), anyFloat())).thenThrow(new IllegalStateException("gone"));
+        action("Reset volume and speed").onClick(null, 0);
+        assertTrue(Guard.failed(Features.PLAYBACK_CHANNEL_MEMORY));
+        assertFalse(Guard.failed(Features.CORE_PLAYER_HOOKS));
     }
 
     @Test
@@ -583,7 +719,7 @@ public class ChannelMemoryTest {
         assertTrue(Guard.failed(Features.PLAYBACK_CHANNEL_MEMORY));
         Switches.reset();
         Switches.set(Features.PLAYBACK_CHANNEL_MEMORY, true);
-        assertEquals("the menu's row still reads", "Volume for this channel: 100%", ChannelMemory.label());
+        assertEquals("the menu's row still reads", "Channel memory · Volume 100%", ChannelMemory.label());
         assertTrue(Guard.failed(Features.PLAYBACK_CHANNEL_MEMORY));
         assertFalse(Guard.failed(Features.CORE_PLAYER_HOOKS));
     }
@@ -608,9 +744,9 @@ public class ChannelMemoryTest {
         ChannelMemory.save(store, "nightowl", 0.4f, 0f);
         OnScreen.tick();
         assertEquals(0.4f, volume, 0.001f);
-        assertTrue(PlayerMenu.rows().stream().anyMatch(row -> row.text.get().startsWith("Volume for this channel")));
+        assertTrue(PlayerMenu.rows().stream().anyMatch(row -> row.text.get().startsWith("Channel memory · Volume")));
         Switches.set(Features.PLAYBACK_CHANNEL_MEMORY, false);
-        assertFalse(PlayerMenu.rows().stream().anyMatch(row -> row.text.get().startsWith("Volume for this channel")));
+        assertFalse(PlayerMenu.rows().stream().anyMatch(row -> row.text.get().startsWith("Channel memory · Volume")));
     }
 
     @Test
@@ -737,7 +873,7 @@ public class ChannelMemoryTest {
             tick();
             assertTrue("turning ChannelMemory off restores global danmaku",
                     io.github.sabopura.violatv.danmaku.DanmakuButton.danmakuOn());
-            assertNull(ChannelMemory.activeChannel());
+            assertNull(ChannelMemory.activeChannel(fixture.context));
             assertFalse(ChannelMemory.rememberCaptions(fixture.context, false));
             assertFalse(ChannelMemory.rememberTranslation(fixture.context, false));
 
@@ -780,7 +916,7 @@ public class ChannelMemoryTest {
             fixture.appliedWithout();
             Switches.set(Features.PLAYBACK_CHANNEL_MEMORY, true);
             io.github.sabopura.violatv.Fields.noPlayer();
-            assertNull(ChannelMemory.activeChannel());
+            assertNull(ChannelMemory.activeChannel(fixture.context));
             fixture.onScreen(presenter, view, media, 0L);
             Context brokenCtx = org.mockito.Mockito.mock(Context.class);
             when(brokenCtx.getApplicationContext()).thenThrow(new IllegalStateException("broken"));

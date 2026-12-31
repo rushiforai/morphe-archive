@@ -343,6 +343,42 @@ public class TranslatorsTest {
     }
 
     @Test
+    public void speechTranslationsDoNotLeakIntoTheSharedChatCache() throws Exception {
+        java.util.List<String> opened = new java.util.ArrayList<>();
+        Translators.remember("google", null, "ja", "chat", new Translators.Answer(Translators.DONE, "会話", "en"));
+        connecting(answering(200, "[[[\"字幕\",\"speech\"]],null,\"en\"]"), opened, () ->
+                assertEquals("字幕", Translators.caption(context, "speech", "en", "ja", "google", "").text));
+        connecting(answering(200, "{\"responseData\":{\"translatedText\":\"発話\"},\"responseStatus\":200}"), opened, () ->
+                assertEquals("発話", Translators.caption(context, "spoken", "en", "ja", "mymemory", "").text));
+        HttpURLConnection deepl = answering(200, "{\"translations\":[{\"detected_source_language\":\"EN\",\"text\":\"声\"}]}");
+        phoneIn(Locale.JAPAN, () -> {
+            try {
+                connecting(deepl, opened, () ->
+                        assertEquals("声", Translators.caption(context, "voice", "en", "ja", "deepl", " k:fx ").text));
+            } catch (IOException unexpected) {
+                throw new AssertionError(unexpected);
+            }
+        });
+        verify(deepl).setRequestProperty("Authorization", "DeepL-Auth-Key k:fx");
+        assertEquals(Translators.BAD_KEY, Translators.caption(context, "x", "en", "ja", "deepl", "").state);
+        assertEquals(Translators.UNAVAILABLE, Translators.caption(context, "x", null, "ja", "mymemory", "").state);
+        assertEquals(Translators.UNAVAILABLE, Translators.caption(context, "x", null, "ja", "device", "").state);
+        try (MockedStatic<Translators.Device> phone = mockStatic(Translators.Device.class)) {
+            phone.when(() -> Translators.Device.translate(context, "local", "en", "ja"))
+                    .thenReturn(new Translators.Answer(Translators.DONE, "端末", "en"));
+            Translators.sdk = 30;
+            assertEquals(Translators.UNAVAILABLE, Translators.caption(context, "local", "en", "ja", "device", "").state);
+            Translators.sdk = 31;
+            assertEquals("端末", Translators.caption(context, "local", "en", "ja", "device", "").text);
+        }
+        assertNull(Translators.cached("google", "ja", "speech"));
+        assertNull(Translators.cached("mymemory", "en", "ja", "spoken"));
+        assertNull(Translators.cached("deepl", "ja", "voice"));
+        assertNull(Translators.cached("device", "en", "ja", "local"));
+        assertEquals("会話", Translators.cached("google", "ja", "chat").text);
+    }
+
+    @Test
     public void googleTranslateIsSentTheWordsAndReadsMultiSentenceAnswers() throws IOException {
         java.util.List<String> opened = new java.util.ArrayList<>();
         HttpURLConnection ok = answering(200, "[[[\"最初の文。\",\"First.\",null,null,10],[\"二文目！\",\"Second!\",null,null,10]],null,\"en\"]");

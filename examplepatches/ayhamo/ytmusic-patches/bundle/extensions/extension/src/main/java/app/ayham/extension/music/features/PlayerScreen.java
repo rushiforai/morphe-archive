@@ -54,7 +54,6 @@ final class PlayerScreen {
     /** YT's title and artist max widths: they end before the "...". */
     private static final Map<TextView, Integer> ytMaxWidth = new WeakHashMap<>();
     private static MixZone zone;
-    private static long durationMs;
     private static String meshFor = "", meshWanted = "";
     private static long meshTry;
     private static boolean layoutLogged;
@@ -1138,6 +1137,7 @@ final class PlayerScreen {
                     backdropView = v;
                     backdropBack = () -> {
                         backdropBack = null;
+                        backdropView = null;
                         v.setAlpha(alpha);
                     };
                     v.postDelayed(backdropBack, BACKDROP_BACK_MS);
@@ -2291,6 +2291,10 @@ final class PlayerScreen {
         sheetBack = null;
         openingAt = 0;
         miniBgOn = null;   // (a view of the activity going: audit B5-2)
+        // its waiting callback too: run later, it would drop the next activity's
+        if (backdropBack != null && backdropView != null) backdropView.removeCallbacks(backdropBack);
+        backdropBack = null;
+        backdropView = null;
         dropBackCallback();
     }
 
@@ -2355,6 +2359,8 @@ final class PlayerScreen {
     private static final List<View> dimmed = new ArrayList<>();
     /** The automix stats line: whether it was shown last refresh, and its last text (for the log). */
     private static boolean mixShown;
+    /** Where the automix line starts in the stats text shown (it is fainter), -1: no such line. */
+    private static int statsSplit = -1;
     private static String lastMix;
 
     /** Cast and â® of the player's top bar (its â® is looked up next to the cast button: feed rows have one too). */
@@ -2521,6 +2527,7 @@ final class PlayerScreen {
                 overlay = null;
                 mesh = null;
                 stats = null;
+                statsSplit = -1;
                 lyricRow = null;
                 more = null;
                 zone = null;
@@ -2530,7 +2537,18 @@ final class PlayerScreen {
                 return;
             }
             // only while it shows: not while collapsed, under a sheet or switched off
-            if (lyricRow.isShown() || zone.isShown()) refresh(a); // (the lyric line may be dropped on its side)
+            if (lyricRow.isShown() || zone.isShown()) { // (the lyric line may be dropped on its side)
+                if (Features.onScreen()) refresh(a);
+                else {
+                    // the screen off or another app in front: nothing to draw, only the best part's own clock goes on
+                    try {
+                        BestPart.tick(app.ayham.extension.music.automix.Automix.currentId(),
+                                app.ayham.extension.music.automix.Automix.positionMs(), app.ayham.extension.music.automix.Automix.durationMs());
+                    } catch (Throwable t) {
+                        Features.failed("bestPart", t);
+                    }
+                }
+            }
             loop(a);
         }, 500);
     }
@@ -2538,23 +2556,7 @@ final class PlayerScreen {
     /** Our pieces' contents. */
     private static void refresh(Activity a) {
         try {
-            View decor = a.getWindow().getDecorView();
-            View bar = decor.findViewById(id(a, "time_bar"));
-            if (bar != null) {
-                // YT's time bar is a custom view; its accessibility text has the length:
-                // "1 minutes 5 seconds of 3 minutes 20 seconds"
-                CharSequence d = bar.createAccessibilityNodeInfo().getContentDescription();
-                java.util.regex.Matcher m = java.util.regex.Pattern
-                        .compile("of (?:(\\d+) hours? )?(\\d+) minutes? (\\d+) seconds?").matcher(String.valueOf(d));
-                if (m.find()) {
-                    long h = m.group(1) == null ? 0 : Long.parseLong(m.group(1));
-                    durationMs = ((h * 60 + Long.parseLong(m.group(2))) * 60 + Long.parseLong(m.group(3))) * 1000;
-                }
-                // The zone carries the player's own length, so the band also draws when YT's text is in
-                // another language (the English parse above is only the fallback).
-                long[] z = app.ayham.extension.music.automix.Automix.zone();
-                if (durationMs > 0 || z != null) zone.set(z, durationMs);
-            }
+            zone.set(app.ayham.extension.music.automix.Automix.zone());
             zone.badge(PlayerTap.badge());
             // canvas.md Â§14: the best part, its mark on the bar and its button
             try {
@@ -2570,12 +2572,13 @@ final class PlayerScreen {
             adoptStrip(a);
             String s = Features.currentStats(), mix = Features.currentAutomixStats();
             android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
+            int split = -1;
             if (s != null && !s.isEmpty()) b.append(s);
             if (mix != null && !mix.isEmpty()) {
                 if (b.length() > 0) b.append('\n');
-                int from = b.length();
+                split = b.length();
                 b.append(mix);
-                b.setSpan(new android.text.style.ForegroundColorSpan(0x80FFFFFF), from, b.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                b.setSpan(new android.text.style.ForegroundColorSpan(0x80FFFFFF), split, b.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             boolean hasMix = mix != null && !mix.isEmpty();
             if (hasMix != mixShown) {
@@ -2588,7 +2591,11 @@ final class PlayerScreen {
                 mixShown = hasMix;
             }
             if (hasMix) lastMix = mix;
-            stats.setText(b);
+            // the same text set again would still lay the page out and draw a frame
+            if (split != statsSplit || !TextUtils.equals(b, stats.getText())) {
+                statsSplit = split;
+                stats.setText(b);
+            }
             stats.setVisibility(b.length() == 0 ? View.INVISIBLE : View.VISIBLE);
         } catch (Throwable e) {
             Log.w(TAG, "refresh failed", e);
@@ -2789,7 +2796,7 @@ final class PlayerScreen {
             // cover left the title, times and controls white on white); a bright cover gets more (ArtMesh.glare)
             // eased to a new song's amount, no step
             if (shown != extra) {
-                shown += Math.abs(extra - shown) < 4 ? extra - shown : (extra - shown) / 6;
+                shown = easeGlare(shown, extra);
                 postInvalidateOnAnimation();
             }
             if (shown > 0) c.drawColor(shown << 24);
@@ -2831,6 +2838,10 @@ final class PlayerScreen {
         private Paint layerPaint, bandPaint;
         private android.graphics.Path wave, dolby;
         private final long badgeStart = android.os.SystemClock.uptimeMillis();
+        /** The moving badge's frames: slow enough a sweep that the display's full rate shows no difference. */
+        private static final long SHIMMER_FRAME_MS = 25;
+        /** When the badge's next frame may be asked for: one waits at a time, whatever else redraws the bar. */
+        private long badgeDue;
 
         void badge(app.ayham.extension.music.addons.Quality.Badge b) {
             if (b == null || b == badge) return;
@@ -2967,7 +2978,13 @@ final class PlayerScreen {
                 sweep(canvas, x0 + gw + gap / 2, x0 + all + 2 * d, top, bottom, centre, band, white(0.55f), white(FULL));
             }
             canvas.restoreToCount(layer);
-            if (shimmer || b == app.ayham.extension.music.addons.Quality.Badge.UPGRADING) postInvalidateOnAnimation();
+            if (shimmer || b == app.ayham.extension.music.addons.Quality.Badge.UPGRADING) {
+                long now = SystemClock.uptimeMillis();
+                if (now >= badgeDue) {
+                    badgeDue = now + SHIMMER_FRAME_MS;
+                    postInvalidateDelayed(SHIMMER_FRAME_MS);
+                }
+            }
         }
 
         // ---- canvas.md Â§14: the best part's mark (rule 4) and its button (rule 3) ----
@@ -3038,9 +3055,10 @@ final class PlayerScreen {
             }
         }
 
-        void set(long[] z, long durationMs) {
+        /** Automix's zone (it carries the player's own length); null: no mix planned, no band. */
+        void set(long[] z) {
             long f = z == null ? -1 : z[0];
-            long d = z == null || z[1] <= 0 ? durationMs : z[1];
+            long d = z == null ? 0 : z[1];
             boolean r = z != null && z[2] == 1;
             if (f == from && d == dur && r == running) return;
             from = f;
@@ -3130,6 +3148,12 @@ final class PlayerScreen {
     /** Upstream's additive chrome: full white is 0.73 under the blend, anything else 0.15 below its strength. */
     static float chromeWhite(float a) {
         return a >= CHROME_FULL ? CHROME_FULL : a - 0.15f;
+    }
+
+    /** One frame's step of the backdrop's shade from [shown] to [target]: a sixth of the way, and all of it once a sixth is under 1. */
+    static int easeGlare(int shown, int target) {
+        int d = target - shown;
+        return Math.abs(d) < 6 ? target : shown + d / 6;
     }
 
     /** ShimmerText's band centre at [progress] (0..1) of the sweep over [width]: from -band to width + band, the band 0.6 x width. */

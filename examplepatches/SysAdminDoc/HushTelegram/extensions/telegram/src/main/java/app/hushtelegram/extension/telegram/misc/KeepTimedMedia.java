@@ -20,9 +20,13 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * message marks it played on the server. With the switch on, each of those places answers as it
  * does for media with no timer. The viewer opens without a countdown, the server never hears the
  * media was opened (so the sender doesn't see it opened, and the server keeps it too), and storage
- * never empties it. A timed voice or video message keeps its unplayed dot for the same reason.
+ * never empties it. A timed voice or video message keeps its unplayed dot for the same reason. An
+ * opened mark Telegram queued before the switch went on stays queued and unsent too.
  * Secret chats stay stock. Storage only knows the chat, so timed media you sent stays stored on this
  * phone too, and shows again when you reopen the chat after the other side opened it.
+ *
+ * <p>With Mark kept media opened with your read receipts on too, the server does hear it was opened, through
+ * {@link OpenedMark#opened}, whenever read receipts go out (#82).
  */
 public final class KeepTimedMedia {
     private KeepTimedMedia() {}
@@ -66,9 +70,36 @@ public final class KeepTimedMedia {
         try {
             if (message == null || !on() || !telegram.receivedTimedMedia(message) || telegram.secretChat(message)) return false;
             HookStatus.counted(FamilyNames.KEEP_DELETED_MESSAGES, "timed media kept");
+            // Mark kept media opened with your read receipts tells the sender, the copy here staying (#82).
+            OpenedMark.opened(message);
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "timed media", failure);
+            return false;
+        }
+    }
+
+    static final String QUEUED_HELD = "queued opened mark held";
+
+    /**
+     * Called first thing where Telegram tells the server timed media was opened, with the chat and
+     * the queued task the mark goes out for. Telegram queues each mark before sending it and sends
+     * whatever is still queued at its next start, so media opened before the switch went on could
+     * still be marked opened after. True keeps that mark queued and unsent. A mark the chat sends as
+     * the media opens comes with task 0, and {@link #hold} was asked about it already.
+     *
+     * @param dialogId the chat
+     * @param task Telegram's queued task for the mark, 0 for one the chat sends as the media opens
+     */
+    public static boolean holdQueued(long dialogId, long task) {
+        if (task == 0) return false;
+        HookStatus.invoked(FamilyNames.KEEP_DELETED_MESSAGES);
+        try {
+            if (!on() || telegram.secretDialog(dialogId)) return false;
+            HookStatus.counted(FamilyNames.KEEP_DELETED_MESSAGES, QUEUED_HELD);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "queued opened mark", failure);
             return false;
         }
     }

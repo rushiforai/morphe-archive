@@ -7,6 +7,8 @@ import android.content.Intent;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.mypatches.extension.x.PopupClose;
+
 /** The "My Patches" section, with one row, at the end of X's settings list. */
 @SuppressWarnings("unused")
 public final class SettingsRow {
@@ -19,6 +21,7 @@ public final class SettingsRow {
     public static void init(Context application) {
         context = application;
         Setting.init(application);
+        if (Setting.CLOSE_POPUP.isIncluded()) PopupClose.init(application);
     }
 
     /** Injected where X returns its list of settings sections. */

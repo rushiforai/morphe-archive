@@ -1,5 +1,6 @@
 package io.github.sabopura.violatv.playback;
 
+import android.os.SystemClock;
 import android.view.View;
 
 import java.lang.ref.WeakReference;
@@ -22,6 +23,8 @@ final class Speed {
     /** The presenter this row last set a speed other than 1x on (see tick). */
     private static WeakReference<Object> sped = new WeakReference<>(null);
 
+    private static long catchUntil;
+
     private Speed() {
     }
 
@@ -41,16 +44,21 @@ final class Speed {
         return Notice.text("Playback speed: ", "再生速度：") + format(current());
     }
 
+    static String[] labels() {
+        String[] labels = new String[RATES.length];
+        for (int i = 0; i < RATES.length; i++) labels[i] = format(RATES[i]);
+        return labels;
+    }
+
     /** The row's tap: the speeds in a sheet from the bottom (PickSheet), as the sleep timer's, the current one ticked. */
     static void choose() {
         Object player = OnScreen.presenter();
         View shown = OnScreen.view();
         if (player == null || shown == null) return;
-        String[] labels = new String[RATES.length];
+        String[] labels = labels();
         int checked = -1;
         float now = current();
         for (int i = 0; i < RATES.length; i++) {
-            labels[i] = format(RATES[i]);
             if (Math.abs(RATES[i] - now) < 0.01f) checked = i;
         }
         PickSheet.show(shown.getContext(), FEATURE, Notice.text("Playback speed", "再生速度"), labels, checked, which -> {
@@ -61,11 +69,33 @@ final class Speed {
 
     static void set(Object player, float rate) {
         try {
+            catchUntil = 0;
             PlayerEvents.setRate(player, rate);
             sped = new WeakReference<>(rate == 1f ? null : player);
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
+    }
+
+    static long delay() {
+        Object player = OnScreen.presenter();
+        return OnScreen.live(player) ? PlayerEvents.latencyOf(OnScreen.media(player)) : 0;
+    }
+
+    private static long goal() {
+        return PlayerEvents.applied(Features.PLAYBACK_KEEP_LATENCY) && KeepLatency.on()
+                ? Math.max(EDGE_MILLIS, KeepLatency.target()) : EDGE_MILLIS;
+    }
+
+    static boolean canCatchUp() {
+        return current() == 1f && delay() >= goal() + 3_000;
+    }
+
+    static void catchUp() {
+        Object player = OnScreen.presenter();
+        set(player, 1.5f);
+        catchUntil = SystemClock.uptimeMillis() + 60_000;
+        PlayerMenu.refresh();
     }
 
     /**
@@ -87,8 +117,12 @@ final class Speed {
             Float rate = PlayerEvents.rateOf(player);
             if (rate == null || rate <= 1f || !OnScreen.live(player)) return;
             long latency = PlayerEvents.latencyOf(OnScreen.media(player));
-            if (latency > 0 && latency <= EDGE_MILLIS) {
-                PlayerEvents.setRate(player, 1f);
+            boolean catching = catchUntil != 0 && sped.get() == player && rate == 1.5f;
+            if (catching && (latency <= 0 || SystemClock.uptimeMillis() >= catchUntil)) {
+                set(player, 1f);
+                Notice.show(shown.getContext(), "Back to 1x", "等速に戻しました");
+            } else if (latency > 0 && latency <= (catching ? goal() : EDGE_MILLIS)) {
+                set(player, 1f);
                 Notice.show(shown.getContext(), "Caught up with the stream: back to 1x", "配信に追いついたので、等速に戻しました");
             }
         } catch (Throwable error) {

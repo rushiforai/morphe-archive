@@ -75,7 +75,7 @@ val pantaOfflinePatch = resourcePatch(
     description = "Remove the INTERNET permission: the keyboard cannot connect to any server. " +
         "Online voice typing, GIF and sticker search, language pack downloads and in-app " +
         "dictionary/model downloads stop working (import those files from storage instead).",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboardCompatibility18_8_3())
 

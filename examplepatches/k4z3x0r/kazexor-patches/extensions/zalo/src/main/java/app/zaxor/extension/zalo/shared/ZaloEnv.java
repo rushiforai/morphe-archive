@@ -28,6 +28,7 @@ public final class ZaloEnv {
     private static volatile WeakReference<Activity> topActivityRef = new WeakReference<>(null);
     private static volatile WeakReference<Activity> resumedActivityRef = new WeakReference<>(null);
     private static volatile WeakReference<Application> trackedApplication = new WeakReference<>(null);
+    private static volatile Context cachedAppContext;
     private static Application.ActivityLifecycleCallbacks tracker;
     private static volatile long lastActivityPausedAtMs;
 
@@ -36,9 +37,21 @@ public final class ZaloEnv {
         return lastActivityPausedAtMs;
     }
 
+    /** Caches the Application context from early startup hooks before MainApplication.getAppContext() is ready. */
+    public static void rememberAppContext(Context context) {
+        if (context == null) return;
+        Context app = context instanceof Application ? context : context.getApplicationContext();
+        if (app != null) {
+            cachedAppContext = app;
+        } else if (cachedAppContext == null) {
+            cachedAppContext = context;
+        }
+    }
+
     /** Ensures a lightweight Application.ActivityLifecycleCallbacks tracks the top resumed Activity. */
     public static void ensureActivityTracking(Context context) {
         if (context == null) return;
+        rememberAppContext(context);
         Application app = context instanceof Application
             ? (Application) context
             : (context.getApplicationContext() instanceof Application
@@ -303,17 +316,31 @@ public final class ZaloEnv {
 
     /** Zalo's application context; {@code caller} is the patch a lookup failure is logged under. */
     public static Context appContext(Patch caller) {
+        Throwable lookupFailure = null;
         try {
             Class<?> mainApp = ZaloReflectCache.findClass("com.zing.zalo.MainApplication");
             java.lang.reflect.Method getter = ZaloReflectCache.findPublicMethod(mainApp, "getAppContext");
             if (getter == null) {
                 throw new NoSuchMethodException("MainApplication.getAppContext");
             }
-            return (Context) getter.invoke(null);
+            Context resolved = (Context) getter.invoke(null);
+            if (resolved != null) {
+                cachedAppContext = resolved;
+                return resolved;
+            }
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            ZaxorLog.swallowedOnce(caller, "ZaloEnv", "app context unavailable (MainApplication.getAppContext)", failure);
-            return null;
+            lookupFailure = failure;
         }
+        Context fallback = app.zaxor.extension.zalo.settings.ZaxorPrefs.appContext();
+        if (fallback != null) {
+            return fallback;
+        }
+        Context cached = cachedAppContext;
+        if (cached != null) return cached;
+        if (lookupFailure != null) {
+            ZaxorLog.swallowedOnce(caller, "ZaloEnv", "app context unavailable (MainApplication.getAppContext)", lookupFailure);
+        }
+        return null;
     }
 
     public static Activity activityOf(Context context) {

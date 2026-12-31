@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-27T16:43:02",
-  "description": "## Facebook\n\n- Ported viewer playback fixes from [FacebookBackgroundPlayback 5.2.4](https://github.com/nguoiquanli/fbbg/releases/tag/2147483647-5.2.4) to the direct APK patch.\n- Improve News Feed playback when opening and closing comments, sharing or viewing options. Compensate for small vertical shifts in short videos during panel transitions.\n- Check the visible page and active player when swiping in either direction to reduce overlapping audio and unintended pauses. Keep the existing Facebook seek icons.\n\n## SoundCloud\n\n- Added **Screen transitions** under **Interface**. Enabled by default and selectable only when patching.\n- Slide and fade between Home, Feed, Search and Library according to tab direction. Use short forward and back transitions for supported detail pages.\n- Respect disabled Android animations and avoid adding motion to the player, bottom sheets, dialogs and views already running their own animation.",
-  "download_url": "https://github.com/nguoiquanli/nql-patches/releases/download/v4.3.0/patches-4.3.0.mpp",
+  "created_at": "2026-12-30T12:04:40",
+  "description": "## Botslab\n\n- Retain the app's original interface. The classic layout override has been removed. Repatch the original APK to undo the override from 5.0.1.\n- Added seven independent experimental controls for the newer overseas layout.\n  - **Navigation** — Store and Support.\n  - **Toolbar** — Secure+ and Message Center.\n  - **Sidebar** — My Orders, Offers and the Secure+ upgrade banner.\n- The controls use Flutter's in-app semantics tree to recognize Vietnamese and English layouts and mask matching regions. They do not remove widgets or reclaim space. Unlabelled header icons use estimated positions on the recognized three-tab layout. Disable the relevant patch if alignment differs.\n- Masking pauses when Android accessibility services are active. No accessibility service, screenshot or system overlay permission is required.\n\nStatic targets checked in Botslab 2.32.0 and 3.0.0. Visual alignment and runtime behavior have not been verified on a connected device.",
+  "download_url": "https://github.com/nguoiquanli/nql-patches/releases/download/v5.1.0/patches-5.1.0.mpp",
   "signature_download_url": "",
   "public_key": "1nxcpGWYS4WCsaHCcKTuMRZgHMDb7nFHyYU2GF5vEC8=",
-  "version": "4.3.0"
+  "version": "5.1.0"
 }

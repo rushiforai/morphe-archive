@@ -4,6 +4,9 @@
 -keep class app.morphe.** {
   *;
 }
+-keep class app.hushgram.** {
+  *;
+}
 -keep class app.revanced.** {
   *;
 }

@@ -1,6 +1,5 @@
 <# Exclusive whole-device leases. Expiration is never permission to steal a device. #>
-function Invoke-HushPinterestAdbCommand {
-    [CmdletBinding()]
+function Invoke-HushPinterestAdbRaw {
     param([Parameter(Mandatory)][string]$Adb, [Parameter(Mandatory)][string[]]$Arguments,
         [scriptblock]$Invoker)
     if ($Invoker) {
@@ -11,6 +10,49 @@ function Invoke-HushPinterestAdbCommand {
     $PSNativeCommandUseErrorActionPreference = $false
     $output = @(& $Adb @Arguments 2>&1 | ForEach-Object { "$_" })
     [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $output }
+}
+
+$script:HushPinterestAdbTargets = @{}
+
+<#
+.SYNOPSIS
+    The adb transport for a phone serial: the serial itself on USB, or the IP:port adb lists for it
+    while the phone is off USB on wireless debugging.
+.DESCRIPTION
+    Leases, identities and reports stay keyed to the serial; only the `adb -s` target changes. A
+    wireless transport counts only when the phone behind it answers ro.serialno with the exact
+    serial. The address is kept for the rest of the run, since wireless debugging only moves it
+    when it restarts. Emulators and addresses pass through untouched.
+#>
+function Resolve-HushPinterestAdbTarget {
+    param([Parameter(Mandatory)][string]$Adb, [Parameter(Mandatory)][string]$Serial, [scriptblock]$Invoker)
+    if ($Serial -match ':' -or $Serial -like 'emulator-*') { return $Serial }
+    if ($script:HushPinterestAdbTargets.ContainsKey($Serial)) { return $script:HushPinterestAdbTargets[$Serial] }
+    $listed = Invoke-HushPinterestAdbRaw -Adb $Adb -Invoker $Invoker -Arguments @('devices')
+    $ready = @($listed.Output | ForEach-Object { if ($_ -match '^(\S+)\s+device\b') { $Matches[1] } })
+    if ($ready -ccontains $Serial) { return $Serial }
+    foreach ($candidate in @($ready | Where-Object { $_ -match ':\d+$' -or $_ -clike "adb-$Serial-*" })) {
+        $reply = Invoke-HushPinterestAdbRaw -Adb $Adb -Invoker $Invoker `
+            -Arguments @('-s', $candidate, 'shell', 'getprop', 'ro.serialno')
+        if ($reply.ExitCode -eq 0 -and ($reply.Output -join '').Trim() -ceq $Serial) {
+            Write-Host "[device] $Serial is on wireless debugging at $candidate"
+            $script:HushPinterestAdbTargets[$Serial] = $candidate
+            return $candidate
+        }
+    }
+    return $Serial
+}
+
+function Invoke-HushPinterestAdbCommand {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Adb, [Parameter(Mandatory)][string[]]$Arguments,
+        [scriptblock]$Invoker)
+    # A test's invoker stands in for adb and answers only what it was written for.
+    if (-not $Invoker -and $Arguments.Count -ge 2 -and $Arguments[0] -ceq '-s') {
+        $target = Resolve-HushPinterestAdbTarget -Adb $Adb -Serial $Arguments[1]
+        if ($target -cne $Arguments[1]) { $Arguments = @('-s', $target) + @($Arguments | Select-Object -Skip 2) }
+    }
+    Invoke-HushPinterestAdbRaw -Adb $Adb -Arguments $Arguments -Invoker $Invoker
 }
 
 function Format-HushPinterestAdbFailure {
@@ -115,6 +157,12 @@ function Get-HushDeviceIdentity {
         $reply = Invoke-HushPinterestAdbCommand -Adb $Adb -Invoker $AdbInvoker -Arguments (@('-s', $Serial) + $query.Args)
         if ($reply.ExitCode -ne 0) { throw (Format-HushPinterestAdbFailure "Device identity check failed" $reply) }
         $values[$query.Name] = ($reply.Output -join '').Trim()
+    }
+    if ($values.Serial -cne $Serial -and -not $AdbInvoker -and
+            $values.Serial -ceq (Resolve-HushPinterestAdbTarget -Adb $Adb -Serial $Serial)) {
+        # On wireless debugging adb names the transport by its address, and the resolver already
+        # matched the phone's own ro.serialno to the serial.
+        $values.Serial = $Serial
     }
     if ($values.State -ne 'device' -or $values.Serial -cne $Serial -or -not $values.Model -or
         -not $values.Build -or $values.Api -notmatch '^\d+$' -or [int]$values.Api -lt 29 -or -not $values.Abi) {

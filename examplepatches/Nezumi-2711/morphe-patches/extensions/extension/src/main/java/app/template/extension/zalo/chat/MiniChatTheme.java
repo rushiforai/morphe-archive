@@ -1,5 +1,6 @@
 package app.template.extension.zalo.chat;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
 import android.util.TypedValue;
@@ -64,6 +65,25 @@ public final class MiniChatTheme {
         } catch (Throwable failure) {
             NezumiLog.swallowedOnce(Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, TAG,
                 "pinned banner theme fix failed", failure);
+        }
+    }
+
+    /**
+     * Runs after each {@code setTheme} of Zalo's light/dark switch. The mini chat draws with the application's
+     * theme, which lives as long as the process, and Zalo applies each new style on top of the previous ones.
+     * Android's per-theme cache does not tell "light, dark" from "dark, light" there, so after switching back it
+     * returned drawables and color lists of the other mode. A theme built from only the new style has a clean key.
+     */
+    public static void onThemeSet(Context context, int style) {
+        // Activities start from their own manifest theme.
+        if (context instanceof Activity) return;
+        try {
+            Resources.Theme fresh = context.getResources().newTheme();
+            fresh.applyStyle(android.R.style.Theme_DeviceDefault_Light_DarkActionBar, true);
+            fresh.applyStyle(style, true);
+            context.getTheme().setTo(fresh);
+        } catch (RuntimeException | LinkageError failure) {
+            NezumiLog.swallowedOnce(Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, TAG, "theme reset failed", failure);
         }
     }
 }

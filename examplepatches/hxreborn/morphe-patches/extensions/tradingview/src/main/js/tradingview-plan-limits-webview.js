@@ -21,6 +21,7 @@
 (function () {
   if (window.hxPlanLimits) return;
   window.hxPlanLimits = true;
+  var builtChart = window.hxBuiltChart;
   var CHART_HOST = 'widgetdata.tradingview.com';
   var REPLAY_HOST = 'history-data.tradingview.com';
   var BACKUP_HOST_DELAY_MS = 1500;
@@ -39,17 +40,25 @@
     'MULTIPLE_WATCHLISTS', 'IMPORT_WATCHLISTS', 'WATCHLIST_SYMBOLS',
     'MULTICOLOR_FLAGGED_SYMBOLS', 'MULTIFLAGGED_SYMBOLS_LISTS'
   ];
-  var serverIntradayReplayPlans = {};
+  var serverPlanFeatures = {};
   var NativeWebSocket = window.WebSocket;
   var FRAME = '~m~';
   var LOOKBACK_BARS = 1500;
   var FULL_HISTORY_RANGE = 'r,0:1';
   var LONGEST_RESOLUTION = '12M';
   var DEPTH_SESSION_PREFIX = 'hx_depth_';
+  var SERVER_MINUTES = [240, 180, 120, 60, 45, 30, 15, 5, 3, 1];
+  var MINUTE_AND_HOUR_UNITS = ['', 'h'];
+  var FIRST_BARS = 300;
+  var MOST_BARS = 10000;
+  var FUTURE_BARS = 10;
+  var MOST_FUTURE_BARS = 1000;
+  var FINAL_INDICATOR_DELAY_MS = 2000;
+  var RELOAD_TURNAROUND = 'hx_reload';
+  var SPREAD_SYMBOL = /[*\/^+]|:.*-.*:/;
   var LOCAL_COMMANDS = ['replay_step', 'replay_start', 'replay_stop', 'replay_reset'];
   function localReplaySeconds(resolution) {
-    var plan = (window.user && window.user.pro_plan) || 'free';
-    if (serverIntradayReplayPlans[plan] || !/^\d+$/.test(resolution)) return 0;
+    if (serverAllows('BAR_REPLAY_INTRADAY') || !/^\d+$/.test(resolution)) return 0;
     return Number(resolution) * 60;
   }
   function decodeFrames(data) {
@@ -71,19 +80,230 @@
   function frame(method, params) {
     return encodeFrames([JSON.stringify({m: method, p: params})]);
   }
-  function filterFrames(data, keep) {
+  function replaceFrames(data, replacementsOf) {
     var bodies = decodeFrames(data);
     if (!bodies) return data;
-    var kept = [];
-    for (var i = 0; i < bodies.length; i++) {
-      var message = bodies[i].charAt(0) === '{' ? parseMessage(bodies[i]) : null;
-      var body = message ? keep(message, bodies[i]) : bodies[i];
-      if (body) kept.push(body);
-    }
-    return encodeFrames(kept);
+    var replaced = [];
+    bodies.forEach(function (body) {
+      var message = body.charAt(0) === '{' ? parseMessage(body) : null;
+      replaced = replaced.concat(message ? replacementsOf(message, body) : body);
+    });
+    return encodeFrames(replaced);
+  }
+  function filterFrames(data, keep) {
+    return replaceFrames(data, function (message, body) { return keep(message, body) || []; });
+  }
+  function translateFrames(data, translate) {
+    return replaceFrames(data, function (message, body) {
+      if (!message.m) return body;
+      return translate(message).map(function (result) { return result === message ? body : JSON.stringify(result); });
+    });
   }
   function parseMessage(body) {
     try { return originalParse(body); } catch (e) { return null; }
+  }
+  function serverAllows(feature) {
+    var plan = (window.user && window.user.pro_plan) || 'free';
+    return !!serverPlanFeatures[plan] && !!serverPlanFeatures[plan][feature];
+  }
+  function finerResolutions(resolution) {
+    var minutes = Number(resolution);
+    if (serverAllows('CUSTOM_INTERVALS') || !/^\d+$/.test(resolution) || SERVER_MINUTES.indexOf(minutes) >= 0) return [];
+    return SERVER_MINUTES.filter(function (finer) { return minutes % finer === 0; }).map(String);
+  }
+  var DISCARDED_CHART = {ignoresServerData: true};
+  function attachBuiltIntervals(socket) {
+    var nativeSend = socket.send;
+    var isDelivering = false;
+    var symbolRequests = {};
+    var symbols = {};
+    var studies = {};
+    var requested = {};
+    var active = {};
+    function canBuild(params) {
+      var symbol = String(symbolRequests[params[0] + '|' + params[3]]);
+      var request = symbol.charAt(0) === '=' ? parseMessage(symbol.substring(1)) : {symbol: symbol};
+      return !!request && typeof request.symbol === 'string' && !SPREAD_SYMBOL.test(request.symbol) && !!builtChart.loadBarTools();
+    }
+    function requestSeries(message, finerChoices) {
+      var params = message.p.slice();
+      var chartSession = params[0];
+      var symbolKey = chartSession + '|' + params[3];
+      var isCreate = message.m === 'create_series';
+      var previous = requested[chartSession] || {};
+      var finer = finerChoices[0];
+      var chart = null;
+      if (finer && canBuild(params)) {
+        chart = builtChart.createBuiltChart({
+          id: params[1], turnaround: params[2], resolution: params[4], finer: finer,
+          needsBars: !isCreate && !params[5],
+          needsFuture: true,
+          onBarClosed: function () { setTimeout(refreshIndicators, FINAL_INDICATOR_DELAY_MS, chartSession, chart); },
+          requestFiner: function () {
+            var range = params[isCreate ? 6 : 5];
+            return requestSeries({m: 'modify_series', p: message.p.slice(0, 5).concat(range)}, finerChoices.slice(1));
+          }
+        }, chartStudies(chartSession), function () { return symbols[symbolKey]; });
+        params[4] = finer;
+        if (isCreate) params[5] = Math.min(params[5] * chart.ratio, MOST_BARS);
+      }
+      var isSameOnServer = previous.symbolKey === symbolKey && previous.resolution === params[4];
+      if (isSameOnServer && chart && previous.chart && previous.chart.series.resolution === chart.series.resolution) {
+        chart = previous.chart;
+        chart.series.turnaround = params[2];
+      }
+      requested[chartSession] = {turnaround: params[2], chart: chart, symbolKey: symbolKey, resolution: params[4]};
+      if (!chart && !previous.chart) return [message];
+      var messages = chart === previous.chart ? [] : studyRequests(chartSession, chart);
+      if (isSameOnServer && chart !== previous.chart) {
+        active[chartSession] = DISCARDED_CHART;
+        messages.push({m: 'modify_series', p: [chartSession, params[1], RELOAD_TURNAROUND, params[3], params[4] === '1' ? '3' : '1', '']});
+      }
+      return messages.concat({m: message.m, p: params});
+    }
+    function chartStudies(chartSession) {
+      return studies[chartSession] || (studies[chartSession] = {});
+    }
+    function describeStudy(chartSession, study, chart) {
+      study.indicator = builtChart.describeIndicator(study, chart.series);
+      if (study.indicator.kind !== 'compiling') return;
+      var script = study.indicator.script;
+      script.whenCompiled.then(function () {
+        if (study.indicator.script !== script || study.indicator.kind !== 'compiling') return;
+        study.indicator = script.compiled ? builtChart.describeScriptWithTimeframe(script) : {kind: 'refused'};
+        var current = requested[chartSession] && requested[chartSession].chart;
+        if (current && chartStudies(chartSession)[study.id] === study) send([studyRequest(chartSession, study, current.series.resolution)]);
+      });
+    }
+    function studyRequest(chartSession, study, resolution) {
+      return {m: 'modify_study', p: [chartSession, study.id, builtChart.serverTurnaround(study), builtChart.inputsForResolution(study, resolution)]};
+    }
+    function studyRequests(chartSession, chart) {
+      var messages = [];
+      Object.values(chartStudies(chartSession)).forEach(function (study) {
+        if (chart) describeStudy(chartSession, study, chart);
+        if (!study.indicator || study.indicator.kind !== 'timeframe') return;
+        messages.push(chart ? studyRequest(chartSession, study, chart.series.resolution)
+          : {m: 'modify_study', p: [chartSession, study.id, study.turnaround, study.inputs]});
+      });
+      return messages;
+    }
+    function refreshIndicators(chartSession, chart) {
+      if (active[chartSession] !== chart || requested[chartSession].chart !== chart) return;
+      var messages = studyRequests(chartSession, chart);
+      messages.forEach(function (message) { studies[chartSession][message.p[1]].isRefreshing = true; });
+      if (messages.length) send(messages);
+    }
+    function requestStudy(message, chart) {
+      var params = message.p.slice();
+      var known = chartStudies(params[0]);
+      if (message.m === 'create_study') known[params[1]] = {id: params[1], parent: params[3], type: params[4]};
+      var study = known[params[1]];
+      if (!study) return [message];
+      var inputsIndex = message.m === 'create_study' ? 5 : 3;
+      study.turnaround = params[2];
+      study.inputs = params[inputsIndex];
+      if (!chart) return [message];
+      describeStudy(params[0], study, chart);
+      chart.forget(study.id);
+      params[2] = builtChart.serverTurnaround(study);
+      params[inputsIndex] = builtChart.inputsForResolution(study, chart.series.resolution);
+      return [{m: message.m, p: params}];
+    }
+    function requestPointset(message, chart) {
+      var params = message.p.map(function (param) {
+        if (param === chart.series.resolution) return chart.series.finer;
+        if (!Array.isArray(param) || param[2] !== chart.series.resolution) return param;
+        return [param[0], param[1] * chart.ratio, chart.series.finer].concat(param.slice(3));
+      });
+      return [{m: message.m, p: params}];
+    }
+    function translateOutgoing(message) {
+      var params = message.p || [];
+      var method = message.m;
+      var chart = requested[params[0]] && requested[params[0]].chart;
+      if (method === 'resolve_symbol') symbolRequests[params[0] + '|' + params[1]] = params[2];
+      if (method === 'create_series' || method === 'modify_series') return requestSeries(message, finerResolutions(params[4]));
+      if (method === 'create_study' || method === 'modify_study') return requestStudy(message, chart);
+      if (method === 'remove_study' && studies[params[0]]) delete studies[params[0]][params[1]];
+      if (method === 'chart_delete_session') {
+        delete studies[params[0]];
+        delete requested[params[0]];
+        delete active[params[0]];
+      }
+      if (!chart) return [message];
+      if (method === 'remove_study' || method === 'remove_pointset') chart.forget(params[1]);
+      if (method === 'create_pointset' || method === 'modify_pointset') return requestPointset(message, chart);
+      if (method === 'request_more_data') return [{m: method, p: [params[0], params[1], Math.min((params[2] + 1) * chart.ratio, MOST_BARS)]}];
+      if (method === 'request_more_tickmarks') return [{m: method, p: [params[0], params[1], Math.min(params[2] * chart.ratio, MOST_FUTURE_BARS)]}];
+      return [message];
+    }
+    function requestMissingBars(chart, params) {
+      if (chart.series.needsBars) send([{m: 'request_more_data', p: [params[0], params[1], Math.min(FIRST_BARS * chart.ratio, MOST_BARS)]}]);
+      if (chart.series.needsFuture) send([{m: 'request_more_tickmarks', p: [params[0], params[1], Math.min(FUTURE_BARS * chart.ratio, MOST_FUTURE_BARS)]}]);
+      chart.series.needsBars = false;
+      chart.series.needsFuture = false;
+    }
+    function clearedChart(params) {
+      var series = {};
+      series[params[1]] = {s: [], ns: {d: '', indexes: []}, t: params[2]};
+      return {m: 'timescale_update', p: [params[0], series, builtChart.timescale(0, 0, [], [])]};
+    }
+    function translateIncoming(message) {
+      var params = message.p || [];
+      var request = requested[params[0]];
+      if (message.m === 'symbol_resolved') symbols[params[0] + '|' + params[1]] = params[2];
+      if (message.m === 'series_loading' && request && request.turnaround === params[2] && active[params[0]] !== request.chart) {
+        var isFirst = !(params[0] in active);
+        var replaced = active[params[0]];
+        active[params[0]] = request.chart;
+        if (!isFirst && (replaced || request.chart)) return [message, clearedChart(params)];
+      }
+      var chart = active[params[0]];
+      if (!chart) return [message];
+      if (chart.ignoresServerData) return [];
+      try {
+        if (message.m === 'series_completed') requestMissingBars(chart, params);
+        return chart.translate(message);
+      } catch (e) {
+        chart.ignoresServerData = true;
+        var finerRequest = chart.series.requestFiner();
+        if (requested[params[0]].chart) {
+          send(finerRequest);
+          return [];
+        }
+        return [{m: 'series_error', p: [params[0], chart.series.id, chart.series.turnaround, 'custom_resolution', 'undefined']}];
+      }
+    }
+    function send(messages) {
+      nativeSend.call(socket, messages.map(function (message) { return frame(message.m, message.p); }).join(''));
+    }
+    function hasBuiltChart() {
+      return Object.values(active).some(Boolean) || Object.values(requested).some(function (request) { return request.chart; });
+    }
+    socket.send = function (data) {
+      var translated = data;
+      try {
+        if (typeof data === 'string') translated = translateFrames(data, translateOutgoing);
+      } catch (e) {
+        translated = data;
+      }
+      nativeSend.call(socket, translated);
+    };
+    socket.addEventListener('message', function (event) {
+      if (isDelivering || typeof event.data !== 'string') return;
+      if (!hasBuiltChart() && event.data.indexOf('"symbol_resolved"') < 0) return;
+      var data = translateFrames(event.data, translateIncoming);
+      if (data === event.data) return;
+      event.stopImmediatePropagation();
+      if (!data) return;
+      isDelivering = true;
+      try {
+        socket.dispatchEvent(new MessageEvent('message', {data: data}));
+      } finally {
+        isDelivering = false;
+      }
+    });
   }
   function attachLocalReplay(socket, isChartHost) {
     var nativeSend = socket.send;
@@ -209,7 +429,7 @@
       depthRequests[depthSession] = params;
       sendToServer('chart_create_session', [depthSession, '']);
       sendToServer('resolve_symbol', [depthSession, 'symbol', params[2]]);
-      sendToServer('create_series', [depthSession, 'series', 's1', 'symbol', params[3], 1, FULL_HISTORY_RANGE]);
+      sendToServer('create_series', [depthSession, 'series', 's1', 'symbol', finerResolutions(params[3])[0] || params[3], 1, FULL_HISTORY_RANGE]);
       setTimeout(function () { if (depthRequests[depthSession] === params) finishLocalDepth(depthSession, null); }, REPLAY_ANSWER_TIMEOUT_MS);
       return true;
     }
@@ -639,6 +859,7 @@
     if (String(url).indexOf('/socket.io/websocket') >= 0) {
       try {
         var host = String(url).split('/')[2];
+        attachBuiltIntervals(socket);
         attachLocalReplay(socket, isLiveHost(host));
         if (isLiveHost(host)) switchHostWhenUnreachable(socket, host);
         if (host === pageHost && host !== CHART_HOST) returnWhenChartHostAnswers(socket);
@@ -664,6 +885,29 @@
       if (connection && connection.send) routeReplayToReplayHost(connection);
     }
   });
+  var chartApi;
+  Object.defineProperty(window, 'TradingViewApi', {
+    configurable: true,
+    get: function () { return chartApi; },
+    set: function (value) {
+      chartApi = value;
+      if (chartApi && chartApi.intervalsService) allowAddingBuiltIntervals(chartApi);
+    }
+  });
+  function allowAddingBuiltIntervals(api) {
+    var intervalsService = api.intervalsService;
+    var service = null;
+    api.intervalsService = function () {
+      var current = intervalsService.apply(this, arguments);
+      if (!current || current === service) return current;
+      service = current;
+      var add = service.add;
+      service.add = function (count, unit, onPlanLimit) {
+        return MINUTE_AND_HOUR_UNITS.indexOf(unit) >= 0 ? add.call(this, count, unit) : add.call(this, count, unit, onPlanLimit);
+      };
+      return service;
+    };
+  }
   function routeReplayToReplayHost(backendConnection) {
     var originalSend = backendConnection.send;
     var replayTimer = null;
@@ -746,7 +990,7 @@
     var unlocked = {};
     for (planName in plans) {
       var planFeatures = resolvedFeatures(planName);
-      if (planFeatures.BAR_REPLAY_INTRADAY) serverIntradayReplayPlans[planName] = true;
+      serverPlanFeatures[planName] = planFeatures;
       var copy = {};
       for (var name in topFeatures) copy[name] = topFeatures[name];
       for (var k = 0; k < SERVER_LIMITED_FEATURES.length; k++) {

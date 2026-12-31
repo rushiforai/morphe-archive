@@ -28,7 +28,7 @@ val vtvgoDisableAnalyticsPatch = patch(name = "Disable analytics / telemetry",
             val flagIndex = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.IGET_BOOLEAN &&
                     getReference<FieldReference>()?.let { reference ->
-                        reference.definingClass == "Las1;" && reference.name == "I"
+                        reference.definingClass == "Lvs1;" && reference.name == "I"
                     } == true
             }
             val flagRegister = getInstruction<OneRegisterInstruction>(flagIndex).registerA

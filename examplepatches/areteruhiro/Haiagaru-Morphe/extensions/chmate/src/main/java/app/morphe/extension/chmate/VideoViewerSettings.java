@@ -12,6 +12,7 @@ public final class VideoViewerSettings {
             INLINE_WIFI="inlineGifWifiOnly",INLINE_LIMIT="inlineGifLimit",INLINE_MB="inlineGifMaxMb",
             MEDIA_SWIPE="mediaSwipeNavigation",GIF_AUTOPLAY="gifAutoplay",GIF_NATIVE="gifUseNativeViewer",GIF_DEDICATED="gifDedicatedViewerEnabled",
             VIDEO_NATIVE="videoUseNativeViewer",THREAD_MEDIA="mediaSwipeWholeThread",LETTERBOX_TOUCH="videoLetterboxTouch";
+    static final boolean VIDEO_AUTOPLAY_DEFAULT=false, GIF_AUTOPLAY_DEFAULT=false;
     private VideoViewerSettings() { }
     static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences("io.github.areteruhiro.chmate.haiagaru.ui-config", 0);
@@ -38,7 +39,8 @@ public final class VideoViewerSettings {
         } catch (RuntimeException invalid) { return false; }
     }
     static boolean autoplay(Context context,String url) {
-        return prefs(context).getBoolean(xGif(url)?X_GIF_AUTOPLAY:"videoAutoplay",true);
+        return xGif(url) ? prefs(context).getBoolean(X_GIF_AUTOPLAY,true)
+                : prefs(context).getBoolean("videoAutoplay",VIDEO_AUTOPLAY_DEFAULT);
     }
     static boolean nativeGif(Context context){
         SharedPreferences settings=prefs(context);
@@ -54,6 +56,15 @@ public final class VideoViewerSettings {
     static void addSettingsButton(LinearLayout layout, Activity activity) {
         Button button = new Button(activity);
         button.setText("画像・GIF・動画ビューアの操作設定");
+        button.setTag(SettingsProfiles.CHANGE_MARKER_KEYS_TAG, new String[]{
+                ViewerCornerControls.BACK,ViewerCornerControls.MORE,"videoSwipeBrightness","videoSwipeVolume",
+                "videoAutoplay",GIF_DEDICATED,VideoPlaybackDestination.MODE,VideoPlaybackDestination.APP,
+                THREAD_MEDIA,X_GIF_AUTOPLAY,INLINE_WIFI,INLINE_GIF,INLINE_LIMIT,INLINE_MB,GIF_AUTOPLAY,
+                HOLD_SPEED,TAP_CONTROLS,CHMATE_GESTURES,MEDIA_SWIPE,LETTERBOX_TOUCH,"videoDoubleTapSeek",
+                "videoDoubleTapSeconds","videoYoutubeEnabled",MediaViewerBackGesture.DOUBLE_BACK});
+        SettingsProfiles.observeRowSetting(GIF_DEDICATED,!nativeGif(activity),false);
+        if (VideoPlaybackDestination.supported(activity))
+            SettingsProfiles.observeRowSetting(VideoPlaybackDestination.MODE,VideoPlaybackDestination.mode(activity),VideoPlaybackDestination.STANDARD);
         button.setEnabled(VideoViewerActivity.installed(activity));
         button.setOnClickListener(v -> show(activity));
         SettingsSection.searchForm(button, () -> form(activity), label -> show(activity,label));
@@ -68,11 +79,10 @@ public final class VideoViewerSettings {
         cornerSetting(body, activity, "︙メニューの位置", ViewerCornerControls.MORE, 0);
         Switch brightness = toggle(body, activity, "左半分の上下スワイプで明るさ調整", prefs.getBoolean("videoSwipeBrightness", false));
         Switch volume = toggle(body, activity, "右半分の上下スワイプで音量調整", prefs.getBoolean("videoSwipeVolume", false));
-        Switch autoplay = toggle(body, activity, "動画を開いたら自動再生する", prefs.getBoolean("videoAutoplay", true));
+        Switch autoplay = toggle(body, activity, "動画を開いたら自動再生する", prefs.getBoolean("videoAutoplay", VIDEO_AUTOPLAY_DEFAULT));
         LiveSettings.Toggle nativeGif=new LiveSettings.Toggle(activity);
         nativeGif.setText("GIF専用ビューアを使う");nativeGif.setChecked(!nativeGif(activity));
-        nativeGif.setTag(SettingLinkEntry.KEY_TAG,GIF_DEDICATED);body.addView(nativeGif);
-        nativeGif.setOnCheckedChangeListener((button,on)->prefs.edit().putBoolean(GIF_DEDICATED,on).apply());
+        body.addView(nativeGif);
         Switch nativeVideo=VideoPlaybackDestination.supported(activity) ? null : toggle(body,activity,"動画をHaiagaru専用ビューアで開かない",prefs.getBoolean(VIDEO_NATIVE,false));
         if (nativeVideo == null) VideoPlaybackDestination.addSettings(body, activity);
         Switch threadMedia=toggle(body,activity,"サムネイルから全レスの画像・GIF・動画へ移動",prefs.getBoolean(THREAD_MEDIA,false));
@@ -82,7 +92,7 @@ public final class VideoViewerSettings {
         TextView inlineHelp=new TextView(activity);inlineHelp.setText("スレ内再生は画面に見えているレスが対象です。同時再生数と通常GIFの取得サイズ上限は下の項目で変更できます。通常のGIFリンクとX投稿のGIFが対象です。通信量・電池消費が増えます。画面外や他のアプリへ移動すると停止します。");body.addView(inlineHelp);
         numberSetting(body,activity,"スレ内GIFの同時再生数（1〜8件）",INLINE_LIMIT,inlineLimit(activity),1,8);
         numberSetting(body,activity,"スレ内の通常GIFのファイルサイズ上限（1〜64MiB）",INLINE_MB,inlineMaxMb(activity),1,64);
-        Switch gifAutoplay=toggle(body,activity,"GIFを開いたら自動再生する",prefs.getBoolean(GIF_AUTOPLAY,true));
+        Switch gifAutoplay=toggle(body,activity,"GIFを開いたら自動再生する",prefs.getBoolean(GIF_AUTOPLAY,GIF_AUTOPLAY_DEFAULT));
         Switch holdSpeed=toggle(body,activity,"動画の長押し中は2倍速で再生する",prefs.getBoolean(HOLD_SPEED,true));
         Switch tapControls=toggle(body,activity,"動画のタップで再生バーを表示・非表示",prefs.getBoolean(TAP_CONTROLS,true));
         Switch nativeGestures=toggle(body,activity,"動画ビューアでChMateのジェスチャーを使う",prefs.getBoolean(CHMATE_GESTURES,true));
@@ -90,7 +100,7 @@ public final class VideoViewerSettings {
         Switch letterbox=toggle(body,activity,"動画の上下・左右の余白でもタッチ操作する",prefs.getBoolean(LETTERBOX_TOUCH,true));
         Switch doubleTap = toggle(body, activity, "左ダブルタップで巻き戻し／右ダブルタップで早送り", prefs.getBoolean("videoDoubleTapSeek", false));
         TextView label = new TextView(activity); label.setText("戻る／進む・ダブルタップで移動する秒数"); body.addView(label);
-        Spinner seconds = new Spinner(activity);
+        Spinner seconds = new LiveSettings.Choice(activity);
         String[] labels = {"5秒", "10秒", "15秒", "30秒", "60秒"};
         int[] values = {5, 10, 15, 30, 60};
         seconds.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item, labels));
@@ -104,7 +114,7 @@ public final class VideoViewerSettings {
         body.addView(note);
         LiveSettings live=new LiveSettings(prefs,()->body.invalidate());
         live.toggle(brightness,"videoSwipeBrightness");live.toggle(volume,"videoSwipeVolume");
-        live.toggle(autoplay,"videoAutoplay");
+        live.toggle(autoplay,"videoAutoplay");live.toggle(nativeGif,GIF_DEDICATED);
         LiveSettings.Toggle doubleBack=new LiveSettings.Toggle(activity);
         doubleBack.setText("専用ビューアーを戻るジェスチャー2回で閉じる");
         doubleBack.setChecked(prefs(activity).getBoolean(MediaViewerBackGesture.DOUBLE_BACK,false));
@@ -117,40 +127,28 @@ public final class VideoViewerSettings {
         live.toggle(nativeGestures,CHMATE_GESTURES);live.toggle(mediaSwipe,MEDIA_SWIPE);
         live.toggle(letterbox,LETTERBOX_TOUCH);
         live.toggle(doubleTap,"videoDoubleTapSeek");live.toggle(youtube,"videoYoutubeEnabled");
-        final int[] previous={seconds.getSelectedItemPosition()};
-        seconds.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
-            public void onItemSelected(android.widget.AdapterView<?> parent,android.view.View view,int position,long id){
-                if(previous[0]==position)return;previous[0]=position;
-                prefs.edit().putInt("videoDoubleTapSeconds",values[position]).apply();
-            }
-            public void onNothingSelected(android.widget.AdapterView<?> parent){}
-        });
+        live.choice(seconds,"videoDoubleTapSeconds",position -> values[position]);
         return body;
     }
     static void show(Activity activity){show(activity,"");}
     private static void show(Activity activity,String highlight) {
         ScrollView scroll=new ScrollView(activity);scroll.addView(form(activity));
         new HaiagaruDialog.Builder(activity).setTitle("ビューアの操作設定").setView(scroll).setSettingHighlight(highlight)
+                .setSettingsForm(true)
                 .setNegativeButton("戻る",null).show();
     }
     private static void numberSetting(LinearLayout body, Activity activity,String label,String key,int initial,int min,int max){
         TextView title=new TextView(activity);title.setText(label);body.addView(title);
         EditText input=new EditText(activity);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);input.setSingleLine(true);input.setText(String.valueOf(initial));body.addView(input);
-        input.addTextChangedListener(new android.text.TextWatcher(){
-            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
-            public void onTextChanged(CharSequence s,int start,int before,int count){try{int value=Integer.parseInt(s.toString());if(value<min||value>max){input.setError(min+"〜"+max+"で指定してください");return;}input.setError(null);prefs(activity).edit().putInt(key,value).apply();}catch(NumberFormatException invalid){input.setError("数値を入力してください");}}
-            public void afterTextChanged(android.text.Editable text){}
-        });
+        new LiveSettings(prefs(activity),()->body.invalidate()).number(input,key,min,max);
     }
     private static void cornerSetting(LinearLayout body, Activity activity, String label, String key, int fallback){
         TextView title=new TextView(activity);title.setText(label);body.addView(title);
-        Spinner choice=new Spinner(activity);
+        Spinner choice=new LiveSettings.Choice(activity);
         choice.setAdapter(new ArrayAdapter<>(activity,android.R.layout.simple_spinner_dropdown_item,new String[]{"右上","左上","右下","左下"}));
         int value=prefs(activity).getInt(key,fallback);choice.setSelection(value>=0&&value<4?value:fallback);
-        choice.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
-            public void onItemSelected(AdapterView<?> parent,android.view.View view,int position,long id){prefs(activity).edit().putInt(key,position).apply();}
-            public void onNothingSelected(AdapterView<?> parent){}
-        });body.addView(choice);
+        body.addView(choice);
+        new LiveSettings(prefs(activity),()->body.invalidate()).choice(choice,key);
     }
     private static Switch toggle(LinearLayout body, Context context, String title, boolean checked) {
         Switch view = new LiveSettings.Toggle(context); view.setText(title); view.setChecked(checked); body.addView(view); return view;

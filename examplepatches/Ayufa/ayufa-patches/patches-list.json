@@ -1,7 +1,36 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "patches": [
+    {
+      "name": "7TV emotes",
+      "description": "Replaces 7TV global and channel emote names in live chat messages with inline emote images.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "AIアシスタントのアイコンを非表示",
       "description": "キーボード右上に表示されるロボット（AIアシスタント）のアイコンと吹き出しメッセージを非表示にします。アイコンがあった一番上の帯も畳むので、空の帯は残りません。入力・変換には影響しません。有効・無効はアプリ内設定（Ayufaパッチ設定）でいつでも切り替えられます。",
@@ -953,7 +982,7 @@
     },
     {
       "name": "Chat restriction notices",
-      "description": "Shows a chat-native notice above the chat input with the active channel restrictions (followers-only, subscribers-only, emote-only, unique chat, slow mode), an info button with setting details, and longer display before auto-hiding.",
+      "description": "Shows a chat-native notice above the chat input with active channel restrictions (followers-only, subscribers-only, emote-only, unique chat, slow mode) and an info button with setting details. Twitch's native chat restriction labels are hidden because this notice replaces them.",
       "default": true,
       "category": "Twitch",
       "compatiblePackages": [
@@ -2072,6 +2101,35 @@
       "options": []
     },
     {
+      "name": "Hide empty chat header band",
+      "description": "Hides the empty gray band above chat that remains when the leaderboards header has no visible content (for example with pinned/paid comments, Drops, or hidden leaderboards).",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide gift & Turbo promotions",
       "description": "Hides Gift a Sub, Upgrade, and Turbo / Try Ad-Free upsells, Turbo signup prompts, and Turbo start dialogs on stream screens while keeping the Subscribe button visible.",
       "default": true,
@@ -2101,8 +2159,66 @@
       "options": []
     },
     {
+      "name": "Hide home create button",
+      "description": "Hides the center '+' create button in Twitch's bottom navigation bar on the Home screen (and its tablet navigation rail equivalent).",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide leaderboards",
       "description": "Hides Gift, Cheer, and Clip leaderboards above chat.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Highlight deleted messages",
+      "description": "Adds a subtle red background highlight to moderated chat messages shown by the Show deleted messages patch.",
       "default": true,
       "category": "Twitch",
       "compatiblePackages": [
@@ -2741,6 +2857,35 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Reveal censored messages",
+      "description": "Shows the original text of chat messages masked by Twitch's chat filters instead of asterisks.",
+      "default": true,
+      "category": "Twitch",
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": [
+            "1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]

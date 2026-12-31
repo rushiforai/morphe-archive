@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.14",
+  "version": "1.9.0",
   "patches": [
     {
       "name": "Bypass Play Store Startup Prompt",
@@ -30,6 +30,43 @@
       "options": []
     },
     {
+      "name": "Change package name",
+      "description": "Changes the package name and provider authorities so Pixel Camera can be installed alongside the system Pixel Camera app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.4.117.936816638.14",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Package name to use when installing alongside the preinstalled system Pixel Camera.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "com.google.android.GoogleCamera.mod",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Disable Startup Scan & Clear Stale Health Cache",
       "description": "Disables automatic full-playlist background scanning on startup/playlist load and clears persisted/cached health results on startup and before fresh Search/Favorites passes.",
       "default": true,
@@ -46,40 +83,6 @@
           "targets": [
             {
               "version": "2.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Example Patch",
-      "description": "Example patch to start with.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.example.app",
-          "name": "XYZ app",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FF0045",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.0.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "1.0.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -118,8 +121,89 @@
       "options": []
     },
     {
+      "name": "Fix Photos preview black screen",
+      "description": "Defers launching Google Photos from the preview thumbnail until background Portrait/HDR+ processing finishes so it does not open a black screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.4.117.936816638.14",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Portrait Mode crash",
+      "description": "Disables EdgeTPU for the Portrait Mode segmenter and falls back to GPU/CPU so Portrait photos do not crash on non-system-signed installs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.4.117.936816638.14",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GmsCore support (MicroG RE)",
+      "description": "Allows Google Keep to sign in and sync using MicroG RE (app.revanced.android.gms).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.keep",
+          "name": "Keep Notes",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FBBC04",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.26.501.02.90",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Improve Live Stream Stability & Auto-Reconnect",
-      "description": "Prevents live streams from permanently stopping when download speed drops to 0 B/s by tuning HTTP read timeouts, monitoring buffering stalls, and automatically reconnecting with exponential backoff on 0 B/s stalls, unexpected stream endings, and recoverable network errors.",
+      "description": "Improves live stream stability with tuned HTTP timeouts, a localhost MPEG-TS stitching proxy, and per-stream #EXTVLCOPT headers. Auto-reconnects with backoff (or on manual Play) across 0 B/s stalls, unexpected endings, and errors.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -145,8 +229,62 @@
       "options": []
     },
     {
+      "name": "In-note search",
+      "description": "Adds a compact pill search bar with match highlighting and up/down navigation inside the note editor top bar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.keep",
+          "name": "Keep Notes",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FBBC04",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.26.501.02.90",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Photo date & time stamp",
+      "description": "Adds a customizable date/time stamp to captured photos with settings in Camera Settings (e.g. 23 Dec 26 or 23/12/26).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "10.4.117.936816638.14",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Search & Favorites Stream Health Checker",
-      "description": "Automatically checks matching channels when the on-screen keyboard closes on Search (or immediately when opening Favorites) using sequential, rate-safe probing with retry and generation tracking so playable streams aren't falsely marked failed and rows don't get stuck on \"Not checked yet\".",
+      "description": "Runs sequential, retry-safe Search (on IME close) and Favorites health checks with generation tracking. Adds up to 4 TV recent searches (clock icon, 0ms check, isolated Search button, and in-dialog list).",
       "default": true,
       "category": null,
       "compatiblePackages": [

@@ -129,42 +129,52 @@ final class BydDcCharging {
      * The dialog's line under the chips: [sent] the plan of the model Maps got last, or null with [none] (a NONE_*) saying
      * why. A new choice reaches Maps at the next reading (10 s).
      */
-    static synchronized String caption(boolean thai, BydDcCurve.Plan sent, int none) {
-        String learning = learner.charging() ? (thai ? " · กำลังเรียนรู้การชาร์จครั้งนี้" : " · learning this charge") : "";
+    static synchronized String caption(AppLanguage.Language language, BydDcCurve.Plan sent, int none) {
+        String learning = learner.charging() ? language.choose(" · learning this charge", " · กำลังเรียนรู้การชาร์จครั้งนี้",
+                " · aprendiendo esta carga") : "";
         if (sent == null && none == NONE_TABLE) {
-            return (thai ? "ตารางของรถคันนี้มีเส้นชาร์จของ BYD ตามอุณหภูมิ Maps จึงคิดเวลาชาร์จแบบเดิม"
-                    : "This car's table has BYD's own charging curves by temperature, so Maps times charging stops as before") + learning;
+            return (language.choose("This car's table has BYD's own charging curves by temperature, so Maps times charging stops as before",
+                    "ตารางของรถคันนี้มีเส้นชาร์จของ BYD ตามอุณหภูมิ Maps จึงคิดเวลาชาร์จแบบเดิม",
+                    "La tabla de este coche tiene las curvas de carga de BYD según la temperatura, así que Maps calcula las paradas de carga como antes")) + learning;
         }
         if (sent == null && none == NONE_FAILED) {
-            return (thai ? "สร้างเส้นชาร์จไม่สำเร็จ Maps จึงคิดเวลาชาร์จแบบเดิม"
-                    : "The charging curves could not be built, so Maps times charging stops as before") + learning;
+            return (language.choose("The charging curves could not be built, so Maps times charging stops as before",
+                    "สร้างเส้นชาร์จไม่สำเร็จ Maps จึงคิดเวลาชาร์จแบบเดิม",
+                    "No se pudieron crear las curvas de carga, así que Maps calcula las paradas de carga como antes")) + learning;
         }
         if (choiceKw != AUTO) {
             boolean sentNow = sent != null && BydDcCurve.Plan.SET.equals(sent.source) && sent.peakW == choiceKw * 1000;
-            return (sentNow ? (thai ? "Maps คิดเวลาชาร์จจาก " : "Maps times charging stops from ") + choiceKw + " kW"
-                    : thai ? "Maps จะคิดเวลาชาร์จจาก " + choiceKw + " kW ในไม่กี่วินาที"
-                    : "Maps gets " + choiceKw + " kW in a few seconds") + learning;
+            return (sentNow ? language.choose("Maps times charging stops from ", "Maps คิดเวลาชาร์จจาก ", "Maps calcula las paradas de carga con ") + choiceKw + "\u00a0kW"
+                    : language.choose("Maps gets " + choiceKw + "\u00a0kW in a few seconds",
+                    "Maps จะคิดเวลาชาร์จจาก " + choiceKw + "\u00a0kW ในไม่กี่วินาที",
+                    "Maps usará " + choiceKw + "\u00a0kW en unos segundos")) + learning;
         }
         if (sent != null && !BydDcCurve.Plan.LEARNED.equals(sent.source)) {
-            return (thai ? "อัตโนมัติ: ใช้ในไม่กี่วินาที" : "Auto: in a few seconds") + learning;
+            return language.choose("Auto: in a few seconds", "อัตโนมัติ: ใช้ในไม่กี่วินาที", "Auto: en unos segundos") + learning;
         }
         if (learner.sessions > 0 && sent == null) {
             return (learnedPeakW == 0
-                    ? thai ? "อัตโนมัติ: ยังไม่มีการชาร์จ DC ช่วง 10–70% ที่เปิด Maps ไว้ Maps จึงคิดเวลาชาร์จแบบเดิม"
-                    : "Auto: no DC charge between 10 and 70% with Maps open yet, so Maps times charging stops as before"
-                    : String.format(java.util.Locale.ROOT, thai ? "อัตโนมัติ: ค่าที่เรียนรู้ได้ %d kW อยู่นอกช่วง %d–%d kW Maps จึงคิดเวลาชาร์จแบบเดิม"
-                    : "Auto: the learned %d kW is outside %d–%d kW, so Maps times charging stops as before",
+                    ? language.choose("Auto: no DC charge between 10 and 70% with Maps open yet, so Maps times charging stops as before",
+                    "อัตโนมัติ: ยังไม่มีการชาร์จ DC ช่วง 10–70% ที่เปิด Maps ไว้ Maps จึงคิดเวลาชาร์จแบบเดิม",
+                    "Auto: aún no hay ninguna carga DC entre el 10 y el 70% con Maps abierto, así que Maps calcula las paradas de carga como antes")
+                    : String.format(java.util.Locale.ROOT, language.choose(
+                    "Auto: the learned %d\u00a0kW is outside %d–%d\u00a0kW, so Maps times charging stops as before",
+                    "อัตโนมัติ: ค่าที่เรียนรู้ได้ %d\u00a0kW อยู่นอกช่วง %d–%d\u00a0kW Maps จึงคิดเวลาชาร์จแบบเดิม",
+                    "Auto: los %d\u00a0kW aprendidos están fuera de %d–%d\u00a0kW, así que Maps calcula las paradas de carga como antes"),
                     Math.round(learnedPeakW / 1000.0), BydDcCurve.MIN_PEAK_KW, BydDcCurve.MAX_PEAK_KW)) + learning;
         }
         if (sent != null) {
             // The fastest band as the battery took it, averaged over the fast charges; the peak sent is the charger-side
             // figure the curves scale from.
-            return String.format(java.util.Locale.ROOT, thai ? "อัตโนมัติ: จากการชาร์จ DC %d ครั้งที่เปิด Maps ไว้ เฉลี่ยช่วงที่เร็วสุดประมาณ %d kW"
-                    : "Auto: from %d DC charges with Maps open, about %d kW at the fastest on average",
+            return String.format(java.util.Locale.ROOT, language.choose(
+                    "Auto: from %d DC charges with Maps open, about %d\u00a0kW at the fastest on average",
+                    "อัตโนมัติ: จากการชาร์จ DC %d ครั้งที่เปิด Maps ไว้ เฉลี่ยช่วงที่เร็วสุดประมาณ %d\u00a0kW",
+                    "Auto: de %d cargas DC con Maps abierto, unos %d\u00a0kW de media en la fase más rápida"),
                     learner.sessions, Math.round(learner.bestBandW() / 1000.0)) + learning;
         }
-        return (thai ? "อัตโนมัติ: เรียนรู้จากการชาร์จ DC ที่เปิด Maps ไว้ ยังไม่มีข้อมูล Maps จึงคิดเวลาชาร์จแบบเดิม"
-                : "Auto: learned from DC charges with Maps open. None yet, so Maps times charging stops as before") + learning;
+        return (language.choose("Auto: learned from DC charges with Maps open. None yet, so Maps times charging stops as before",
+                "อัตโนมัติ: เรียนรู้จากการชาร์จ DC ที่เปิด Maps ไว้ ยังไม่มีข้อมูล Maps จึงคิดเวลาชาร์จแบบเดิม",
+                "Auto: aprende de las cargas DC con Maps abierto. Aún no hay datos, así que Maps calcula las paradas de carga como antes")) + learning;
     }
 
     /** For the report: the choice, what was learned, and [sent] (what Maps got, or null with [none] saying why). */

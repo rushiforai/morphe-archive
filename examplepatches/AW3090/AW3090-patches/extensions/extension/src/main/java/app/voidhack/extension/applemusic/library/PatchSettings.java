@@ -27,6 +27,7 @@ import app.voidhack.extension.applemusic.canvas.CanvasSettings;
 import app.voidhack.extension.applemusic.mornye.MornyeDownload;
 import app.voidhack.extension.applemusic.font.FontController;
 import app.voidhack.extension.applemusic.glass.GlassSettings;
+import app.voidhack.extension.applemusic.immersive.ImmersiveSettings;
 import app.voidhack.extension.applemusic.lyrics.LrclibController;
 import app.voidhack.extension.applemusic.lyrics.LyricsFeatures;
 import app.voidhack.extension.applemusic.quality.AudioQualityFeatures;
@@ -64,6 +65,8 @@ public final class PatchSettings {
     static boolean backgroundPlayback() { return false; }
     static boolean zeroVolume() { return false; }
     static boolean mornye() { return false; }
+    static boolean immersive() { return false; }
+    static boolean discord() { return false; }
     static boolean materialYouAccent() { return false; }
 
     public static boolean hasCanvas() { return canvas(); }
@@ -109,7 +112,7 @@ public final class PatchSettings {
 
     private static boolean hasAppearance(Context context) {
         return customFont() || navigation() || hasGlass() || hasBottomBarMinimizer(context)
-                || canvas() || gestures() || tempoKey() || materialYouAccent();
+                || canvas() || gestures() || tempoKey() || materialYouAccent() || immersive();
     }
 
     private static boolean hasBottomBarMinimizer(Context context) {
@@ -184,7 +187,10 @@ public final class PatchSettings {
                 if (unavailableRepair()) entry(library, UnavailableStrings.text(activity, "scan_action"),
                         () -> UnavailableRepair.open(activity));
             }
-            LinearLayout services = canvas() || mornye() ? section("services") : null;
+            LinearLayout services = discord() || canvas() || mornye() ? section("services") : null;
+            if (discord()) {
+                entry(services, "Discord Rich Presence", () -> DiscordSettings.open(activity));
+            }
             if (canvas()) {
                 entry(services, "Spotify Canvas", () -> CanvasSettings.open(activity));
             }
@@ -289,6 +295,10 @@ public final class PatchSettings {
             Runnable refresh = () -> {
                 if (dialog.isShowing()) showNowPlaying(group);
             };
+            if (immersive()) {
+                addActionRow(group, ImmersiveSettings.settingsTitle(activity), ImmersiveSettings.summary(activity),
+                        () -> ImmersiveSettings.open(activity, refresh));
+            }
             if (tempoKey()) {
                 separateRows(group);
                 AppleToggle tempo = addSwitchRow(group, TempoKeyController.title(), TempoKeyController.summary(),
@@ -301,6 +311,13 @@ public final class PatchSettings {
                         CanvasSettings.text(activity, "seek_d"), CanvasSettings.holdSeek(activity),
                         on -> CanvasSettings.setHoldSeek(activity, on));
                 ((View) hold.getParent()).setPadding(0, dp(15), 0, dp(15));
+            }
+            if (gestures()) {
+                separateRows(group);
+                AppleToggle up = addSwitchRow(group, CanvasSettings.text(activity, "swipe_up"),
+                        CanvasSettings.text(activity, "swipe_up_d"), CanvasSettings.swipeUp(activity),
+                        on -> CanvasSettings.setSwipeUp(activity, on));
+                ((View) up.getParent()).setPadding(0, dp(15), 0, dp(15));
             }
         }
 

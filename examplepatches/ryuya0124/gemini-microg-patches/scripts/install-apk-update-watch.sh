@@ -19,6 +19,12 @@ else
   /bin/launchctl print "$domain" >/dev/null
 fi
 mkdir -p "$(dirname "$plist")" "$state" "$runtime/scripts"
+reader="$runtime/scripts/apkmirror-reader"
+staging="$(mktemp "$runtime/scripts/apkmirror.XXXXXX")"
+trap 'rm -f -- "$staging"' EXIT
+/usr/bin/xcrun swiftc "$root/scripts/apkmirror-reader.swift" -o "$staging"
+chmod 700 "$staging"
+mv -f -- "$staging" "$reader"
 install -m 600 "$root/scripts/watch-apk-updates.mjs" "$runtime/scripts/watch-apk-updates.mjs"
 for package in com.google.android.googlequicksearchbox com.google.android.apps.bard; do
   profiles="$runtime/docs/versions/$package"

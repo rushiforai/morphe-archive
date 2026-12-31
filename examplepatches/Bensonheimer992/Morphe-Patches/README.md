@@ -4,7 +4,7 @@ Eine Sammlung inoffizieller [Morphe](https://morphe.software)-Patches für Andro
 Dieses Repo enthält keine Teile der Apps: Die Patches ändern die APK erst beim Patchen auf deinem Gerät.
 
 <!-- PATCHES_START -->
-> **[v1.4.2](https://github.com/Bensonheimer992/Morphe-Patches/releases/tag/v1.4.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**18 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.5.0](https://github.com/Bensonheimer992/Morphe-Patches/releases/tag/v1.5.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**18 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -105,7 +105,7 @@ Morphe fügt die Basis-APK mit den Sprach-, Bildschirm- und Prozessorvarianten z
 | **Remove ads and Premium prompts** | An | Stoppt das Laden und Anzeigen von Vollbildwerbung und überspringt die Abfrage zur Werbeeinwilligung. Blendet die Premium-Angebote auf der Startseite, im Seitenmenü, im Konto und bei Cloud Sync aus. |
 | **Hide rating prompt** | An | Unterdrückt die Aufforderung, die App bei Google Play zu bewerten. |
 | **Hide iOS and Mac promotion** | An | Entfernt den Hinweis auf die iOS- und Mac-Version aus dem Seitenmenü. |
-| **Local and WebDAV backups** | Aus | Sichere deine Planer als Datei oder über HTTPS auf einem WebDAV-Server und stelle sie ohne Google-Anmeldung wieder her. |
+| **Local and WebDAV backups** | Aus | Ergänzt lokale Dateisicherungen und eine automatische WebDAV-Synchronisierung von einem Sender zu schreibgeschützten Empfängern. |
 | **Disable Firebase Analytics** | Aus | Deaktiviert die Datenerfassung durch Firebase Analytics. |
 | **Disable automatic crash reports** | Aus | Schaltet das automatische Hochladen von Absturzberichten über Firebase Crashlytics aus. Berichte können lokal gespeichert bleiben. |
 
@@ -113,24 +113,38 @@ Die Anmeldung und die Verwaltung bestehender Käufe bleiben zugänglich. Kostenp
 weiterhin Premium. **Sichere deine Daten vor der Deinstallation des Originals.** Durch die geänderte Signatur
 kann die Google-Anmeldung in der gepatchten App scheitern.
 
-#### Lokale Sicherung und WebDAV
+#### Lokale Sicherung und WebDAV-Synchronisierung
 
 Aktiviere beim Patchen **Local and WebDAV backups**. Öffne in der App **Einstellungen → Sicherung und
-Wiederherstellung**. Unter **Dieses Gerät** erstellst du mit **Exportieren** eine lokale Sicherung.
-Mit **Von Backup wiederherstellen** kannst du auch eine vorhandene `backup-db.realm` aus Google Drive öffnen,
-wenn du sie zuvor auf dein Gerät heruntergeladen hast. Ältere `.db`-Sicherungen werden nicht unterstützt.
+Wiederherstellung**. Unter **Dieses Gerät** kannst du deine Planer als Datei exportieren oder eine
+`backup-db.realm` wiederherstellen, die du zum Beispiel aus Google Drive heruntergeladen hast.
+Ältere `.db`-Sicherungen werden nicht unterstützt.
 
-Unter **WebDAV** findest du **Hochladen** und **Von Backup wiederherstellen**. Verwende auf beiden Geräten dieselbe direkte
-HTTPS-Dateiadresse, etwa `https://cloud.example.org/remote.php/dav/files/anna/Planner/backup-db.realm`.
-Lege den Ordner vorher an. Die App merkt sich die Adresse und den Benutzernamen. Gib für jede Übertragung
-ein App-Passwort ein. Der Server muss HTTP Basic über HTTPS sowie HEAD, GET und PUT unterstützen.
-Beim Ersetzen einer Datei prüft die App die Version mit einem starken ETag und `If-Match`. Wenn der
-Server keinen starken ETag liefert, wähle für den Upload einen neuen Dateinamen.
+**Exportiere zuerst alle Daten, die du behalten möchtest.** Beim Wiederherstellen und auf Empfängern
+ersetzt die App die gesamte lokale Planerdatenbank. Änderungen werden nicht zusammengeführt.
+Die Synchronisierung überschreibt immer dieselbe Serverdatei. Bewahre separate Sicherungen auf.
 
-**Eine Wiederherstellung ersetzt die lokalen Daten.** Exportiere zuerst alle Änderungen, die du behalten
-möchtest. Lade die Sicherung auf einem Gerät hoch und stelle sie auf dem anderen manuell wieder her.
-Änderungen werden nicht zusammengeführt. Verwende nur vertrauenswürdige Sicherungen bis 128 MiB.
-Die Datei enthält persönliche Daten und wird vor dem Speichern nicht zusätzlich verschlüsselt.
+1. Lege auf einem vertrauenswürdigen WebDAV-Server einen Ordner an. Verwende auf allen Geräten die
+   direkte HTTPS-Adresse derselben Datei, etwa `https://cloud.example.org/remote.php/dav/files/anna/Planner/sync.realm`.
+2. Öffne auf dem Gerät mit den aktuellen Daten **WebDAV sync → Sync settings**. Wähle **Sender**,
+   gib Adresse, Benutzername und App-Passwort ein und bestätige den ersten Upload. Verwende nur
+   einen Sender pro Datei. Warte, bis die App eine erfolgreiche Synchronisierung anzeigt.
+3. Wähle auf den weiteren Geräten **Receiver** und bestätige einmalig, dass die Serverdaten die
+   lokalen Planer ersetzen dürfen. Empfänger laden nur herunter. Sie zeigen auch offline die letzte
+   erfolgreiche Kopie an. Bearbeite die Planer auf dem Sender.
+4. Wähle pro Gerät unter **Background sync** ein Intervall von 15 oder 30 Minuten, 1, 3, 6 oder
+   12 Stunden, täglich oder **Off**. Android kann Hintergrundaufträge verzögern. Auf dem Sender
+   schaltest du mit **Sync after edits** das Hochladen kurz nach Änderungen unabhängig davon ein oder aus.
+   Bei aktiver Rolle synchronisiert die App auch beim Öffnen und über **Sync now**.
+5. Mit **This device → Off** beendest du die Synchronisierung, löschst die gespeicherten Zugangsdaten
+   und kannst den aktuellen lokalen Stand wieder bearbeiten oder eine Datei importieren.
+
+Die App speichert das Passwort mit einem Schlüssel aus dem Android Keystore nur auf diesem Gerät.
+Die Serverdatei enthält persönliche Daten und ist durch den Patch nicht zusätzlich verschlüsselt.
+Der Server muss HTTP Basic über HTTPS, HEAD, GET, bedingte PUT-Anfragen und starke ETags unterstützen.
+Die Datei darf maximal 128 MiB groß sein. Wenn ein anderes Gerät die Datei ersetzt oder löscht,
+stoppt der Sender den Upload. Prüfe den Serverstand, bevor du den Upload über **Sync settings → Save**
+erneut bestätigst.
 
 ## Patch-Quelle in Morphe Manager hinzufügen
 
@@ -224,8 +238,8 @@ version=$(awk '$1 == "version" {print $NF}' gradle.properties)
 
 Für School Planner prüft das folgende Skript die Standardeinstellung, den Startpatch allein, zwei Kombinationen
 ohne Startpatch, den Sicherungspatch allein und alle sieben Patches zusammen. Es vergleicht den Bytecode mit
-der Original-APK und prüft Signaturen, Startkomponenten, Sicherungsfunktionen und Firebase-Einstellungen.
-Tests des Starts und der Wiederherstellung auf einem Android-Gerät stehen noch aus.
+der Original-APK und prüft Signaturen, Startkomponenten, Sicherungsfunktionen, den geschützten WebDAV-Dienst,
+die Schreibsperre der Empfänger und die Firebase-Einstellungen.
 
 ```sh
 version=$(awk '$1 == "version" {print $NF}' gradle.properties)

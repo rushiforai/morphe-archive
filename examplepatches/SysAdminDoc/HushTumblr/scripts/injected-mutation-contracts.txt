@@ -113,6 +113,7 @@ family|unfoldLongText|Unfold long text|longText
 family|selectPostText|Select post text|postTextSelection
 family|hideNameBadges|Hide badges beside names|nameBadges
 family|footerButtonsRight|Footer buttons on the right|footerLayout
+family|squareAvatars|Square avatars|avatarShapes
 family|showFilteredPostTags|Show tags on filtered posts|filteredCoverTags
 family|noReplyKeyboard|Open replies without the keyboard|replyKeyboard
 family|rememberCommentSort|Remember the comment sort|commentSortFlags
@@ -270,6 +271,10 @@ mutation|postTextSelection|postTextSelection|Lapp/hushtumblr/extension/tumblr/ui
 # then a blog's badges and the limit on their pictures, the two kept types the helper takes.
 mutation|nameBadges|nameBadges|Lapp/hushtumblr/extension/tumblr/ui/NameBadges;->hidden()Z|Lcom/tumblr/rumblr/model/premiumold/TumblrmartAccessories;|Lcom/tumblr/rumblr/model/premiumold/InteractionBadgeIconLimit;
 mutation|footerLayout|footerLayout|Lapp/hushtumblr/extension/tumblr/ui/FooterButtons;->arrangement(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;|Lapp/hushtumblr/extension/tumblr/ui/FooterButtons;->width(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;|Arrangement#Start|Arrangement#End
+# Square avatars' one hook, handed the shape first thing in the avatar builder's setter, the
+# accessory layer's setter and the backing frame's shape method, then the backing frame and Fresco's
+# view, both kept names, and the R field of the corner radius a square avatar is drawn with.
+mutation|avatarShapes|avatarShapes|Lapp/hushtumblr/extension/tumblr/ui/SquareAvatars;->shape(Ljava/lang/Object;)Ljava/lang/Object;|Lcom/tumblr/ui/widget/AvatarBackingFrameLayout;|Lcom/facebook/drawee/view/SimpleDraweeView;|avatar_corner_round
 # Show tags on filtered posts' two hooks (the list, then putting it on the card), then the holder a
 # filtered post's cover binder takes and the cover card it fills, both kept names.
 mutation|filteredCoverTags|filteredCoverTags|Lapp/hushtumblr/extension/tumblr/ui/FilteredCoverTags;->line(Ljava/util/List;Ljava/lang/String;)Ljava/lang/CharSequence;|Lapp/hushtumblr/extension/tumblr/ui/FilteredCoverTags;->show(Landroid/view/View;Ljava/lang/CharSequence;)V|Lcom/tumblr/ui/widget/graywater/viewholder/FilteringCardViewHolder;|Lcom/tumblr/ui/widget/FilteringCard;

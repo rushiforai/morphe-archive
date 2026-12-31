@@ -473,7 +473,8 @@ public class HiddenChatsTest {
         Object list = new Object();
         HiddenChats.menuItem(list, new Object());
         assertEquals(Arrays.asList("48544801 Hide from chat list", "48544802 Ghost mode exception", "48544803 Fake typing",
-                "48544804 Record calls here", "48544807 Rename on this phone", "48544808 Ask assistant"), telegram.menu);
+                "48544804 Record calls here", "48544807 Rename on this phone", "48544808 Ask assistant",
+                "48544818 Lock chat", "48544819 Unlock chat"), telegram.menu);
         View item = telegram.items.get(HiddenChats.MENU_ID);
         assertEquals(View.GONE, item.getVisibility());
         Settings.HIDDEN_CHATS.save(true);

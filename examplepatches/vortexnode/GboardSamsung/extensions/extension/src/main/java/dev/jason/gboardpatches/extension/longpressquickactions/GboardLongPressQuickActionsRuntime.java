@@ -131,6 +131,19 @@ public final class GboardLongPressQuickActionsRuntime {
                 logInfo(ACTION_LOG_COUNT, 30, "suppressed long-press Enter one-handed mode");
                 return true;
             }
+            if (dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddOverlay
+                    .isActive()) {
+                Object rawPayload = handles.extractSelectedEventPayload(event);
+                String payloadText = rawPayload instanceof CharSequence
+                        ? rawPayload.toString()
+                        : null;
+                String intentionName = handles.extractSelectedEventIntentionName(event);
+                if (dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddOverlay
+                        .maybeHandleInputEvent(
+                                actionTypeName, intentionName, payloadText, pressText, selectedCode)) {
+                    return true;
+                }
+            }
             if (GboardTextShortcutsRuntime.maybeHandleInputEvent(
                     service, actionTypeName, pressText, selectedCode)) {
                 return true;

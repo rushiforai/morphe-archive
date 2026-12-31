@@ -133,10 +133,17 @@ public class FeedScreenCoverageTest {
         put("feed_mute_button", YES, YES, NONE);
         // The same overlay again, and BlockAuthorOverlay hides it over a LIVE preview.
         put("not_interested_button", YES, YES, NONE);
+        // Beside the play icon of whichever cell just paused, in either window. Both pagers' cells
+        // build the same play button component.
+        put("paused_translate", YES, YES, NONE);
 
         // The creator row component both pagers' cells build, watched in MainActivity and DetailActivity.
         put("feed_description_text_size", YES, YES, NONE);
         put("feed_author_text_size", YES, YES, NONE);
+        // The method that finishes every caption's text and the caption view's own measure.
+        put("hide_caption_search_words", YES, YES, NONE);
+        put("hide_caption_hashtags", YES, YES, NONE);
+        put("hide_caption_translate_link", YES, YES, NONE);
         put("show_author_region", YES, YES, NONE);
         put("region_as_flag", YES, YES, NONE);
         put("show_author_handle", YES, YES, NONE);
@@ -167,6 +174,8 @@ public class FeedScreenCoverageTest {
         put("hide_inserted_cards", YES, UNCHECKED, NONE);
         // The feed's panel and the detail pager's each have one prompt method, and both are guarded.
         put("hide_share_guide", YES, YES, NONE);
+        // The camera button is on the hashtag page itself, which neither pager draws.
+        put("hide_hashtag_button", NONE, NONE, NONE);
 
         // Popups. The promotion and popup hooks sit where PineDrama parses or raises them, which
         // every window goes through.

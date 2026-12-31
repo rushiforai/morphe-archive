@@ -112,7 +112,9 @@ final class TitleEmojiEditor {
                 return;
             }
             String[] before = new String[1];
-            HushTelegramPreferenceFragment.save(dialog, () -> {
+            // The editor goes first, and the row's line, the restart note and the toast or restart
+            // dialog come on the next turn, so closing it draws nothing else.
+            HushTelegramPreferenceFragment.saveThenClose(dialog, () -> {
                 // Read on the worker, behind any save asked for first, so it's the value this one replaces.
                 before[0] = setting.savedValue();
                 if (!setting.saveCommitted(value)) return false;
@@ -120,17 +122,11 @@ final class TitleEmojiEditor {
                 Map<Setting<?>, Object> replaced = Collections.<Setting<?>, Object>singletonMap(setting, before[0]);
                 AbstractPreferenceFragment.noteRestartPending(replaced);
                 return true;
-            }, landed -> {
-                if (!landed) {
-                    String refused = ownTitle ? L10n.t("Couldn't save the title. Try again in a moment.")
-                            : L10n.t("Couldn't save the emoji. Try again in a moment.");
-                    form.refuse(field, refused);
-                    Utils.showToastLong(refused);
-                    return;
-                }
-                row.setSummary(ownTitle ? titleSummary(value) : summary(value));
-                dialog.dismiss();
-                saved.saved(before[0]);
+            }, () -> ownTitle ? titleSummary(value) : summary(value), row, () -> saved.saved(before[0]), () -> {
+                String refused = ownTitle ? L10n.t("Couldn't save the title. Try again in a moment.")
+                        : L10n.t("Couldn't save the emoji. Try again in a moment.");
+                form.refuse(field, refused);
+                Utils.showToastLong(refused);
             });
         });
         field.setOnEditorActionListener((view, action, event) -> {

@@ -11,15 +11,15 @@
 ## 🩹 Патчи
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.3.1](https://github.com/saneclacibos19/Anixart-patches/releases/tag/v2.3.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
+> **[v2.4.0](https://github.com/saneclacibos19/Anixart-patches/releases/tag/v2.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
 <details open>
 <summary>📦 Anixart&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 11.1 |
-| :---: |
+| 11.3 | 11.1 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -33,9 +33,11 @@
 
 ### Always show other sources
 
-Патч для Anixart 11.1 добавляет кнопку «Искать другие варианты» к результатам поиска, даже когда приложение показывает только официальные сервисы. Кнопка запускает штатный поиск. Патч не меняет сетевые настройки и не гарантирует доступность видео у конкретного источника.
+Патч добавляет кнопку «Искать другие варианты» к результатам поиска, даже когда приложение показывает только официальные сервисы. Кнопка запускает штатный поиск. Патч не меняет сетевые настройки и не гарантирует доступность видео у конкретного источника.
 
 ### Remove telemetry
+
+Синхронизация истории просмотров и отметок о просмотренных сериях остаётся включённой.
 
 Патч отключает сбор аналитики и телеметрии: инициализацию и отправку событий AppMetrica, регистрацию Firebase Analytics, собственную телеметрию просмотров Anixart и инициализацию рекламного SDK Яндекс. Push-уведомления продолжают работать через Firebase Cloud Messaging и AppMetrica Push (для доставки push сервисам передаётся токен устройства).
 

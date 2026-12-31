@@ -3,7 +3,7 @@
 # One-command local patch + 16KB zipalign + apksigner + optional ADB install
 # =============================================================================
 # Usage:
-#   ./scripts/patch-app.sh <intothedead2|truesurf|swellnet|surfline|surfforecast|stabmag> [options]
+#   ./scripts/patch-app.sh <intothedead2|truesurf|swellnet|surfline|surfforecast|stabmag|asr> [options]
 #
 # By default, split bundles (.xapk/.apkm/.zip) are merged into ONE standalone,
 # individually installable APK (`apps/<app>/output/signed/<app>-patched-signed.apk`)
@@ -44,8 +44,9 @@ case "$APP_KEY" in
   surfline)     GRADLE_TASK=":patches:runSurflinePatchRunner" ;;
   surfforecast) GRADLE_TASK=":patches:runSurfForecastPatchRunner" ;;
   stabmag)      GRADLE_TASK=":patches:runStabMagPatchRunner" ;;
+  asr)          GRADLE_TASK=":patches:runAsrPatchRunner" ;;
   *)
-    echo "Error: Unknown app '$APP_KEY'. Expected one of: intothedead2, truesurf, swellnet, surfline, surfforecast, stabmag" >&2
+    echo "Error: Unknown app '$APP_KEY'. Expected one of: intothedead2, truesurf, swellnet, surfline, surfforecast, stabmag, asr" >&2
     exit 1
     ;;
 esac

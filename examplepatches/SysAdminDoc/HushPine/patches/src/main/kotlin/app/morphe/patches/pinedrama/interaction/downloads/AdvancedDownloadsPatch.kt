@@ -302,7 +302,7 @@ val advancedDownloadsPatch = bytecodePatch(
     description = "Adds more ways to save: pick the video quality, save full-size photos, the " +
         "sound on its own or a photo post as one video, hold a profile picture or story to save " +
         "it, save a story or a video's cover from the share sheet, and pick videos on a profile " +
-        "grid or episodes in a drama's episode list to save in one run. Starts off. Turn it on in " +
+        "grid or episodes in a drama's episode list or grid to save in one run. Starts off. Turn it on in " +
         "HushPine settings > Downloads.",
 ) {
     category("Downloads")
@@ -406,11 +406,15 @@ val advancedDownloadsPatch = bytecodePatch(
         // A build without these cells keeps the rest of the patch; a declared one fails without them.
         val declaredBuild = isDeclaredBuildVersion(packageMetadata.versionName)
         val superclassOf = { type: String -> classDefByOrNull(type)?.superclass }
-        listOf(SeriesEpisodeRowBindFingerprint, EpisodePanelRowBindFingerprint).forEach { fingerprint ->
-            val bind = if (declaredBuild) fingerprint.method else fingerprint.methodOrNull ?: return@forEach
-            if (!declaredBuild && bind.episodeRowPickProblem(superclassOf) != null) return@forEach
-            bind.hookEpisodeRowPick(superclassOf)
-        }
+        // The in-player panel's numbered grid holds only each episode's id and paid flags, so the
+        // picker fetches an open episode's post when Save runs and never touches a locked one.
+        listOf(SeriesEpisodeRowBindFingerprint, EpisodePanelRowBindFingerprint, SeriesEpisodeGridBindFingerprint)
+            .forEach { fingerprint ->
+                val bind = if (declaredBuild) fingerprint.method else fingerprint.methodOrNull ?: return@forEach
+                if (!declaredBuild && bind.episodeRowPickProblem(superclassOf) != null) return@forEach
+                if (fingerprint === SeriesEpisodeGridBindFingerprint) bind.hookEpisodeGridPick(superclassOf)
+                else bind.hookEpisodeRowPick(superclassOf)
+            }
 
         SettingsStatusLoadFingerprint.method.addInstruction(0,
             "invoke-static {}, Lapp/morphe/extension/pinedrama/settings/SettingsStatus;->enableAdvancedDownloads()V")

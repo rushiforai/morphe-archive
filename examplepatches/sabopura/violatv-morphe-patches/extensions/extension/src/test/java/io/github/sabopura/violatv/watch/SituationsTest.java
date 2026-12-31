@@ -56,7 +56,7 @@ public class SituationsTest {
         Seen seen = new Seen(1000);
         List<Live> channels = Arrays.asList(live("nightowl", "1", "【歌枠】まったり", "Overwatch 2"), live("noob", "2", "神切った", "Overwatch 2"),
                 live("shroud", null, "", ""), live("solo", "3", "chill", ""));
-        List<Situations.Note> notes = Situations.find(channels, new String[] {"overwatch-2"}, new String[] {"歌枠"}, true, seen);
+        List<Situations.Note> notes = Situations.find(channels, new String[] {"overwatch-2"}, new String[] {"歌枠"}, true, seen, Situations.MOST);
         assertEquals(4, notes.size());
         assertEquals(Situations.GAME, notes.get(0).kind);
         assertEquals("NIGHTOWL が Overwatch 2 を配信中", notes.get(0).titleJa);
@@ -71,26 +71,26 @@ public class SituationsTest {
         assertEquals("NIGHTOWL and NOOB are playing Overwatch 2", together.titleEn);
         assertEquals("お気に入りの 2 人が同じゲーム", together.textJa);
         // The same streams tell nothing again; a new stream of the same channel does.
-        assertTrue(Situations.find(channels, new String[] {"overwatch-2"}, new String[] {"歌枠"}, true, seen).isEmpty());
+        assertTrue(Situations.find(channels, new String[] {"overwatch-2"}, new String[] {"歌枠"}, true, seen, Situations.MOST).isEmpty());
         List<Live> next = Arrays.asList(live("nightowl", "9", "歌枠", "Overwatch 2"));
-        assertEquals(2, Situations.find(next, new String[] {"Overwatch 2"}, new String[] {"歌枠"}, true, seen).size());
+        assertEquals(2, Situations.find(next, new String[] {"Overwatch 2"}, new String[] {"歌枠"}, true, seen, Situations.MOST).size());
     }
 
     @Test
     public void twoInOneGameAreToldOnceWhateverOrderTheAnswerHas() {
         Seen seen = new Seen(1000);
         List<Live> first = Arrays.asList(live("nightowl", "1", "", "Chess"), live("noob", "2", "", "Chess"));
-        assertEquals(1, Situations.find(first, NONE, NONE, true, seen).size());
+        assertEquals(1, Situations.find(first, NONE, NONE, true, seen, Situations.MOST).size());
         // The next look's answer lists the same two streams the other way round: nothing new.
         List<Live> turned = Arrays.asList(live("noob", "2", "", "Chess"), live("nightowl", "1", "", "Chess"));
-        assertTrue(Situations.find(turned, NONE, NONE, true, seen).isEmpty());
+        assertTrue(Situations.find(turned, NONE, NONE, true, seen, Situations.MOST).isEmpty());
     }
 
     @Test
     public void withoutTogetherTwoInOneGameTellNothing() {
         List<Live> channels = Arrays.asList(live("a", "1", "", "Chess"), live("b", "2", "", "Chess"), live("c", "3", "", "Chess"));
-        assertTrue(Situations.find(channels, NONE, NONE, false, new Seen(0)).isEmpty());
-        List<Situations.Note> three = Situations.find(channels, NONE, NONE, true, new Seen(0));
+        assertTrue(Situations.find(channels, NONE, NONE, false, new Seen(0), Situations.MOST).isEmpty());
+        List<Situations.Note> three = Situations.find(channels, NONE, NONE, true, new Seen(0), Situations.MOST);
         assertEquals("A, B and C are playing Chess", three.get(0).titleEn);
         assertEquals("A、B と C が Chess を配信中", three.get(0).titleJa);
     }
@@ -102,8 +102,45 @@ public class SituationsTest {
         assertFalse(Situations.listed(new String[] {"", "Chess"}, japanese));
         List<Live> channels = new ArrayList<>();
         for (int i = 0; i < 8; i++) channels.add(live("c" + i, "s" + i, "karaoke", "Game" + i));
-        assertEquals(Situations.MOST, Situations.find(channels, NONE, new String[] {"KARAOKE"}, true, new Seen(0)).size());
+        Seen seen = new Seen(0);
+        String[] words = {"KARAOKE"};
+        assertEquals(Situations.MOST, Situations.find(channels, NONE, words, true, seen, Situations.MOST).size());
+        List<Situations.Note> rest = Situations.find(channels, NONE, words, true, seen, Situations.MOST);
+        assertEquals(3, rest.size());
+        assertEquals("c5", rest.get(0).login);
+        assertEquals("c7", rest.get(2).login);
+        assertTrue(Situations.find(channels, NONE, words, true, seen, Situations.MOST).isEmpty());
         assertNull(Situations.word(new String[] {"歌枠"}, "chill"));
+    }
+
+    @Test
+    public void theLimitCanFallBetweenTwoReasonsOrBeforeATogetherNote() {
+        String[] games = {"Chess"};
+        String[] words = {"match"};
+        List<Live> channels = new ArrayList<>();
+        for (int i = 0; i < 5; i++) channels.add(live("c" + i, "s" + i, "match", "Chess"));
+        Seen seen = new Seen(0);
+        List<Situations.Note> first = Situations.find(channels, games, words, true, seen, Situations.MOST);
+        assertEquals(5, first.size());
+        assertEquals(Situations.GAME, first.get(4).kind);
+        List<Situations.Note> second = Situations.find(channels, games, words, true, seen, Situations.MOST);
+        assertEquals(5, second.size());
+        assertEquals("c2", second.get(0).login);
+        assertEquals(Situations.WORD, second.get(0).kind);
+        List<Situations.Note> third = Situations.find(channels, games, words, true, seen, Situations.MOST);
+        assertEquals(1, third.size());
+        assertEquals(Situations.TOGETHER, third.get(0).kind);
+        assertTrue(Situations.find(channels, games, words, true, seen, Situations.MOST).isEmpty());
+    }
+
+    @Test
+    public void togetherNotesBeyondTheLimitAreStillNewOnTheNextLook() {
+        List<Live> channels = new ArrayList<>();
+        for (int i = 0; i < 16; i++) channels.add(live("c" + i, "s" + i, "", "Game" + (i / 2)));
+        Seen seen = new Seen(0);
+        assertEquals(5, Situations.find(channels, NONE, NONE, true, seen, Situations.MOST).size());
+        assertEquals(3, Situations.find(channels, NONE, NONE, true, seen, Situations.MOST).size());
+        assertTrue(Situations.find(channels, NONE, NONE, true, seen, Situations.MOST).isEmpty());
     }
 
     /** Titles and games in full-width letters, as Japanese streams write them, match the plain words and back (QA 1.1.0, R1a-3). */

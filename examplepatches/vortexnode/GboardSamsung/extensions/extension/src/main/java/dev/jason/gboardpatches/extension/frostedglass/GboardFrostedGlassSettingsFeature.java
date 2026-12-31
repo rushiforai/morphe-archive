@@ -127,8 +127,7 @@ public final class GboardFrostedGlassSettingsFeature
                             Log.w(TAG, "Failed to persist frosted glass state");
                         }
                         GboardPatchesSettingsContract.refresh(host);
-                        requestRestart(host);
-                    }));
+                    }).setRestartRequired(GboardFrostedGlassSettings.PREF_KEY_ENABLED));
             rows.add(new GboardPatchesSettingsContract.InfoRow(
                     transparencyHelpTitle, transparencyHelpSummary, true));
             rows.add(new GboardPatchesSettingsContract.SelectorRow(
@@ -139,8 +138,7 @@ public final class GboardFrostedGlassSettingsFeature
                                     Log.w(TAG, "Failed to persist frosted glass radius");
                                 }
                                 GboardPatchesSettingsContract.refresh(host);
-                                requestRestart(host);
-                            })));
+                            })).setRestartRequired(GboardFrostedGlassSettings.PREF_KEY_BLUR_RADIUS_PX));
             addTransparencyRows(rows, host, context, enabled, false, transparencyMode, opacity);
             addTransparencyRows(rows, host, context, enabled, true,
                     GboardFrostedGlassSettings.readKeyTransparencyMode(preferences),
@@ -152,8 +150,32 @@ public final class GboardFrostedGlassSettingsFeature
                             Log.w(TAG, "Failed to persist seamless navigation bar state");
                         }
                         GboardPatchesSettingsContract.refresh(host);
-                        requestRestart(host);
-                    }));
+                    }).setRestartRequired(GboardFrostedGlassSettings.PREF_KEY_SEAMLESS_NAV_BAR_ENABLED));
+            rows.add(new GboardPatchesSettingsContract.ActionRow(
+                    GboardSettingsText.get(context, R.string.gboard_patches_reset_section_title),
+                    GboardSettingsText.get(context, R.string.gboard_patches_reset_section_summary),
+                    true, false, () -> dev.jason.gboardpatches.extension.settings
+                            .GboardPatchesResetManager.showResetConfirmDialog(
+                                    host,
+                                    GboardSettingsText.get(context,
+                                            R.string.gboard_patches_reset_section_confirm_title),
+                                    GboardSettingsText.get(context,
+                                            R.string.gboard_patches_reset_section_confirm_message),
+                                    GboardSettingsText.get(context,
+                                            R.string.gboard_patches_reset_confirm_action),
+                                    GboardSettingsText.get(context,
+                                            R.string.gboard_patches_reset_cancel_action),
+                                    () -> {
+                                        dev.jason.gboardpatches.extension.settings
+                                                .GboardPatchesResetManager.resetFrostedGlass(context);
+                                        dev.jason.gboardpatches.extension.settings
+                                                .GboardRestartPendingChanges.markPending(
+                                                        "frosted_glass_reset");
+                                        GboardPatchesSettingsContract.refresh(host);
+                                        GboardPatchesSettingsContract.showMessage(host,
+                                                GboardSettingsText.get(context,
+                                                        R.string.gboard_patches_reset_section_done));
+                                    })));
             return new GboardPatchesSettingsContract.Screen(
                     entryTitle,
                     headerBadge,
@@ -239,15 +261,5 @@ public final class GboardFrostedGlassSettingsFeature
                         errorSummary,
                         GboardPatchesSettingsContract.StatusTone.WARNING)),
                 Collections.emptyList());
-    }
-
-    private static void requestRestart(GboardPatchesSettingsContract.FeatureHost host) {
-        if (host instanceof GboardPatchesSettingsContract.Host) {
-            try {
-                ((GboardPatchesSettingsContract.Host) host).requestTargetRestart();
-            } catch (Throwable ignored) {
-                // The next keyboard lifecycle still picks up the persisted value.
-            }
-        }
     }
 }

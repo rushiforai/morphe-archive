@@ -1,442 +1,487 @@
+## v2.7.0 (2026-12-30)
+
+### ✨ Features
+- **nicoid:** Add local NG filters independent of account NG filters, with support for keywords, user IDs, and commands in videos and NicoLive
+- **nicoid:** Add advanced local NG rules with partial, exact, and regular expression matching for keywords, video-specific filtering, expiration dates, and individual enable/disable controls
+- **nicoid:** Add local NG list import and export
+- **nicoid:** Add comment search with real-time filtering and match highlighting
+- **nicoid:** Add video bookmarks with playback position markers, custom names, and notes
+- **nicoid:** Add bookmark management with search, sorting, and multiple selection
+- **nicoid:** Add series watch progress tracking and resume playback
+- **nicoid:** Add series management with registration, progress filtering, and manual watch status controls
+- **nicoid:** Support backing up and restoring local NG rules, bookmarks, and series progress
+- **nicoid:** Add playlist repair, recovery, and reset options with undo support
+- **nicoid:** Add options to retain or remove video entries when deleting playlists
+- **nicoid:** Support opening NicoLive watch URLs directly in the app
+
+### 🐛 Bug Fixes
+- **nicoid:** Fix series metadata and video list retrieval for supported series formats
+- **nicoid:** Fix playlist entries appearing empty when videos are hidden by content filters
+- **nicoid:** Fix multiple selection mode closing unexpectedly when no items are selected
+- **nicoid:** Fix playlist controls being hidden when entering multiple selection mode
+- **nicoid:** Fix tab navigation from the cached video screen
+- **nicoid:** Fix overlapping tab bars and obscured search fields in playback NG management
+- **nicoid:** Fix incorrect comment selection when registering NG rules by long-pressing comments
+- **nicoid:** Fix missing video and audio saving options in the playback menu
+- **nicoid:** Improve recovery from video decoder resource errors without restarting paused playback
+- **nicoid:** Fix missing glass effects and incorrect backgrounds in dialogs and nested menus
+- **nicoid:** Fix incorrect icon alignment and touch feedback
+- **nicoid:** Fix incorrect accessibility labels when reopening the comment panel
+
+### 🔧 Improvements
+- **nicoid:** Redesign NG management, registration, and editing interfaces with Material 3 Expressive and glass effects
+- **nicoid:** Redesign the content filter interface with improved search, filtering, and editing controls
+- **nicoid:** Improve bookmark and series interfaces with more compact layouts, video thumbnails, and refined visual hierarchy
+- **nicoid:** Improve bookmark timestamp styling, multiline note spacing, and action button alignment
+- **nicoid:** Improve multiple selection interfaces with full-width selection highlights
+- **nicoid:** Improve icon quality, touch feedback, and interaction animations
+- **nicoid:** Improve search fields, input fields, filter chips, and segmented buttons
+- **nicoid:** Improve tab transitions, menu layouts, and dialog consistency
+- **nicoid:** Improve comment search behavior by restoring scroll position and automatic playback position tracking after closing search
+- **nicoid:** Improve watch history titles to distinguish local and account watch history
+- **nicoid:** Improve localization and standardize UI terminology across supported languages
+- **nicoid:** Optimize comment search performance and reduce temporary memory allocations
+- **nicoid:** Optimize local NG matching and reduce unnecessary object allocations
+
 ## v2.6.7 (2026-12-29)
 
 ### ✨ New Features
-- nicoid: Add an Unlimited comment rendering frame-rate option that follows the active display refresh rate
-- nicoid: Apply the selected comment rendering frame rate to Niconico Live, including Unlimited mode
-- nicoid: Add Copy URL, Open in another app, and Share actions to the video information and playback overflow menus, even before playback starts
-- nicoid: Display series thumbnails alongside series information when an image is available
-- nicoid: Extend WebView connection diagnostics with the device's UTC time, Android security patch date, and the status of relevant system certificate authorities
+- **nicoid:** Add an Unlimited comment rendering frame-rate option that follows the active display refresh rate
+- **nicoid:** Apply the selected comment rendering frame rate to Niconico Live, including Unlimited mode
+- **nicoid:** Add Copy URL, Open in another app, and Share actions to the video information and playback overflow menus, even before playback starts
+- **nicoid:** Display series thumbnails alongside series information when an image is available
+- **nicoid:** Extend WebView connection diagnostics with the device's UTC time, Android security patch date, and the status of relevant system certificate authorities
 
 ### 🐛 Bug Fixes
-- nicoid: Fix accumulated comment timing errors at distant playback positions using a high-resolution monotonic clock while retaining video synchronization and playback-speed behavior
-- nicoid: Fix loss of scrolling-comment position precision during extended playback by periodically rebasing the rendering timeline
-- nicoid: Fix legacy SurfaceView comment rendering not adapting to changes in display refresh rate or frame-rate settings during playback
-- nicoid: Fix rendering-worker lifecycle races when the legacy comment surface is recreated or destroyed
-- nicoid: Fix videos incorrectly reported as not belonging to a series when the initial watch response omits deferred series metadata
-- nicoid: Distinguish confirmed absence of series membership from failed or malformed metadata requests so retrieval errors can be retried
-- nicoid: Fix stale series information being displayed after switching videos, changing tabs, or changing login sessions
-- nicoid: Restore previous-video, next-video, and series navigation for videos whose series information is loaded separately
-- nicoid: Prevent video link actions from targeting an inactive or previously displayed video when switching tabs or advancing playback
-- nicoid: Prevent duplicate Open in another app and Share entries in the video information menu
-- nicoid: Improve GlobalSign R46 certificate-chain compatibility on Android 8–13 by adding the official GlobalSign Root R46 trust anchor alongside existing system trust for nicovideo.jp and its subdomains only, while preserving standard certificate validation
+- **nicoid:** Fix accumulated comment timing errors at distant playback positions using a high-resolution monotonic clock while retaining video synchronization and playback-speed behavior
+- **nicoid:** Fix loss of scrolling-comment position precision during extended playback by periodically rebasing the rendering timeline
+- **nicoid:** Fix legacy SurfaceView comment rendering not adapting to changes in display refresh rate or frame-rate settings during playback
+- **nicoid:** Fix rendering-worker lifecycle races when the legacy comment surface is recreated or destroyed
+- **nicoid:** Fix videos incorrectly reported as not belonging to a series when the initial watch response omits deferred series metadata
+- **nicoid:** Distinguish confirmed absence of series membership from failed or malformed metadata requests so retrieval errors can be retried
+- **nicoid:** Fix stale series information being displayed after switching videos, changing tabs, or changing login sessions
+- **nicoid:** Restore previous-video, next-video, and series navigation for videos whose series information is loaded separately
+- **nicoid:** Prevent video link actions from targeting an inactive or previously displayed video when switching tabs or advancing playback
+- **nicoid:** Prevent duplicate Open in another app and Share entries in the video information menu
+- **nicoid:** Improve GlobalSign R46 certificate-chain compatibility on Android 8–13 by adding the official GlobalSign Root R46 trust anchor alongside existing system trust for nicovideo.jp and its subdomains only, while preserving standard certificate validation
 
 ### 🔧 Improvements
-- nicoid: Enable subpixel text positioning for scrolling video comments and live comments while preserving existing text styles and effects
-- nicoid: Support fractional and changing display refresh rates in the legacy SurfaceView rendering path without forcing a change to TextureView
-- nicoid: Reduce unnecessary catch-up drawing after rendering delays and coalesce live comment redraw requests
-- nicoid: Stop unnecessary live-comment redraw callbacks when playback is paused, the comment view is hidden or detached, or no comments need to be drawn
-- nicoid: Preserve the 25, 30, 60, 90, and 120 fps options and the 60 fps default, and support saving and restoring Unlimited mode through settings backup and restore
-- nicoid: Clarify the comment rendering frame-rate setting description
-- nicoid: Retain the existing 30 fps Cast comment rendering limit in Unlimited mode when the load-reduction setting is enabled
-- nicoid: Unify series metadata retrieval and caching between the video information and playback pages
-- nicoid: Unify video URL copying, external app opening, and sharing across video menus using validated public HTTPS links
-- nicoid: Update the Morphe Patcher build dependency to 2.9.2 and extend compatibility validation to newer official Patcher runtimes
+- **nicoid:** Enable subpixel text positioning for scrolling video comments and live comments while preserving existing text styles and effects
+- **nicoid:** Support fractional and changing display refresh rates in the legacy SurfaceView rendering path without forcing a change to TextureView
+- **nicoid:** Reduce unnecessary catch-up drawing after rendering delays and coalesce live comment redraw requests
+- **nicoid:** Stop unnecessary live-comment redraw callbacks when playback is paused, the comment view is hidden or detached, or no comments need to be drawn
+- **nicoid:** Preserve the 25, 30, 60, 90, and 120 fps options and the 60 fps default, and support saving and restoring Unlimited mode through settings backup and restore
+- **nicoid:** Clarify the comment rendering frame-rate setting description
+- **nicoid:** Retain the existing 30 fps Cast comment rendering limit in Unlimited mode when the load-reduction setting is enabled
+- **nicoid:** Unify series metadata retrieval and caching between the video information and playback pages
+- **nicoid:** Unify video URL copying, external app opening, and sharing across video menus using validated public HTTPS links
+- **nicoid:** Update the Morphe Patcher build dependency to 2.9.2 and extend compatibility validation to newer official Patcher runtimes
 
 ## v2.6.6 (2026-12-28)
 
 ### 🐛 Bug Fixes
 
-- nicoid: Fix a crash when playing cached videos
-- nicoid: Fix patching failures with newer Morphe Patcher versions
+- **nicoid:** Fix a crash when playing cached videos
+- **nicoid:** Fix patching failures with newer Morphe Patcher versions
 
 ## v2.6.5 (2026-12-28)
 
 ### ✨ New Features
-- nicoid: Add a unified playback queue for normal, continuous, and shuffled playback
-- nicoid: Allow the active playback queue to be reordered, edited, and used to start playback from a selected item regardless of the playback mode
-- nicoid: Add direct access to the playback queue from the playlist overflow menu
-- nicoid: Show the current queue position, video thumbnails, individual durations, and the known total playback duration in the playback queue
-- nicoid: Add playback indicators to video lists and distinguish the current occurrence when the same video appears more than once in a queue
-- nicoid: Redesign the playlist and mylist registration dialogs with a shared destination selector and search across folders
-- nicoid: Add Material 3 Expressive motion to playback menu icons and video playback controls
-- nicoid: Add confirmation-aware feedback to likes, follows, registrations, comment posting, copying, and saving
-- nicoid: Add subtle shape animations to video tags when tapped
-- nicoid: Remember the last selected NicoRepo category and restore it on startup
-- nicoid: Add navigation-aware, privacy-preserving WebView connection diagnostics
-- nicoid: Add confirmation-aware feedback when a cache operation finishes successfully
-- nicoid: Add a transition when the confirmed video quality label changes
+- **nicoid:** Add a unified playback queue for normal, continuous, and shuffled playback
+- **nicoid:** Allow the active playback queue to be reordered, edited, and used to start playback from a selected item regardless of the playback mode
+- **nicoid:** Add direct access to the playback queue from the playlist overflow menu
+- **nicoid:** Show the current queue position, video thumbnails, individual durations, and the known total playback duration in the playback queue
+- **nicoid:** Add playback indicators to video lists and distinguish the current occurrence when the same video appears more than once in a queue
+- **nicoid:** Redesign the playlist and mylist registration dialogs with a shared destination selector and search across folders
+- **nicoid:** Add Material 3 Expressive motion to playback menu icons and video playback controls
+- **nicoid:** Add confirmation-aware feedback to likes, follows, registrations, comment posting, copying, and saving
+- **nicoid:** Add subtle shape animations to video tags when tapped
+- **nicoid:** Remember the last selected NicoRepo category and restore it on startup
+- **nicoid:** Add navigation-aware, privacy-preserving WebView connection diagnostics
+- **nicoid:** Add confirmation-aware feedback when a cache operation finishes successfully
+- **nicoid:** Add a transition when the confirmed video quality label changes
 
 ### 🐛 Bug Fixes
-- nicoid: Fix temporary playback-speed changes not working when a video is opened in an inline tab
-- nicoid: Fix invalid settings-row lookups during pending layouts
-- nicoid: Fix NicoRepo-only overflow actions appearing on unrelated list screens
-- nicoid: Fix playback queue state losing synchronization across playback modes and player owners
-- nicoid: Fix duplicate videos, stale playback callbacks, and source-list updates incorrectly affecting the active queue
-- nicoid: Fix available thumbnail and duration metadata being lost when videos are transferred from playlists or restored playback tabs to the queue
-- nicoid: Fix queue totals treating missing video duration information incorrectly
-- nicoid: Fix stale registration results being applied after an account or view changes
-- nicoid: Fix registration dialogs displaying incorrect folder icons and opaque list backgrounds in Glass mode
-- nicoid: Fix rectangular press highlights extending outside the rounded playlist creation button
-- nicoid: Fix oversized registration dialog rows and unnecessary blank space beneath short destination lists
-- nicoid: Fix the search field touching the first registration destination row
-- nicoid: Fix Glass effects sampling stale, hidden, or unrelated window content during view changes
-- nicoid: Fix WebView resource requests incorrectly rejected by overly restrictive application-level method and header rules
-- nicoid: Fix site scripting and navigation handling for supported My Page WebView pages while preserving certificate validation and authentication boundaries
-- nicoid: Fix old WebView navigation errors affecting the status of a subsequent page
-- nicoid: Fix stale like and follow results, duplicate actions, and incorrect like count updates across video views
-- nicoid: Fix the central play/pause icon animation jumping directly to its final shape under nested video backgrounds or repeated state bindings
-- nicoid: Fix player ripple color bookkeeping without restoring the old whole-view fade
+- **nicoid:** Fix temporary playback-speed changes not working when a video is opened in an inline tab
+- **nicoid:** Fix invalid settings-row lookups during pending layouts
+- **nicoid:** Fix NicoRepo-only overflow actions appearing on unrelated list screens
+- **nicoid:** Fix playback queue state losing synchronization across playback modes and player owners
+- **nicoid:** Fix duplicate videos, stale playback callbacks, and source-list updates incorrectly affecting the active queue
+- **nicoid:** Fix available thumbnail and duration metadata being lost when videos are transferred from playlists or restored playback tabs to the queue
+- **nicoid:** Fix queue totals treating missing video duration information incorrectly
+- **nicoid:** Fix stale registration results being applied after an account or view changes
+- **nicoid:** Fix registration dialogs displaying incorrect folder icons and opaque list backgrounds in Glass mode
+- **nicoid:** Fix rectangular press highlights extending outside the rounded playlist creation button
+- **nicoid:** Fix oversized registration dialog rows and unnecessary blank space beneath short destination lists
+- **nicoid:** Fix the search field touching the first registration destination row
+- **nicoid:** Fix Glass effects sampling stale, hidden, or unrelated window content during view changes
+- **nicoid:** Fix WebView resource requests incorrectly rejected by overly restrictive application-level method and header rules
+- **nicoid:** Fix site scripting and navigation handling for supported My Page WebView pages while preserving certificate validation and authentication boundaries
+- **nicoid:** Fix old WebView navigation errors affecting the status of a subsequent page
+- **nicoid:** Fix stale like and follow results, duplicate actions, and incorrect like count updates across video views
+- **nicoid:** Fix the central play/pause icon animation jumping directly to its final shape under nested video backgrounds or repeated state bindings
+- **nicoid:** Fix player ripple color bookkeeping without restoring the old whole-view fade
 
 ### 🔧 Improvements
-- nicoid: Improve long-term compatibility with new Morphe Patcher versions through public class removal and extension APIs while retaining verified older-runtime support
-- nicoid: Optimize Cast SDK migration and bytecode reference checks while preserving patch integrity validation
-- nicoid: Optimize patch application by separating unchanged helper and Material code from frequently updated application code
-- nicoid: Reduce overhead from repeated preference-change notifications
-- nicoid: Reduce transient allocations in Glass blur probes, bitmap drawing, playlist glyphs, video controls, and other frequently drawn icons
-- nicoid: Improve Glass ownership checks for detached views, cached content, and overlapping windows
-- nicoid: Improve split-button shape animation and keyboard focus visibility without changing touch targets
-- nicoid: Apply grouped Material 3 Expressive shapes to playlist creation and video information action menus
-- nicoid: Adopt shared expressive checkbox styling for creator and series playback controls
-- nicoid: Improve neutral selection and press highlights across playlist and mylist registration, playback queues, and video menus
-- nicoid: Remove persistent background highlights from ambient, comment, and loop toggles while retaining their actual state indicators and press feedback
-- nicoid: Position compact playback indicators in the top-left of thumbnails without reducing the number of visible list rows
-- nicoid: Improve the playback queue layout, current-position navigation, and drag feedback while retaining the existing row density
-- nicoid: Improve NicoRepo date-header spacing and preserve the selected filter across restarts
-- nicoid: Improve player glyph animations with action-specific motion, stronger shape changes, and smooth interruption and reversal
-- nicoid: Improve play/pause icon readability over videos using a soft shadow while retaining the existing morph and straight seek bar with a round thumb
-- nicoid: Respect system animation, accessibility, power-saving, and visibility settings throughout the new feedback animations
-- nicoid: Improve patch reproducibility and package efficiency while preserving existing application features and compatibility
+- **nicoid:** Improve long-term compatibility with new Morphe Patcher versions through public class removal and extension APIs while retaining verified older-runtime support
+- **nicoid:** Optimize Cast SDK migration and bytecode reference checks while preserving patch integrity validation
+- **nicoid:** Optimize patch application by separating unchanged helper and Material code from frequently updated application code
+- **nicoid:** Reduce overhead from repeated preference-change notifications
+- **nicoid:** Reduce transient allocations in Glass blur probes, bitmap drawing, playlist glyphs, video controls, and other frequently drawn icons
+- **nicoid:** Improve Glass ownership checks for detached views, cached content, and overlapping windows
+- **nicoid:** Improve split-button shape animation and keyboard focus visibility without changing touch targets
+- **nicoid:** Apply grouped Material 3 Expressive shapes to playlist creation and video information action menus
+- **nicoid:** Adopt shared expressive checkbox styling for creator and series playback controls
+- **nicoid:** Improve neutral selection and press highlights across playlist and mylist registration, playback queues, and video menus
+- **nicoid:** Remove persistent background highlights from ambient, comment, and loop toggles while retaining their actual state indicators and press feedback
+- **nicoid:** Position compact playback indicators in the top-left of thumbnails without reducing the number of visible list rows
+- **nicoid:** Improve the playback queue layout, current-position navigation, and drag feedback while retaining the existing row density
+- **nicoid:** Improve NicoRepo date-header spacing and preserve the selected filter across restarts
+- **nicoid:** Improve player glyph animations with action-specific motion, stronger shape changes, and smooth interruption and reversal
+- **nicoid:** Improve play/pause icon readability over videos using a soft shadow while retaining the existing morph and straight seek bar with a round thumb
+- **nicoid:** Respect system animation, accessibility, power-saving, and visibility settings throughout the new feedback animations
+- **nicoid:** Improve patch reproducibility and package efficiency while preserving existing application features and compatibility
 
 ## v2.6.4 (2026-12-26)
 
 ### ✨ New Features
-- nicoid: Adopt Material 3 Expressive buttons for video information and playlist split-button menus
-- nicoid: Adopt Material 3 checkbox styling in ambient mode settings
-- nicoid: Add state-aware shape transitions for pressed, selected, and focused controls
-- nicoid: Add animated expansion and collapse to the playlist floating action button menu
-- nicoid: Add spring-based motion to the tab selection indicator
-- nicoid: Add animated play/pause icon transitions in normal and popup playback
-- nicoid: Add interactive size feedback to the circular seek bar thumb while retaining the straight track
-- nicoid: Add smoother mini-player control appearance and double-tap resizing animations
-- nicoid: Add direction-aware transitions when navigating settings and playlist folders
-- nicoid: Add animation feedback to multi-selection controls and the tab restoration bar
-- nicoid: Add animated search entry and count update transitions
-- nicoid: Add animated chevron transitions to video and playlist split buttons
-- nicoid: Add continuous, interruption-aware animations when reordering playlists
-- nicoid: Extend swipe animations to video information and playback tabs
-- nicoid: Unify the animated outline-and-dot loading indicator across playback, video information, creator pages, NicoRepo, and other supported loading screens
-- nicoid: Add pull-to-refresh shape transitions, threshold haptic feedback, and smooth cancellation
-- nicoid: Add predictive back gesture feedback to supported Niconico Live and video tabs on Android 14 and later
-- nicoid: Add thumbnail transitions when opening supported video information pages
-- nicoid: Open supported creator pages directly from video lists without an intermediate video information screen
+- **nicoid:** Adopt Material 3 Expressive buttons for video information and playlist split-button menus
+- **nicoid:** Adopt Material 3 checkbox styling in ambient mode settings
+- **nicoid:** Add state-aware shape transitions for pressed, selected, and focused controls
+- **nicoid:** Add animated expansion and collapse to the playlist floating action button menu
+- **nicoid:** Add spring-based motion to the tab selection indicator
+- **nicoid:** Add animated play/pause icon transitions in normal and popup playback
+- **nicoid:** Add interactive size feedback to the circular seek bar thumb while retaining the straight track
+- **nicoid:** Add smoother mini-player control appearance and double-tap resizing animations
+- **nicoid:** Add direction-aware transitions when navigating settings and playlist folders
+- **nicoid:** Add animation feedback to multi-selection controls and the tab restoration bar
+- **nicoid:** Add animated search entry and count update transitions
+- **nicoid:** Add animated chevron transitions to video and playlist split buttons
+- **nicoid:** Add continuous, interruption-aware animations when reordering playlists
+- **nicoid:** Extend swipe animations to video information and playback tabs
+- **nicoid:** Unify the animated outline-and-dot loading indicator across playback, video information, creator pages, NicoRepo, and other supported loading screens
+- **nicoid:** Add pull-to-refresh shape transitions, threshold haptic feedback, and smooth cancellation
+- **nicoid:** Add predictive back gesture feedback to supported Niconico Live and video tabs on Android 14 and later
+- **nicoid:** Add thumbnail transitions when opening supported video information pages
+- **nicoid:** Open supported creator pages directly from video lists without an intermediate video information screen
 
 ### 🐛 Bug Fixes
-- nicoid: Fix unnecessary reloading of previously displayed tabs
-- nicoid: Prevent different videos from overwriting an existing video information or playback tab
-- nicoid: Improve restoration of the originating tab when closing a video tab
-- nicoid: Fix outdated glass-style tab bar backgrounds during scrolling and navigation
-- nicoid: Fix stale glass-style backgrounds when entering, leaving, or switching multi-selection modes
-- nicoid: Fix playlist registration from the playback menu and preserve available video metadata
-- nicoid: Fix loop playback synchronization between the video menu, playback controls, and saved state
-- nicoid: Fix settings exports failing with valid playlist sorting options
-- nicoid: Fix document-picker and file-writing compatibility issues when exporting or importing settings
-- nicoid: Protect existing settings and video title data when backup restoration fails
-- nicoid: Fix in-app WebView page completion handling for equivalent Niconico Info and lottery page URLs
-- nicoid: Improve lottery page session initialization and connection error handling
-- nicoid: Fix incorrect comment timing after resuming playback from buffering or paused states
-- nicoid: Prevent delayed image callbacks from displaying outdated video thumbnails or interrupting the current thumbnail transition
-- nicoid: Fix unreleased cached-image streams when decoding video information thumbnails
-- nicoid: Prevent outdated Cast session callbacks from replacing or disconnecting the current session
-- nicoid: Prevent playback commands and volume changes from reaching an outdated Cast receiver during session changes
+- **nicoid:** Fix unnecessary reloading of previously displayed tabs
+- **nicoid:** Prevent different videos from overwriting an existing video information or playback tab
+- **nicoid:** Improve restoration of the originating tab when closing a video tab
+- **nicoid:** Fix outdated glass-style tab bar backgrounds during scrolling and navigation
+- **nicoid:** Fix stale glass-style backgrounds when entering, leaving, or switching multi-selection modes
+- **nicoid:** Fix playlist registration from the playback menu and preserve available video metadata
+- **nicoid:** Fix loop playback synchronization between the video menu, playback controls, and saved state
+- **nicoid:** Fix settings exports failing with valid playlist sorting options
+- **nicoid:** Fix document-picker and file-writing compatibility issues when exporting or importing settings
+- **nicoid:** Protect existing settings and video title data when backup restoration fails
+- **nicoid:** Fix in-app WebView page completion handling for equivalent Niconico Info and lottery page URLs
+- **nicoid:** Improve lottery page session initialization and connection error handling
+- **nicoid:** Fix incorrect comment timing after resuming playback from buffering or paused states
+- **nicoid:** Prevent delayed image callbacks from displaying outdated video thumbnails or interrupting the current thumbnail transition
+- **nicoid:** Fix unreleased cached-image streams when decoding video information thumbnails
+- **nicoid:** Prevent outdated Cast session callbacks from replacing or disconnecting the current session
+- **nicoid:** Prevent playback commands and volume changes from reaching an outdated Cast receiver during session changes
 
 ### 🔧 Improvements
-- nicoid: Expand the in-memory page response cache to 12 entries and improve reuse of previously loaded screens
-- nicoid: Improve cache expiration handling to retain valid cached pages and reduce redundant requests
-- nicoid: Improve initial video information transitions without waiting for the entire page to load
-- nicoid: Reduce redundant login-state checks and reuse valid saved sessions across supported features
-- nicoid: Improve NicoRepo incremental loading and preserve visible content while additional items load
-- nicoid: Improve comment list auto-follow performance for time-sorted comments
-- nicoid: Reduce redundant list and search updates, settings processing, and playlist reordering work
-- nicoid: Optimize glass-style blur rendering, animation lifecycle handling, and unnecessary memory allocations
-- nicoid: Reduce patch download size by approximately 5.25% without removing application resources or features
-- nicoid: Improve compatibility and DEX capacity for future updates
+- **nicoid:** Expand the in-memory page response cache to 12 entries and improve reuse of previously loaded screens
+- **nicoid:** Improve cache expiration handling to retain valid cached pages and reduce redundant requests
+- **nicoid:** Improve initial video information transitions without waiting for the entire page to load
+- **nicoid:** Reduce redundant login-state checks and reuse valid saved sessions across supported features
+- **nicoid:** Improve NicoRepo incremental loading and preserve visible content while additional items load
+- **nicoid:** Improve comment list auto-follow performance for time-sorted comments
+- **nicoid:** Reduce redundant list and search updates, settings processing, and playlist reordering work
+- **nicoid:** Optimize glass-style blur rendering, animation lifecycle handling, and unnecessary memory allocations
+- **nicoid:** Reduce patch download size by approximately 5.25% without removing application resources or features
+- **nicoid:** Improve compatibility and DEX capacity for future updates
 
 ## v2.6.3 (2026-12-24)
 
 ### ✨ New Features
 
-- nicoid: Add an option to remember the mini player size and position, enabled by default
+- **nicoid:** Add an option to remember the mini player size and position, enabled by default
 
 ### 🐛 Bug Fixes
 
-- nicoid: Fix the top tab bar overlapping the video player and unexpected vertical layout shifts when navigating within video tabs
-- nicoid: Fix the top glass tab bar obscuring fixed page headers and controls, including Shorts and Series on creator pages
-- nicoid: Fix the multi-selection bar overlapping the top tab bar
-- nicoid: Fix multi-selection targeting the wrong list when related videos are displayed
-- nicoid: Fix video information opening outside the current tab when opened from playlists with tab mode enabled
-- nicoid: Fix the current page closing unexpectedly when opening related videos from video information
-- nicoid: Fix missing video durations and incorrect total playback duration when adding multiple videos to playlists
-- nicoid: Fix video durations and publication dates being lost when moving duplicate playlist entries
-- nicoid: Fix creator pages returning to the profile overview instead of restoring the last page within the same tab after restarting the app
-- nicoid: Fix unnecessary full-page secure connection errors in Niconico Info and lottery pages when secondary resources fail to load
-- nicoid: Fix paused or stopped videos resuming automatically when switching from normal playback to the mini player
-- nicoid: Fix memory retention when leaving or recreating screens in multi-selection mode
-- nicoid: Fix comment timing advancing during buffering, playback suppression, or other non-playing states
-- nicoid: Fix conflicts between simultaneous local playback sessions using the legacy playback relay
-- nicoid: Fix malformed watch URLs interfering with navigation to videos with valid IDs
-- nicoid: Fix malformed values being displayed as valid video statistics
-- nicoid: Fix compatibility issues when opening download and Cast selection dialogs on Android 8 and 8.1
-- nicoid: Fix MP4 and MP3 processing compatibility and incomplete sample handling on older Android versions
+- **nicoid:** Fix the top tab bar overlapping the video player and unexpected vertical layout shifts when navigating within video tabs
+- **nicoid:** Fix the top glass tab bar obscuring fixed page headers and controls, including Shorts and Series on creator pages
+- **nicoid:** Fix the multi-selection bar overlapping the top tab bar
+- **nicoid:** Fix multi-selection targeting the wrong list when related videos are displayed
+- **nicoid:** Fix video information opening outside the current tab when opened from playlists with tab mode enabled
+- **nicoid:** Fix the current page closing unexpectedly when opening related videos from video information
+- **nicoid:** Fix missing video durations and incorrect total playback duration when adding multiple videos to playlists
+- **nicoid:** Fix video durations and publication dates being lost when moving duplicate playlist entries
+- **nicoid:** Fix creator pages returning to the profile overview instead of restoring the last page within the same tab after restarting the app
+- **nicoid:** Fix unnecessary full-page secure connection errors in Niconico Info and lottery pages when secondary resources fail to load
+- **nicoid:** Fix paused or stopped videos resuming automatically when switching from normal playback to the mini player
+- **nicoid:** Fix memory retention when leaving or recreating screens in multi-selection mode
+- **nicoid:** Fix comment timing advancing during buffering, playback suppression, or other non-playing states
+- **nicoid:** Fix conflicts between simultaneous local playback sessions using the legacy playback relay
+- **nicoid:** Fix malformed watch URLs interfering with navigation to videos with valid IDs
+- **nicoid:** Fix malformed values being displayed as valid video statistics
+- **nicoid:** Fix compatibility issues when opening download and Cast selection dialogs on Android 8 and 8.1
+- **nicoid:** Fix MP4 and MP3 processing compatibility and incomplete sample handling on older Android versions
 
 ### 🔧 Improvements
 
-- nicoid: Move multi-selection to the overflow menu directly below Playback Queue on search, ranking, related video, and creator video lists
-- nicoid: Unify glass effects for top and bottom multi-selection bars and tab bars using the shared glass settings
-- nicoid: Improve glass effects while scrolling, switching screens, and exiting multi-selection mode
-- nicoid: Refine the video information overflow menu order for faster access to playback, related videos, downloads, and queue controls
-- nicoid: Improve playlist duration recovery using available local metadata while preserving unknown durations and existing valid values
-- nicoid: Improve mini player positioning across screen sizes and orientation changes
-- nicoid: Strengthen HTTPS certificate hostname verification and authentication cookie handling for legacy playback connections
-- nicoid: Improve in-app WebView security and restrict unsupported or unsafe link schemes
-- nicoid: Update Media3 to 1.11.2 with updated audio playback timing components
-- nicoid: Update Okio to 3.19.0 and modernize bundled Kotlin and supporting networking libraries
-- nicoid: Update AndroidX, Kotlin, and other supporting libraries used by Cast
-- nicoid: Refresh the supporting libraries used by Material 3 Expressive progress indicators, switches, checkboxes, and shared controls
-- nicoid: Reduce redundant legacy library code while preserving application compatibility
-- nicoid: Update the development and patching toolchains and improve dependency management
+- **nicoid:** Move multi-selection to the overflow menu directly below Playback Queue on search, ranking, related video, and creator video lists
+- **nicoid:** Unify glass effects for top and bottom multi-selection bars and tab bars using the shared glass settings
+- **nicoid:** Improve glass effects while scrolling, switching screens, and exiting multi-selection mode
+- **nicoid:** Refine the video information overflow menu order for faster access to playback, related videos, downloads, and queue controls
+- **nicoid:** Improve playlist duration recovery using available local metadata while preserving unknown durations and existing valid values
+- **nicoid:** Improve mini player positioning across screen sizes and orientation changes
+- **nicoid:** Strengthen HTTPS certificate hostname verification and authentication cookie handling for legacy playback connections
+- **nicoid:** Improve in-app WebView security and restrict unsupported or unsafe link schemes
+- **nicoid:** Update Media3 to 1.11.2 with updated audio playback timing components
+- **nicoid:** Update Okio to 3.19.0 and modernize bundled Kotlin and supporting networking libraries
+- **nicoid:** Update AndroidX, Kotlin, and other supporting libraries used by Cast
+- **nicoid:** Refresh the supporting libraries used by Material 3 Expressive progress indicators, switches, checkboxes, and shared controls
+- **nicoid:** Reduce redundant legacy library code while preserving application compatibility
+- **nicoid:** Update the development and patching toolchains and improve dependency management
 
 ## v2.6.2 (2026-12-24)
 
 ### ✨ New Features
 
-- nicoid: Add an option to continue video playback when switching tabs, enabled by default
-- nicoid: Add independent continuous playback and shuffle controls for playlists
-- nicoid: Add a split playback button to playlists with normal, popup, background, and fullscreen playback options
-- nicoid: Add direct playback from the playlist list
-- nicoid: Add search functionality for playlists and folders
-- nicoid: Add video search within playlists by title, uploader, and video ID
-- nicoid: Add playback of filtered playlist search results
-- nicoid: Add playlist cover thumbnails, video counts, and total playback duration
-- nicoid: Add an alternative local settings export option for Amazon devices
+- **nicoid:** Add an option to continue video playback when switching tabs, enabled by default
+- **nicoid:** Add independent continuous playback and shuffle controls for playlists
+- **nicoid:** Add a split playback button to playlists with normal, popup, background, and fullscreen playback options
+- **nicoid:** Add direct playback from the playlist list
+- **nicoid:** Add search functionality for playlists and folders
+- **nicoid:** Add video search within playlists by title, uploader, and video ID
+- **nicoid:** Add playback of filtered playlist search results
+- **nicoid:** Add playlist cover thumbnails, video counts, and total playback duration
+- **nicoid:** Add an alternative local settings export option for Amazon devices
 
 ### 🐛 Bug Fixes
 
-- nicoid: Fix a compatibility issue that could prevent patches from appearing in Morphe Manager on Android 8
-- nicoid: Fix overflow and cascading menu compatibility issues affecting older Android versions and foldable devices
-- nicoid: Fix missing video publication dates when adding multiple videos to playlists
-- nicoid: Fix incorrect playlist sorting by video publication date
-- nicoid: Fix incorrect navigation through the uncategorized folder when returning from playlists
-- nicoid: Fix incorrect playlist tab titles and icons when navigating between folders
-- nicoid: Fix playlist scroll position and navigation state restoration
-- nicoid: Fix missing, duplicated, or outdated multi-selection icons in My Lists, Watch Later, and watch history
-- nicoid: Fix playlist items being obscured by the floating action button
-- nicoid: Fix playback crashes when switching between tabs
-- nicoid: Fix playback stopping when tab playback continuity is enabled
-- nicoid: Fix unintended playback resumption when switching tabs while paused
-- nicoid: Fix playback initialization issues when opening videos in new tabs
-- nicoid: Fix playback initialization for directly playable HLS streams
-- nicoid: Fix continuous playback and shuffle settings not being applied correctly from playlist entries
-- nicoid: Fix incorrect playback queue handling when switching playback modes
-- nicoid: Fix incorrect video selection and duplicate entries in general playback queues
-- nicoid: Fix unintended playlist looping when continuous playback reaches the end
-- nicoid: Fix incorrect playback positions when the same video appears multiple times in a playlist
-- nicoid: Fix playback conflicts caused by delayed events from previous videos
+- **nicoid:** Fix a compatibility issue that could prevent patches from appearing in Morphe Manager on Android 8
+- **nicoid:** Fix overflow and cascading menu compatibility issues affecting older Android versions and foldable devices
+- **nicoid:** Fix missing video publication dates when adding multiple videos to playlists
+- **nicoid:** Fix incorrect playlist sorting by video publication date
+- **nicoid:** Fix incorrect navigation through the uncategorized folder when returning from playlists
+- **nicoid:** Fix incorrect playlist tab titles and icons when navigating between folders
+- **nicoid:** Fix playlist scroll position and navigation state restoration
+- **nicoid:** Fix missing, duplicated, or outdated multi-selection icons in My Lists, Watch Later, and watch history
+- **nicoid:** Fix playlist items being obscured by the floating action button
+- **nicoid:** Fix playback crashes when switching between tabs
+- **nicoid:** Fix playback stopping when tab playback continuity is enabled
+- **nicoid:** Fix unintended playback resumption when switching tabs while paused
+- **nicoid:** Fix playback initialization issues when opening videos in new tabs
+- **nicoid:** Fix playback initialization for directly playable HLS streams
+- **nicoid:** Fix continuous playback and shuffle settings not being applied correctly from playlist entries
+- **nicoid:** Fix incorrect playback queue handling when switching playback modes
+- **nicoid:** Fix incorrect video selection and duplicate entries in general playback queues
+- **nicoid:** Fix unintended playlist looping when continuous playback reaches the end
+- **nicoid:** Fix incorrect playback positions when the same video appears multiple times in a playlist
+- **nicoid:** Fix playback conflicts caused by delayed events from previous videos
 
 ### 🔧 Improvements
 
-- nicoid: Redesign the playlist and folder interface with a more compact and modern layout
-- nicoid: Redesign playlist detail screens with compact headers and improved playback controls
-- nicoid: Redesign playlist creation menus with Material 3 Expressive-inspired styling
-- nicoid: Add animated transitions to playlist creation buttons and menus
-- nicoid: Improve playlist video cards with consistent thumbnail sizes, metadata, and statistics
-- nicoid: Improve playlist sorting, searching, selection, and reordering controls
-- nicoid: Improve playlist and folder item count displays
-- nicoid: Unify multi-selection interfaces, icons, selection indicators, and action buttons across supported screens
-- nicoid: Extend glass effects to the bottom tab bar on playlist screens
-- nicoid: Improve glass effects during side menu gestures and transitions
-- nicoid: Improve split playback button colors and visibility across light, dark, and AMOLED themes
-- nicoid: Refine playback button sizes and spacing for a more compact interface
-- nicoid: Unify auxiliary action buttons across video details, related works, series, activity feeds, shorts, channels, and follower lists
-- nicoid: Improve button spacing and visual consistency across supported screens
-- nicoid: Improve playlist playback integration with the multi-tab system
-- nicoid: Preserve playback queues and positions when switching between normal, popup, background, and fullscreen playback
-- nicoid: Improve playback queue stability when searching, sorting, or modifying playlists
-- nicoid: Improve manual playback queue handling and transitions between videos
-- nicoid: Improve playback state restoration and lifecycle management
-- nicoid: Improve compatibility with older Android versions
+- **nicoid:** Redesign the playlist and folder interface with a more compact and modern layout
+- **nicoid:** Redesign playlist detail screens with compact headers and improved playback controls
+- **nicoid:** Redesign playlist creation menus with Material 3 Expressive-inspired styling
+- **nicoid:** Add animated transitions to playlist creation buttons and menus
+- **nicoid:** Improve playlist video cards with consistent thumbnail sizes, metadata, and statistics
+- **nicoid:** Improve playlist sorting, searching, selection, and reordering controls
+- **nicoid:** Improve playlist and folder item count displays
+- **nicoid:** Unify multi-selection interfaces, icons, selection indicators, and action buttons across supported screens
+- **nicoid:** Extend glass effects to the bottom tab bar on playlist screens
+- **nicoid:** Improve glass effects during side menu gestures and transitions
+- **nicoid:** Improve split playback button colors and visibility across light, dark, and AMOLED themes
+- **nicoid:** Refine playback button sizes and spacing for a more compact interface
+- **nicoid:** Unify auxiliary action buttons across video details, related works, series, activity feeds, shorts, channels, and follower lists
+- **nicoid:** Improve button spacing and visual consistency across supported screens
+- **nicoid:** Improve playlist playback integration with the multi-tab system
+- **nicoid:** Preserve playback queues and positions when switching between normal, popup, background, and fullscreen playback
+- **nicoid:** Improve playback queue stability when searching, sorting, or modifying playlists
+- **nicoid:** Improve manual playback queue handling and transitions between videos
+- **nicoid:** Improve playback state restoration and lifecycle management
+- **nicoid:** Improve compatibility with older Android versions
 
 ## v2.6.1 (2026-12-23)
 
 ### ✨ New Features
 
-* nicoid: Add playback speed, video quality, Cast, ambient mode, comment visibility, loop playback, and fullscreen controls to the video menu
-* nicoid: Add direct comment input without opening a separate dialog
-* nicoid: Add automatically expanding comment input fields
-* nicoid: Add a floating comment input panel for fullscreen playback
-* nicoid: Add a dark mode toggle to in-app WebViews
-* nicoid: Add adjustable inertial movement duration for popup playback and mini players
-* nicoid: Add more cache capacity options
+* **nicoid:** Add playback speed, video quality, Cast, ambient mode, comment visibility, loop playback, and fullscreen controls to the video menu
+* **nicoid:** Add direct comment input without opening a separate dialog
+* **nicoid:** Add automatically expanding comment input fields
+* **nicoid:** Add a floating comment input panel for fullscreen playback
+* **nicoid:** Add a dark mode toggle to in-app WebViews
+* **nicoid:** Add adjustable inertial movement duration for popup playback and mini players
+* **nicoid:** Add more cache capacity options
 
 ### 🐛 Bug Fixes
 
-* nicoid: Fix crashes when opening WebView content from My Page
-* nicoid: Fix loading failures on official Niconico service pages
-* nicoid: Fix automatic comment scrolling not being disabled when manually scrolling the comment list
-* nicoid: Fix inconsistent comment list row heights
-* nicoid: Fix double-tap seeking not working during fullscreen playback in newly opened tabs
-* nicoid: Fix incorrect display of the screen cutout area during fullscreen playback
-* nicoid: Fix incorrect playback speed displayed in the video menu
-* nicoid: Fix missing glass effects on the playback speed dialog
-* nicoid: Fix missing glass effects on the bottom tab bar during video playback
-* nicoid: Fix comment input being cleared when posting fails
-* nicoid: Fix duplicate comment submissions
-* nicoid: Fix loss of unsent comments and commands when recreating the playback screen
-* nicoid: Fix inconsistent alignment of comment input controls
+* **nicoid:** Fix crashes when opening WebView content from My Page
+* **nicoid:** Fix loading failures on official Niconico service pages
+* **nicoid:** Fix automatic comment scrolling not being disabled when manually scrolling the comment list
+* **nicoid:** Fix inconsistent comment list row heights
+* **nicoid:** Fix double-tap seeking not working during fullscreen playback in newly opened tabs
+* **nicoid:** Fix incorrect display of the screen cutout area during fullscreen playback
+* **nicoid:** Fix incorrect playback speed displayed in the video menu
+* **nicoid:** Fix missing glass effects on the playback speed dialog
+* **nicoid:** Fix missing glass effects on the bottom tab bar during video playback
+* **nicoid:** Fix comment input being cleared when posting fails
+* **nicoid:** Fix duplicate comment submissions
+* **nicoid:** Fix loss of unsent comments and commands when recreating the playback screen
+* **nicoid:** Fix inconsistent alignment of comment input controls
 
 ### 🔧 Improvements
 
-* nicoid: Redesign the video playback menu with a compact grouped layout
-* nicoid: Redesign the comment command dialog with improved selection controls and color palettes
-* nicoid: Unify comment input interfaces across normal and fullscreen playback
-* nicoid: Improve keyboard handling during fullscreen comment input
-* nicoid: Unify playback speed dialogs across playback controls and the video menu
-* nicoid: Improve playback speed and video quality state synchronization
-* nicoid: Simplify cache and media saving controls in the video menu
-* nicoid: Redesign My Page with a more compact layout
-* nicoid: Unify in-app WebView interfaces and navigation controls
-* nicoid: Improve compatibility with official Niconico web services
-* nicoid: Improve WebView loading indicators
-* nicoid: Improve sliders with default value indicators, snapping, and haptic feedback
-* nicoid: Improve comment frame rate adjustment with discrete slider values
-* nicoid: Improve shared NG level and cache capacity settings
-* nicoid: Improve setting descriptions and default value handling
-* nicoid: Enable multiple tabs by default
-* nicoid: Refine Material 3 Expressive components across the app
-* nicoid: Improve glass effects and ambient lighting consistency
-* nicoid: Unify chevron icons across the app
-* nicoid: Optimize playback control state updates
-* nicoid: Optimize internal DEX organization and capacity
+* **nicoid:** Redesign the video playback menu with a compact grouped layout
+* **nicoid:** Redesign the comment command dialog with improved selection controls and color palettes
+* **nicoid:** Unify comment input interfaces across normal and fullscreen playback
+* **nicoid:** Improve keyboard handling during fullscreen comment input
+* **nicoid:** Unify playback speed dialogs across playback controls and the video menu
+* **nicoid:** Improve playback speed and video quality state synchronization
+* **nicoid:** Simplify cache and media saving controls in the video menu
+* **nicoid:** Redesign My Page with a more compact layout
+* **nicoid:** Unify in-app WebView interfaces and navigation controls
+* **nicoid:** Improve compatibility with official Niconico web services
+* **nicoid:** Improve WebView loading indicators
+* **nicoid:** Improve sliders with default value indicators, snapping, and haptic feedback
+* **nicoid:** Improve comment frame rate adjustment with discrete slider values
+* **nicoid:** Improve shared NG level and cache capacity settings
+* **nicoid:** Improve setting descriptions and default value handling
+* **nicoid:** Enable multiple tabs by default
+* **nicoid:** Refine Material 3 Expressive components across the app
+* **nicoid:** Improve glass effects and ambient lighting consistency
+* **nicoid:** Unify chevron icons across the app
+* **nicoid:** Optimize playback control state updates
+* **nicoid:** Optimize internal DEX organization and capacity
 
 ## v2.6.0 (2026-12-22)
 
 ### ✨ New Features
 
-* nicoid: Introduce Material 3 Expressive components across settings, playback controls, dialogs, and other parts of the app
-* nicoid: Redesign My Page with a compact profile, account statistics, and organized shortcuts to libraries, notifications, and services
-* nicoid: Add direct access to personal notifications, Niconico Info, Creator Support, campaigns, and other Niconico services from My Page
-* nicoid: Open supported Niconico services in an integrated WebView using the current login session
-* nicoid: Add light and dark mode switching, reload controls, and connection diagnostics to supported in-app web pages
-* nicoid: Add dedicated tabs for followers, followed Mylists, and series from My Page
-* nicoid: Add a compact layout option to NicoRepo
-* nicoid: Add NicoRepo search by video title and creator name
-* nicoid: Add a searchable following list with multiple creator selection to NicoRepo
-* nicoid: Show relative event timestamps in both standard and compact NicoRepo layouts
-* nicoid: Allow opening creator profiles in tabs by long-pressing creator icons in NicoRepo
-* nicoid: Add a split playback button to Video Info for normal, popup, background, and fullscreen playback
-* nicoid: Add direct access to related videos from the Video Info menu
-* nicoid: Add default value indicators to supported settings sliders
-* nicoid: Allow dismissing the tab restoration bar by swiping in either direction
+* **nicoid:** Introduce Material 3 Expressive components across settings, playback controls, dialogs, and other parts of the app
+* **nicoid:** Redesign My Page with a compact profile, account statistics, and organized shortcuts to libraries, notifications, and services
+* **nicoid:** Add direct access to personal notifications, Niconico Info, Creator Support, campaigns, and other Niconico services from My Page
+* **nicoid:** Open supported Niconico services in an integrated WebView using the current login session
+* **nicoid:** Add light and dark mode switching, reload controls, and connection diagnostics to supported in-app web pages
+* **nicoid:** Add dedicated tabs for followers, followed Mylists, and series from My Page
+* **nicoid:** Add a compact layout option to NicoRepo
+* **nicoid:** Add NicoRepo search by video title and creator name
+* **nicoid:** Add a searchable following list with multiple creator selection to NicoRepo
+* **nicoid:** Show relative event timestamps in both standard and compact NicoRepo layouts
+* **nicoid:** Allow opening creator profiles in tabs by long-pressing creator icons in NicoRepo
+* **nicoid:** Add a split playback button to Video Info for normal, popup, background, and fullscreen playback
+* **nicoid:** Add direct access to related videos from the Video Info menu
+* **nicoid:** Add default value indicators to supported settings sliders
+* **nicoid:** Allow dismissing the tab restoration bar by swiping in either direction
 
 ### 🐛 Bug Fixes
 
-* nicoid: Fix a crash when opening video menus in NicoRepo
-* nicoid: Fix certain creator tabs becoming inaccessible after switching between tabs
-* nicoid: Fix adjacent video tabs becoming unresponsive while NicoRepo is open
-* nicoid: Fix closed creator tabs remaining visible after removal
-* nicoid: Restore the originating tab when closing a related videos tab
-* nicoid: Keep uploaded videos, Shorts, and series within the current creator tab
-* nicoid: Restore the previously selected creator section after restarting the app
-* nicoid: Fix unnecessary tab bar movement when switching, closing, or navigating within tabs
-* nicoid: Prevent white flashes when navigating between pages within the same tab
-* nicoid: Fix the entire tab bar disappearing when opening the side menu
-* nicoid: Prevent multi-selection controls from overlapping the bottom tab bar
-* nicoid: Fix supported My Page services failing to load due to restricted navigation and resource requests
-* nicoid: Fix links within supported Niconico web pages failing to open, including news articles and campaign pages
-* nicoid: Restore supported in-app web pages after screen rotation or activity recreation
-* nicoid: Prevent WebView loading screens from remaining visible indefinitely
-* nicoid: Fix glass blur settings not being applied correctly during normal and fullscreen playback
-* nicoid: Fix missing glass styling in dialogs, nested menus, video lists, and creator pages
-* nicoid: Fix misaligned glass backgrounds in dialogs and dropdown menus
-* nicoid: Fix playback button background flickering while scrolling through Video Info
-* nicoid: Fix inconsistent button styling and checkbox alignment in selection screens
-* nicoid: Fix ranking selection controls and loading indicators displaying incorrectly
-* nicoid: Improve text contrast in NicoRepo when using custom themes
+* **nicoid:** Fix a crash when opening video menus in NicoRepo
+* **nicoid:** Fix certain creator tabs becoming inaccessible after switching between tabs
+* **nicoid:** Fix adjacent video tabs becoming unresponsive while NicoRepo is open
+* **nicoid:** Fix closed creator tabs remaining visible after removal
+* **nicoid:** Restore the originating tab when closing a related videos tab
+* **nicoid:** Keep uploaded videos, Shorts, and series within the current creator tab
+* **nicoid:** Restore the previously selected creator section after restarting the app
+* **nicoid:** Fix unnecessary tab bar movement when switching, closing, or navigating within tabs
+* **nicoid:** Prevent white flashes when navigating between pages within the same tab
+* **nicoid:** Fix the entire tab bar disappearing when opening the side menu
+* **nicoid:** Prevent multi-selection controls from overlapping the bottom tab bar
+* **nicoid:** Fix supported My Page services failing to load due to restricted navigation and resource requests
+* **nicoid:** Fix links within supported Niconico web pages failing to open, including news articles and campaign pages
+* **nicoid:** Restore supported in-app web pages after screen rotation or activity recreation
+* **nicoid:** Prevent WebView loading screens from remaining visible indefinitely
+* **nicoid:** Fix glass blur settings not being applied correctly during normal and fullscreen playback
+* **nicoid:** Fix missing glass styling in dialogs, nested menus, video lists, and creator pages
+* **nicoid:** Fix misaligned glass backgrounds in dialogs and dropdown menus
+* **nicoid:** Fix playback button background flickering while scrolling through Video Info
+* **nicoid:** Fix inconsistent button styling and checkbox alignment in selection screens
+* **nicoid:** Fix ranking selection controls and loading indicators displaying incorrectly
+* **nicoid:** Improve text contrast in NicoRepo when using custom themes
 
 ### 🔧 Improvements
 
-* nicoid: Expand Material 3 styling to sliders, switches, buttons, selection controls, and progress indicators
-* nicoid: Refine glass styling across navigation bars, playback controls, menus, dialogs, and selection bars
-* nicoid: Improve the consistency of icons, spacing, rounded corners, and accent colors throughout the app
-* nicoid: Refine slider thickness, thumb appearance, and default value markers for more precise adjustments
-* nicoid: Modernize comment display settings and playback speed controls
-* nicoid: Add swipe animations when switching between NicoRepo filters
-* nicoid: Unify NicoRepo video menus with standard video list menus
-* nicoid: Improve the layout and usability of the NicoRepo following list
-* nicoid: Improve NicoRepo and settings search by normalizing Hiragana, Katakana, and full-width and half-width characters
-* nicoid: Expand settings search to include nested settings and available options
-* nicoid: Add distinct tab icons for Video Info, playback, creator profiles, and followed content
-* nicoid: Reduce unused space in inactive tabs and improve close button placement
-* nicoid: Improve loading feedback when opening Video Info
-* nicoid: Display detected resolutions in mobile network video quality settings
-* nicoid: Refine multi-selection controls in Mylists, playlists, and watch history
-* nicoid: Unify WebView navigation controls across My Page, NicoNico Ads, and login screens
-* nicoid: Reduce bright flashes when opening web pages in dark mode
-* nicoid: Improve loading animations for Shorts, downloads, cache operations, and NicoNico Ads
-* nicoid: Improve accessibility announcements for selected tabs, display modes, and playback controls
-* nicoid: Reduce unnecessary network requests when retrieving video and series information
-* nicoid: Reduce redundant glass background rendering and animation processing
-* nicoid: Optimize live stream URL parsing, thumbnail extraction, and cache file processing
+* **nicoid:** Expand Material 3 styling to sliders, switches, buttons, selection controls, and progress indicators
+* **nicoid:** Refine glass styling across navigation bars, playback controls, menus, dialogs, and selection bars
+* **nicoid:** Improve the consistency of icons, spacing, rounded corners, and accent colors throughout the app
+* **nicoid:** Refine slider thickness, thumb appearance, and default value markers for more precise adjustments
+* **nicoid:** Modernize comment display settings and playback speed controls
+* **nicoid:** Add swipe animations when switching between NicoRepo filters
+* **nicoid:** Unify NicoRepo video menus with standard video list menus
+* **nicoid:** Improve the layout and usability of the NicoRepo following list
+* **nicoid:** Improve NicoRepo and settings search by normalizing Hiragana, Katakana, and full-width and half-width characters
+* **nicoid:** Expand settings search to include nested settings and available options
+* **nicoid:** Add distinct tab icons for Video Info, playback, creator profiles, and followed content
+* **nicoid:** Reduce unused space in inactive tabs and improve close button placement
+* **nicoid:** Improve loading feedback when opening Video Info
+* **nicoid:** Display detected resolutions in mobile network video quality settings
+* **nicoid:** Refine multi-selection controls in Mylists, playlists, and watch history
+* **nicoid:** Unify WebView navigation controls across My Page, NicoNico Ads, and login screens
+* **nicoid:** Reduce bright flashes when opening web pages in dark mode
+* **nicoid:** Improve loading animations for Shorts, downloads, cache operations, and NicoNico Ads
+* **nicoid:** Improve accessibility announcements for selected tabs, display modes, and playback controls
+* **nicoid:** Reduce unnecessary network requests when retrieving video and series information
+* **nicoid:** Reduce redundant glass background rendering and animation processing
+* **nicoid:** Optimize live stream URL parsing, thumbnail extraction, and cache file processing
 
 ## v2.5.6 (2026-12-20)
 
 ### ✨ New Features
-* nicoid: Add the current video to a local playlist directly from the playback menu
+* **nicoid:** Add the current video to a local playlist directly from the playback menu
 
 ### 🐛 Bug Fixes
-* nicoid: Apply video menu visibility and order settings correctly to popup and background playback
-* nicoid: Show Add to Mylist and Add to Temporary Mylist in watch history when available
+* **nicoid:** Apply video menu visibility and order settings correctly to popup and background playback
+* **nicoid:** Show Add to Mylist and Add to Temporary Mylist in watch history when available
 
 ## v2.5.5 (2026-12-20)
 
 ### 🐛 Bug Fixes
-* nicoid: Apply glass styling to the Content Filter and playback button customization dialogs
-* nicoid: Keep the underlying dialog visible and blurred when glass dialogs overlap
-* nicoid: Respect saved NG command filters, including color commands, in videos and live streams
-* nicoid: Prevent newly loaded video comments from disappearing when NG settings change during loading
+* **nicoid:** Apply glass styling to the Content Filter and playback button customization dialogs
+* **nicoid:** Keep the underlying dialog visible and blurred when glass dialogs overlap
+* **nicoid:** Respect saved NG command filters, including color commands, in videos and live streams
+* **nicoid:** Prevent newly loaded video comments from disappearing when NG settings change during loading
 
 ## v2.5.4 (2026-12-20)
 
 ### 🐛 Bug Fixes
-* nicoid: Fix stale rendering callbacks after video player release
-* nicoid: Fix duplicate timer scheduling during popup playback transitions
-* nicoid: Fix stale comment callbacks when switching NicoLive streams
-* nicoid: Fix tab scroll position loss when rebuilding the tab bar
-* nicoid: Fix stale scroll restoration callbacks interfering with tab navigation
-* nicoid: Fix residual video background colors in glass-style UI
+* **nicoid:** Fix stale rendering callbacks after video player release
+* **nicoid:** Fix duplicate timer scheduling during popup playback transitions
+* **nicoid:** Fix stale comment callbacks when switching NicoLive streams
+* **nicoid:** Fix tab scroll position loss when rebuilding the tab bar
+* **nicoid:** Fix stale scroll restoration callbacks interfering with tab navigation
+* **nicoid:** Fix residual video background colors in glass-style UI
 
 ### 🔧 Improvements
-* nicoid: Optimize video player lifecycle and asynchronous processing
-* nicoid: Optimize video rendering during window resizing
-* nicoid: Optimize comment rendering and synchronization overhead
-* nicoid: Reduce unnecessary processing when comments are hidden
-* nicoid: Optimize tab selection and scroll restoration
-* nicoid: Optimize glass-style UI rendering and gradient updates
-* nicoid: Reduce memory allocations during image cache key generation
-* nicoid: Improve overall performance and stability
+* **nicoid:** Optimize video player lifecycle and asynchronous processing
+* **nicoid:** Optimize video rendering during window resizing
+* **nicoid:** Optimize comment rendering and synchronization overhead
+* **nicoid:** Reduce unnecessary processing when comments are hidden
+* **nicoid:** Optimize tab selection and scroll restoration
+* **nicoid:** Optimize glass-style UI rendering and gradient updates
+* **nicoid:** Reduce memory allocations during image cache key generation
+* **nicoid:** Improve overall performance and stability
 
 ## v2.5.3 (2026-12-19)
 
 ### ✨ New Features
-* nicoid: Add a separate glass-style controls setting for normal playback, off by default
-* nicoid: Extend the fullscreen glass style to the top toolbar and the area around the seek bar
+* **nicoid:** Add a separate glass-style controls setting for normal playback, off by default
+* **nicoid:** Extend the fullscreen glass style to the top toolbar and the area around the seek bar
 
 ### 🐛 Bug Fixes
-* nicoid: Restore vertical swipe actions, including volume and brightness controls, during in-tab playback
-* nicoid: Respect the video opening preference when opening Video Info from popup playback
-* nicoid: Fix the settings list jumping briefly when a checkbox is toggled
-* nicoid: Restore taps and dragging on the landscape split-view divider during in-tab playback
-* nicoid: Resume scrolling comments when playback is manually retried in the same player after a video loading error
-* nicoid: Fix the solid background showing outside the rounded corners of the tab bar in ambient mode
-* nicoid: Hide outlines on glass-style playback controls when the outline setting is off
-* nicoid: Fix misaligned backgrounds in glass-style dropdown menus in search and watch history
-* nicoid: Draw playback time labels above the comment activity graph where they overlap
-* nicoid: Keep the Undo bar clear of the bottom tab bar so it remains tappable after closing a tab
-* nicoid: Dismiss stale Undo bars after restoring a tab and preserve other tab changes when canceling a reorder
+* **nicoid:** Restore vertical swipe actions, including volume and brightness controls, during in-tab playback
+* **nicoid:** Respect the video opening preference when opening Video Info from popup playback
+* **nicoid:** Fix the settings list jumping briefly when a checkbox is toggled
+* **nicoid:** Restore taps and dragging on the landscape split-view divider during in-tab playback
+* **nicoid:** Resume scrolling comments when playback is manually retried in the same player after a video loading error
+* **nicoid:** Fix the solid background showing outside the rounded corners of the tab bar in ambient mode
+* **nicoid:** Hide outlines on glass-style playback controls when the outline setting is off
+* **nicoid:** Fix misaligned backgrounds in glass-style dropdown menus in search and watch history
+* **nicoid:** Draw playback time labels above the comment activity graph where they overlap
+* **nicoid:** Keep the Undo bar clear of the bottom tab bar so it remains tappable after closing a tab
+* **nicoid:** Dismiss stale Undo bars after restoring a tab and preserve other tab changes when canceling a reorder
 
 ### 🔧 Improvements
-* nicoid: Reduce redundant updates while dragging the popup player and adjust its inertia after release
-* nicoid: Reduce per-row processing while scrolling video lists such as search results, watch history, and rankings
-* nicoid: Remove the shadow from the Niconico Ad button to match the neighboring controls
+* **nicoid:** Reduce redundant updates while dragging the popup player and adjust its inertia after release
+* **nicoid:** Reduce per-row processing while scrolling video lists such as search results, watch history, and rankings
+* **nicoid:** Remove the shadow from the Niconico Ad button to match the neighboring controls
 
 ## v2.5.2 (2026-12-16)
 

@@ -28,7 +28,8 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * push at its mute check, and a restricted chat's at its folder check, so the notification constructor the log reads
  * from never runs for either. [QUIET_LOG_CHECK] lets both on through the check and marks the chat quiet, and
  * [QUIET_LOG_DROP] drops a quiet chat's notification at the start of the notification manager's new-message method,
- * after the log has its text. An unsend still goes through the manager, so the log marks it as it does any other.
+ * after the log has its text. An unsend still goes through the manager, which hands the log its id at the same place,
+ * since the manager's own recall finds nothing it showed for a dropped notification.
  */
 internal const val QUIET_LOG_CHECK = "quiet_log_check"
 internal const val QUIET_LOG_DROP = "quiet_log_drop"
@@ -40,6 +41,10 @@ private const val JSON_PUT_OBJECT = "Lorg/json/JSONObject;->put(Ljava/lang/Strin
 internal const val NOTIFY_NEW_MESSAGE = "notifyNewMessageInternal"
 private const val QUIET_CHAT = "$SETTINGS->quietChat(Ljava/lang/Object;)Z"
 private const val DROP_QUIET = "$SETTINGS->dropQuiet(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Z"
+/** The drop's first gate: the message log, Log chats that don't notify or Hide messages with your words in effect. */
+internal const val WATCH_NEW_MESSAGES = "$SETTINGS->watchNewMessages()Z"
+/** An unsend reaching the new-message method, whether or not a notification still shows the message. */
+internal const val UNSENT_NOTIFIED = "$SETTINGS->unsentNotified(Ljava/lang/String;)V"
 private const val NOTIFICATION_FOLDER = "$SETTINGS->notificationFolder(Ljava/lang/Object;)Ljava/lang/Object;"
 private val STRING_LOADS = setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO)
 
@@ -287,9 +292,14 @@ internal fun MutableMethod.validateQuietLogDrop(): QuietChatContract {
 }
 
 /**
- * At the top of the new-message method, while the switch is on: a quiet chat's new message hands the extension its
- * chat, id and sender's name and, when the extension says so, returns before anything goes up. An unsend, a message
- * from a chat that notifies, and the switch off all go on as stock.
+ * At the top of the new-message method. While Log chats that don't notify is on, a quiet chat's new message hands the
+ * extension its chat, id and sender's name and, when the extension says so, returns before anything goes up.
+ *
+ * While the log is on, an unsend hands over the unsent message's id first, then goes on as stock (#377). The method
+ * only reaches the notification recaller and the unsend clear when it finds the message among the ones it showed, and
+ * with a notification still up for it: a quiet chat's message never got that far, and neither did one whose
+ * notification Android blocked or the person swiped away, so those unsends ended at "recall not found" and the log
+ * never heard of them. A message from a chat that notifies, and everything off, go on as stock.
  */
 internal fun MutableMethod.injectQuietLogDrop() {
     val quiet = validateQuietLogDrop()
@@ -297,7 +307,7 @@ internal fun MutableMethod.injectQuietLogDrop() {
     val log = messageLogContract!!
     val notification = "p${parameterTypes.size}"
     addInstructionsWithLabels(0, """
-        invoke-static {}, $SETTINGS->logQuietChats()Z
+        invoke-static {}, $WATCH_NEW_MESSAGES
         move-result v0
         if-eqz v0, :stock_behavior
         move-object/from16 v0, $notification
@@ -305,7 +315,10 @@ internal fun MutableMethod.injectQuietLogDrop() {
         if-eqz v0, :stock_behavior
         invoke-static {v0}, ${log.unsentCheck}
         move-result v1
-        if-nez v1, :stock_behavior
+        if-nez v1, :quiet_unsent
+        invoke-static {}, $SETTINGS->logQuietChats()Z
+        move-result v1
+        if-eqz v1, :stock_behavior
         iget-object v1, v0, ${log.threadKeyField}
         iget-object v2, v0, ${log.messageIdField}
         iget-object v3, v0, ${quiet.senderField}
@@ -321,5 +334,8 @@ internal fun MutableMethod.injectQuietLogDrop() {
         move-result v0
         if-eqz v0, :stock_behavior
         return-void
+        :quiet_unsent
+        iget-object v1, v0, ${log.messageIdField}
+        invoke-static {v1}, $UNSENT_NOTIFIED
     """.trimIndent(), ExternalLabel("stock_behavior", getInstruction(0)))
 }

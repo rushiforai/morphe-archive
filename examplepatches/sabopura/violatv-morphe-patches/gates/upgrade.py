@@ -36,6 +36,7 @@ import localenv  # noqa: E402,F401  (this computer's folders, from gates/local.e
 import run  # noqa: E402
 import slot  # noqa: E402
 import smoke  # noqa: E402
+import tour  # noqa: E402
 import tour_check  # noqa: E402
 
 ROOT = GATES.parent
@@ -48,6 +49,12 @@ GROUP_EXTRA = "io.github.sabopura.violatv.group"
 PAUSED_TEXT = "Paused. Every feature is stopped; the switches keep their values."
 HIDE_PREVIEW = "\u25b4 Hide preview"
 ADVANCED_CLOSED = "\u25be Appearance & advanced"
+HOLD_CLOSED = "Edit hold menu  ⌄"
+HOLD = "playback.gestures.launcher"
+HIDDEN = "interface.clear_stage.hidden"
+TOOLS = {"Quality": "quality", "Audio": "audio_only", "Captions": "captions", "Reload": "reload",
+         "Sleep": "sleep_timer", "Danmaku": "danmaku", "Speed": "speed", "Mute": "mute", "Lock": "lock",
+         "Chapters": "chapters", "Catch up": "catch_up"}
 MOST_PARTS = 30
 # One item of a String[]: a quoted text, or null (a list shown whatever its choice holds has no value it waits for).
 STRING_ITEM = re.compile(r'"(?:[^"\\]|\\.)*"|\bnull\b')
@@ -99,6 +106,10 @@ def other_values(old):
             values[key] = not default
         elif type_ == "choice":
             values[key] = next(v for v in offered if v != default)
+        elif key == HOLD:
+            values[key] = "chapters\n-speed\nmute\n-reload\nquality\n-sleep_timer\n-lock\ndanmaku\n-captions\n-audio_only\n-catch_up"
+        elif key == HIDDEN:
+            values[key] = "audio_only\nsleep_timer\nchapters"
         else:
             values[key] = f"word{i}\nother{i}"
     values[PAUSED] = True
@@ -195,13 +206,32 @@ def offsets(parts):
     return found
 
 
-def page_values(parts, a, group):
+def tool_values(parts, key):
+    """The two list editors use named switches. Overlapping scrolls must agree and show every tool."""
+    observed = {}
+    for nodes in parts:
+        for n in nodes:
+            if not n["checkable"] or not n["class"].endswith(".Switch"):
+                continue
+            tool = TOOLS.get(n["text"].split("\n")[0])
+            if tool and observed.setdefault(tool, n["checked"]) != n["checked"]:
+                return {}
+    if len(observed) != len(TOOLS):
+        return {}
+    if key == HOLD:
+        return {key: "\n".join(name if on else "-" + name for name, on in observed.items())}
+    return {key: "\n".join(name for name, on in observed.items() if not on)}
+
+
+def page_values(parts, a, group, titles=None):
     """What the settings page of [group] shows, from the uiautomator nodes of each scrolled part ([parts], top
     first): {key: value} of its switches and checks (True or False), choices (their value) and lists (their text). A
     title or hint that names two rows of the page is read among the rows under switches on, under the switch row above
     it in the same part, else left out."""
     features = [f for f, g in enumerate(a["GROUP"]) if g == group and a["SWITCH"][f]]
     switch_of = {a["TITLE_EN"][f]: f for f in features}
+    by_key = {a["KEYS"][f]: f for f in features}
+    switch_of.update({label: by_key[key] for label, key in (titles or {}).items() if key in by_key})
     checks = [c for c, f in enumerate(a["CHECK_FEATURE"]) if f in features]
     choices = [c for c, f in enumerate(a["CHOICE_FEATURE"]) if f in features]
     lists = [c for c, f in enumerate(a["LIST_FEATURE"]) if f in features]
@@ -255,6 +285,9 @@ def page_values(parts, a, group):
             if node["text"] and not cls.endswith("EditText"):
                 last_text = node["text"]
                 texts.append(last_text)
+    for c in lists:
+        if a["LIST_KEYS"][c] in (HOLD, HIDDEN) and a["LIST_FEATURE"][c] in on:
+            found.update(tool_values(parts, a["LIST_KEYS"][c]))
     return found
 
 
@@ -296,6 +329,9 @@ def must_show(reads, a, applied):
             by = a["LIST_SHOWN_BY"][c]
             if owner == f and (by < 0 or reads[a["CHOICE_KEYS"][by]] == a["LIST_SHOWN_WHEN"][c]):
                 show[a["LIST_KEYS"][c]] = reads[a["LIST_KEYS"][c]]
+    # 1.6.1 predates the editor. With both controls enabled in the old fixture, empty storage shows this order.
+    if show.get(HOLD) == "" and reads.get("playback.mute_lock") and reads.get("playback.speed"):
+        show[HOLD] = "mute\ndanmaku\nspeed\nquality\nsleep_timer\n-audio_only\n-captions\n-reload\n-lock\n-chapters\n-catch_up"
     return show
 
 
@@ -348,7 +384,7 @@ def reveal_target(nodes):
         center = ((x1 + x2) // 2, (y1 + y2) // 2)
         if n["text"] == HIDE_PREVIEW:
             return center, False
-        if n["text"] == ADVANCED_CLOSED:
+        if n["text"] in (ADVANCED_CLOSED, HOLD_CLOSED):
             return center, True
         if n["text"] == "Show" and n["desc"].startswith("Show "):
             return center, False
@@ -384,7 +420,7 @@ def scroll_to_top(serial, width, height):
         seen = key
 
 
-def scan_group_page(serial, width, height, out, group):
+def scan_group_page(serial, width, height, out, group, opened):
     parts, seen, shifted_mid_scroll = [], None, False
     for part in range(MOST_PARTS):
         raw, nodes = nodes_now(serial)
@@ -399,9 +435,13 @@ def scan_group_page(serial, width, height, out, group):
             break
         seen = key
         parts.append(nodes)
+        # Opening a section collapses its predecessor. Finish reading this layout before changing it.
+        header = tour.next_panel([n for n in nodes if n["bounds"][3] - n["bounds"][1] >= 48], opened.copy())
+        if header:
+            return parts, shifted_mid_scroll, header
         smoke.adb(serial, "shell", "input", "swipe", width // 2, height * 7 // 10, width // 2, height * 3 // 10, 500)
         time.sleep(1)
-    return parts, shifted_mid_scroll
+    return parts, shifted_mid_scroll, None
 
 
 def read_screen(serial, package, a, out):
@@ -415,16 +455,24 @@ def read_screen(serial, package, a, out):
     raw, nodes = nodes_now(serial)
     (out / "top.xml").write_text(raw, encoding="utf-8")
     shown = {"paused": any(PAUSED_TEXT in n["text"] for n in nodes), "values": {}}
+    titles, _ = tour.titles()
     for group in sorted({g for g, switch in zip(a["GROUP"], a["SWITCH"]) if switch}):
         smoke.adb(serial, "shell", "am", "start", "--activity-clear-task", "-n", f"{package}/{SETTINGS_ENTRY}", "--ei", GROUP_EXTRA, group)
         time.sleep(1.5)
-        parts, shifted = scan_group_page(serial, width, height, out, group)
-        if shifted:
-            # Expanding folded sub-options mid-page pushes lower rows down; re-read from the top once everything is open
-            # so offsets() sees uniform scroll steps across the whole page.
-            scroll_to_top(serial, width, height)
-            parts, _ = scan_group_page(serial, width, height, out, group)
-        shown["values"].update(page_values(parts, a, group))
+        opened = set()
+        for section in range(MOST_PARTS):
+            label = f"{group}-section{section}" if section else str(group)
+            parts, shifted, header = scan_group_page(serial, width, height, out, label, opened)
+            if shifted:
+                # Re-read after revealing inline options so offsets() sees one consistent layout.
+                scroll_to_top(serial, width, height)
+                parts, _, header = scan_group_page(serial, width, height, out, label, opened)
+            shown["values"].update(page_values(parts, a, group, titles))
+            if not header:
+                break
+            opened.add(header["desc"])
+            smoke.adb(serial, "shell", "input", "tap", *tour.center(header))
+            time.sleep(0.8)
     return shown
 
 

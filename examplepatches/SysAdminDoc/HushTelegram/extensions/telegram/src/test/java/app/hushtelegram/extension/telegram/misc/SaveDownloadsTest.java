@@ -22,6 +22,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.Executor;
@@ -340,6 +341,7 @@ public class SaveDownloadsTest {
         @Override public boolean photoOrVideo(Object message) { return inner.photoOrVideo(message); }
         @Override public Object photo(Object message) { return inner.photo(message); }
         @Override public boolean timedMedia(Object message) { return inner.timedMedia(message); }
+        @Override public List<?> qualities(Object message) { return inner.qualities(message); }
         @Override public Object storedMessage(int account, long dialogId, int messageId) {
             throw new IllegalStateException("database closed");
         }
@@ -380,6 +382,28 @@ public class SaveDownloadsTest {
         assertEquals(1, downloads.rows.size());
         assertEquals("lesson.mp4", downloads.row(1).getAsString(MediaStore.MediaColumns.DISPLAY_NAME));
         assertEquals("moving pictures", body.toString(StandardCharsets.UTF_8.name()));
+    }
+
+    @Test public void aVideoTelegramPlayedInAnotherQualityFollowsTheSecondSwitchToo() throws IOException {
+        Settings.SAVE_DOWNLOADS.save(true);
+        // Telegram names the message by its best quality, and streams or downloads whichever one it picked.
+        Message video = Message.videoInQualities(new Document("4_88.mp4", "lesson.mp4"), true, new Document("4_87.mp4", "lesson.mp4"),
+                new Document("4_88.mp4", "lesson.mp4"), new Document("4_90.mp4", "lesson.mp4"));
+        File lower = downloaded("4_90.mp4", "fewer pictures");
+        // With the second switch off, no quality of it leaves Telegram.
+        SaveDownloads.fileLoaded(0, "4_90.mp4", lower, video);
+        SaveDownloads.fileLoaded(0, "4_87.mp4", downloaded("4_87.mp4", "the upload"), video);
+        assertTrue(downloads.rows.isEmpty());
+
+        Settings.SAVE_RESTRICTED_DOWNLOADS.save(true);
+        ByteArrayOutputStream body = bodyOf(1);
+        // Its cover still stays put.
+        SaveDownloads.fileLoaded(0, "-5012_40.jpg", downloaded("-5012_40.jpg", "cover"), video);
+        SaveDownloads.fileLoaded(0, "4_90.mp4", lower, video);
+        assertEquals(1, downloads.rows.size());
+        assertEquals("lesson.mp4", downloads.row(1).getAsString(MediaStore.MediaColumns.DISPLAY_NAME));
+        assertEquals("fewer pictures", body.toString(StandardCharsets.UTF_8.name()));
+        assertTrue(String.join("\n", HookStatus.report()).contains(SaveDownloads.RESTRICTED_MEDIA));
     }
 
     @Test public void photosAndVideosFromOrdinaryOrSecretChatsStayInTelegram() throws IOException {

@@ -1,0 +1,10 @@
+# Keep blank issues enabled so in-app "Report a bug" / crash / brilliant-mark
+# pre-filled /issues/new?title=...&body=... links continue working directly.
+blank_issues_enabled: true
+contact_links:
+  - name: Changelog & Releases
+    url: https://github.com/Showshin/Showshin-Patches/releases
+    about: Check recent fixes and download the latest release
+  - name: Morphe Manager
+    url: https://morphe.software
+    about: Download Morphe Manager or add the patch source

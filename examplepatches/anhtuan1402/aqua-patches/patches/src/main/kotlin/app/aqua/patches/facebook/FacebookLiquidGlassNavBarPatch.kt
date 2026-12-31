@@ -2,6 +2,8 @@ package app.aqua.patches.facebook
 
 import app.aqua.patches.shared.Constants.COMPATIBILITY_FACEBOOK
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -74,6 +76,24 @@ val facebookLiquidGlassNavBarPatch = patch(
 
     execute {
         registerFacebookSetting("liquidGlassNavRegistered")
+
+        // Viewer roots may cover the dock without being clickable. Track real
+        // fragment views so preloaded/offscreen tabs don't hide the home dock.
+        val viewers = mutableSetOf("Lcom/facebook/video/watch/fragment/WatchFeedOrWarionFragment;")
+        for (marker in listOf("WatchTabFragment.onPause", "storyViewerLoadTTRCTracker")) {
+            classDefByStrings(marker, StringComparisonType.EQUALS).forEach { viewers.add(it.type) }
+        }
+        for (viewer in viewers) {
+            if (classDefByOrNull(viewer) == null) continue
+            val created = mutableClassDefBy(viewer).methods.singleOrNull {
+                it.name == "onViewCreated" && it.returnType == "V" && it.implementation != null &&
+                    it.parameterTypes.map { type -> type.toString() } == listOf("Landroid/view/View;", "Landroid/os/Bundle;")
+            } ?: continue
+            created.addInstructions(
+                0,
+                "invoke-static/range {p1 .. p1}, Lapp/aqua/extension/glass/GlassBar;->trackViewer(Landroid/view/View;)V",
+            )
+        }
 
         // 1. Hook Facebook's native bottom-tab-bar master switch (LX/01xk;->A05(FbUserSession)Z),
         // verified against the class that declares "fb4a_bottom_tabs_override_enabled".

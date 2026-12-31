@@ -108,10 +108,10 @@ public class GmsCoreSupportPatch {
         System.exit(0);
     }
 
-    // The texts are here, in Thai and English like the extension's other screens: this bundle adds no
+    // The texts are here, in English, Thai and Spanish like the extension's other screens: this bundle adds no
     // gms_core_* string resources to Maps, so reading them by name showed the raw keys (issue #9).
-    private static String text(Context context, String thai, String english) {
-        return UiDensityPatch.isThai(context) ? thai : english;
+    private static String text(Context context, String thai, String english, String spanish) {
+        return UiDensityPatch.language(context).choose(english, thai, spanish);
     }
 
     /** Morphe MicroG's package on the battery whitelist: the command Do it now runs, shown when the car's ADB is closed. */
@@ -124,12 +124,12 @@ public class GmsCoreSupportPatch {
                                                       String positiveButtonText,
                                                       DialogInterface.OnClickListener onPositiveClickListener,
                                                       boolean offerDontShow) {
-        showDialog(context, text(context, "ต้องตั้งค่า Morphe MicroG", "Morphe MicroG needs a setting"), dialogMessage,
+        showDialog(context, text(context, "ต้องตั้งค่า Morphe MicroG", "Morphe MicroG needs a setting", "Morphe MicroG necesita un ajuste"), dialogMessage,
                 positiveButtonText, onPositiveClickListener, null, offerDontShow);
     }
 
     private static String dontShowAgainText(Context context) {
-        return text(context, "ไม่ต้องเตือนอีก", "Don't show again");
+        return text(context, "ไม่ต้องเตือนอีก", "Don't show again", "No volver a mostrar");
     }
 
     // Turns the battery whitelist reminder off; Settings > Morphe MicroG reminder turns it on again.
@@ -145,21 +145,23 @@ public class GmsCoreSupportPatch {
         if (!carAdb) {
             String message = reason + text(context,
                     " บน BYD DiLink ตั้งจากหน้าจอไม่ได้ ให้สั่งครั้งเดียวผ่าน ADB:",
-                    " BYD DiLink has no screen for this. Run once over ADB:") + "\n" + WHITELIST_COMMAND;
-            showBatteryOptimizationDialog(context, message, text(context, "ตกลง", "OK"), (dialog, id) -> { }, true);
+                    " BYD DiLink has no screen for this. Run once over ADB:",
+                    " En BYD DiLink no hay pantalla para esto. Ejecuta una vez por ADB:") + "\n" + WHITELIST_COMMAND;
+            showBatteryOptimizationDialog(context, message, text(context, "ตกลง", "OK", "Aceptar"), (dialog, id) -> { }, true);
             return;
         }
         String withButton = reason + "\n\n" + text(context,
                 "กด ทำให้เลย เมื่อ Android ถามเรื่องการแก้ไขข้อบกพร่องผ่าน USB ให้ติ๊ก อนุญาตเสมอ แล้วกด อนุญาต",
-                "Tap Do it now. When Android asks \"Allow USB debugging?\", tick \"Always allow\" and tap Allow.");
+                "Tap Do it now. When Android asks \"Allow USB debugging?\", tick \"Always allow\" and tap Allow.",
+                "Toca Hacerlo ahora. Cuando Android pregunte \"¿Permitir depuración USB?\", marca \"Permitir siempre\" y toca Permitir.");
         Utils.runOnMainThreadDelayed(() -> {
             // Maps Car's Material 3 dialog: Later beside Do it now.
             Dialog dialog = new M3.Builder(context)
-                    .setTitle(text(context, "ต้องตั้งค่า Morphe MicroG", "Morphe MicroG needs a setting"))
+                    .setTitle(text(context, "ต้องตั้งค่า Morphe MicroG", "Morphe MicroG needs a setting", "Morphe MicroG necesita un ajuste"))
                     .setMessage(withButton)
-                    .setPositiveButton(text(context, "ทำให้เลย", "Do it now"),
+                    .setPositiveButton(text(context, "ทำให้เลย", "Do it now", "Hacerlo ahora"),
                             (shown, which) -> CarAdb.whitelist(context, GMS_CORE_PACKAGE_NAME, WHITELIST_COMMAND))
-                    .setNegativeButton(text(context, "ไว้ทีหลัง", "Later"), null)
+                    .setNegativeButton(text(context, "ไว้ทีหลัง", "Later", "Más tarde"), null)
                     .setCancelable(true)
                     .create();
             Utils.showDialog(context, dialog, true, null);
@@ -246,7 +248,9 @@ public class GmsCoreSupportPatch {
                     String reason = text(context,
                             "Morphe MicroG ยังไม่อยู่ใน whitelist แบต ตำแหน่งอาจหยุดอัปเดตและ Send to car อาจไม่ทำงาน",
                             "Morphe MicroG is not on the battery whitelist, so location can stop updating and Send to car"
-                                    + " may not work.");
+                                    + " may not work.",
+                            "Morphe MicroG no está en la lista blanca de batería, así que la ubicación puede dejar de"
+                                    + " actualizarse y Enviar al coche puede no funcionar.");
                     // On a BYD the system's dialog opens but does not whitelist MicroG-RE (DiLink 3): only the ADB
                     // command does. When the car's own ADB answers (owners turn on its wireless ADB to install), the
                     // dialog offers to run it there; otherwise it shows the command and the button only closes. Other
@@ -260,8 +264,9 @@ public class GmsCoreSupportPatch {
                     } else {
                         String message = reason + text(context,
                                 " กด เปิดหน้าตั้งค่า แล้วอนุญาต หรือสั่งครั้งเดียวผ่าน ADB:",
-                                " Tap Open settings and allow it, or run once over ADB:") + "\n" + WHITELIST_COMMAND;
-                        showBatteryOptimizationDialog(context, message, text(context, "เปิดหน้าตั้งค่า", "Open settings"),
+                                " Tap Open settings and allow it, or run once over ADB:",
+                                " Toca Abrir ajustes y permite el acceso, o ejecuta una vez por ADB:") + "\n" + WHITELIST_COMMAND;
+                        showBatteryOptimizationDialog(context, message, text(context, "เปิดหน้าตั้งค่า", "Open settings", "Abrir ajustes"),
                                 (dialog, id) -> openGmsCoreDisableBatteryOptimizationsIntent(context), true);
                     }
                     return;
@@ -280,13 +285,16 @@ public class GmsCoreSupportPatch {
                                 "Morphe MicroG ไม่ได้ทำงานเบื้องหลัง แอปนี้จึงใช้บัญชี Google และตำแหน่งไม่ได้"
                                         + " เปิด Morphe MicroG หนึ่งครั้ง และปิด Morphe MicroG ใน BYD Disable Autostart",
                                 "Morphe MicroG is not running in the background, so this app cannot use the Google account or"
-                                        + " location. Open Morphe MicroG once, and turn it off in BYD Disable Autostart.");
+                                        + " location. Open Morphe MicroG once, and turn it off in BYD Disable Autostart.",
+                                "Morphe MicroG no se está ejecutando en segundo plano, así que esta app no puede usar la"
+                                        + " cuenta de Google ni la ubicación. Abre Morphe MicroG una vez y desactívalo en"
+                                        + " BYD Disable Autostart.");
                         // A head unit seldom has a browser for the guide's page: on a BYD the button only closes.
                         if (BydBatteryPatch.isByd()) {
-                            showBatteryOptimizationDialog(context, message, text(context, "ตกลง", "OK"), (dialog, id) -> { }, false);
+                            showBatteryOptimizationDialog(context, message, text(context, "ตกลง", "OK", "Aceptar"), (dialog, id) -> { }, false);
                         } else {
                             checkIfDontKillMyAppSupportsManufacturer();
-                            showBatteryOptimizationDialog(context, message, text(context, "เปิดคู่มือ", "Open the guide"),
+                            showBatteryOptimizationDialog(context, message, text(context, "เปิดคู่มือ", "Open the guide", "Abrir la guía"),
                                     (dialog, id) -> openDontKillMyApp(context), false);
                         }
                     }
@@ -350,10 +358,13 @@ public class GmsCoreSupportPatch {
                             + MicroG.VERSION + " (ขั้นตอนติดตั้งข้อ 1)",
                     "This app is made for Morphe MicroG " + MicroG.VERSION + ", but another MicroG is installed (" + version
                             + "). The app may close by itself or lose the Google account. Uninstall this MicroG, then install"
-                            + " Morphe MicroG " + MicroG.VERSION + " (Install step 1).");
+                            + " Morphe MicroG " + MicroG.VERSION + " (Install step 1).",
+                    "Esta app está hecha para Morphe MicroG " + MicroG.VERSION + ", pero hay otro MicroG instalado (" + version
+                            + "). La app puede cerrarse sola o perder la cuenta de Google. Desinstala este MicroG e instala"
+                            + " Morphe MicroG " + MicroG.VERSION + " (paso 1 de la instalación).");
             // Marked as warned once the dialog is on screen: a start that ends before it shows warns again next time.
-            showDialog(context, text(context, "MicroG ตัวนี้ไม่ใช่ Morphe MicroG", "This MicroG is not Morphe MicroG"), message,
-                    text(context, "ตกลง", "OK"), (dialog, id) -> { },
+            showDialog(context, text(context, "MicroG ตัวนี้ไม่ใช่ Morphe MicroG", "This MicroG is not Morphe MicroG", "Este MicroG no es Morphe MicroG"), message,
+                    text(context, "ตกลง", "OK", "Aceptar"), (dialog, id) -> { },
                     () -> checks.edit().putString(PROVIDER_WARNED, build).apply(), false);
             return true;
         } catch (Exception ex) {
@@ -373,7 +384,8 @@ public class GmsCoreSupportPatch {
             // command. Reached on cars other than BYD.
             Logger.printInfo(() -> "battery optimization settings did not open", ex);
             Utils.showToastLong(text(activity, "ระบบนี้เปิดหน้าตั้งค่านี้ไม่ได้ ใช้คำสั่ง ADB แทน",
-                    "This system can't open that setting. Use the ADB command instead."));
+                    "This system can't open that setting. Use the ADB command instead.",
+                    "Este sistema no puede abrir ese ajuste. Usa el comando ADB en su lugar."));
         }
     }
 

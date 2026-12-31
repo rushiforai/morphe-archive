@@ -13,7 +13,8 @@ import kotlin.system.exitProcess
 /** Sends the user to install GmsCore (MicroG) when the patched app cannot find it. */
 @Suppress("FunctionOnlyReturningConstant") // the patch replaces these bodies
 object GmsCoreSupportPatch {
-    private const val REVANCED_VENDOR = "app.revanced"
+    // Morphe MicroG 8.0 and later. Version 7 and older used "app.revanced".
+    private const val MORPHE_VENDOR = "app.morphe"
     private const val MICROG_DOWNLOAD_URL = "https://morphe.software/microg"
 
     /** Where the user gets GmsCore: a download page, or a web search for the package. */
@@ -31,7 +32,9 @@ object GmsCoreSupportPatch {
         runCatching {
                 if (isInstalled(activity, gmsCorePackage())) return
                 Logger.printInfo { "GmsCore was not found" }
-                Utils.showToastLong("MicroG GmsCore is not installed. Install it.")
+                Utils.showToastLong(
+                    "This version needs MicroG 8 or newer. Install it, then open Photos again."
+                )
                 open(activity, sourceFor(getGmsCoreVendorGroupId()))
             }
             .onFailure { Logger.printException({ "checkGmsCore failure" }, it) }
@@ -42,12 +45,16 @@ object GmsCoreSupportPatch {
     @JvmStatic @Suppress("UnusedPrivateMember") private fun getOriginalPackageName(): String? = null
 
     // Fingerprinted by the patch (private and static) to set the GmsCore vendor.
-    @JvmStatic private fun getGmsCoreVendorGroupId(): String = REVANCED_VENDOR
+    @JvmStatic private fun getGmsCoreVendorGroupId(): String = MORPHE_VENDOR
 
-    private fun gmsCorePackage() = "${getGmsCoreVendorGroupId()}.android.gms"
+    /** The type of the accounts MicroG adds. */
+    @JvmStatic fun accountType(): String = getGmsCoreVendorGroupId()
+
+    /** The package name of the MicroG this app was patched for. */
+    @JvmStatic fun gmsCorePackage(): String = "${getGmsCoreVendorGroupId()}.android.gms"
 
     private fun sourceFor(vendor: String): GmsCoreSource =
-        if (vendor == REVANCED_VENDOR) {
+        if (vendor == MORPHE_VENDOR) {
             GmsCoreSource.Link(MICROG_DOWNLOAD_URL)
         } else {
             GmsCoreSource.Search("$vendor.android.gms")

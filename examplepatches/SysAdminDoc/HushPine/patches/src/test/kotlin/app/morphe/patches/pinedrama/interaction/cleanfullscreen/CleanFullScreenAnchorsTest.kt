@@ -14,8 +14,12 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.util.MethodUtil
@@ -157,6 +161,83 @@ class CleanFullScreenAnchorsTest {
                 } == true
             }
             assertEquals("$version: state setters ${setsState.map { it.name }}", listOf(setter.name), setsState.map { it.name })
+        }
+    }
+
+    private fun registersOf(instruction: Instruction): List<Int> = when (instruction) {
+        is FiveRegisterInstruction -> listOf(
+            instruction.registerC, instruction.registerD, instruction.registerE,
+            instruction.registerF, instruction.registerG,
+        ).take(instruction.registerCount)
+        is RegisterRangeInstruction -> (instruction.startRegister until instruction.startRegister + instruction.registerCount).toList()
+        is ThreeRegisterInstruction -> listOf(instruction.registerA, instruction.registerB, instruction.registerC)
+        is TwoRegisterInstruction -> listOf(instruction.registerA, instruction.registerB)
+        is OneRegisterInstruction -> listOf(instruction.registerA)
+        else -> emptyList()
+    }
+
+    @Test
+    fun `the older viewer can fade its title as its video starts`() {
+        Fixtures.forEachDeclared { apk ->
+            val version = Fixtures.versionOf(apk)
+            val classes = classesOf(apk)
+            val cell = classes.getValue(LANDSCAPE_CELL)
+            val hide = cell.delayedHide()
+            val playMode = classes.getValue(hide.postedRunnable()).playModeCall()
+            assertTrue(
+                "$version: the cell has no ${playMode.name}(Z)",
+                cell.methods.any { MethodUtil.methodSignaturesMatch(it, playMode) },
+            )
+            val start = cell.playStart(hide)
+            val code = start.implementation!!.instructions.toList()
+            val asked = code.indices.filter { code[it].calls(hide) }
+            assertEquals("$version: ${start.name} asks for the delayed hide ${asked.size} times", 1, asked.size)
+
+            // Fading at once and leaving has to skip nothing but the delayed hide, and the hook
+            // borrows v0 and calls on this in a register a plain invoke reaches.
+            assertEquals("$version: after the delayed hide", Opcode.RETURN_VOID, code[asked.single() + 1].opcode)
+            val body = start.implementation!!
+            assertTrue("$version: ${start.name} has no local for the answer", body.registerCount - 2 >= 1)
+            assertTrue("$version: ${start.name} keeps this in v${body.registerCount - 2}", body.registerCount - 2 <= 15)
+        }
+    }
+
+    @Test
+    fun `only a tap flashes the title and uploader on the way to clean`() {
+        Fixtures.forEachDeclared { apk ->
+            val version = Fixtures.versionOf(apk)
+            val classes = classesOf(apk)
+            val cleanMode = classes.getValue(LANDSCAPE_CLEAN_MODE)
+            val start = cleanMode.methods.single { LandscapeEpisodeStartFingerprint.takes(it, cleanMode) }
+            val viewModel = classes.getValue(cleanModeSetterOf(start).definingClass)
+            val flash = viewModel.controlsFlash()
+            val cleanNow = viewModel.cleanNow()
+            assertNotEquals("$version: the flash and its end are one step", flash.name, cleanNow.name)
+
+            val taps = classes.values.flatMap { it.methods }.filter { it.isTapToggle(flash, cleanNow) }
+            assertEquals("$version: taps that flash ${taps.map { "${it.definingClass}->${it.name}" }}", 1, taps.size)
+            assertTrue(
+                "$version: the tap never flashes",
+                taps.single().implementation!!.instructions.any { it.calls(flash) },
+            )
+
+            // The skip goes in front of the flash's first NO_CLEAN read, keeps its answer in v0 and
+            // leaves by the end step, so v0 must be dead there and nothing may jump in behind it.
+            val code = flash.implementation!!.instructions.toList()
+            val shown = code.indexOfFirst {
+                it.opcode == Opcode.SGET_OBJECT && it.getReference<FieldReference>()?.name == NO_CLEAN
+            }
+            assertTrue("$version: ${flash.name} reads no $NO_CLEAN", shown >= 0)
+            assertFalse("$version: something jumps to the skip's place", shown in branchLandings(code))
+            assertTrue("$version: ${flash.name} has no local for the answer", flash.implementation!!.registerCount - 1 >= 1)
+            val firstTouch = (shown until code.size).firstOrNull { 0 in registersOf(code[it]) }
+            if (firstTouch != null) {
+                val touch = code[firstTouch]
+                assertTrue(
+                    "$version: ${flash.name} reads v0 at $firstTouch (${touch.opcode}) after the skip",
+                    touch.opcode.setsRegister() && (touch as OneRegisterInstruction).registerA == 0,
+                )
+            }
         }
     }
 

@@ -112,7 +112,10 @@ final class V2RayLinks {
         boolean tls;
         /** The name TLS asks for and checks the certificate against, empty for the server's own. */
         String sni = "";
+        /** The link asks for no certificate check (allowInsecure, insecure or skip-cert-verify). */
         boolean insecure;
+        /** The person pasted this link, rather than a list they read handing it over. */
+        boolean own;
         List<String> alpn = Collections.emptyList();
         String link = "";
 
@@ -123,10 +126,23 @@ final class V2RayLinks {
             return host;
         }
 
+        /**
+         * Whether TLS takes any certificate. Only a link the person pasted gets that: a list's server
+         * could ask for it to let anyone on the way read the connection.
+         */
+        boolean skipsCertificateCheck() {
+            return insecure && own;
+        }
+
         /** A short id for the picker, the same for the same link and never the link itself. */
         String id() {
-            return V2RayCrypto.hex(V2RayCrypto.digest("SHA-256", link.getBytes(StandardCharsets.UTF_8))).substring(0, 16);
+            return idOf(link);
         }
+    }
+
+    /** The picker's id for [link]. */
+    static String idOf(String link) {
+        return V2RayCrypto.hex(V2RayCrypto.digest("SHA-256", link.getBytes(StandardCharsets.UTF_8))).substring(0, 16);
     }
 
     /** What a read found: the servers it can use, and counts of the links it couldn't. */
@@ -174,16 +190,25 @@ final class V2RayLinks {
     }
 
     /**
-     * Every link in [text], wherever each starts on a line, or in its decoded form when the whole of
-     * it is one block of base64, as subscription lists often are.
+     * Every link in [text] the person pasted, wherever each starts on a line, or in its decoded form
+     * when the whole of it is one block of base64. Their own links may turn the certificate check off.
      */
     static Found parse(@Nullable String text) {
+        return read(text, true);
+    }
+
+    /** The same for a list read from an address, as subscription lists often are. None of its links may skip the certificate check. */
+    static Found fromList(@Nullable String text) {
+        return read(text, false);
+    }
+
+    private static Found read(@Nullable String text, boolean own) {
         Found found = new Found();
         if (text == null || text.isEmpty()) return found;
-        collect(text, found);
+        collect(text, found, own);
         if (found.servers.isEmpty() && found.skipped.isEmpty() && found.unreadable == 0) {
             String decoded = FreeProxies.base64(text);
-            if (decoded != null) collect(decoded, found);
+            if (decoded != null) collect(decoded, found, own);
         }
         return found;
     }
@@ -194,12 +219,14 @@ final class V2RayLinks {
         return match.lookingAt();
     }
 
-    private static void collect(String text, Found found) {
+    private static void collect(String text, Found found, boolean own) {
         Matcher match = LINK.matcher(text);
         while (match.find()) {
             String link = trimEnd(match.group());
             try {
-                found.keep(parseLink(link));
+                Server server = parseLink(link);
+                server.own = own;
+                found.keep(server);
             } catch (Skipped skipped) {
                 found.skip(skipped.why, 1);
             } catch (IllegalArgumentException unreadable) {
@@ -215,7 +242,10 @@ final class V2RayLinks {
         return link.substring(0, end);
     }
 
-    /** The server [link] names. Throws {@link Skipped} for one left out and IllegalArgumentException for one that doesn't read. */
+    /**
+     * The server [link] names, not taken as the person's own. Throws {@link Skipped} for one left out
+     * and IllegalArgumentException for one that doesn't read.
+     */
     static Server parseLink(String link) throws Skipped {
         if (link.length() > MAX_LINK) throw new IllegalArgumentException("too long");
         int colon = link.indexOf("://");

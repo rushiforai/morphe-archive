@@ -27,6 +27,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 import java.util.zip.GZIPOutputStream;
 
 import org.junit.After;
@@ -37,6 +40,7 @@ import org.mockito.MockedStatic;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Totals;
 
 /** A stream's ads are played from a second session without ads, under the stream's numbers, and the player goes back after. */
 public class StitchedAdsTest {
@@ -88,6 +92,8 @@ public class StitchedAdsTest {
     @After
     public void reset() throws ReflectiveOperationException {
         activeHttps = null;
+        // A cancelled request can finish after its winner. Never let it see the next test's HTTP answers.
+        awaitWorkers();
         io.github.sabopura.violatv.core.Switches.reset();
         io.github.sabopura.violatv.Fields.proxyUnchecked();
         Field failed = Guard.class.getDeclaredField("FAILED");
@@ -204,7 +210,10 @@ public class StitchedAdsTest {
     }
 
     private Request play(String url, byte[] body, HttpsOpener opener) {
-        Request request = new Request(url);
+        return play(new Request(url), body, opener);
+    }
+
+    private Request play(Request request, byte[] body, HttpsOpener opener) {
         HttpsOpener saved = activeHttps;
         activeHttps = opener;
         try (MockedStatic<StitchedAds> ads = mockStatic(StitchedAds.class, CALLS_REAL_METHODS)) {
@@ -223,6 +232,1962 @@ public class StitchedAdsTest {
         if (request == null) return null;
         assertEquals(Boolean.TRUE, request.lasts.get(request.lasts.size() - 1));
         return new String(request.body.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    private void candidate(String type, String key, String url, String media) {
+        answers.put("gql:" + type, token(key));
+        answers.put(backupUsher(key), MAIN_MASTER.replace(MAIN_1080, url));
+        answers.put(url, media);
+    }
+
+    private static final String PREVIEW = USHER.replace("/api/channel/", "/api/v2/channel/").replace("MINE", "PREVIEW");
+
+    private void openPreview(String url, String body) {
+        played(PREVIEW, MAIN_MASTER.replace(MAIN_1080, url));
+        played(url, body);
+        played(USHER, MAIN_MASTER);
+        asked.clear();
+    }
+
+    private static String previewWindow(int offset, int count) {
+        String body = PlaylistTest.media(50 + offset, 9000 + offset, Collections.nCopies(count, "live").toArray(new String[0]));
+        for (int i = count - 1; i >= 0; i--) {
+            body = body.replace("15:01:" + (10 + 2 * i) + ".", "15:01:" + (10 + 2 * (i + offset)) + ".");
+        }
+        return body;
+    }
+
+    @Test
+    public void repeatingTheLastPreviewDoesNotReleaseItsClock() {
+        openPreview(FEED_1080, previewWindow(0, 2));
+        String ads = PlaylistTest.media(0, -1, "Amazon|1");
+        answers.put(FEED_1080, previewWindow(0, 3));
+        String first = played(MAIN_1080, ads);
+        assertTrue(first.contains("live9002.ts"));
+        answers.remove(FEED_1080);
+        StitchedAds.RENDITIONS.get(MAIN_1080).stream.restUntil = StitchedAds.now() + 10_000;
+        assertEquals(first, played(MAIN_1080, ads));
+        assertEquals(first, played(MAIN_1080, previewWindow(0, 3).replace(".137Z", ".886Z")));
+        String next = played(MAIN_1080, previewWindow(0, 4).replace(".137Z", ".886Z"));
+        assertFalse(next.contains("live9002.ts"));
+        assertTrue(next.contains("live9003.ts"));
+    }
+
+    @Test
+    public void returningAtTheSameNumberMustNotReassignTheBufferedPicture() {
+        openPreview(FEED_1080, previewWindow(0, 2));
+        answers.put(FEED_1080, previewWindow(0, 3));
+        String first = played(MAIN_1080, PlaylistTest.media(0, -1, "Amazon|1"));
+        assertTrue(first.contains("live9002.ts"));
+        assertEquals(first, played(MAIN_1080, previewWindow(0, 3).replace(".137Z", ".886Z")));
+        String next = played(MAIN_1080, previewWindow(0, 4).replace(".137Z", ".886Z"));
+        assertFalse(next.contains("live9002.ts"));
+        assertTrue(next.contains("live9003.ts"));
+        assertTrue(next.contains("#EXT-X-DISCONTINUITY\n"));
+    }
+
+    @Test
+    public void anExpiredOrUnstampedPreviewFallsThroughToAnotherDirectStream() throws Exception {
+        for (boolean expired : new boolean[] {true, false}) {
+            reset();
+            openPreview(FEED_1080, previewWindow(0, 2));
+            if (!expired) answers.put(FEED_1080, previewWindow(0, 3).replace("2026-11-26T15:01:14.137Z", ""));
+            candidate("mobile_feed", "FRESH", FRONT_1080, previewWindow(1, 3));
+            assertTrue(played(MAIN_1080, PlaylistTest.media(0, -1, "Amazon|1")).contains("live9003.ts"));
+            assertEquals(FEED_1080, asked.get(0));
+            assertTrue(asked.contains(FRONT_1080));
+        }
+    }
+
+    @Test
+    public void aFreshDirectConnectionReplacesAnExpiredDeferredPlaylist() {
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        fillPollingSlots(stream, PlaylistTest.media(0, -1, "Amazon|1"));
+        StitchedAds.rememberWarming(stream, new StitchedAds.Backup("frontpage", Master.read(MAIN_MASTER.replace(MAIN_1080, FRONT_1080))));
+        candidate("frontpage", "REOPENED", FEED_1080, previewWindow(0, 3));
+        assertTrue(played(MAIN_1080, PlaylistTest.media(0, -1, "Amazon|1")).contains("live9002.ts"));
+        assertTrue(asked.contains(FRONT_1080));
+        assertTrue(asked.indexOf("gql:frontpage") > asked.indexOf(FRONT_1080));
+    }
+
+    @Test
+    public void thePreviewIsCheckedAgainOnReloadAndIsNeverAChannelWideBackup() {
+        openPreview(FEED_1080, previewWindow(0, 2));
+        answers.put(FEED_1080, previewWindow(0, 3));
+        String ads = PlaylistTest.media(0, -1, "Amazon|1");
+        assertTrue(played(MAIN_1080, ads).contains("live9002.ts"));
+        answers.put(FEED_1080, previewWindow(1, 3).replace(".137Z", ".886Z"));
+        candidate("mobile_feed", "FRESH", FRONT_1080, previewWindow(2, 3).replace(".137Z", ".779Z"));
+        String renewed = played(MAIN_1080, ads);
+        assertTrue(renewed.contains("live9004.ts"));
+        assertFalse(renewed.contains("live9002.ts"));
+        assertTrue(renewed.contains("#EXT-X-DISCONTINUITY\n"));
+        assertFalse(renewed.contains(".886Z"));
+        assertEquals(2, Collections.frequency(asked, FEED_1080));
+        assertTrue(asked.contains(FRONT_1080));
+    }
+
+    @Test
+    public void anEndedOrUnstampedPreviewCannotReviveAnOlderPicture() throws Exception {
+        for (String latest : Arrays.asList(previewWindow(0, 3).replace("#EXT-X-PROGRAM-DATE-TIME:", "#other:"),
+                previewWindow(0, 2) + "#EXT-X-ENDLIST\n")) {
+            reset();
+            played(PREVIEW, MAIN_MASTER.replace(MAIN_1080, FEED_1080));
+            played(FEED_1080, previewWindow(0, 2));
+            played(FEED_1080, latest);
+            played(USHER, MAIN_MASTER);
+            asked.clear();
+            answers.put(FEED_1080, previewWindow(0, 2));
+            candidate("mobile_feed", "FRESH", FRONT_1080, previewWindow(1, 3));
+            assertTrue(played(MAIN_1080, PlaylistTest.media(0, -1, "Amazon|1")).contains("live9003.ts"));
+            assertFalse(asked.contains(FEED_1080));
+        }
+    }
+
+    @Test
+    public void refreshingEitherMasterKeepsTheOriginalPreviewClock() {
+        String previewMaster = MAIN_MASTER.replace(MAIN_1080, FEED_1080);
+        played(PREVIEW, previewMaster);
+        played(FEED_1080, previewWindow(0, 2));
+        played(PREVIEW, previewMaster);
+        played(USHER, MAIN_MASTER);
+        played(USHER, MAIN_MASTER);
+        answers.put(FEED_1080, previewWindow(0, 3));
+        assertTrue(played(MAIN_1080, PlaylistTest.media(0, -1, "Amazon|1")).contains("live9002.ts"));
+        assertEquals(Collections.singletonList(FEED_1080), asked);
+    }
+
+    @Test
+    public void thePlayingPreviewBridgesANewPlayersEntirePreroll() {
+        String ads = PlaylistTest.media(0, -1, "Amazon|1", "Amazon|2");
+        openPreview(FEED_1080, PlaylistTest.media(50, 9000, "live", "live"));
+        for (int i = 0; i < 16; i++) {
+            answers.put(FEED_1080, previewWindow(i, 3));
+            String body = played(MAIN_1080, ads);
+            assertFalse(body.contains("Amazon"));
+            assertTrue(body.contains("live" + (9002 + i) + ".ts"));
+            assertFalse(body.contains("twitch-session"));
+        }
+        assertEquals(Collections.nCopies(16, FEED_1080), asked);
+        String resumed = played(MAIN_1080, previewWindow(15, 4));
+        assertTrue(resumed.contains("live9018.ts"));
+        assertTrue(resumed.contains("#EXT-X-DISCONTINUITY\n"));
+        assertEquals(16, asked.size());
+    }
+
+    @Test
+    public void previewMustStillContainTheSameBroadcastTime() {
+        String live = PlaylistTest.media(51, 9000, "live", "live");
+        openPreview(FEED_1080, live);
+        answers.put(FEED_1080, live.replace(".137Z", ".886Z"));
+        candidate("mobile_feed", "NEW", FRONT_1080, PlaylistTest.media(1, 9001, "live", "live"));
+        assertTrue(played(MAIN_1080, PlaylistTest.media(0, -1, "Amazon|1")).contains("live9002.ts"));
+        assertEquals(FEED_1080, asked.get(0));
+        assertTrue(asked.contains(FRONT_1080));
+    }
+
+    @Test
+    public void coldStartCanUseTheAndroidPictureByPictureStream() {
+        played(USHER, MAIN_MASTER);
+        answers.put("gql:picture-by-picture-android", token("PBPANDROID"));
+        answers.put(backupUsher("PBPANDROID"), "#EXT-X-STREAM-INF:BANDWIDTH=630000,RESOLUTION=640x360,VIDEO=\"360p30\"\n" + PBYP_360 + "\n");
+        answers.put(PBYP_360, PlaylistTest.media(21, 805, "live", "live"));
+        String actual = played(MAIN_1080, PlaylistTest.media(0, -1, "Amazon|1"));
+        assertTrue(actual.contains("live806.ts"));
+        assertFalse(actual.contains("Amazon"));
+        assertEquals("android", StitchedAds.platformFor("picture-by-picture-android"));
+        assertEquals("picture-by-picture", StitchedAds.playerTypeOf("picture-by-picture-android"));
+        assertTrue(asked.contains(PBYP_360));
+    }
+
+    private void fillPollingSlots(StitchedAds.Stream stream, String ads) {
+        for (int i = 0; i < StitchedAds.MAX_WARMING; i++) {
+            String url = FEED_1080 + "?candidate=" + i;
+            StitchedAds.rememberWarming(stream, new StitchedAds.Backup(StitchedAds.BACKUP_TYPES[i],
+                    Master.read(MAIN_MASTER.replace(MAIN_1080, url))));
+            answers.put(url, ads);
+        }
+    }
+
+    @Test
+    public void refreshingTheMasterDoesNotRestartADeferredPreroll() {
+        played(USHER, MAIN_MASTER);
+        String ads = PlaylistTest.media(0, -1, "Amazon|1");
+        fillPollingSlots(StitchedAds.RENDITIONS.get(MAIN_1080).stream, ads);
+        candidate("frontpage", "FP", FRONT_1080, ads);
+        assertEquals(ads, played(MAIN_1080, ads));
+        played(USHER, MAIN_MASTER);
+        asked.clear();
+        answers.remove("gql:frontpage");
+        answers.put(FRONT_1080, previewWindow(0, 3));
+        assertTrue(played(MAIN_1080, ads).contains("live9002.ts"));
+        assertTrue(asked.contains(FRONT_1080));
+        assertFalse(asked.contains("gql:frontpage"));
+    }
+
+    @Test
+    public void aShortPrerollOnTheFifthProfileGetsAPollBeforeRestExpires() {
+        String ads = PlaylistTest.media(0, -1, "Amazon|1", "Amazon|2");
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        fillPollingSlots(stream, ads);
+        candidate("frontpage", "FP", FRONT_1080, ads);
+        assertEquals(ads, played(MAIN_1080, ads));
+        stream.restUntil = StitchedAds.now() + 10_000;
+        asked.clear();
+        answers.put(FRONT_1080, PlaylistTest.media(0, 880, "Amazon|1", "live"));
+        assertTrue(played(MAIN_1080, ads).contains("live881.ts"));
+        awaitWorkers();
+        assertTrue(asked.contains(FRONT_1080));
+        assertTrue(asked.size() <= StitchedAds.MAX_WARMING);
+        assertFalse(asked.stream().anyMatch(s -> s.startsWith("gql:")));
+    }
+
+    @Test
+    public void emptyProgramTimeCannotOverrideAPrerollCounter() {
+        played(USHER, MAIN_MASTER);
+        String ads = PlaylistTest.media(20, -1, "Amazon|1", "Amazon|2");
+        candidate("mobile_feed", "FEED", FEED_1080, ads);
+        assertEquals(ads, played(MAIN_1080, ads));
+        answers.put(FEED_1080, PlaylistTest.media(1, 10, "live", "live").replace("2026-11-26T15:01:12.137Z", ""));
+        assertEquals(ads, played(MAIN_1080, ads));
+        answers.put(FEED_1080, PlaylistTest.media(1, 10, "live", "live"));
+        assertTrue(played(MAIN_1080, ads).contains("live11.ts"));
+    }
+
+    @Test
+    public void aLocalPrerollCounterMustNotRejectAnEarlierBroadcastNumber() throws Exception {
+        for (boolean main : new boolean[] {false, true}) {
+            reset();
+            played(USHER, MAIN_MASTER);
+            String ads = PlaylistTest.media(20, -1, "Amazon|1", "Amazon|2");
+            candidate("mobile_feed", "FEED", FEED_1080, ads);
+            assertEquals(ads, played(MAIN_1080, ads));
+            String live = PlaylistTest.media(21, 10, "Amazon|1", "live");
+            answers.put(FEED_1080, main ? ads : live);
+            String first = played(MAIN_1080, main ? live : ads);
+            assertTrue(first.contains("live11.ts"));
+            assertTrue(first.contains("#EXT-X-MEDIA-SEQUENCE:22\n"));
+            assertFalse(first.contains("Amazon"));
+            assertTrue(played(MAIN_1080, PlaylistTest.media(22, 11, "live", "live")).contains("live12.ts"));
+        }
+    }
+
+    @Test
+    public void theExactRetryTimeIsAlreadyEligible() {
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        activeHttps = this::mockHttpsConnection;
+        candidate("mobile_feed", "FEED", FEED_1080, previewWindow(0, 3));
+        r.stream.restUntil = StitchedAds.now() + 20;
+        try (MockedStatic<StitchedAds> clock = mockStatic(StitchedAds.class, CALLS_REAL_METHODS)) {
+            clock.when(StitchedAds::now).thenReturn(r.stream.restUntil);
+            assertEquals(1080, StitchedAds.cleanSession(r).variant.height);
+        }
+    }
+
+    @Test
+    public void sequenceZeroIsAlreadyPlayingAndKeepsFullPicturePriority() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(0, 0, "live"));
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        assertEquals(0, r.served);
+        candidate("mobile_feed", "FEED", FEED_1080, previewWindow(0, 3));
+        candidate("autoplay", "SMALL", FRONT_1080, previewWindow(0, 3));
+        activeHttps = u -> mockHttpsConnection(u, post -> post.contains("mobile_feed"), 1_500);
+        long saved = StitchedAds.openMillis;
+        try {
+            StitchedAds.openMillis = 1_800;
+            assertEquals("mobile_feed", StitchedAds.cleanSession(r).backup.type);
+            assertFalse(asked.contains("gql:autoplay"));
+        } finally {
+            StitchedAds.openMillis = saved;
+        }
+    }
+
+    @Test
+    public void anEarlierFullPictureCanStillWinWhileTheFirstIsSlow() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, previewWindow(0, 3));
+        candidate("site-ios", "IOS", FRONT_1080, previewWindow(0, 3));
+        activeHttps = u -> mockHttpsConnection(u, post -> post.contains("mobile_feed"), 1_300);
+        StitchedAds.Ready ready = StitchedAds.cleanSession(StitchedAds.RENDITIONS.get(MAIN_1080));
+        assertEquals("site-ios", ready.backup.type);
+        assertFalse(asked.contains("gql:autoplay"));
+    }
+
+    @Test
+    public void twoQualitiesOpeningTogetherShareOnlyTheMaster() {
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Rendition high = StitchedAds.RENDITIONS.get(MAIN_1080);
+        String small = MAIN_1080.replace("main1080", "main360");
+        StitchedAds.Rendition low = StitchedAds.RENDITIONS.get(small);
+        candidate("mobile_feed", "FEED", FEED_1080, previewWindow(10, 2));
+        answers.put(backupUsher("FEED"), answers.get(backupUsher("FEED")).replace(small, PBYP_360));
+        answers.put(PBYP_360, previewWindow(10, 3));
+        activeHttps = url -> {
+            if (url.toString().equals(FEED_1080)) {
+                // IVS starts another quality while the first media request is still outstanding.
+                StitchedAds.Ready joined = direct(low);
+                assertEquals(360, joined.variant.height);
+                assertEquals(9012L, joined.playlist.last());
+            }
+            return mockHttpsConnection(url);
+        };
+        StitchedAds.Ready first = direct(high);
+        assertEquals(1080, first.variant.height);
+        assertEquals(9011L, first.playlist.last());
+        assertEquals(Arrays.asList("gql:mobile_feed", backupUsher("FEED"), PBYP_360, FEED_1080), asked);
+        asked.clear();
+        assertEquals(360, direct(low).variant.height);
+        assertEquals(Arrays.asList("gql:mobile_feed", backupUsher("FEED"), PBYP_360), asked);
+    }
+
+    private static StitchedAds.Ready direct(StitchedAds.Rendition r) {
+        return StitchedAds.openDirect(r.stream, r, "mobile_feed", StitchedAds.now() + 5_000,
+                new java.util.concurrent.atomic.AtomicBoolean());
+    }
+
+    @Test
+    public void aCancelledQualityDoesNotCancelTheOtherQualitysRequest() throws Exception {
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Rendition high = StitchedAds.RENDITIONS.get(MAIN_1080);
+        java.util.concurrent.CountDownLatch waiting = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CompletableFuture<Master> other = new java.util.concurrent.CompletableFuture<>() {
+            @Override public Master get(long millis, java.util.concurrent.TimeUnit unit)
+                    throws InterruptedException, java.util.concurrent.ExecutionException, java.util.concurrent.TimeoutException {
+                waiting.countDown();
+                return super.get(millis, unit);
+            }
+        };
+        activeHttps = this::mockHttpsConnection;
+        high.stream.openingMasters.put("mobile_feed", other);
+        java.util.concurrent.FutureTask<Boolean> join = new java.util.concurrent.FutureTask<>(() ->
+                direct(high) == null && Thread.currentThread().isInterrupted());
+        Thread thread = new Thread(join);
+        thread.start();
+        try {
+            assertTrue(waiting.await(2, java.util.concurrent.TimeUnit.SECONDS));
+        } finally {
+            thread.interrupt();
+        }
+        assertTrue(join.get(2, java.util.concurrent.TimeUnit.SECONDS));
+        assertEquals(other, high.stream.openingMasters.get("mobile_feed"));
+        assertFalse(other.isDone());
+        assertTrue(asked.isEmpty());
+        candidate("mobile_feed", "FEED", FEED_1080, previewWindow(10, 2));
+        other.complete(null);
+        assertEquals(1080, direct(high).variant.height);
+    }
+
+    @Test
+    public void anOverlappingSearchUsesTheOtherQualitysNewlyLiveSession() throws Exception {
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Rendition high = StitchedAds.RENDITIONS.get(MAIN_1080);
+        String small = MAIN_1080.replace("main1080", "main360");
+        StitchedAds.Rendition low = StitchedAds.RENDITIONS.get(small);
+        StitchedAds.Stream stream = high.stream;
+        stream.refused.addAll(Arrays.asList(StitchedAds.BACKUP_TYPES));
+        stream.refused.remove("mobile_feed");
+        stream.refused.remove("thunderdome");
+        candidate("mobile_feed", "FEED", FEED_1080, previewWindow(10, 2));
+        answers.put(backupUsher("FEED"), answers.get(backupUsher("FEED")).replace(small, PBYP_360));
+        answers.put(PBYP_360, PlaylistTest.media(0, -1, "Amazon|1"));
+        CountDownLatch lastAttempt = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        activeHttps = url -> {
+            if (url.toString().equals(StitchedAds.GQL) && asked.contains(PBYP_360)) {
+                lastAttempt.countDown();
+                awaitResponse(release);
+            }
+            return mockHttpsConnection(url);
+        };
+        FutureTask<StitchedAds.Ready> delayed = new FutureTask<>(() -> StitchedAds.cleanSession(low));
+        new Thread(delayed).start();
+        try {
+            assertTrue(lastAttempt.await(2, TimeUnit.SECONDS));
+            assertEquals(1080, StitchedAds.cleanSession(high).variant.height);
+            assertTrue(stream.warming.isEmpty());
+            answers.put(PBYP_360, previewWindow(10, 3));
+        } finally {
+            release.countDown();
+        }
+        StitchedAds.Ready resumed = delayed.get(2, TimeUnit.SECONDS);
+        assertEquals(0, stream.restUntil);
+        assertEquals(360, resumed.variant.height);
+        assertEquals(9012, resumed.playlist.last());
+        assertEquals(stream.backup, resumed.backup);
+        assertEquals(1, Collections.frequency(asked, "gql:mobile_feed"));
+        assertEquals(2, Collections.frequency(asked, PBYP_360));
+    }
+
+    private static void awaitResponse(CountDownLatch release) throws IOException {
+        try {
+            if (!release.await(3, TimeUnit.SECONDS)) throw new AssertionError("expected the other request");
+        } catch (InterruptedException cancelled) {
+            Thread.currentThread().interrupt();
+            throw new java.io.InterruptedIOException();
+        }
+    }
+
+    @Test
+    public void aDeniedRequestIsSharedButAnInterruptedOwnerCanBeReplaced() throws Exception {
+        for (int scenario = 0; scenario < 3; scenario++) {
+            boolean cancelled = scenario == 2;
+            java.util.concurrent.atomic.AtomicBoolean won = new java.util.concurrent.atomic.AtomicBoolean();
+            played(USHER, MAIN_MASTER);
+            StitchedAds.Rendition high = StitchedAds.RENDITIONS.get(MAIN_1080);
+            String small = MAIN_1080.replace("main1080", "main360");
+            StitchedAds.Rendition low = StitchedAds.RENDITIONS.get(small);
+            if (cancelled) {
+                candidate("mobile_feed", "FEED", FEED_1080, previewWindow(10, 2));
+                answers.put(backupUsher("FEED"), answers.get(backupUsher("FEED")).replace(small, PBYP_360));
+                answers.put(PBYP_360, previewWindow(10, 3));
+            }
+            CountDownLatch started = new CountDownLatch(1);
+            CountDownLatch release = new CountDownLatch(1);
+            FutureTask<StitchedAds.Ready> owner = new FutureTask<>(() -> StitchedAds.openDirect(
+                    high.stream, high, "mobile_feed", StitchedAds.now() + 5_000, won));
+            Thread opener = new Thread(owner);
+            activeHttps = url -> {
+                if (Thread.currentThread() == opener && url.toString().equals(StitchedAds.GQL)) {
+                    started.countDown();
+                    awaitResponse(release);
+                }
+                if (url.toString().equals(PBYP_360)) assertEquals(1080, direct(high).variant.height);
+                return mockHttpsConnection(url);
+            };
+            FutureTask<StitchedAds.Ready> follower = new FutureTask<>(() -> direct(low));
+            opener.start();
+            try {
+                assertTrue(started.await(2, TimeUnit.SECONDS));
+                java.util.concurrent.CompletableFuture<Master> inFlight = high.stream.openingMasters.get("mobile_feed");
+                new Thread(follower).start();
+                long limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+                while (inFlight.getNumberOfDependents() == 0 && System.nanoTime() < limit) Thread.sleep(1);
+                assertTrue(inFlight.getNumberOfDependents() > 0);
+                if (cancelled) opener.interrupt();
+                else {
+                    // Another profile can win just before the server's denial reaches the opener.
+                    if (scenario == 1) won.set(true);
+                    release.countDown();
+                }
+                assertNull(owner.get(2, TimeUnit.SECONDS));
+                if (cancelled) assertEquals(360, follower.get(2, TimeUnit.SECONDS).variant.height);
+                else assertNull(follower.get(2, TimeUnit.SECONDS));
+                assertEquals(1, Collections.frequency(asked, "gql:mobile_feed"));
+                assertTrue(high.stream.openingMasters.isEmpty());
+            } finally {
+                release.countDown();
+                owner.cancel(true);
+                follower.cancel(true);
+            }
+            asked.clear();
+        }
+    }
+
+    @Test
+    public void twoQualitiesCanFinishTheSameDeferredPreroll() {
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Rendition high = StitchedAds.RENDITIONS.get(MAIN_1080);
+        String small = MAIN_1080.replace("main1080", "main360");
+        StitchedAds.Rendition low = StitchedAds.RENDITIONS.get(small);
+        StitchedAds.Backup held = new StitchedAds.Backup("mobile_feed",
+                Master.read(MAIN_MASTER.replace(MAIN_1080, FEED_1080).replace(small, PBYP_360)));
+        high.stream.deferred.put(held.key, held);
+        answers.put(FEED_1080, PlaylistTest.media(0, -1, "Amazon|1"));
+        answers.put(PBYP_360, previewWindow(10, 3));
+        activeHttps = url -> {
+            if (url.toString().equals(FEED_1080)) {
+                StitchedAds.Ready next = direct(low);
+                assertFalse(asked.contains("gql:mobile_feed"));
+                assertEquals(360, next.variant.height);
+                StitchedAds.activateBackup(high.stream, low, next);
+            }
+            return mockHttpsConnection(url);
+        };
+        assertNull(direct(high));
+        assertTrue(high.stream.deferred.isEmpty());
+        assertEquals(held, high.stream.backup);
+        assertEquals(Arrays.asList(PBYP_360, FEED_1080), asked);
+    }
+
+    @Test
+    public void expiredDeferredMediaDoesNotTakeTheNextReturnCheck() {
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        StitchedAds.Backup expired = new StitchedAds.Backup("mobile_feed", Master.read(MAIN_MASTER));
+        r.stream.deferred.put(expired.key, expired);
+        activeHttps = this::mockHttpsConnection;
+        assertNull(StitchedAds.fetchWarming(r.stream, expired, MAIN_1080, StitchedAds.now() + 5_000,
+                Long.MAX_VALUE, Thread.currentThread(), new java.util.concurrent.atomic.AtomicBoolean()));
+        assertTrue(r.stream.deferred.isEmpty());
+        StitchedAds.Backup newer = new StitchedAds.Backup(expired.key, Master.read(MAIN_MASTER));
+        r.stream.deferred.put(newer.key, newer);
+        assertNull(StitchedAds.fetchWarming(r.stream, expired, MAIN_1080, StitchedAds.now() + 5_000,
+                Long.MAX_VALUE, Thread.currentThread(), new java.util.concurrent.atomic.AtomicBoolean()));
+        assertEquals(newer, r.stream.deferred.get(newer.key));
+    }
+
+    @Test
+    public void aLateSmallWinnerDoesNotReplaceTheFullPicture() {
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Rendition high = StitchedAds.RENDITIONS.get(MAIN_1080);
+        String small = MAIN_1080.replace("main1080", "main360");
+        StitchedAds.Rendition low = StitchedAds.RENDITIONS.get(small);
+        StitchedAds.Backup full = new StitchedAds.Backup("mobile_feed",
+                Master.read(MAIN_MASTER.replace(MAIN_1080, FEED_1080).replace(small, PBYP_360)));
+        high.stream.backup = full;
+        StitchedAds.Backup bridge = new StitchedAds.Backup("thunderdome",
+                Master.read(MAIN_MASTER.substring(MAIN_MASTER.lastIndexOf("#EXT-X-STREAM-INF:"))));
+        StitchedAds.Ready next = new StitchedAds.Ready(bridge, bridge.master.like(low.variant),
+                Playlist.read(previewWindow(10, 3)));
+        assertEquals(next, StitchedAds.activateBackup(high.stream, low, next));
+        assertEquals(full, high.stream.backup);
+        answers.put(PBYP_360, previewWindow(10, 3));
+        activeHttps = this::mockHttpsConnection;
+        assertEquals(full, direct(low).backup);
+        assertEquals(Collections.singletonList(PBYP_360), asked);
+        answers.put(PBYP_360, PlaylistTest.media(0, -1, "Amazon|1"));
+        assertNull(direct(low));
+        answers.remove(PBYP_360);
+        assertNull(direct(low));
+        assertEquals(full, high.stream.backup);
+        assertEquals(Arrays.asList(PBYP_360, PBYP_360, PBYP_360), asked);
+        assertNull(StitchedAds.openDirect(high.stream, low, full.type, StitchedAds.now(),
+                new java.util.concurrent.atomic.AtomicBoolean()));
+        assertEquals(3, asked.size());
+        java.util.concurrent.atomic.AtomicBoolean won = new java.util.concurrent.atomic.AtomicBoolean();
+        answers.put(PBYP_360, previewWindow(10, 4));
+        activeHttps = url -> {
+            won.set(true);
+            return mockHttpsConnection(url);
+        };
+        assertNull(StitchedAds.openDirect(high.stream, low, full.type, StitchedAds.now() + 5_000, won));
+        assertEquals(full, high.stream.backup);
+    }
+
+    @Test
+    public void aDeferredRequestKeepsItsPlaceWhenTheCallerRunsOutOfTime() {
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        StitchedAds.Backup held = new StitchedAds.Backup("mobile_feed", Master.read(MAIN_MASTER));
+        r.stream.deferred.put(held.key, held);
+        activeHttps = this::mockHttpsConnection;
+        assertNull(StitchedAds.openDirect(r.stream, r, held.type, StitchedAds.now() - 1,
+                new java.util.concurrent.atomic.AtomicBoolean()));
+        assertTrue(asked.isEmpty());
+        assertEquals(held, r.stream.deferred.get(held.key));
+        activeHttps = url -> {
+            Thread.currentThread().interrupt();
+            throw new java.io.InterruptedIOException();
+        };
+        try {
+            assertNull(direct(r));
+            assertTrue(Thread.currentThread().isInterrupted());
+        } finally {
+            Thread.interrupted();
+        }
+        assertEquals(held, r.stream.deferred.get(held.key));
+    }
+
+    @Test
+    public void aFastSmallerWinnerDoesNotOpenEveryRemainingProfile() {
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        r.stream.refused.addAll(Arrays.asList("site-ios", "site-ps5", "popout", "frontpage", "embed"));
+        activeHttps = this::mockHttpsConnection;
+        answers.put("gql:thunderdome", token("SMALL"));
+        answers.put(backupUsher("SMALL"), "#EXT-X-STREAM-INF:BANDWIDTH=630000,RESOLUTION=640x360,VIDEO=\"360p30\"\n" + PBYP_360 + "\n");
+        answers.put(PBYP_360, previewWindow(0, 3));
+        assertEquals(360, StitchedAds.cleanSession(r).variant.height);
+        awaitWorkers();
+        assertEquals(Arrays.asList("gql:mobile_feed", "gql:thunderdome", backupUsher("SMALL"), PBYP_360), asked);
+    }
+
+    @Test
+    public void warmCandidatesNeverWaitForAFullPictureHeadStart() {
+        java.util.concurrent.CountDownLatch second = new java.util.concurrent.CountDownLatch(1);
+        StitchedAds.Ready ready = new StitchedAds.Ready(null, null, Playlist.read(previewWindow(0, 3)));
+        assertEquals(ready, StitchedAds.race(Arrays.asList(1, 2), StitchedAds.now() + 5_000, 0,
+                new boolean[1], lane -> {
+                    if (lane == 2) {
+                        second.countDown();
+                        return null;
+                    }
+                    try {
+                        return second.await(1, java.util.concurrent.TimeUnit.SECONDS) ? ready : null;
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        return null;
+                    }
+                }));
+    }
+
+    @Test
+    public void theFullPictureWithinItsNetworkTimeoutDoesNotStartFourExtraRequests() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, previewWindow(0, 3));
+        activeHttps = u -> mockHttpsConnection(u, post -> post.contains("mobile_feed"), 2_250);
+        assertEquals(1080, StitchedAds.cleanSession(StitchedAds.RENDITIONS.get(MAIN_1080)).variant.height);
+        awaitWorkers();
+        assertEquals(StitchedAds.FULL_PICTURE_TYPES + 2, asked.size());
+        assertFalse(asked.contains("gql:autoplay"));
+    }
+
+    @Test
+    public void theOnlyPlayableFullPictureCanFinishWhileSmallerOnesFail() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, previewWindow(0, 3));
+        Request first = play(MAIN_1080, PlaylistTest.media(0, -1, "Amazon|1").getBytes(StandardCharsets.UTF_8),
+                u -> mockHttpsConnection(u, post -> post.contains("mobile_feed"), 3_300));
+        String received = new String(first.body.toByteArray(), StandardCharsets.UTF_8);
+        assertTrue(received, received.contains("live9002.ts"));
+        assertEquals(1, Collections.frequency(asked, FEED_1080));
+    }
+
+    @Test
+    public void frozenAudioDoesNotKeepTheOnlyPlayableProfileAfterItsOwnRetryTime() {
+        String audioOnly = "#EXT-X-STREAM-INF:BANDWIDTH=32000,VIDEO=\"audio_only\"\n";
+        String audio = MAIN_1080.replace("main1080", "audio_only");
+        played(USHER, MAIN_MASTER + audioOnly + audio + "\n");
+        played(audio, PlaylistTest.media(900, 900, "live", "live", "live"));
+        answers.put("gql:mobile_feed", token("FEED"));
+        answers.put(backupUsher("FEED"), audioOnly + FEED_1080 + "\n");
+        answers.put(FEED_1080, PlaylistTest.media(1, 899, "Amazon|old", "live", "live"));
+        String ad = PlaylistTest.media(902, 902, "live", "Amazon|1");
+        assertEquals(ad, played(audio, ad));
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(audio).stream;
+        stream.audioRestUntil = StitchedAds.now() - 1;
+        stream.restUntil = StitchedAds.now() + 10_000;
+        answers.put(backupUsher("FEED"), audioOnly + FRONT_1080 + "\n");
+        answers.put(FRONT_1080, PlaylistTest.media(10, 904, "live", "live"));
+        asked.clear();
+        String back = played(audio, PlaylistTest.media(903, 903, "Amazon|1", "Amazon|2"));
+        assertEquals(905L, Playlist.read(back).last());
+        assertFalse(Playlist.read(back).hasAd());
+        assertEquals(1, Collections.frequency(asked, "gql:mobile_feed"));
+    }
+
+    @Test
+    public void aFailedAudioSearchCannotDelayTheFirstVideoAfterAMasterRefresh() {
+        String audio = MAIN_1080.replace("main1080", "audio_only");
+        String master = MAIN_MASTER + "#EXT-X-STREAM-INF:BANDWIDTH=32000,VIDEO=\"audio_only\"\n" + audio + "\n";
+        played(USHER, master);
+        candidate("mobile_feed", "FEED", FEED_1080, previewWindow(0, 3));
+        String ads = PlaylistTest.media(0, -1, "Amazon|1");
+        assertEquals(ads, played(audio, ads));
+        assertFalse(asked.contains(FEED_1080));
+        awaitWorkers();
+        asked.clear();
+        played(USHER, master);
+        assertEquals(ads, played(audio, ads));
+        assertTrue(asked.isEmpty());
+        StitchedAds.RENDITIONS.get(audio).stream.audioRestUntil = StitchedAds.now() - 1;
+        assertEquals(ads, played(audio, ads));
+        assertTrue(asked.contains("gql:mobile_feed"));
+        played(USHER, master);
+        assertTrue(played(MAIN_1080, ads).contains("live9002.ts"));
+    }
+
+    @Test
+    public void aSlowFullPictureRequestCannotUseUpTheWholeDirectPreroll() {
+        played(USHER, MAIN_MASTER);
+        answers.put("gql:picture-by-picture-android", token("VIDEO"));
+        answers.put(backupUsher("VIDEO"), "#EXT-X-STREAM-INF:BANDWIDTH=630000,RESOLUTION=640x360,VIDEO=\"360p30\"\n" + PBYP_360 + "\n");
+        answers.put(PBYP_360, previewWindow(0, 3));
+        long saved = StitchedAds.openMillis;
+        try {
+            StitchedAds.openMillis = 1_800;
+            Request first = play(MAIN_1080, PlaylistTest.media(0, -1, "Amazon|1").getBytes(StandardCharsets.UTF_8),
+                    u -> mockHttpsConnection(u, post -> post.contains("ios"), 3_000));
+            String received = new String(first.body.toByteArray(), StandardCharsets.UTF_8);
+            assertTrue(received, received.contains("live9002.ts"));
+            assertFalse(received.contains("Amazon"));
+            assertEquals(1, Collections.frequency(asked, PBYP_360));
+        } finally {
+            StitchedAds.openMillis = saved;
+        }
+    }
+
+    @Test
+    public void refreshingTheSameMasterDoesNotRestartFailedRequestsDuringAPreroll() {
+        played(USHER, MAIN_MASTER);
+        String ads = PlaylistTest.media(0, -1, "Amazon|1", "Amazon|2");
+        candidate("mobile_feed", "FEED", FEED_1080, ads);
+        assertEquals(ads, played(MAIN_1080, ads));
+        awaitWorkers();
+        long retryAt = StitchedAds.RENDITIONS.get(MAIN_1080).stream.restUntil;
+        assertTrue(retryAt > StitchedAds.now());
+        asked.clear();
+        played(USHER, MAIN_MASTER);
+        assertEquals(ads, played(MAIN_1080, ads));
+        awaitWorkers();
+        assertEquals(Collections.singletonList(FEED_1080), asked);
+        assertEquals(retryAt, StitchedAds.RENDITIONS.get(MAIN_1080).stream.restUntil);
+        answers.put(FEED_1080, previewWindow(0, 3));
+        assertTrue(played(MAIN_1080, ads).contains("live9002.ts"));
+    }
+
+    @Test
+    public void aVerifiedPreviewKeepsPlayingWithoutCheckingAnOldBackupFirst() {
+        openPreview(FEED_1080, previewWindow(0, 2));
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        stream.backup = new StitchedAds.Backup("mobile_feed", Master.read(MAIN_MASTER.replace(MAIN_1080, FRONT_1080)));
+        String ads = PlaylistTest.media(0, -1, "Amazon|1");
+        answers.put(FRONT_1080, previewWindow(10, 3));
+        answers.put(FEED_1080, previewWindow(0, 3));
+        assertTrue(played(MAIN_1080, ads).contains("live9002.ts"));
+        answers.put(FEED_1080, previewWindow(1, 3));
+        assertTrue(played(MAIN_1080, ads).contains("live9003.ts"));
+        assertEquals(Arrays.asList(FEED_1080, FEED_1080), asked);
+        answers.remove(FEED_1080);
+        assertTrue(played(MAIN_1080, ads).contains("live9012.ts"));
+        assertEquals(FRONT_1080, asked.get(asked.size() - 1));
+    }
+
+    @Test
+    public void aBrokenInheritedBackupCannotHideAFreshPreview() {
+        openPreview(FEED_1080, previewWindow(0, 2));
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        stream.backup = new StitchedAds.Backup("mobile_feed", Master.read(MAIN_MASTER.replace(MAIN_1080, FRONT_1080)));
+        answers.put(FEED_1080, previewWindow(0, 3));
+        String body = played(MAIN_1080, PlaylistTest.media(0, -1, "Amazon|1"));
+        assertTrue(body.contains("live9002.ts"));
+        assertEquals(Collections.singletonList(FEED_1080), asked);
+    }
+
+    @Test
+    public void aSupportedOrEndedPreviewIsNotOfferedToANewPlayer() {
+        String window = previewWindow(0, 3);
+        assertNull(Playlist.read(window + "#EXT-X-ENDLIST\n").liveEdgeTime());
+        assertNull(Playlist.read("#EXTM3U\n").liveEdgeTime());
+        SupportTest.support("cohhcarnage");
+        played(PREVIEW, MAIN_MASTER.replace(MAIN_1080, FEED_1080));
+        played(FEED_1080, window);
+        io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS);
+        played(USHER, MAIN_MASTER);
+        asked.clear();
+        answers.put(FEED_1080, window);
+        candidate("mobile_feed", "NEW", FRONT_1080, previewWindow(1, 3));
+        assertTrue(played(MAIN_1080, PlaylistTest.media(0, -1, "Amazon|1")).contains("live9003.ts"));
+        assertFalse(asked.contains(FEED_1080));
+    }
+
+    @Test
+    public void aRepeatedAnchorCannotNameBothTheLastAdAndTheLiveEdge() {
+        played(USHER, MAIN_MASTER);
+        String raw = PlaylistTest.media(1, 100, "Amazon|1", "live", "live")
+                .replace("#EXT-X-PROGRAM-DATE-TIME:2026-11-26T15:01:14", "#EXT-X-TWITCH-LIVE-SEQUENCE:100\n#EXT-X-PROGRAM-DATE-TIME:2026-11-26T15:01:14");
+        Playlist conflicting = Playlist.read(raw);
+        assertEquals(100, conflicting.lastAd());
+        assertEquals(100, conflicting.last());
+        assertFalse(StitchedAds.RENDITIONS.get(MAIN_1080).returningLive(conflicting));
+    }
+
+    @Test
+    public void aSmallerVideoRequestDoesNotBorrowTheFullResolutionPreview() {
+        openPreview(FEED_1080, previewWindow(0, 2));
+        answers.put(FEED_1080, previewWindow(0, 3));
+        String ads = PlaylistTest.media(0, -1, "Amazon|1");
+        assertEquals(ads, played(MAIN_1080.replace("main1080", "main360"), ads));
+        assertFalse(asked.contains(FEED_1080));
+    }
+
+    @Test
+    public void anAudioPollCannotRetireAWorkingVideoOnlyBackup() {
+        String audio = MAIN_1080.replace("main1080", "audio_only");
+        played(USHER, MAIN_MASTER + "#EXT-X-STREAM-INF:BANDWIDTH=32000,VIDEO=\"audio_only\"\n" + audio + "\n");
+        candidate("mobile_feed", "VIDEO", FRONT_1080, previewWindow(0, 3));
+        String ads = PlaylistTest.media(0, -1, "Amazon|1");
+        assertTrue(played(MAIN_1080, ads).contains("live9002.ts"));
+        assertEquals(ads, played(audio, ads));
+        answers.put(FRONT_1080, previewWindow(1, 3));
+        assertTrue(played(MAIN_1080, ads).contains("live9003.ts"));
+    }
+
+    @Test
+    public void audioCannotRemoveVideoCandidatesWaitingForTheProgram() {
+        String audio = MAIN_1080.replace("main1080", "audio_only");
+        played(USHER, MAIN_MASTER + "#EXT-X-STREAM-INF:BANDWIDTH=32000,VIDEO=\"audio_only\"\n" + audio + "\n");
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(audio).stream;
+        Master video = Master.read(MAIN_MASTER.replace(MAIN_1080, FRONT_1080));
+        for (String type : new String[]{"site-ios", "popout", "site-ps5", "embed", "mobile_feed"}) {
+            StitchedAds.Backup waiting = new StitchedAds.Backup(type, video);
+            StitchedAds.rememberWarming(stream, waiting);
+        }
+        String ads = PlaylistTest.media(0, -1, "Amazon|1");
+        assertEquals(ads, played(audio, ads));
+        assertFalse(asked.contains(FRONT_1080));
+        assertEquals(4, stream.warming.size());
+        assertTrue(stream.deferred.containsKey("mobile_feed"));
+        answers.put(FRONT_1080, previewWindow(0, 3));
+        assertTrue(played(MAIN_1080, ads).contains("live9002.ts"));
+    }
+
+    @Test
+    public void missingResolutionIsNotAnAudioTrack() {
+        String audio = MAIN_1080.replace("main1080", "audio_only");
+        String noHeight = MAIN_MASTER.replace("RESOLUTION=1920x1080,", "");
+        played(PREVIEW, noHeight.replace(MAIN_1080, FEED_1080));
+        played(FEED_1080, previewWindow(0, 2));
+        played(USHER, MAIN_MASTER + "#EXT-X-STREAM-INF:BANDWIDTH=32000,VIDEO=\"audio_only\"\n" + audio + "\n");
+        answers.put(FEED_1080, previewWindow(0, 3));
+        candidate("mobile_feed", "VIDEO", FRONT_1080, previewWindow(0, 3));
+        String ads = PlaylistTest.media(0, -1, "Amazon|1");
+        assertEquals(ads, played(audio, ads));
+        assertFalse(asked.contains(FEED_1080));
+        assertFalse(asked.contains(MAIN_1080.replace("main1080", "main360")));
+        assertNull(Master.read(MAIN_MASTER).like(StitchedAds.RENDITIONS.get(audio).variant));
+        assertFalse(asked.contains(FRONT_1080));
+    }
+
+    @Test
+    public void anAudioRequestNeverBorrowsThePlayingVideoPreview() {
+        String audio = MAIN_1080.replace("main1080", "audio_only");
+        played(PREVIEW, MAIN_MASTER.replace(MAIN_1080, FEED_1080));
+        played(FEED_1080, previewWindow(0, 2));
+        played(USHER, MAIN_MASTER + "#EXT-X-STREAM-INF:BANDWIDTH=32000,VIDEO=\"audio_only\"\n" + audio + "\n");
+        answers.put(FEED_1080, previewWindow(0, 3));
+        String ads = PlaylistTest.media(0, -1, "Amazon|1");
+        assertTrue(played(MAIN_1080, ads).contains("live9002.ts"));
+        asked.clear();
+        assertEquals(ads, played(audio, ads));
+        assertFalse(asked.contains(FEED_1080));
+
+        // Audio may also be the full player's very first request.
+        played(PREVIEW, MAIN_MASTER.replace(MAIN_1080, FEED_1080));
+        played(FEED_1080, previewWindow(0, 2));
+        played(USHER, MAIN_MASTER + "#EXT-X-STREAM-INF:BANDWIDTH=32000,VIDEO=\"audio_only\"\n" + audio + "\n");
+        asked.clear();
+        assertEquals(ads, played(audio, ads));
+        assertFalse(asked.contains(FEED_1080));
+    }
+
+    @Test
+    public void aDirectCandidateOutsideThePollingPoolCanFinishItsOriginalAd() {
+        played(USHER, MAIN_MASTER);
+        String ads = PlaylistTest.media(0, -1, "Amazon|1", "Amazon|2");
+        StitchedAds.Rendition main = StitchedAds.RENDITIONS.get(MAIN_1080);
+        StitchedAds.Stream stream = main.stream;
+        fillPollingSlots(stream, ads);
+        candidate("frontpage", "FP", FRONT_1080, ads);
+        assertEquals(ads, played(MAIN_1080, ads));
+        assertEquals(StitchedAds.MAX_WARMING, stream.warming.size());
+        answers.remove("gql:frontpage");
+        asked.clear();
+        // No intervening poll (for instance returning to the foreground after the rest expired).
+        stream.restUntil = StitchedAds.now() - 1;
+        assertEquals(ads, played(MAIN_1080, ads));
+        assertEquals(1, Collections.frequency(asked, FRONT_1080));
+        answers.put(FRONT_1080, PlaylistTest.media(0, 880, "Amazon|1", "live"));
+        stream.restUntil = StitchedAds.now() - 1;
+        assertTrue(played(MAIN_1080, ads).contains("live881.ts"));
+        assertEquals(2, Collections.frequency(asked, FRONT_1080));
+        assertFalse(asked.contains("gql:frontpage"));
+    }
+
+    @Test
+    public void anotherWarmPictureCanTakeOverWhenTheWinnerGetsAdsAgain() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, captured(12, "site"));
+        candidate("site-ios", "IOS", FRONT_1080, captured(12, "site"));
+        assertTrue(Playlist.read(played(MAIN_1080, captured(0, "site"))).hasAd());
+        answers.put(FEED_1080, captured(13, "site"));
+        assertEquals(70386L, Playlist.read(played(MAIN_1080, captured(1, "site"))).last());
+        // A cancelled concurrent poll from the previous refresh can still be finishing its read.
+        awaitWorkers();
+        asked.clear();
+        answers.put(FRONT_1080, captured(15, "site"));
+        played(MAIN_1080, captured(2, "site"));
+        assertEquals("no extra requests while the active backup works", Collections.singletonList(FEED_1080), asked);
+        answers.put(FEED_1080, captured(12, "site"));
+        asked.clear();
+        String switched = played(MAIN_1080, PlaylistTest.media(44, 70386, "Amazon|1", "Amazon|2"));
+        assertFalse(Playlist.read(switched).hasAd());
+        assertEquals(70388L, Playlist.read(switched).last());
+        assertEquals(Arrays.asList(FEED_1080, FRONT_1080), asked);
+    }
+
+    @Test
+    public void anEmptyOrEndedResponseCannotKeepALiveProfileOutOfTheNextAttempt() throws Exception {
+        for (String dead : Arrays.asList("<html></html>", captured(12, "feed") + "\n#EXT-X-ENDLIST\n")) {
+            reset();
+            played(USHER, MAIN_MASTER);
+            candidate("mobile_feed", "FEED", FEED_1080, dead);
+            played(MAIN_1080, captured(0, "site"));
+            StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+            assertTrue(stream.warming.isEmpty());
+            stream.restUntil = StitchedAds.now() - 1;
+            candidate("mobile_feed", "REOPEN", FRONT_1080, captured(12, "feed"));
+            asked.clear();
+            String recovered = played(MAIN_1080, captured(1, "site"));
+            assertFalse(Playlist.read(recovered).hasAd());
+            assertTrue(recovered.contains("feed.example"));
+            assertFalse(asked.contains(FEED_1080));
+        }
+    }
+
+    @Test
+    public void aDeadWarmingUrlIsRetiredWithoutRetryingItEveryTwoSeconds() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, captured(0, "site"));
+        played(MAIN_1080, captured(0, "site"));
+        answers.put(FEED_1080, "#EXTM3U\n#EXT-X-ENDLIST\n");
+        played(MAIN_1080, captured(1, "site"));
+        asked.clear();
+        played(MAIN_1080, captured(2, "site"));
+        assertTrue(asked.isEmpty());
+        StitchedAds.RENDITIONS.get(MAIN_1080).stream.restUntil = StitchedAds.now() - 1;
+        candidate("mobile_feed", "NEXT", FRONT_1080, captured(12, "feed"));
+        assertFalse(Playlist.read(played(MAIN_1080, captured(3, "site"))).hasAd());
+    }
+
+    @Test
+    public void anOldQualityFailureDoesNotEvictANewPictureChosenDuringTheRead() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, captured(12, "feed"));
+        played(MAIN_1080, captured(0, "site"));
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        StitchedAds.Backup next = new StitchedAds.Backup("popout", Master.read(MAIN_MASTER.replace(MAIN_1080, FRONT_1080)));
+        answers.put(FRONT_1080, captured(15, "site"));
+        asked.clear();
+        Request read = play(MAIN_1080, captured(1, "site").getBytes(StandardCharsets.UTF_8), url -> {
+            if (url.toString().equals(FEED_1080)) {
+                stream.backup = next;
+                throw new IOException("the previous rendition expired");
+            }
+            return mockHttpsConnection(url);
+        });
+        assertTrue(stream.backup == next);
+        assertEquals(70388L, Playlist.read(new String(read.body.toByteArray(), StandardCharsets.UTF_8)).last());
+        assertEquals(Collections.singletonList(FRONT_1080), asked);
+    }
+
+    @Test
+    public void aCandidateEndingAtTheLastPlayedAdCannotCancelARescueWithNewFrames() {
+        played(USHER, MAIN_MASTER);
+        String ads = PlaylistTest.media(1, 900, "Amazon|1", "Amazon|2");
+        played(MAIN_1080, ads);
+        StitchedAds.RENDITIONS.get(MAIN_1080).stream.restUntil = 0;
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(10, 900, "live", "live"));
+        candidate("site-ios", "IOS", FRONT_1080, PlaylistTest.media(12, 901, "live", "live"));
+        String result = played(MAIN_1080, PlaylistTest.media(2, 901, "Amazon|2", "Amazon|3"));
+        assertEquals(902L, Playlist.read(result).last());
+        assertTrue(result.contains("ID=\"source-live-902\""));
+        assertFalse(Playlist.read(result).hasAd());
+    }
+
+    @Test
+    public void aQualityJoiningAfterTheBreakUsesItsOwnLiveTailWithoutOpeningSessions() throws Exception {
+        played(USHER, MAIN_MASTER);
+        String window = captured(15, "site");
+        String live = played(MAIN_1080, window);
+        assertTrue(asked.isEmpty());
+        assertFalse(live.contains("Amazon"));
+        assertFalse(live.contains("twitch-stitched-ad"));
+        assertTrue(live.contains("site.example"));
+        assertEquals(70386L, Playlist.read(live).segments.get(0).sequence);
+        assertEquals(70388L, Playlist.read(live).last());
+        assertTrue(played(MAIN_1080, captured(16, "site")).contains("site.example"));
+        assertTrue(asked.isEmpty());
+        reset();
+        played(USHER, MAIN_MASTER);
+        SupportTest.support("cohhcarnage");
+        assertEquals(window, played(MAIN_1080, window));
+        switches(false);
+        SupportTest.support();
+        assertNull("IVS reads the original body directly when disabled", played(MAIN_1080, window));
+        assertTrue(asked.isEmpty());
+    }
+
+    @Test
+    public void anAdCounterAheadOfTheProgramCannotBuryTheFirstNewPicture() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(17634, 17634, "live", "live"));
+        candidate("site-ios", "IOS", FRONT_1080, captured(12, "site"));
+        played(MAIN_1080, PlaylistTest.media(17655, 17655, "Amazon|1", "Amazon|2"));
+        asked.clear();
+        answers.put(FRONT_1080, PlaylistTest.media(15, 17653, "Amazon|1", "live"));
+        String back = played(MAIN_1080, PlaylistTest.media(17656, 17656, "Amazon|2", "Amazon|3"));
+        assertFalse(Playlist.read(back).hasAd());
+        assertTrue(back.contains("#EXT-X-MEDIA-SEQUENCE:17657\n"));
+        assertTrue(back.contains("#EXT-X-TWITCH-LIVE-SEQUENCE:17654\n"));
+        assertTrue(back.contains("#EXT-X-DISCONTINUITY\n"));
+        assertTrue(back.contains("ID=\"source-live-17654\""));
+        assertEquals(Collections.singletonList(FRONT_1080), asked);
+        answers.put(FRONT_1080, PlaylistTest.media(17, 17655, "live", "live"));
+        String next = played(MAIN_1080, PlaylistTest.media(17657, 17657, "Amazon|3", "Amazon|4"));
+        assertTrue(next.contains("#EXT-X-MEDIA-SEQUENCE:17658\n"));
+        assertEquals(17656L, Playlist.read(next).last());
+        assertFalse(next.contains("Amazon"));
+        String own = played(MAIN_1080, PlaylistTest.media(17661, 17656, "Amazon|4", "live"));
+        assertTrue(own.contains("#EXT-X-MEDIA-SEQUENCE:17660\n"));
+        assertEquals(17657L, Playlist.read(own).last());
+        assertFalse(own.contains("Amazon"));
+    }
+
+    @Test
+    public void aNewAnchorAfterAnUnnumberedBreakResumesTheMainWithoutReplayingAds() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(17662, -1, "Amazon|1", "Amazon|2"));
+        asked.clear();
+        String live = played(MAIN_1080, PlaylistTest.media(17663, 17659, "Amazon|2", "live"));
+        assertFalse(Playlist.read(live).hasAd());
+        assertTrue(live.contains("#EXT-X-MEDIA-SEQUENCE:17664\n"));
+        assertTrue(live.contains("#EXT-X-TWITCH-LIVE-SEQUENCE:17660\n"));
+        assertTrue(live.contains("ID=\"source-live-17660\""));
+        assertTrue(asked.isEmpty());
+        String more = played(MAIN_1080, PlaylistTest.media(17664, 17660, "live", "live"));
+        assertTrue(more.contains("#EXT-X-MEDIA-SEQUENCE:17664\n"));
+        assertEquals(17661L, Playlist.read(more).last());
+    }
+
+    @Test
+    public void aStaleOrUnnumberedWindowCannotRewindTheProgramDuringABreak() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(900, 900, "live", "live"));
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(12, 900, "Amazon|1", "live"));
+        played(MAIN_1080, PlaylistTest.media(901, 901, "live", "Amazon|1"));
+        String ads = PlaylistTest.media(902, 902, "Amazon|1", "Amazon|2");
+        assertEquals(ads, played(MAIN_1080, ads));
+        answers.put(FEED_1080, PlaylistTest.media(30, -1, "Amazon|1", "live"));
+        assertEquals(ads, played(MAIN_1080, ads));
+        answers.put(FEED_1080, PlaylistTest.media(31, 901, "Amazon|1", "live") + "\n#EXT-X-ENDLIST\n");
+        assertEquals(ads, played(MAIN_1080, ads));
+    }
+
+    @Test
+    public void anUnchangingBackupGetsOneGracePeriodThenGivesWayToMovingVideo() throws Exception {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(1, 901, "live", "live"));
+        String ads = PlaylistTest.media(901, 901, "Amazon|1", "Amazon|2", "Amazon|3");
+        String first = played(MAIN_1080, ads);
+        asked.clear();
+        assertEquals(first, played(MAIN_1080, ads));
+        assertEquals(Collections.singletonList(FEED_1080), asked);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        activeHttps = this::mockHttpsConnection;
+        try (MockedStatic<StitchedAds> clock = mockStatic(StitchedAds.class, CALLS_REAL_METHODS)) {
+            long later = StitchedAds.now() + 12_000;
+            clock.when(StitchedAds::now).thenReturn(later);
+            candidate("site-ios", "IOS", FRONT_1080, PlaylistTest.media(8, 903, "live", "live"));
+            String next = StitchedAds.served(r, Playlist.read(ads));
+            assertEquals(904L, Playlist.read(next).last());
+            assertFalse(Playlist.read(next).hasAd());
+            assertEquals("site-ios", r.stream.backup.type);
+        }
+    }
+
+    @Test
+    public void theFirstAdResponseCanAlreadyAnnounceTheProgram() throws Exception {
+        for (int scenario = 0; scenario < 3; scenario++) {
+            boolean announced = scenario != 0;
+            boolean deferred = scenario == 2;
+            String profile = deferred ? "frontpage" : "mobile_feed";
+            reset();
+            asked.clear();
+            played(USHER, MAIN_MASTER);
+            StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+            stream.refused.addAll(Arrays.asList(StitchedAds.BACKUP_TYPES));
+            stream.refused.remove(profile);
+            stream.refused.remove("thunderdome");
+            String ad = PlaylistTest.media(0, 70384, "Amazon|1", "Amazon|2");
+            String early = announced ? ad.replace("#EXT-X-TWITCH-PREFETCH:", "#EXT-X-DISCONTINUITY\n#EXT-X-TWITCH-PREFETCH:") : ad;
+            if (deferred) fillPollingSlots(stream, ad);
+            candidate(profile, "FEED", FEED_1080, early);
+            Request request = play(MAIN_1080, captured(0, "site").getBytes(StandardCharsets.UTF_8), url -> {
+                if (url.toString().equals(StitchedAds.GQL) && asked.contains(FEED_1080)) {
+                    // The program arrives while the remaining candidate is checked.
+                    answers.put(FEED_1080, captured(13, "site"));
+                    return mockHttpsConnection(url, post -> true, StitchedAds.HEDGE_MILLIS + 40);
+                }
+                return mockHttpsConnection(url);
+            });
+            Playlist result = Playlist.read(new String(request.body.toByteArray(), StandardCharsets.UTF_8));
+            assertEquals(!announced, result.hasAd());
+            if (announced) assertEquals(70386L, result.last());
+            assertEquals(announced ? 2 : 1, Collections.frequency(asked, FEED_1080));
+            assertEquals(1, Collections.frequency(asked, "gql:" + profile));
+        }
+    }
+
+    @Test
+    public void anAnnouncedReturnIsCheckedOnceBeforeSendingAnotherAdAfterASlowSearch() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, captured(0, "site"));
+        played(MAIN_1080, captured(0, "site"));
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        stream.restUntil = StitchedAds.now() - 1;
+        asked.clear();
+        String hint = PlaylistTest.media(0, 70384, "Amazon|1", "Amazon|2")
+                .replace("#EXT-X-TWITCH-PREFETCH:", "#EXT-X-DISCONTINUITY\n#EXT-X-MAP:URI=\"init.mp4\"\n#EXT-X-TWITCH-PREFETCH:");
+        answers.put(FEED_1080, hint);
+        Request request = play(MAIN_1080, captured(2, "site").getBytes(StandardCharsets.UTF_8), url -> {
+            if (url.toString().equals(StitchedAds.GQL)) {
+                answers.put(FEED_1080, captured(13, "site"));
+                return mockHttpsConnection(url, post -> true, 280);
+            }
+            return mockHttpsConnection(url);
+        });
+        Playlist result = Playlist.read(new String(request.body.toByteArray(), StandardCharsets.UTF_8));
+        assertEquals(70386L, result.last());
+        assertFalse(result.hasAd());
+        assertEquals(2, Collections.frequency(asked, FEED_1080));
+        assertFalse(asked.contains("gql:mobile_feed"));
+    }
+
+    @Test
+    public void anAnnouncedBreakOnTheBackupOpensOneSuccessorWhileThePictureStillMoves() throws Exception {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(9, 10481, "live", "live", "live"));
+        String main = PlaylistTest.media(10481, 10481, "live", "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4", "Amazon|5");
+        played(MAIN_1080, main);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        candidate("site-ios", "IOS", FRONT_1080, PlaylistTest.media(11, 10483, "Amazon|1", "Amazon|2"));
+        String warned = prefetchBreak(PlaylistTest.media(10, 10482, "live", "live", "live"));
+        answers.put(FEED_1080, warned);
+        asked.clear();
+        activeHttps = this::mockHttpsConnection;
+        String stillPlaying = StitchedAds.served(r, Playlist.read(main));
+        assertTrue(stillPlaying.contains("live10484.ts"));
+        assertFalse(stillPlaying.contains("ad1.ts"));
+        assertTrue("master needed before this session turns to ads",
+                r.stream.preparing.get(2, java.util.concurrent.TimeUnit.SECONDS) != null);
+        assertEquals(stillPlaying, StitchedAds.served(r, Playlist.read(main)));
+        assertEquals(1, Collections.frequency(asked, "gql:site-ios"));
+        assertFalse(asked.contains(FRONT_1080));
+        // New sessions now start with ads. Only the one opened in time has a current live picture.
+        answers.remove("gql:site-ios");
+        answers.put(FEED_1080, PlaylistTest.media(11, 10483, "live", "live", "Amazon|6"));
+        answers.put(FRONT_1080, PlaylistTest.media(11, 10483, "live", "live", "live", "live"));
+        asked.clear();
+        String next = played(MAIN_1080, main);
+        assertEquals(Arrays.asList(FEED_1080, FRONT_1080), asked);
+        assertTrue(next.contains("live10486.ts"));
+        assertFalse(Playlist.read(next).hasAd());
+        assertEquals("site-ios", r.stream.backup.type);
+    }
+
+    @Test
+    public void aBreakOnTheBackupCannotReplaceItsFinalProgramWithTheMainAd() throws Exception {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(10481, 10481, "live", "live", "live"));
+        String main = PlaylistTest.media(10481, 10481, "live", "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4", "Amazon|5");
+        assertEquals(10483L, Playlist.read(played(MAIN_1080, main)).last());
+        answers.put(FEED_1080, PlaylistTest.media(10482, 10482, "live", "live", "live", "Amazon|6", "Amazon|7", "Amazon|8")
+                .replace("#EXTM3U", "#EXTM3U\n#EXT-X-TWITCH-TOTAL-SECS:20970.235"));
+        asked.clear();
+        candidate("site-ios", "IOS", FRONT_1080, PlaylistTest.media(11, 10483, "Amazon|6", "Amazon|7"));
+        activeHttps = this::mockHttpsConnection;
+        String finalProgram = played(MAIN_1080, main);
+        assertEquals(10484L, Playlist.read(finalProgram).last());
+        assertTrue(finalProgram.contains("live10484.ts"));
+        assertTrue(finalProgram.contains("#EXT-X-TWITCH-TOTAL-SECS:20964.235\n"));
+        assertFalse(finalProgram.contains("Amazon"));
+        assertFalse(finalProgram.contains("twitch-stitched-ad"));
+        assertFalse(finalProgram.contains("PREFETCH"));
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        assertEquals("site-ios", stream.preparing.get(2, java.util.concurrent.TimeUnit.SECONDS).type);
+        assertEquals(Arrays.asList(FEED_1080, "gql:site-ios", backupUsher("IOS")), asked);
+        String fallback = played(MAIN_1080, main);
+        assertEquals(10485L, Playlist.read(fallback).segments.get(0).sequence);
+        assertTrue(fallback.contains("Amazon|4"));
+        assertFalse(fallback.contains("Amazon|3"));
+        assertFalse(StitchedAds.RENDITIONS.get(MAIN_1080).inBreak);
+    }
+
+    @Test
+    public void cancellationWhileOpeningTheBackupCannotSkipTheRetriedPicture() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(50, 50, "live", "live"));
+        String main = PlaylistTest.media(51, 51, "live", "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4");
+        Request request = new Request(MAIN_1080);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(51, 51, "live", "live", "live", "live"));
+        play(request, main.getBytes(StandardCharsets.UTF_8), url -> {
+            if (url.toString().equals(FEED_1080)) request.cancelled = true;
+            return mockHttpsConnection(url);
+        });
+        assertTrue(request.cancelled);
+        assertEquals(0, request.body.size());
+        assertEquals(51L, StitchedAds.RENDITIONS.get(MAIN_1080).served);
+        assertFalse(StitchedAds.avoiding());
+        assertEquals(54L, Playlist.read(played(MAIN_1080, main)).last());
+    }
+
+    @Test
+    public void anAlreadyOpenButLaggingSuccessorIsNotOpenedTwicePerRefresh() throws Exception {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(9, 10481, "live", "live", "live"));
+        String main = PlaylistTest.media(10481, 10481, "live", "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4", "Amazon|5");
+        played(MAIN_1080, main);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        candidate("site-ios", "IOS", FRONT_1080, PlaylistTest.media(11, 10483, "live", "live"));
+        answers.put(FEED_1080, prefetchBreak(PlaylistTest.media(10, 10482, "live", "live", "live")));
+        activeHttps = this::mockHttpsConnection;
+        StitchedAds.served(r, Playlist.read(main));
+        r.stream.preparing.get(2, java.util.concurrent.TimeUnit.SECONDS);
+        answers.put(FRONT_1080, PlaylistTest.media(10, 10482, "live", "live"));
+        String fresh = FRONT_1080.replace("front1080", "fresh");
+        candidate("site-ps5", "NEW", fresh, PlaylistTest.media(11, 10483, "live", "live", "live", "live"));
+        answers.put(FEED_1080, PlaylistTest.media(11, 10483, "live", "live", "Amazon|6"));
+        asked.clear();
+        String next = played(MAIN_1080, main);
+        assertTrue(next.contains("live10486.ts"));
+        assertEquals(1, Collections.frequency(asked, FRONT_1080));
+        assertFalse(asked.contains("gql:site-ios"));
+        assertEquals(1, Collections.frequency(asked, fresh));
+    }
+
+    @Test
+    public void anExpiredPreparedUrlCannotBlacklistAFreshMasterForThatPlayer() throws Exception {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(9, 10481, "live", "live", "live"));
+        String main = PlaylistTest.media(10481, 10481, "live", "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4", "Amazon|5");
+        played(MAIN_1080, main);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        candidate("site-ios", "IOS", FRONT_1080, PlaylistTest.media(11, 10483, "live", "live"));
+        answers.put(FEED_1080, prefetchBreak(PlaylistTest.media(10, 10482, "live", "live", "live")));
+        activeHttps = this::mockHttpsConnection;
+        StitchedAds.served(r, Playlist.read(main));
+        r.stream.preparing.get(2, java.util.concurrent.TimeUnit.SECONDS);
+        answers.remove(FRONT_1080);
+        String fresh = FRONT_1080.replace("front1080", "fresh");
+        candidate("site-ios", "NEW", fresh, PlaylistTest.media(11, 10483, "live", "live", "live", "live"));
+        answers.put(FEED_1080, PlaylistTest.media(11, 10483, "live", "live", "Amazon|6"));
+        asked.clear();
+        String next = played(MAIN_1080, main);
+        assertTrue(next.contains("live10486.ts"));
+        assertEquals(1, Collections.frequency(asked, FRONT_1080));
+        assertEquals(1, Collections.frequency(asked, "gql:site-ios"));
+        assertEquals(1, Collections.frequency(asked, fresh));
+    }
+
+    @Test
+    public void aMainProgramPrefixKeepsItsOriginalHlsNumbersAfterAPreroll() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(10, 7000, "live", "live"));
+        String main = PlaylistTest.media(11, 7001, "live", "live", "Amazon|1");
+        Playlist last = Playlist.read(played(MAIN_1080, main));
+        assertEquals(7002L, last.last());
+        assertEquals(11L, last.mediaSequence);
+        Playlist next = Playlist.read(played(MAIN_1080, main));
+        assertEquals(13L, next.mediaSequence);
+        assertEquals(7003L, next.last());
+    }
+
+    @Test
+    public void aMissingOrLowerQualityAdvanceMasterDoesNotStopTheNormalSearch() throws Exception {
+        for (int scenario : Arrays.asList(4, 3, 2, 1, 0)) {
+            boolean missing = scenario == 1;
+            boolean high = scenario < 2;
+            boolean warming = scenario == 3;
+            boolean expired = scenario == 4;
+            reset();
+            answers.clear();
+            played(USHER, MAIN_MASTER);
+            candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(9, 10481, "live", "live", "live"));
+            String main = PlaylistTest.media(10481, 10481, "live", "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4", "Amazon|5");
+            played(MAIN_1080, main);
+            StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+            if (!missing) {
+                answers.put("gql:site-ios", token("LOW"));
+                answers.put(backupUsher("LOW"), "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=630000,RESOLUTION=640x360,VIDEO=\"360p30\"\n" + PBYP_360);
+                answers.put(PBYP_360, PlaylistTest.media(12, 10484, "live", "live"));
+            }
+            answers.put(FEED_1080, prefetchBreak(PlaylistTest.media(10, 10482, "live", "live", "live")));
+            activeHttps = this::mockHttpsConnection;
+            assertFalse(StitchedAds.served(r, Playlist.read(main)).contains("ad1.ts"));
+            try {
+                assertEquals("site-ios", r.stream.preparing.get(2, java.util.concurrent.TimeUnit.SECONDS).type);
+                assertFalse(missing);
+            } catch (java.util.concurrent.ExecutionException expected) {
+                assertTrue(missing);
+            }
+            asked.clear();
+            if (high) candidate("site-ps5", "OTHER", FRONT_1080, PlaylistTest.media(12, 10484, "live", "live", "live"));
+            answers.put(FEED_1080, PlaylistTest.media(12, 10484, "live", "Amazon|1"));
+            if (warming) {
+                answers.put(PBYP_360, PlaylistTest.media(12, 10484, "Amazon|1", "Amazon|2"));
+                assertTrue(Playlist.read(played(MAIN_1080, main)).hasAd());
+                answers.put(PBYP_360, PlaylistTest.media(14, 10486, "live", "live"));
+            }
+            if (expired) {
+                answers.remove(PBYP_360);
+                candidate("site-ios", "FRESH", FRONT_1080, PlaylistTest.media(14, 10486, "live", "live"));
+            }
+            Playlist next = Playlist.read(played(MAIN_1080, main));
+            assertFalse(next.hasAd());
+            assertEquals(high ? 10486L : warming || expired ? 10487L : 10485L, next.last());
+            assertEquals(!high, asked.contains(PBYP_360));
+            assertEquals(high ? "site-ps5" : "site-ios", r.stream.backup.type);
+            if (!missing) assertEquals(expired, asked.contains("gql:site-ios"));
+            assertNull(r.stream.preparing);
+        }
+    }
+
+    @Test
+    public void whenTheBackupStopsAMovingPrimaryCanFinishTheProgram() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, prefetchBreak(PlaylistTest.media(10, 7000, "live", "live")));
+        played(MAIN_1080, PlaylistTest.media(10, 7000, "Amazon|1", "Amazon|2"));
+        assertTrue(StitchedAds.RENDITIONS.get(MAIN_1080).stream.preparing != null);
+        String main = PlaylistTest.media(11, 7001, "live", "live", "live", "Amazon|3");
+        String back = played(MAIN_1080, main);
+        assertTrue(back.contains("live7003.ts"));
+        assertTrue(back.contains("#EXT-X-DISCONTINUITY\n"));
+        assertFalse(back.contains("Amazon"));
+        assertFalse(StitchedAds.RENDITIONS.get(MAIN_1080).inBreak);
+        assertTrue(played(MAIN_1080, PlaylistTest.media(14, 7004, "live")).contains("live7004.ts"));
+        assertNull(StitchedAds.RENDITIONS.get(MAIN_1080).stream.preparing);
+    }
+
+    @Test
+    public void theFirstNumberedProgramCanAdvanceAcrossAnAdBoundary() {
+        Playlist p = Playlist.read(PlaylistTest.media(0, 0, "live", "live", "Amazon|1"));
+        assertFalse(p.keepBeforeAds(-1));
+        assertTrue(p.keepBeforeAds(0));
+        assertEquals(1L, p.last());
+        assertFalse(p.hasAd());
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(0, 0, "live"));
+        String next = played(MAIN_1080, PlaylistTest.media(0, 0, "live", "live", "Amazon|1"));
+        assertEquals(1L, Playlist.read(next).last());
+        assertFalse(Playlist.read(next).hasAd());
+        assertTrue(asked.isEmpty());
+    }
+
+    @Test
+    public void delayedDeliveryCannotOverwriteANewerWindowOfTheSameQuality() {
+        overlappingResponse(false);
+    }
+
+    @Test
+    public void delayedAdsPastANewerProgramStillNeedProtection() {
+        overlappingResponse(true);
+    }
+
+    private void overlappingResponse(boolean endsInAds) {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(50, 50, "live", "live"));
+        Request earlier = new Request(MAIN_1080);
+        Request later = new Request(MAIN_1080);
+        try (MockedStatic<StitchedAds> ads = mockStatic(StitchedAds.class, CALLS_REAL_METHODS)) {
+            ads.when(() -> StitchedAds.urlOf(any())).thenReturn(MAIN_1080);
+            ads.when(() -> StitchedAds.lockOf(any())).thenAnswer(call -> ((Request) call.getArgument(0)).lock);
+            activeHttps = this::mockHttpsConnection;
+            java.util.concurrent.atomic.AtomicInteger checks = new java.util.concurrent.atomic.AtomicInteger();
+            ads.when(() -> StitchedAds.cancelled(any())).thenAnswer(call -> {
+                if (call.getArgument(0) == earlier && checks.incrementAndGet() == 2) {
+                    byte[] next = PlaylistTest.media(53, 53, "live", "live").getBytes(StandardCharsets.UTF_8);
+                    StitchedAds.consume(ByteBufferConsumer.of(later,
+                            ByteBufferConsumer.provider(next, 7000, null)), later.callback());
+                }
+                return false;
+            });
+            String window = endsInAds ? PlaylistTest.media(51, 51, "live", "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4", "Amazon|5")
+                    : PlaylistTest.media(51, 51, "live", "live");
+            byte[] first = window.getBytes(StandardCharsets.UTF_8);
+            assertTrue(StitchedAds.consume(ByteBufferConsumer.of(earlier,
+                    ByteBufferConsumer.provider(first, 7000, null)), earlier.callback()));
+        }
+        assertTrue(earlier.body.size() > 0 && later.body.size() > 0);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        assertEquals(endsInAds, r.adServed);
+        assertEquals(endsInAds ? 56L : 54L, r.served);
+        assertEquals(54L, r.lastProgram);
+        assertEquals(endsInAds ? 56L : 54L, r.lastMedia);
+        assertEquals(54L, r.stream.programThrough);
+    }
+
+    @Test
+    public void aCancelledReturnCannotClaimAnAdSkipOrRenewTheHandoff() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(50, 50, "live", "live"));
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        long old = stream.activeAt -= 120_000;
+        String main = PlaylistTest.media(51, 51, "live", "Amazon|1", "live");
+        Request request = new Request(MAIN_1080);
+        try (MockedStatic<Totals> totals = mockStatic(Totals.class);
+             MockedStatic<StitchedAds> ads = mockStatic(StitchedAds.class, CALLS_REAL_METHODS)) {
+            ads.when(() -> StitchedAds.urlOf(any())).thenReturn(MAIN_1080);
+            ads.when(() -> StitchedAds.lockOf(any())).thenReturn(request.lock);
+            ads.when(() -> StitchedAds.cancelled(any())).thenReturn(false, true);
+            assertTrue(StitchedAds.consume(ByteBufferConsumer.of(request, ByteBufferConsumer.provider(
+                    main.getBytes(StandardCharsets.UTF_8), 7000, null)), request.callback()));
+            assertEquals(0, request.body.size());
+            totals.verifyNoInteractions();
+            assertEquals(old, stream.activeAt);
+        }
+    }
+
+    @Test
+    public void cancellingDeliveryCannotAdvanceTheLiveWindow() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(50, 50, "live", "live"));
+        String main = PlaylistTest.media(51, 51, "live", "live", "live", "Amazon|1", "Amazon|2");
+        Request request = new Request(MAIN_1080);
+        try (MockedStatic<StitchedAds> ads = mockStatic(StitchedAds.class, CALLS_REAL_METHODS)) {
+            ads.when(() -> StitchedAds.urlOf(any())).thenReturn(MAIN_1080);
+            ads.when(() -> StitchedAds.lockOf(any())).thenReturn(request.lock);
+            ads.when(() -> StitchedAds.cancelled(any())).thenReturn(false, true);
+            activeHttps = this::mockHttpsConnection;
+            assertTrue(StitchedAds.consume(ByteBufferConsumer.of(request, ByteBufferConsumer.provider(
+                    main.getBytes(StandardCharsets.UTF_8), 7000, null)), request.callback()));
+        }
+        assertEquals(0, request.body.size());
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        assertEquals(51L, r.served);
+        assertFalse(r.renumbered);
+        assertEquals(53L, Playlist.read(played(MAIN_1080, main)).last());
+    }
+
+    @Test
+    public void aBusyPoolNeverDelaysThePictureToPrepareAnotherMaster() throws Exception {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(9, 10481, "live", "live", "live"));
+        String main = PlaylistTest.media(10481, 10481, "live", "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4", "Amazon|5");
+        played(MAIN_1080, main);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        answers.put(FEED_1080, prefetchBreak(PlaylistTest.media(10, 10482, "live", "live", "live")));
+        awaitWorkers();
+        int size = StitchedAds.POOL.getMaximumPoolSize();
+        java.util.concurrent.CountDownLatch parked = new java.util.concurrent.CountDownLatch(size);
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        try {
+            for (int i = 0; i < size; i++) {
+                StitchedAds.POOL.submit(() -> {
+                    parked.countDown();
+                    return release.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                });
+            }
+            assertTrue(parked.await(2, java.util.concurrent.TimeUnit.SECONDS));
+            asked.clear();
+            activeHttps = this::mockHttpsConnection;
+            String next = StitchedAds.served(r, Playlist.read(main));
+            assertTrue(next.contains("live10484.ts"));
+            assertFalse(next.contains("ad1.ts"));
+            assertEquals(Collections.singletonList(FEED_1080), asked);
+            assertNull(r.stream.preparing);
+        } finally {
+            release.countDown();
+            awaitWorkers();
+        }
+    }
+
+    private static void awaitWorkers() {
+        long limit = System.nanoTime() + 2_000_000_000L;
+        while (StitchedAds.POOL.getActiveCount() > 0 && System.nanoTime() < limit) Thread.yield();
+        assertEquals(0, StitchedAds.POOL.getActiveCount());
+    }
+
+    @Test
+    public void aCancelledRefreshCannotConsumeTheOnlyNewProgramBeforeAds() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(50, 50, "live", "live"));
+        String main = PlaylistTest.media(51, 51, "live", "live", "live", "Amazon|1", "Amazon|2");
+        Request cancelled = new Request(MAIN_1080);
+        cancelled.cancelled = true;
+        play(cancelled, main.getBytes(StandardCharsets.UTF_8), this::mockHttpsConnection);
+        play(cancelled, PlaylistTest.media(52, 52, "Amazon|1").getBytes(StandardCharsets.UTF_8), this::mockHttpsConnection);
+        assertTrue(asked.isEmpty());
+        assertEquals(51L, StitchedAds.RENDITIONS.get(MAIN_1080).served);
+        assertEquals(53L, Playlist.read(played(MAIN_1080, main)).last());
+    }
+
+    @Test
+    public void anOldBackupMustNotFreezeAFreshPrimaryAtTheAdBoundary() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(50, 50, "live", "live"));
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(11, 50, "live", "live"));
+        String main = PlaylistTest.media(51, 51, "live", "live", "live", "Amazon|1", "Amazon|2");
+        String output = played(MAIN_1080, main);
+        assertEquals(53L, Playlist.read(output).last());
+        assertFalse(output.contains("Amazon"));
+        assertFalse(StitchedAds.avoiding());
+        assertFalse(output.contains("#EXT-X-DISCONTINUITY\n"));
+        answers.put(FEED_1080, PlaylistTest.media(14, 53, "live", "live", "live"));
+        assertEquals(55L, Playlist.read(played(MAIN_1080, main)).last());
+    }
+
+    @Test
+    public void aLateMasterCannotRepopulateTheNextBreakAfterTheMainResumes() throws Exception {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(102, 102, "live", "live"));
+        String ad = PlaylistTest.media(102, 102, "Amazon|1", "Amazon|2", "Amazon|3");
+        played(MAIN_1080, ad);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        candidate("site-ios", "IOS", FRONT_1080, PlaylistTest.media(103, 103, "live", "live"));
+        answers.put(FEED_1080, prefetchBreak(PlaylistTest.media(103, 103, "live", "live")));
+        java.util.concurrent.CountDownLatch pending = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch cancelled = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch finished = new java.util.concurrent.CountDownLatch(1);
+        activeHttps = url -> {
+            if (!url.toString().contains("token=IOS")) return mockHttpsConnection(url);
+            pending.countDown();
+            try {
+                Thread.sleep(4000);
+            } catch (InterruptedException expected) {
+                // A transport can consume the interrupt and still return a valid body.
+                cancelled.countDown();
+            }
+            return new java.net.HttpURLConnection(url) {
+                @Override public void disconnect() { finished.countDown(); }
+                @Override public boolean usingProxy() { return false; }
+                @Override public void connect() {}
+                @Override public int getResponseCode() { return 200; }
+                @Override public java.io.InputStream getInputStream() {
+                    return new java.io.ByteArrayInputStream(MAIN_MASTER.getBytes(StandardCharsets.UTF_8));
+                }
+            };
+        };
+        assertEquals(104L, Playlist.read(StitchedAds.served(r, Playlist.read(ad))).last());
+        assertTrue(pending.await(2, java.util.concurrent.TimeUnit.SECONDS));
+        assertEquals(106L, Playlist.read(StitchedAds.served(r, Playlist.read(PlaylistTest.media(105, 105, "live", "live")))).last());
+        assertTrue(cancelled.await(1, java.util.concurrent.TimeUnit.SECONDS));
+        assertTrue(finished.await(1, java.util.concurrent.TimeUnit.SECONDS));
+        awaitWorkers();
+        synchronized (r.stream.warming) {
+            assertNull(r.stream.preparing);
+            assertNull(r.stream.standby);
+        }
+    }
+
+    @Test
+    public void thePrimaryStillOffersItsLastNewProgramWhenNoBackupOpens() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(50, 50, "live", "live"));
+        String main = PlaylistTest.media(51, 51, "live", "live", "live", "Amazon|1", "Amazon|2");
+        String finalProgram = played(MAIN_1080, main);
+        assertTrue("the last live picture must not wait for a network race", asked.isEmpty());
+        assertEquals(53L, Playlist.read(finalProgram).last());
+        assertFalse(finalProgram.contains("Amazon"));
+        assertFalse(finalProgram.contains("PREFETCH"));
+        assertTrue(finalProgram.contains("playlist-session-1"));
+        assertFalse(finalProgram.contains("#EXT-X-DISCONTINUITY\n"));
+        assertFalse(StitchedAds.avoiding());
+        asked.clear();
+        String next = played(MAIN_1080, main);
+        assertEquals(54L, Playlist.read(next).segments.get(0).sequence);
+        assertTrue(next.contains("Amazon|1"));
+        assertEquals(1, Collections.frequency(asked, "gql:mobile_feed"));
+        asked.clear();
+        assertTrue(played(MAIN_1080, PlaylistTest.media(55, 55, "Amazon|2", "live")).contains("live56.ts"));
+        assertTrue(asked.isEmpty());
+    }
+
+    @Test
+    public void trimmingTheNextPodCannotRestoreThePreviousAds() {
+        played(USHER, MAIN_MASTER);
+        String returned = played(MAIN_1080, prefetchBreak(PlaylistTest.media(50, 50, "Amazon|1", "live", "live")));
+        assertFalse(Playlist.read(returned).hasAd());
+        assertTrue(returned.contains("live52.ts"));
+        assertFalse(returned.contains("ad1.ts"));
+    }
+
+    @Test
+    public void noHoldOnReplayEndOrAnUnverifiedProgramBeforeAds() throws Exception {
+        for (String invalid : Arrays.asList(
+                PlaylistTest.media(11, 11, "live", "Amazon|1"),
+                PlaylistTest.media(11, -1, "live", "live", "Amazon|1"),
+                PlaylistTest.media(11, 11, "live", "live", "Amazon|1") + "#EXT-X-ENDLIST\n",
+                PlaylistTest.media(11, 11, "live", "live", "Amazon|1").replace("#EXT-X-PROGRAM-DATE-TIME:", "#MISSING:"),
+                PlaylistTest.media(11, 11, "live", "live", "Amazon|1").replace(",live\n", ",\n"),
+                PlaylistTest.media(11, 11, "live", "Amazon|1", "live", "Amazon|2"))) {
+            reset();
+            played(USHER, MAIN_MASTER);
+            played(MAIN_1080, PlaylistTest.media(10, 10, "live", "live"));
+            assertEquals(invalid, played(MAIN_1080, invalid));
+        }
+        reset();
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(10, 10, "live", "live"));
+        String main = PlaylistTest.media(11, 11, "live", "live", "Amazon|1");
+        StitchedAds.RENDITIONS.get(MAIN_1080).stream.programThrough = 12;
+        assertEquals(main, played(MAIN_1080, main));
+    }
+
+    @Test
+    public void aLostBackupNeverReplacesAlreadyDeliveredProgramSegmentsWithAds() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(15, 17635, "live", "live", "live", "live"));
+        String live = played(MAIN_1080, PlaylistTest.media(17635, 17635, "live", "Amazon|1", "Amazon|2"));
+        assertEquals(17638L, Playlist.read(live).last());
+        answers.clear();
+        String fallback = played(MAIN_1080, PlaylistTest.media(17635, 17635, "live", "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4", "Amazon|5"));
+        Playlist result = Playlist.read(fallback);
+        assertEquals(17639L, result.segments.get(0).sequence);
+        assertEquals(17640L, result.last());
+        assertTrue(Playlist.hasDiscontinuity(result.segments.get(0)));
+        assertTrue(fallback.contains("twitch-stitched-ad"));
+        assertFalse(fallback.contains("Amazon|1"));
+        assertTrue(fallback.contains("Amazon|4"));
+    }
+
+    @Test
+    public void theLastRawMediaNumberIsRespectedEvenWhenTheLiveCounterAdvances() {
+        played(USHER, MAIN_MASTER);
+        String ad = PlaylistTest.media(17662, 17659, "Amazon|1", "Amazon|2");
+        assertEquals(ad, played(MAIN_1080, ad));
+        String recovered = played(MAIN_1080, PlaylistTest.media(17663, 17660, "Amazon|2", "live", "live"));
+        assertTrue(recovered.contains("#EXT-X-MEDIA-SEQUENCE:17664\n"));
+        assertEquals(17661L, Playlist.read(recovered).segments.get(0).sequence);
+        assertEquals(17662L, Playlist.read(recovered).last());
+        assertTrue(recovered.contains("#EXT-X-DISCONTINUITY\n"));
+        assertFalse(Playlist.read(recovered).hasAd());
+    }
+
+    @Test
+    public void aMovingMainTailBeatsAStuckBackupEvenIfAnUnseenAdPrecedesIt() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(10, 100, "live"));
+        String first = played(MAIN_1080, PlaylistTest.media(100, 100, "Amazon|1"));
+        assertEquals(100L, Playlist.read(first).last());
+        asked.clear();
+        String resumed = played(MAIN_1080, PlaylistTest.media(101, 101, "Amazon|2", "live"));
+        assertTrue(asked.isEmpty());
+        assertEquals(102L, Playlist.read(resumed).last());
+        assertFalse(Playlist.read(resumed).hasAd());
+        assertTrue(Playlist.hasDiscontinuity(Playlist.read(resumed).segments.get(0)));
+    }
+
+    @Test
+    public void rawMediaProgressIsPreservedWhenAnAdFreeBackupTakesOver() {
+        played(USHER, MAIN_MASTER);
+        String ad = PlaylistTest.media(17662, 17659, "Amazon|1", "Amazon|2");
+        assertEquals(ad, played(MAIN_1080, ad));
+        StitchedAds.RENDITIONS.get(MAIN_1080).stream.restUntil = 0;
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(10, 17660, "live", "live", "live"));
+        String recovered = played(MAIN_1080, PlaylistTest.media(17663, 17660, "Amazon|2", "Amazon|3"));
+        assertTrue(recovered.contains("#EXT-X-MEDIA-SEQUENCE:17664\n"));
+        assertEquals(17661L, Playlist.read(recovered).segments.get(0).sequence);
+        assertEquals(17662L, Playlist.read(recovered).last());
+        assertTrue(recovered.contains("#EXT-X-DISCONTINUITY\n"));
+        assertFalse(Playlist.read(recovered).hasAd());
+    }
+
+    @Test
+    public void aFrozenLiveUrlDoesNotBlockReopeningTheOnlyWorkingProfile() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(1, 901, "live", "live"));
+        String ads = PlaylistTest.media(901, 901, "Amazon|1", "Amazon|2", "Amazon|3");
+        played(MAIN_1080, ads);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        activeHttps = this::mockHttpsConnection;
+        try (MockedStatic<StitchedAds> clock = mockStatic(StitchedAds.class, CALLS_REAL_METHODS)) {
+            long later = StitchedAds.now() + 12_000;
+            clock.when(StitchedAds::now).thenReturn(later);
+            assertNull(StitchedAds.cleanSession(r));
+        }
+        r.stream.restUntil = StitchedAds.now() - 1;
+        asked.clear();
+        candidate("mobile_feed", "FRESH", FRONT_1080, PlaylistTest.media(3, 903, "live", "live"));
+        String recovered = played(MAIN_1080, ads);
+        assertEquals(904L, Playlist.read(recovered).last());
+        assertFalse(Playlist.read(recovered).hasAd());
+        assertFalse(asked.contains(FEED_1080));
+        assertEquals(1, Collections.frequency(asked, "gql:mobile_feed"));
+    }
+
+    @Test
+    public void aLiveTailCannotReplaceAnAdAtAnAlreadyDeliveredMediaNumber() {
+        played(USHER, MAIN_MASTER);
+        String ad = PlaylistTest.media(100, 100, "Amazon|1", "Amazon|2");
+        assertEquals(ad, played(MAIN_1080, ad));
+        String recovered = played(MAIN_1080, PlaylistTest.media(101, 99, "Amazon|2", "live", "live", "live"));
+        assertTrue(recovered.contains("#EXT-X-MEDIA-SEQUENCE:102\n"));
+        assertEquals(1, Playlist.read(recovered).segments.size());
+        assertEquals(102L, Playlist.read(recovered).last());
+        assertFalse(Playlist.read(recovered).hasAd());
+    }
+
+    @Test
+    public void theHandoffFollowsAnAdvancingWindowEvenWithinOneClockTick() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(50, 50, "live", "live"));
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        r.stream.activeAt -= 120_000;
+        try (MockedStatic<StitchedAds> clock = mockStatic(StitchedAds.class, CALLS_REAL_METHODS)) {
+            clock.when(StitchedAds::now).thenReturn(r.advancedAt);
+            clock.when(() -> StitchedAds.urlOf(any())).thenReturn(MAIN_1080);
+            Request request = new Request(MAIN_1080);
+            clock.when(() -> StitchedAds.lockOf(any())).thenReturn(request.lock);
+            byte[] body = PlaylistTest.media(51, 51, "live", "live").getBytes(StandardCharsets.UTF_8);
+            assertTrue(StitchedAds.consume(ByteBufferConsumer.of(request, ByteBufferConsumer.provider(body, 7000, null)), request.callback()));
+            assertEquals(52L, r.lastProgram);
+            assertEquals(r.advancedAt, r.stream.activeAt);
+        }
+    }
+
+    @Test
+    public void aMasterReloadKeepsTheStillMovingBackupAfterHoursOfPlayback() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(1, 900, "live", "live"));
+        String first = played(MAIN_1080, PlaylistTest.media(900, 900, "Amazon|1", "Amazon|2"));
+        assertFalse(Playlist.read(first).hasAd());
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        stream.activeAt -= 3 * 60 * 60_000L;
+        answers.put(FEED_1080, PlaylistTest.media(2, 901, "live", "live"));
+        assertEquals(902L, Playlist.read(played(MAIN_1080, PlaylistTest.media(901, 901, "Amazon|2", "Amazon|3"))).last());
+        answers.remove("gql:mobile_feed");
+        answers.put(FEED_1080, PlaylistTest.media(3, 902, "live", "live"));
+        asked.clear();
+        played(USHER, MAIN_MASTER);
+        String reloaded = played(MAIN_1080, PlaylistTest.media(0, -1, "Amazon|1", "Amazon|2"));
+        assertFalse(Playlist.read(reloaded).hasAd());
+        assertEquals(903L, Playlist.read(reloaded).last());
+        assertEquals(Collections.singletonList(FEED_1080), asked);
+    }
+
+    @Test
+    public void theLastHealthyReloadDoesNotKeepAFrozenPictureAlivePastSixSeconds() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(1, 901, "live", "live"));
+        String ads = PlaylistTest.media(901, 901, "Amazon|1", "Amazon|2", "Amazon|3");
+        played(MAIN_1080, ads);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        activeHttps = this::mockHttpsConnection;
+        try (MockedStatic<StitchedAds> clock = mockStatic(StitchedAds.class, CALLS_REAL_METHODS)) {
+            clock.when(StitchedAds::now).thenReturn(r.advancedAt + 5999);
+            assertEquals(902L, StitchedAds.cleanSession(r).playlist.last());
+            clock.when(StitchedAds::now).thenReturn(r.advancedAt + 6000);
+            candidate("site-ios", "IOS", FRONT_1080, PlaylistTest.media(8, 903, "live", "live"));
+            assertEquals(904L, StitchedAds.cleanSession(r).playlist.last());
+        }
+    }
+
+    @Test
+    public void theSecondBreakAddsToThePreviousCorrectionWithoutReusingANumber() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(100, 100, "Amazon|1", "Amazon|2"));
+        String first = played(MAIN_1080, PlaylistTest.media(101, 98, "Amazon|2", "live"));
+        assertTrue(first.contains("#EXT-X-MEDIA-SEQUENCE:102\n"));
+        String again = played(MAIN_1080, PlaylistTest.media(103, 100, "Amazon|3", "Amazon|4", "Amazon|5"));
+        assertTrue(again.contains("#EXT-X-MEDIA-SEQUENCE:103\n"));
+        String more = played(MAIN_1080, PlaylistTest.media(105, 100, "Amazon|5", "live"));
+        assertTrue(more.contains("#EXT-X-MEDIA-SEQUENCE:106\n"));
+        assertEquals(101L, Playlist.read(more).last());
+        assertFalse(Playlist.read(more).hasAd());
+    }
+
+    private static String prefetchBreak(String live) {
+        return live + "#EXT-X-DATERANGE:ID=\"pod\",CLASS=\"twitch-stitched-ad\",DURATION=30\n"
+                + "#EXT-X-DATERANGE:ID=\"src\",CLASS=\"twitch-stream-source\",X-TV-TWITCH-STREAM-SOURCE=\"Amazon\"\n"
+                + "#EXT-X-DISCONTINUITY\n#EXT-X-TWITCH-PREFETCH:https://edge.ttvnw.net/v1/segment/ad1.ts\n"
+                + "#EXT-X-TWITCH-PREFETCH:https://edge.ttvnw.net/v1/segment/ad2.ts\n";
+    }
+
+    @Test
+    public void speculativeAdUrisNeverOutrunTheFirstMidrollDecision() throws Exception {
+        played(USHER, MAIN_MASTER);
+        String live = PlaylistTest.media(18392, 18392, "live", "live", "live");
+        String announced = prefetchBreak(live);
+        assertEquals(live, played(MAIN_1080, announced));
+        assertEquals(live.replace("\n", "\r\n"), played(MAIN_1080, announced.replace("\n", "\r\n")));
+        assertTrue(asked.isEmpty());
+        assertFalse(StitchedAds.avoiding());
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(1, 18394, "live", "live", "live"));
+        String next = played(MAIN_1080, PlaylistTest.media(18394, 18394, "live", "Amazon|1", "Amazon|2"));
+        assertFalse(Playlist.read(next).hasAd());
+        assertEquals(18396L, Playlist.read(next).last());
+        reset();
+        played(USHER, MAIN_MASTER);
+        SupportTest.support("cohhcarnage");
+        assertEquals(announced, played(MAIN_1080, announced));
+        switches(false);
+        assertNull(played(MAIN_1080, announced));
+    }
+
+    @Test
+    public void theBackupCannotPrefetchItsOwnNextAdWhilePlayingTheProgram() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, prefetchBreak(PlaylistTest.media(5, 18393, "live", "live", "live")));
+        String clean = played(MAIN_1080, PlaylistTest.media(18393, 18393, "live", "Amazon|1", "Amazon|2"));
+        assertFalse(clean.contains("ad1.ts"));
+        assertFalse(clean.contains("ad2.ts"));
+        assertFalse(clean.contains("twitch-stitched-ad"));
+        assertTrue(clean.contains("/segment/next.ts"));
+        assertEquals(18395L, Playlist.read(clean).last());
+    }
+
+    @Test
+    public void optingOutDuringPlaybackKeepsNewAdHintsOnAnAlreadyRenumberedStream() throws Exception {
+        for (boolean support : new boolean[]{false, true}) {
+            reset();
+            played(USHER, MAIN_MASTER);
+            candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(88, 500, "live", "live"));
+            assertFalse(Playlist.read(played(MAIN_1080, PlaylistTest.media(500, 500, "Amazon|1"))).hasAd());
+            if (support) SupportTest.support("cohhcarnage");
+            else switches(false);
+            String output = played(MAIN_1080, prefetchBreak(PlaylistTest.media(501, 501, "live", "live")));
+            assertTrue(output.contains("twitch-stitched-ad"));
+            assertTrue(output.contains("/segment/ad1.ts"));
+        }
+    }
+
+    @Test
+    public void aSuccessfulFirstSwitchKeepsTheHlsClockOfAnAlreadyPlayingProgram() {
+        played(USHER, MAIN_MASTER);
+        String initial = PlaylistTest.media(17662, 17659, "live", "live");
+        assertEquals(initial, played(MAIN_1080, initial));
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(10, 17660, "live", "live", "live"));
+        String clean = played(MAIN_1080, PlaylistTest.media(17663, 17660, "live", "Amazon|1"));
+        assertTrue(clean.contains("#EXT-X-MEDIA-SEQUENCE:17663\n"));
+        assertTrue(clean.contains("#EXT-X-TWITCH-LIVE-SEQUENCE:17660\n"));
+        assertEquals(17662L, Playlist.read(clean).last());
+        assertFalse(Playlist.read(clean).hasAd());
+        String back = played(MAIN_1080, PlaylistTest.media(17665, 17662, "live", "live"));
+        assertTrue(back.contains("#EXT-X-MEDIA-SEQUENCE:17665\n"));
+        assertEquals(17663L, Playlist.read(back).last());
+    }
+
+    @Test
+    public void theSameMasterAndVariantKeepTheirCorrectionButANewSessionDoesNot() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(17662, 17659, "Amazon|1", "Amazon|2"));
+        String recovered = played(MAIN_1080, PlaylistTest.media(17663, 17660, "Amazon|2", "live", "live"));
+        assertTrue(recovered.contains("#EXT-X-MEDIA-SEQUENCE:17664\n"));
+        played(USHER, MAIN_MASTER);
+        String next = played(MAIN_1080, PlaylistTest.media(17663, 17660, "Amazon|2", "live", "live", "live"));
+        assertTrue(next.contains("#EXT-X-MEDIA-SEQUENCE:17664\n"));
+        assertEquals(17663L, Playlist.read(next).last());
+        played(USHER + "&play_session_id=different", MAIN_MASTER);
+        String other = PlaylistTest.media(17, 17, "live", "live");
+        assertEquals(other, played(MAIN_1080, other));
+    }
+
+    @Test
+    public void optingOutOfAnUnnumberedPrerollAdvancesInsteadOfHoldingTheLastProgram() throws Exception {
+        for (boolean support : new boolean[]{false, true}) {
+            reset();
+            played(USHER, MAIN_MASTER);
+            candidate("mobile_feed", "FEED", FEED_1080, captured(12, "feed"));
+            assertEquals(70385L, Playlist.read(played(MAIN_1080, captured(0, "site"))).last());
+            if (support) SupportTest.support("cohhcarnage");
+            else switches(false);
+            asked.clear();
+            String first = played(MAIN_1080, PlaylistTest.media(0, -1, "Amazon|1", "Amazon|2"));
+            String more = played(MAIN_1080, PlaylistTest.media(1, -1, "Amazon|2", "Amazon|3"));
+            assertTrue(first.contains("twitch-stitched-ad"));
+            assertEquals(70386L, Playlist.read(first).last());
+            assertTrue(Playlist.hasDiscontinuity(Playlist.read(first).segments.get(0)));
+            assertEquals(70387L, Playlist.read(more).last());
+            assertFalse(more.contains("TWITCH-LIVE-SEQUENCE"));
+            assertTrue(asked.isEmpty());
+            String back = played(MAIN_1080, PlaylistTest.media(3, 70388, "live", "live"));
+            assertFalse(Playlist.read(back).hasAd());
+            assertEquals(70389L, Playlist.read(back).last());
+        }
+    }
+
+    @Test
+    public void anUnrecoverablePrerollCanOnlyRepeatTheLastProgramForOneGracePeriod() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, captured(12, "feed"));
+        String last = played(MAIN_1080, captured(0, "site"));
+        answers.clear();
+        assertEquals(last, played(MAIN_1080, captured(1, "site")));
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        r.advancedAt -= 7000;
+        String next = played(MAIN_1080, PlaylistTest.media(2, -1, "Amazon|2", "Amazon|3"));
+        assertEquals(70386L, Playlist.read(next).last());
+        assertTrue(Playlist.hasDiscontinuity(Playlist.read(next).segments.get(0)));
+        assertTrue(Playlist.read(next).hasAd());
+        assertTrue(next.contains("twitch-stitched-ad"));
+        String again = played(MAIN_1080, PlaylistTest.media(3, -1, "Amazon|3", "Amazon|4"));
+        assertEquals(70387L, Playlist.read(again).last());
+        assertFalse(again.contains("TWITCH-LIVE-SEQUENCE"));
+    }
+
+    @Test
+    public void anEarlierDiscontinuityCannotCutOffLegitimateProgramHints() {
+        played(USHER, MAIN_MASTER);
+        String live = PlaylistTest.media(900, 900, "live", "live")
+                .replace("#EXT-X-TWITCH-PREFETCH:", "#EXT-X-DISCONTINUITY\n#EXT-X-MAP:URI=\"live.mp4\"\n#EXT-X-TWITCH-PREFETCH:");
+        String ad = prefetchBreak(live + "#EXT-X-DISCONTINUITY\n");
+        assertEquals(live, played(MAIN_1080, ad));
+        assertTrue(asked.isEmpty());
+    }
+
+    @Test
+    public void aFrozenCandidateThatNeverWonMustAlsoReleaseItsProfile() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(900, 900, "live", "live", "live"));
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(1, 900, "live", "live"));
+        String ad = PlaylistTest.media(902, 902, "live", "Amazon|1");
+        assertEquals(ad, played(MAIN_1080, ad));
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        assertEquals(1, stream.warming.size());
+        stream.restUntil = StitchedAds.now() - 1;
+        candidate("mobile_feed", "FRESH", FRONT_1080, PlaylistTest.media(10, 904, "live", "live"));
+        asked.clear();
+        String back = played(MAIN_1080, PlaylistTest.media(903, 903, "Amazon|1", "Amazon|2"));
+        assertFalse(Playlist.read(back).hasAd());
+        assertEquals(905L, Playlist.read(back).last());
+        assertEquals(1, Collections.frequency(asked, FEED_1080));
+        assertEquals(1, Collections.frequency(asked, "gql:mobile_feed"));
+    }
+
+    @Test
+    public void aLowerResolutionCandidateCannotDisplaceAnEqualQualityStandby() {
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        Master same = Master.read(MAIN_MASTER.replace(MAIN_1080, FEED_1080));
+        Master small = Master.read("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=600000,RESOLUTION=640x360,VIDEO=\"360p\"\n" + FRONT_1080 + "\n");
+        StitchedAds.Backup high = new StitchedAds.Backup("site-ios", same);
+        StitchedAds.rememberWarming(r.stream, new StitchedAds.Backup("popout", small));
+        StitchedAds.rememberWarming(r.stream, high);
+        StitchedAds.Backup winner = new StitchedAds.Backup("mobile_feed", Master.read(MAIN_MASTER));
+        StitchedAds.activateBackup(r.stream, r, new StitchedAds.Ready(winner, r.variant, Playlist.read(captured(15, "site"))));
+        assertTrue(high == r.stream.standby);
+        assertTrue(r.stream.warming.isEmpty());
+        assertTrue(asked.isEmpty());
+    }
+
+    @Test
+    public void aMasterRefreshDoesNotForgetWhichNumbersAlreadyPlayedTheProgram() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(15, 17635, "live", "live", "live", "live"));
+        String live = played(MAIN_1080, PlaylistTest.media(17635, 17635, "live", "Amazon|1", "Amazon|2"));
+        assertEquals(17638L, Playlist.read(live).last());
+        answers.clear();
+        played(USHER, MAIN_MASTER);
+        String fallback = played(MAIN_1080, PlaylistTest.media(17635, 17635, "live", "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4", "Amazon|5"));
+        Playlist result = Playlist.read(fallback);
+        assertEquals(17639L, result.segments.get(0).sequence);
+        assertEquals(17640L, result.last());
+        assertTrue(Playlist.hasDiscontinuity(result.segments.get(0)));
+        assertTrue(fallback.contains("twitch-stitched-ad"));
+    }
+
+    @Test
+    public void theMainProgramCanAdvancePastAnEntireBreakBetweenTwoPolls() {
+        played(USHER, MAIN_MASTER);
+        String live = PlaylistTest.media(100, 100, "live");
+        assertEquals(live, played(MAIN_1080, live));
+        String next = played(MAIN_1080, PlaylistTest.media(101, 101, "Amazon|1", "live"));
+        assertFalse(Playlist.read(next).hasAd());
+        assertEquals(102L, Playlist.read(next).last());
+        assertTrue(Playlist.hasDiscontinuity(Playlist.read(next).segments.get(0)));
+        assertTrue(asked.isEmpty());
+    }
+
+    @Test
+    public void aPastAdInAFrozenWindowCannotKeepTheStaleUrlAlive() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(900, 900, "live", "live", "live"));
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(1, 899, "Amazon|old", "live", "live"));
+        String ad = PlaylistTest.media(902, 902, "live", "Amazon|1");
+        assertEquals(ad, played(MAIN_1080, ad));
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        stream.restUntil = StitchedAds.now() - 1;
+        candidate("mobile_feed", "FRESH", FRONT_1080, PlaylistTest.media(10, 904, "live", "live"));
+        asked.clear();
+        String back = played(MAIN_1080, PlaylistTest.media(903, 903, "Amazon|1", "Amazon|2"));
+        assertEquals(905L, Playlist.read(back).last());
+        assertFalse(Playlist.read(back).hasAd());
+        assertEquals(1, Collections.frequency(asked, "gql:mobile_feed"));
     }
 
     @Test
@@ -270,6 +2235,50 @@ public class StitchedAdsTest {
             return new String(StitchedAds.all(in, StitchedAds.MOST), StandardCharsets.UTF_8);
         } catch (IOException missing) {
             throw new AssertionError(missing);
+        }
+    }
+
+    @Test
+    public void aNewBroadcastCanStartWithAnAdAtSequenceZero() {
+        StitchedAds.Stream stream = new StitchedAds.Stream("test", USHER, USHER);
+        StitchedAds.Rendition first = new StitchedAds.Rendition(stream, Master.read(MAIN_MASTER).variants.get(0));
+        try (MockedStatic<Totals> totals = mockStatic(Totals.class)) {
+            assertFalse(first.serve(Playlist.read(PlaylistTest.media(0, 0, "Amazon|1", "live")), 1080, "", true).contains("Amazon"));
+            first.accepted();
+            totals.verify(() -> Totals.add(Totals.ADS_SKIPPED));
+        }
+    }
+
+    @Test
+    public void aSkippedBreakCountsOnceAcrossQualitiesAndAPlayedFallbackDoesNotCount() {
+        StitchedAds.Stream stream = new StitchedAds.Stream("test", USHER, USHER);
+        Master master = Master.read(MAIN_MASTER);
+        StitchedAds.Rendition high = new StitchedAds.Rendition(stream, master.variants.get(0));
+        StitchedAds.Rendition low = new StitchedAds.Rendition(stream, master.variants.get(1));
+        try (MockedStatic<Totals> totals = mockStatic(Totals.class)) {
+            assertFalse(high.serve(Playlist.read(captured(13, "site")), 1080, "", true).contains("Amazon"));
+            high.accepted();
+            low.serve(Playlist.read(captured(14, "site")), 360, "", true);
+            low.accepted();
+            high.serve(Playlist.read(captured(15, "site")), 1080, "", true);
+            high.accepted();
+            totals.verify(() -> Totals.add(Totals.ADS_SKIPPED));
+
+            Playlist next = Playlist.read(PlaylistTest.media(70390, 70390, "Amazon|2", "live"));
+            low.serve(next, 360, "", true);
+            low.accepted();
+            high.serve(next, 1080, "", true);
+            high.accepted();
+            totals.verify(() -> Totals.add(Totals.ADS_SKIPPED), org.mockito.Mockito.times(2));
+
+            Playlist fallback = Playlist.read(PlaylistTest.media(70400, 70400, "Amazon|3", "live"));
+            assertTrue(high.serve(fallback, 1080, "", false).contains("Amazon"));
+            high.accepted();
+            high.serve(fallback, 1080, "", false);
+            high.accepted();
+            low.serve(fallback, 360, "", true);
+            low.accepted();
+            totals.verify(() -> Totals.add(Totals.ADS_SKIPPED), org.mockito.Mockito.times(2));
         }
     }
 
@@ -331,6 +2340,9 @@ public class StitchedAdsTest {
         // A window never starts before the last one did.
         assertTrue(played(MAIN_1080, PlaylistTest.media(1002, 1002, "live", "live", "live", "live")).contains("#EXT-X-MEDIA-SEQUENCE:1003\n"));
 
+        StitchedAds.Stream resumed = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        assertNull(resumed.backup);
+        assertTrue(resumed.refused.isEmpty());
         // Once the stream was back to live, refused types were cleared: a later mid-roll tries mobile_feed again first!
         answers.put(FEED_1080, PlaylistTest.media(90, 1006, "live", "live", "live"));
         String midroll = played(MAIN_1080, PlaylistTest.media(1006, 1006, "Amazon|1", "Amazon|2"));
@@ -399,12 +2411,12 @@ public class StitchedAdsTest {
         String ads = PlaylistTest.media(1000, 1000, "live", "Amazon|1");
         assertEquals(ads, played(MAIN_1080, ads));
         List<String> expectedFull = Arrays.asList("gql:mobile_feed", "gql:site-ios", "gql:site-ps5", "gql:popout", "gql:frontpage", "gql:embed");
-        List<String> expectedLow = Arrays.asList("gql:thunderdome", "gql:picture-by-picture", "gql:autoplay");
-        assertEquals(9, asked.size());
+        List<String> expectedLow = Arrays.asList("gql:thunderdome", "gql:picture-by-picture", "gql:autoplay", "gql:picture-by-picture-android");
+        assertEquals(10, asked.size());
         assertEquals("lane #0 starts with mobile_feed", "gql:mobile_feed", asked.get(0));
         assertEquals("all 6 full-picture profiles finish before low-res fallbacks start",
                 new java.util.HashSet<>(expectedFull), new java.util.HashSet<>(asked.subList(0, 6)));
-        assertEquals(new java.util.HashSet<>(expectedLow), new java.util.HashSet<>(asked.subList(6, 9)));
+        assertEquals(new java.util.HashSet<>(expectedLow), new java.util.HashSet<>(asked.subList(6, 10)));
         ads = PlaylistTest.media(1001, 1001, "Amazon|1", "Amazon|2");
         assertEquals(ads, played(MAIN_1080, ads));
         assertEquals(StitchedAds.BACKUP_TYPES.length, asked.size());
@@ -601,6 +2613,7 @@ public class StitchedAdsTest {
                 stream.refused.remove("mobile_feed");
                 stream.refused.add("thunderdome");
                 stream.refused.add("picture-by-picture");
+                stream.refused.add("picture-by-picture-android");
                 stream.warming.clear();
                 assertEquals("exactly 1 low-res candidate remains for single-candidate fast path",
                         Collections.singletonList("autoplay"),
@@ -912,7 +2925,7 @@ public class StitchedAdsTest {
         String perf1080 = "https://euc11.playlist.ttvnw.net/v1/playlist/perf1080.m3u8";
         String lumAs1080 = "https://euc11.playlist.ttvnw.net/v1/playlist/lumas1080.m3u8";
         try (MockedStatic<PlaylistProxy> proxy = mockStatic(PlaylistProxy.class, CALLS_REAL_METHODS)) {
-            proxy.when(() -> PlaylistProxy.answers(anyString())).thenReturn(true);
+            proxy.when(() -> PlaylistProxy.answers(anyString())).thenReturn(MAIN_MASTER);
             played(USHER, MAIN_MASTER);
             // Proxy is off at first: all direct types fail, ads play (adServed = true), and restUntil is set.
             String firstAd = PlaylistTest.media(1000, 1000, "live", "Amazon|1");
@@ -1025,7 +3038,7 @@ public class StitchedAdsTest {
             StitchedAds.Rendition rend = StitchedAds.RENDITIONS.get(MAIN_1080);
             try (MockedStatic<StitchedAds> ads = mockStatic(StitchedAds.class, CALLS_REAL_METHODS)) {
                 ads.when(() -> StitchedAds.fetchText(anyString(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyLong()))
-                        .thenThrow(new IOException("https://custom404.example/live/cohhcarnage answered 404"));
+                        .thenThrow(new java.io.FileNotFoundException("playlist not found"));
                 assertNull(StitchedAds.proxySession(stream, rend, "https://custom404.example/live/cohhcarnage", StitchedAds.now() + 5000));
                 assertFalse("404 channel offline does not mark the proxy server down",
                         PlaylistProxy.down("https://custom404.example/live/cohhcarnage", StitchedAds.now()));
@@ -1263,9 +3276,11 @@ public class StitchedAdsTest {
             assertTrue(multi.warming.isEmpty());
             // Verify immediate failover works right after warming promotion if the promoted backup suddenly fails!
             answers.remove(FRONT_1080);
+            // A previously opened mobile_feed session can still be checked. Its URL must not return PS5's new picture.
+            String ps5 = FEED_1080.replace("feed1080", "ps51080");
             answers.put("gql:site-ps5", token("PS5"));
-            answers.put(backupUsher("PS5"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
-            answers.put(FEED_1080, PlaylistTest.media(720, 6006, "live", "live"));
+            answers.put(backupUsher("PS5"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + ps5 + "\n");
+            answers.put(ps5, PlaylistTest.media(720, 6006, "live", "live"));
             assertFalse("immediate failover to site-ps5 succeeds because restUntil was reset on promotion",
                     played(MAIN_1080, PlaylistTest.media(6006, 6006, "Amazon|6", "Amazon|7")).contains("Amazon"));
             assertEquals("site-ps5", multi.backup.type);
@@ -1841,7 +3856,7 @@ public class StitchedAdsTest {
                 new StitchedAds.Backup("embed", Master.read("")),
                 new Master.Variant(FRONT_1080, "chunked", 1080, 6995582, "avc1"),
                 Playlist.read(PlaylistTest.media(1, 100, "live")));
-        List<String> nineProfiles = Arrays.asList(StitchedAds.BACKUP_TYPES);
+        List<String> profiles = Arrays.asList(StitchedAds.BACKUP_TYPES);
 
         // 1. Deterministic 4-lane parallel execution proof (impossible to pass if WORKERS < 4; zero timing flakiness!):
         //    All 4 lanes must enter opener concurrently and meet at a CountDownLatch(4) barrier before any lane can return.
@@ -1865,7 +3880,7 @@ public class StitchedAdsTest {
         // 2. Fast #0 winner within hedge window launches ZERO extra requests (deterministic: hedge = 10_000ms).
         java.util.concurrent.atomic.AtomicInteger fastCalls = new java.util.concurrent.atomic.AtomicInteger();
         boolean[] fastSkipped = {false};
-        assertEquals(winner, StitchedAds.race(nineProfiles, StitchedAds.now() + 10_000, 10_000, fastSkipped, c -> {
+        assertEquals(winner, StitchedAds.race(profiles, StitchedAds.now() + 10_000, 10_000, fastSkipped, c -> {
             fastCalls.incrementAndGet();
             return winner;
         }));
@@ -1929,7 +3944,7 @@ public class StitchedAdsTest {
         java.util.concurrent.CountDownLatch blockPastUntil = new java.util.concurrent.CountDownLatch(1);
         boolean[] activeExpired = {false};
         try {
-            assertNull(StitchedAds.race(nineProfiles, StitchedAds.now() + 30, 0, activeExpired, c -> {
+            assertNull(StitchedAds.race(profiles, StitchedAds.now() + 30, 0, activeExpired, c -> {
                 try { blockPastUntil.await(5_000, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (InterruptedException ignored) {}
                 return winner;
             }));
@@ -2462,7 +4477,7 @@ public class StitchedAdsTest {
         assertEquals("mobile_feed", StitchedAds.RENDITIONS.get(MAIN_1080).stream.backup.type);
 
         // Expired handoff (>= HANDOFF_MILLIS) does NOT carry stale backup/warming, and STREAMS stays bounded at 16 entries.
-        StitchedAds.RENDITIONS.get(MAIN_1080).stream.openedAt -= StitchedAds.HANDOFF_MILLIS;
+        StitchedAds.RENDITIONS.get(MAIN_1080).stream.activeAt -= StitchedAds.HANDOFF_MILLIS;
         played(USHER, MAIN_MASTER);
         assertNull("expired previous stream does not hand off stale backup", StitchedAds.RENDITIONS.get(MAIN_1080).stream.backup);
         for (int ch = 0; ch < 17; ch++) {
@@ -2650,5 +4665,537 @@ public class StitchedAdsTest {
             io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, false);
             io.github.sabopura.violatv.Fields.proxyUnchecked();
         }
+    }
+
+    @Test
+    public void aTrailingQualityPollDoesNotDiscardAnotherQualitysWarmingSession() {
+        String main360 = "https://apn11.playlist.ttvnw.net/v1/playlist/main360.m3u8";
+        played(USHER, MAIN_MASTER);
+        answers.put("gql:mobile_feed", token("FEED"));
+        answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+        answers.put(FEED_1080, PlaylistTest.media(10, 1000, "Amazon|1", "Amazon|2"));
+        assertTrue(played(MAIN_1080, PlaylistTest.media(1000, 1000, "Amazon|1", "Amazon|2")).contains("Amazon"));
+        asked.clear();
+        String trailing = PlaylistTest.media(997, 997, "live", "live", "live");
+        assertEquals(trailing, played(main360, trailing));
+        answers.remove("gql:mobile_feed");
+        answers.put(FEED_1080, PlaylistTest.media(11, 1001, "Amazon|2", "live", "live"));
+        String rescued = played(MAIN_1080, PlaylistTest.media(1001, 1001, "Amazon|2", "Amazon|3"));
+        assertTrue(rescued.contains("segment/live1003.ts"));
+        assertFalse(rescued.contains("Amazon"));
+        assertEquals(Collections.singletonList(FEED_1080), asked);
+    }
+
+    @Test
+    public void aRegressingBackupEdgeGivesWayToTheNextLiveSession() {
+        played(USHER, MAIN_MASTER);
+        answers.put("gql:mobile_feed", token("FEED"));
+        answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+        answers.put(FEED_1080, PlaylistTest.media(20, 1001, "live", "live", "live", "live"));
+        assertTrue(played(MAIN_1080, PlaylistTest.media(1001, 1001, "Amazon|1", "Amazon|2")).contains("segment/live1004.ts"));
+        answers.put(FEED_1080, PlaylistTest.media(19, 1000, "live", "live", "live"));
+        answers.put("gql:frontpage", token("FRONT"));
+        answers.put(backupUsher("FRONT"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FRONT_1080 + "\n");
+        answers.put(FRONT_1080, PlaylistTest.media(77, 1003, "live", "live", "live"));
+        String advanced = played(MAIN_1080, PlaylistTest.media(1004, 1004, "Amazon|4", "Amazon|5"));
+        assertTrue(advanced.contains("segment/live1005.ts"));
+        assertFalse(advanced.contains("Amazon"));
+    }
+
+    @Test
+    public void oneMalformedMainResponseDoesNotDisableAvoidanceForTheNextBreak() {
+        String tooBig = "999999999999999999999999";
+        String malformedMaster = MAIN_MASTER.replace("6995582", tooBig);
+        assertEquals(malformedMaster, played(USHER, malformedMaster));
+        assertFalse(Guard.failed(Features.ADS_STITCHED));
+        assertTrue(StitchedAds.RENDITIONS.containsKey("https://apn11.playlist.ttvnw.net/v1/playlist/main360.m3u8"));
+        assertEquals(MAIN_MASTER, played(USHER, MAIN_MASTER));
+        String malformedMedia = "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:" + tooBig + "\n#EXTINF:2.0,live\nhttps://edge.ttvnw.net/1.ts\n";
+        assertEquals(malformedMedia, played(MAIN_1080, malformedMedia));
+        assertFalse(Guard.failed(Features.ADS_STITCHED));
+        byte[] brokenGzip = {(byte) 0x1f, (byte) 0x8b, 0};
+        assertArrayEquals(brokenGzip, play(MAIN_1080, brokenGzip).body.toByteArray());
+        assertFalse(Guard.failed(Features.ADS_STITCHED));
+        answers.put("gql:mobile_feed", token("FEED"));
+        answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+        answers.put(FEED_1080, PlaylistTest.media(20, 1001, "live", "live"));
+        String rescued = played(MAIN_1080, PlaylistTest.media(1001, 1001, "Amazon|1", "Amazon|2"));
+        assertTrue(rescued.contains("segment/live1002.ts"));
+        assertFalse(rescued.contains("Amazon"));
+    }
+
+    @Test
+    public void anOpenCustomPlaylistTracksRelativeMediaEvenWithoutAnExtension() {
+        io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "custom");
+        io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS, "https://custom.example/live/{channel}");
+        String url = "https://custom.example/live/cohhcarnage";
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN, PlaylistProxy.WHEN_ALWAYS);
+        String master = MAIN_MASTER.replace(MAIN_1080, "../video/1080");
+        activeHttps = this::mockHttpsConnection;
+        answers.put(url, master);
+        Request request = new Request(USHER);
+        try (MockedStatic<PlaylistProxy> proxy = mockStatic(PlaylistProxy.class, CALLS_REAL_METHODS)) {
+            proxy.when(() -> PlaylistProxy.urlOf(request)).thenReturn(USHER);
+            assertEquals(USHER, PlaylistProxy.url(request));
+            assertEquals(url, PlaylistProxy.ROUTED.get(request).url);
+        }
+        Request consumed = play(request, MAIN_MASTER.getBytes(StandardCharsets.UTF_8), this::mockHttpsConnection);
+        assertArrayEquals(master.replace("../video/1080", "https://custom.example/video/1080").getBytes(StandardCharsets.UTF_8),
+                consumed.body.toByteArray());
+        answers.put("gql:mobile_feed", token("FEED"));
+        answers.put(backupUsher("FEED"), MAIN_MASTER.replace(MAIN_1080, FEED_1080));
+        answers.put(FEED_1080, PlaylistTest.media(33, 1001, "live", "live"));
+        String served = played("https://custom.example/video/1080", PlaylistTest.media(1, 1001, "Amazon|1"));
+        assertTrue(served != null && served.contains("segment/live1002.ts"));
+    }
+
+    @Test
+    public void aSuccessfulHttpStatusWithNoPlayableProxyMasterIsNotAHealthyRoute() {
+        String proxy = "https://as.luminous.dev/live/cohhcarnage";
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Rendition rendition = StitchedAds.RENDITIONS.get(MAIN_1080);
+        answers.put(proxy, "<html>service unavailable</html>");
+        activeHttps = this::mockHttpsConnection;
+        assertNull(StitchedAds.proxySession(rendition.stream, rendition, proxy, StitchedAds.now() + 3000));
+        assertTrue(rendition.stream.refused.contains(StitchedAds.proxyKey(proxy)));
+        assertEquals(PlaylistProxy.STATE_UNCHECKED, PlaylistProxy.optionInfo(null, "luminous_asia", false).state);
+        assertFalse(Guard.failed(Features.ADS_STITCHED));
+    }
+
+    @Test
+    public void anOlderNewCandidateCannotWinWhileTheNextProfileHasCurrentLiveVideo() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(1, 200, "live", "live", "live"));
+        answers.put("gql:mobile_feed", token("FEED"));
+        answers.put(backupUsher("FEED"), MAIN_MASTER.replace(MAIN_1080, FEED_1080));
+        answers.put(FEED_1080, PlaylistTest.media(10, 199, "live", "live"));
+        answers.put("gql:frontpage", token("FRONT"));
+        answers.put(backupUsher("FRONT"), MAIN_MASTER.replace(MAIN_1080, FRONT_1080));
+        answers.put(FRONT_1080, PlaylistTest.media(20, 201, "live", "live", "live"));
+        String served = played(MAIN_1080, PlaylistTest.media(2, 201, "live", "live", "Amazon|1"));
+        assertTrue(served.contains("segment/live203.ts"));
+        assertFalse(served.contains("Amazon"));
+    }
+
+    @Test
+    public void aPresetRaceDoesNotStartAnotherNetworkBudgetAfterTheDeadline() throws Exception {
+        played(USHER, MAIN_MASTER);
+        io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "luminous_asia");
+        long budget = StitchedAds.openMillis;
+        try {
+            StitchedAds.openMillis = 80;
+            slow = 220;
+            String ad = PlaylistTest.media(1001, 1001, "Amazon|1");
+            assertEquals(ad, played(MAIN_1080, ad));
+            assertTrue("a preset was contacted after all the time went to the first lane: " + asked, asked.isEmpty());
+        } finally {
+            StitchedAds.openMillis = budget;
+        }
+    }
+
+    @Test
+    public void aRescuedPrerollMarksTheTimestampJumpBackToSameQualityLiveVideo() {
+        played(USHER, MAIN_MASTER);
+        answers.put("gql:mobile_feed", token("FEED"));
+        answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+        answers.put(FEED_1080, captured(0, "site"));
+        assertTrue(played(MAIN_1080, captured(0, "site")).contains("Amazon"));
+        answers.put(FEED_1080, captured(12, "feed"));
+        String rescued = played(MAIN_1080, captured(12, "site"));
+        assertTrue(rescued.contains("feed.example"));
+        assertFalse(rescued.contains("Amazon"));
+        assertEquals(70385L, Playlist.read(rescued).last());
+        assertTrue(rescued.contains("#EXT-X-PROGRAM-DATE-TIME:2026-11-26T16:46:52.137Z\n#EXTINF:2.000,live\nhttps://feed.example/segment"));
+        // Segment 70386 starts at 52.372, before 70385 ends at 54.137, despite the identical resolution.
+        for (int poll = 13; poll <= 14; poll++) {
+            String resumed = played(MAIN_1080, captured(poll, "site"));
+            assertFalse(resumed.contains("Amazon"));
+            assertTrue(resumed.contains("site.example"));
+            Playlist.Segment first = Playlist.read(resumed).segments.get(0);
+            assertEquals(70386L, first.sequence);
+            assertEquals("2026-11-26T16:46:52.372Z", Playlist.programDateTime(first));
+            assertTrue("the first resumed segment keeps its discontinuity while it remains in the window",
+                    Playlist.hasDiscontinuity(first));
+            assertEquals(resumed.indexOf("#EXT-X-DISCONTINUITY\n"), resumed.lastIndexOf("#EXT-X-DISCONTINUITY\n"));
+        }
+        String advanced = played(MAIN_1080, captured(27, "site"));
+        assertFalse(advanced.contains("#EXT-X-DISCONTINUITY\n"));
+        assertTrue(advanced.contains("#EXT-X-DISCONTINUITY-SEQUENCE:2\n"));
+    }
+
+    @Test
+    public void aLostSessionCanRecoverOnTheNextReloadWithoutAnotherToken() throws Exception {
+        for (String interrupted : Arrays.asList(captured(11, "feed"), captured(12, "site"))) {
+            reset();
+            answers.clear();
+            played(USHER, MAIN_MASTER);
+            answers.put("gql:mobile_feed", token("FEED"));
+            answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+            answers.put(FEED_1080, captured(12, "feed"));
+            String clean = played(MAIN_1080, captured(9, "site"));
+            assertEquals(70385L, Playlist.read(clean).last());
+            answers.remove("gql:mobile_feed");
+            answers.put(FEED_1080, interrupted);
+            asked.clear();
+            String held = played(MAIN_1080, captured(10, "site"));
+            assertEquals(clean, held);
+            assertEquals("no immediate second fetch of the same playlist", 1, Collections.frequency(asked, FEED_1080));
+            asked.clear();
+            answers.put(FEED_1080, captured(13, "site"));
+            String recovered = played(MAIN_1080, captured(11, "site"));
+            assertEquals("the recovering session progresses before new-token backoff expires", 70386L,
+                    Playlist.read(recovered).last());
+            assertFalse(recovered.contains("Amazon"));
+            assertFalse(recovered.contains("twitch-stitched-ad"));
+            assertEquals(Collections.singletonList(FEED_1080), asked);
+        }
+    }
+
+    @Test
+    public void anInterruptedBackupEndsANumberedMidrollAsSoonAsItRecovers() {
+        played(USHER, MAIN_MASTER);
+        answers.put("gql:mobile_feed", token("FEED"));
+        answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+        answers.put(FEED_1080, captured(12, "feed"));
+        String live = played(MAIN_1080, PlaylistTest.media(70384, 70384, "live", "Amazon|1"));
+        assertEquals(70385L, Playlist.read(live).last());
+        assertFalse(live.contains("Amazon"));
+        answers.remove("gql:mobile_feed");
+        answers.put(FEED_1080, captured(12, "site"));
+        asked.clear();
+        String ad = played(MAIN_1080, PlaylistTest.media(70385, 70385, "Amazon|1", "Amazon|2"));
+        assertTrue(ad.contains("twitch-stitched-ad"));
+        assertEquals(1, Collections.frequency(asked, FEED_1080));
+        answers.put(FEED_1080, captured(15, "site"));
+        asked.clear();
+        String back = played(MAIN_1080, PlaylistTest.media(70386, 70386, "Amazon|2", "Amazon|3"));
+        assertFalse(back.contains("Amazon"));
+        assertFalse(back.contains("twitch-stitched-ad"));
+        assertEquals(70388L, Playlist.read(back).last());
+        assertTrue(back.contains("ID=\"source-live-70387\""));
+        assertEquals(Collections.singletonList(FEED_1080), asked);
+    }
+
+    @Test
+    public void anAlwaysMasterMustBeSafeAsAWholeWhileAdBreaksMaySelectASafeVariant() {
+        activeHttps = this::mockHttpsConnection;
+        String route = "https://as.luminous.dev/live/channel";
+        String mixed = MAIN_MASTER + "#EXT-X-STREAM-INF:BANDWIDTH=500\nhttps://untrusted.example/bad\n";
+        answers.put(route, mixed);
+        assertEquals("", PlaylistProxy.answers(route));
+        assertEquals(2, Master.fromProxy(mixed, route).variants.size());
+        answers.put(route, MAIN_MASTER + "#EXT-X-MEDIA:TYPE=AUDIO,URI=\"https://untrusted.example/audio\"\n");
+        assertEquals("", PlaylistProxy.answers(route));
+        answers.put(route, MAIN_MASTER + "#EXT-X-SESSION-KEY:URI=https://untrusted.example/key\n");
+        assertEquals("", PlaylistProxy.answers(route));
+        answers.put(route, MAIN_MASTER + "#EXT-X-MEDIA:TYPE=AUDIO,URI=\"" + MAIN_1080 + "\"\n");
+        assertTrue(PlaylistProxy.answers(route).contains(MAIN_1080));
+    }
+
+    @Test
+    public void aChangedCachedRouteNeverPassesUntrustedUrlsToIvsEvenWithAvoidanceOff() throws Exception {
+        switches(false);
+        io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "custom");
+        io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS, "https://custom.example/live/{channel}");
+        String route = "https://custom.example/live/cohhcarnage";
+        activeHttps = this::mockHttpsConnection;
+        String clean = MAIN_MASTER.replace(MAIN_1080, FEED_1080);
+        answers.put(route, clean);
+        try (MockedStatic<PlaylistProxy> proxy = mockStatic(PlaylistProxy.class, CALLS_REAL_METHODS)) {
+            Request first = new Request(USHER);
+            Request second = new Request(USHER);
+            proxy.when(() -> PlaylistProxy.urlOf(any())).thenReturn(USHER);
+            assertEquals(USHER, PlaylistProxy.url(first));
+            assertArrayEquals(clean.getBytes(StandardCharsets.UTF_8),
+                    play(first, MAIN_MASTER.getBytes(StandardCharsets.UTF_8), this::mockHttpsConnection).body.toByteArray());
+            assertEquals(Collections.singletonList(route), asked);
+            answers.put(route, clean + "#EXT-X-STREAM-INF:BANDWIDTH=1\nhttps://untrusted.example/bad\n");
+            assertEquals(USHER, PlaylistProxy.url(second));
+            assertNull(PlaylistProxy.ROUTED.get(second));
+            assertNull("IVS keeps the original body when both avoidance and routing are inactive",
+                    play(second, MAIN_MASTER.getBytes(StandardCharsets.UTF_8), this::mockHttpsConnection));
+            assertEquals(Arrays.asList(route, route), asked);
+            assertTrue(PlaylistProxy.down(route, StitchedAds.now()));
+            assertFalse(Guard.failed(Features.ADS_PLAYLIST_PROXY));
+        }
+    }
+
+    @Test
+    public void aRecentlyWorkingRouteMustFailOverBeforeIvsConsumesTheMaster() throws Exception {
+        switches(false);
+        io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "custom");
+        io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS,
+                "https://first.example/{channel}", "https://second.example/{channel}");
+        String first = "https://first.example/cohhcarnage";
+        String second = "https://second.example/cohhcarnage";
+        String fallback = MAIN_MASTER.replace(MAIN_1080, FEED_1080);
+        activeHttps = u -> {
+            if (!first.equals(u.toString()) || answers.containsKey(first)) return mockHttpsConnection(u);
+            return new java.net.HttpURLConnection(u) {
+                @Override public void connect() {}
+                @Override public void disconnect() {}
+                @Override public boolean usingProxy() { return false; }
+                @Override public int getResponseCode() { asked.add(first); return 500; }
+            };
+        };
+        try (MockedStatic<PlaylistProxy> proxy = mockStatic(PlaylistProxy.class, CALLS_REAL_METHODS)) {
+            proxy.when(() -> PlaylistProxy.urlOf(any())).thenReturn(USHER);
+            for (boolean badBody : new boolean[] {true, false}) {
+                io.github.sabopura.violatv.Fields.proxyUnchecked();
+                asked.clear();
+                answers.put(first, MAIN_MASTER);
+                answers.put(second, fallback);
+                Request earlier = new Request(USHER);
+                assertEquals(USHER, PlaylistProxy.url(earlier));
+                if (badBody) answers.put(first, "<html>not a master</html>");
+                else answers.remove(first);
+                Request later = new Request(USHER);
+                assertEquals(USHER, PlaylistProxy.url(later));
+                assertEquals(Arrays.asList(first, first, second), asked);
+                answers.clear();
+                assertArrayEquals(fallback.getBytes(StandardCharsets.UTF_8),
+                        play(later, MAIN_MASTER.getBytes(StandardCharsets.UTF_8), activeHttps).body.toByteArray());
+                assertArrayEquals(MAIN_MASTER.getBytes(StandardCharsets.UTF_8),
+                        play(earlier, fallback.getBytes(StandardCharsets.UTF_8), activeHttps).body.toByteArray());
+                assertEquals("the consumer performs no second fetch", 3, asked.size());
+                assertTrue(PlaylistProxy.down(first, StitchedAds.now()));
+            }
+        }
+    }
+
+    @Test
+    public void aProxyOnlyOpenDoesNotCreateAvoidanceState() throws Exception {
+        switches(false);
+        io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "custom");
+        io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS, "https://custom.example/{channel}");
+        activeHttps = this::mockHttpsConnection;
+        String clean = MAIN_MASTER.replace(MAIN_1080, FEED_1080);
+        answers.put("https://custom.example/cohhcarnage", clean);
+        Request request = new Request(USHER);
+        try (MockedStatic<PlaylistProxy> proxy = mockStatic(PlaylistProxy.class, CALLS_REAL_METHODS)) {
+            proxy.when(() -> PlaylistProxy.urlOf(request)).thenReturn(USHER);
+            assertEquals(USHER, PlaylistProxy.url(request));
+            assertArrayEquals(clean.getBytes(StandardCharsets.UTF_8),
+                    play(request, MAIN_MASTER.getBytes(StandardCharsets.UTF_8), activeHttps).body.toByteArray());
+            assertTrue(StitchedAds.STREAMS.isEmpty());
+            assertTrue(StitchedAds.RENDITIONS.isEmpty());
+        }
+    }
+    @Test
+    public void theSameMasterKeepsTheLastUnmodifiedProgramAtTheStartOfABreak() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(42, 0, "live"));
+        played(USHER, MAIN_MASTER);
+        String firstAd = PlaylistTest.media(42, 0, "live", "live", "Amazon|1");
+        String next = played(MAIN_1080, firstAd);
+        assertTrue(next.contains("live1.ts"));
+        assertFalse(next.contains("Amazon"));
+        assertTrue(next.contains("#EXT-X-MEDIA-SEQUENCE:42\n"));
+        assertTrue(asked.isEmpty());
+    }
+
+    @Test
+    public void aMasterRefreshDuringAnUnmodifiedAdPreservesTheReturnCueAndClock() {
+        played(USHER, MAIN_MASTER);
+        String pod = PlaylistTest.media(0, -1, "Amazon|1", "Amazon|2", "Amazon|3");
+        assertEquals(pod, played(MAIN_1080, pod));
+        asked.clear();
+        played(USHER, MAIN_MASTER);
+        String resumed = played(MAIN_1080, PlaylistTest.media(3, 1, "live", "live"));
+        Playlist live = Playlist.read(resumed);
+        assertTrue(Playlist.hasDiscontinuity(live.segments.get(0)));
+        assertTrue(resumed.contains("ID=\"source-live-2\""));
+        assertEquals(3L, live.mediaSequence);
+        assertTrue(asked.isEmpty());
+        played(USHER.replace("play_session_id=1", "play_session_id=2"), MAIN_MASTER);
+        assertFalse(StitchedAds.RENDITIONS.get(MAIN_1080).renumbered);
+    }
+
+    @Test
+    public void aFinalAdCannotReplaceTheBroadcastEndWithAnotherSession() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(42, 5000, "Amazon|0"));
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        stream.restUntil = 0;
+        stream.refused.clear();
+        asked.clear();
+        candidate("mobile_feed", "END", FEED_1080, PlaylistTest.media(0, 5004, "live", "live"));
+        String end = PlaylistTest.media(43, 5001, "live", "live", "Amazon|1", "Amazon|2")
+                .replace("#EXTM3U\n", "#EXTM3U\n#EXT-X-TWITCH-TOTAL-SECS:37.5\n")
+                + "#EXT-X-TWITCH-PREFETCH:https://edge.ttvnw.net/v1/segment/ad.ts\n#EXT-X-ENDLIST\n";
+        String last = played(MAIN_1080, end);
+        assertTrue(last.endsWith("#EXT-X-ENDLIST\n"));
+        assertTrue(last.contains("#EXT-X-MEDIA-SEQUENCE:43\n"));
+        assertTrue(last.contains("live5002.ts"));
+        assertTrue(last.contains("#EXT-X-TWITCH-TOTAL-SECS:33.500\n"));
+        assertFalse(last.contains("Amazon"));
+        assertFalse(last.contains("PREFETCH"));
+        assertFalse(last.contains("twitch-stitched-ad"));
+        assertTrue(asked.isEmpty());
+        played(USHER.replace("play_session_id=1", "play_session_id=2"), MAIN_MASTER);
+        assertEquals(end, played(MAIN_1080, end));
+        assertTrue(asked.isEmpty());
+    }
+
+    @Test
+    public void aFinalAdEndsEvenDuringRescueAndOptOutStillPlaysIt() throws Exception {
+        String ad = PlaylistTest.media(0, -1, "Amazon|1", "Amazon|2");
+        String end = ad + "#EXT-X-ENDLIST\n";
+        played(USHER, MAIN_MASTER);
+        SupportTest.support("cohhcarnage");
+        assertEquals(end, played(MAIN_1080, end));
+        io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS);
+        switches(false);
+        assertNull(played(MAIN_1080, end));
+        switches(true);
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "LAST", FEED_1080, PlaylistTest.media(0, 912, "live", "live"));
+        assertTrue(played(MAIN_1080, ad).contains("live913.ts"));
+        asked.clear();
+        String finished = played(MAIN_1080, PlaylistTest.media(914, 914, "Amazon|3") + "#EXT-X-ENDLIST\n");
+        assertTrue(finished.endsWith("#EXT-X-ENDLIST\n"));
+        assertFalse(finished.contains("Amazon"));
+        assertFalse(StitchedAds.RENDITIONS.get(MAIN_1080).inBreak);
+        assertTrue(asked.isEmpty());
+    }
+
+    @Test
+    public void liveTransitionAndEndMarkersAreNotFutureAdWindows() {
+        played(USHER, MAIN_MASTER);
+        String live = PlaylistTest.media(10, 10, "live", "live");
+        String hints = live + "#EXT-X-DATERANGE:ID=\"src\",CLASS=\"twitch-stream-source\",X-TV-TWITCH-STREAM-SOURCE=\"live\"\n"
+                + "#EXT-X-DISCONTINUITY\n#EXT-X-TWITCH-PREFETCH:https://edge.ttvnw.net/v1/segment/after.ts\n";
+        assertEquals(hints, played(MAIN_1080, hints));
+        String end = prefetchBreak(live) + "#EXT-X-ENDLIST\n";
+        assertEquals(end, played(MAIN_1080, end));
+        assertTrue(asked.isEmpty());
+    }
+
+    @Test
+    public void anUnchangedWindowCannotExtendTheHandoffLifetime() {
+        played(USHER, MAIN_MASTER);
+        String live = PlaylistTest.media(55, 55, "live", "live");
+        played(MAIN_1080, live);
+        StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+        long old = stream.activeAt -= 120_000;
+        assertEquals(live, played(MAIN_1080, live));
+        assertEquals(old, stream.activeAt);
+        String end = PlaylistTest.media(56, 56, "live", "live") + "#EXT-X-ENDLIST\n";
+        assertEquals(end, played(MAIN_1080, end));
+        assertEquals(old, stream.activeAt);
+    }
+
+    @Test
+    public void aSecondAnchorCanCorrectAdsWithinTheSameResponse() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(99, 99, "live"));
+        String pod = PlaylistTest.media(100, 100, "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4");
+        assertEquals(pod, played(MAIN_1080, pod));
+        String anotherAd = pod.replace("#EXTINF:2.000,Amazon|2", "#EXT-X-TWITCH-LIVE-SEQUENCE:99\n#EXTINF:2.000,Amazon|2");
+        assertEquals(100L, Playlist.read(anotherAd).segments.get(0).sequence);
+        String returnList = PlaylistTest.media(100, 100, "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4", "live", "live")
+                .replace("#EXTINF:2.000,live\nhttps://edge.ttvnw.net/v1/segment/live104.ts",
+                        "#EXT-X-TWITCH-LIVE-SEQUENCE:101\n#EXTINF:2.000,live\nhttps://edge.ttvnw.net/v1/segment/live104.ts");
+        String delivered = played(MAIN_1080, returnList);
+        Playlist next = Playlist.read(delivered);
+        assertFalse(next.hasAd());
+        assertEquals(102L, next.last());
+        assertEquals(104L, next.mediaSequence);
+        assertTrue(delivered.contains("ID=\"source-live-102\""));
+        assertTrue(delivered.contains("X-TV-TWITCH-STREAM-SOURCE=\"live\""));
+        assertTrue(Playlist.hasDiscontinuity(next.segments.get(0)));
+    }
+
+    @Test
+    public void aCorrectedMainClockDoesNotNeedTheLastAdToStillBeInTheWindow() {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(0, 99, "live", "live"));
+        String live = played(MAIN_1080, PlaylistTest.media(99, 99, "Amazon|1", "Amazon|2"));
+        assertEquals(100L, Playlist.read(live).last());
+        answers.clear();
+        String ads = played(MAIN_1080, PlaylistTest.media(100, 100, "Amazon|2", "Amazon|3", "Amazon|4"));
+        assertTrue(Playlist.read(ads).hasAd());
+        assertEquals(102L, Playlist.read(ads).last());
+        StitchedAds.Rendition rendition = StitchedAds.RENDITIONS.get(MAIN_1080);
+        assertFalse(rendition.returningLive(Playlist.read(PlaylistTest.media(102, 101, "live"))));
+        String recovery = played(MAIN_1080, PlaylistTest.media(103, 101, "live"));
+        Playlist picture = Playlist.read(recovery);
+        assertFalse(picture.hasAd());
+        assertEquals(103L, picture.mediaSequence);
+        assertEquals(101L, picture.last());
+        assertTrue(recovery.contains("ID=\"source-live-101\""));
+        assertTrue(Playlist.hasDiscontinuity(picture.segments.get(0)));
+        assertEquals(104L, Playlist.read(played(MAIN_1080, PlaylistTest.media(104, 102, "live"))).mediaSequence);
+    }
+
+    @Test
+    public void allowingAdsMidStreamStillPreservesPlaybackNumbersOnReturn() throws Exception {
+        for (boolean support : new boolean[]{false, true}) {
+            reset();
+            played(USHER, MAIN_MASTER);
+            candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(0, 99, "live", "live"));
+            String live = played(MAIN_1080, PlaylistTest.media(99, 99, "Amazon|1", "Amazon|2"));
+            assertEquals(100L, Playlist.read(live).last());
+            if (support) SupportTest.support("cohhcarnage");
+            else switches(false);
+            asked.clear();
+            String ads = played(MAIN_1080, PlaylistTest.media(101, 101, "Amazon|1", "Amazon|2"));
+            assertTrue(Playlist.read(ads).hasAd());
+            assertEquals(102L, Playlist.read(ads).last());
+            String recovery = played(MAIN_1080, PlaylistTest.media(102, 100, "Amazon|2", "live"));
+            assertFalse(Playlist.read(recovery).hasAd());
+            assertEquals(103L, Playlist.read(recovery).mediaSequence);
+            assertEquals(101L, Playlist.read(recovery).last());
+            assertTrue(asked.isEmpty());
+        }
+    }
+
+    @Test
+    public void aShortPodCorrectedBelowTheProgramStillHasANewHlsNumber() {
+        played(USHER, MAIN_MASTER);
+        played(MAIN_1080, PlaylistTest.media(100, 100, "live"));
+        String corrected = PlaylistTest.media(101, 101, "Amazon|1", "live")
+                .replace("#EXTINF:2.000,live", "#EXT-X-TWITCH-LIVE-SEQUENCE:101\n#EXTINF:2.000,live");
+        assertEquals(-1L, Playlist.read(PlaylistTest.media(0, 0, "Amazon|1", "live")).correctedAdMedia);
+        assertEquals(101L, Playlist.read(corrected).correctedAdMedia);
+        Playlist next = Playlist.read(played(MAIN_1080, corrected));
+        assertFalse(next.hasAd());
+        assertEquals(101L, next.last());
+        assertTrue(Playlist.hasDiscontinuity(next.segments.get(0)));
+        assertTrue(asked.isEmpty());
+    }
+
+    @Test
+    public void backupLosingItsPictureWithoutAPrefetchStillPreparesTheHandoff() throws Exception {
+        played(USHER, MAIN_MASTER);
+        candidate("mobile_feed", "FEED", FEED_1080, PlaylistTest.media(9, 14280, "live", "live", "live"));
+        String main = PlaylistTest.media(14280, 14280, "live", "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4", "Amazon|5");
+        played(MAIN_1080, main);
+        StitchedAds.Rendition r = StitchedAds.RENDITIONS.get(MAIN_1080);
+        // The first warning is three complete ad segments in the same update as the last live one.
+        answers.put(FEED_1080, PlaylistTest.media(10, 14281, "live", "live", "live", "Amazon|1", "Amazon|2", "Amazon|3"));
+        candidate("site-ios", "IOS", FRONT_1080, PlaylistTest.media(11, 14282, "live", "live", "live"));
+        asked.clear();
+        activeHttps = this::mockHttpsConnection;
+        String last = played(MAIN_1080, main);
+        assertEquals(14283, Playlist.read(last).last());
+        assertFalse(Playlist.read(last).hasAd());
+        assertTrue("prepare before the next reload", r.stream.preparing != null);
+        assertEquals("site-ios", r.stream.preparing.get(2, java.util.concurrent.TimeUnit.SECONDS).type);
+        assertEquals(1, Collections.frequency(asked, "gql:site-ios"));
+        assertFalse(asked.contains(FRONT_1080));
+        answers.remove("gql:site-ios");
+        asked.clear();
+        String next = played(MAIN_1080, main);
+        assertEquals(Arrays.asList(FEED_1080, FRONT_1080), asked);
+        assertEquals(14284, Playlist.read(next).last());
+        assertFalse(Playlist.read(next).hasAd());
+        assertTrue(r.inBreak);
+        assertFalse(r.adServed);
     }
 }

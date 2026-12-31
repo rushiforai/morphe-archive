@@ -246,6 +246,27 @@ public final class ExpressiveLoadingIndicatorDrawable extends Drawable implement
         return (((long) MaterialYouColorEngine.getOnPrimaryContainer()) & 0xFFFFFFFFL) << 32;
     }
 
+    /** Returns transparent border for M3 Expressive contained pull-to-refresh indicators. */
+    public static long resolvePullRefreshBorderColorCompose(long original) {
+        if (!MaterialYouConfig.isExpressiveLoadingIndicatorsEnabled()) {
+            return original;
+        }
+        return 0L;
+    }
+
+    /**
+     * Compose hook for Square Market indeterminate radial indicators (including refreshing Home PTR):
+     * draws the M3 Expressive morphing shape in {@code onPrimaryContainer} for high contrast on both
+     * {@code primaryContainer} badges and app surfaces in Light/Dark Mode.
+     */
+    public static boolean drawComposeOnContainer(Canvas canvas, long packedSize, int argbColor) {
+        int color = MaterialYouColorEngine.getOnPrimaryContainer();
+        if (color == 0) {
+            color = argbColor;
+        }
+        return drawCompose(canvas, packedSize, color);
+    }
+
     /**
      * Hook for {@code androidx.swiperefreshlayout.widget.CircularProgressDrawable.draw(Canvas)}:
      * renders either the pull-driven morphing shape (while dragging) or the continuous spinning

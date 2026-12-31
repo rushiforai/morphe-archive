@@ -9,9 +9,9 @@ import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
 
 /**
- * While a stream says it is sponsored, Twitch shows "Includes Paid Promotion" in a banner under the player, and as a
+ * While a stream says it is sponsored, Twitch shows "Includes Paid Promotion" on or below the player, and as a
  * label among the stream's (or video's) details. While the switch is on, the banner stays hidden after each layout,
- * found by its resource name, and comes back once the switch is off (see NamedViews). The label is drawn from the
+ * found by resource name or React Native testID. It comes back once the switch is off. The label is drawn from the
  * stream's model as the details are drawn: the part "Paid promotion in the details" (no switch of its own, as it needs
  * a place in Twitch's code) has the model say the stream is not sponsored where the details read it, so it follows the
  * switch from the next stream opened.
@@ -19,7 +19,8 @@ import io.github.sabopura.violatv.core.Settings;
 public final class PaidPromotion {
     private static final int FEATURE = Features.INTERFACE_HIDE_PAID_PROMOTION;
     private static final int LABEL = Features.INTERFACE_HIDE_PAID_PROMOTION_LABEL;
-    static final NamedViews BANNER = new NamedViews("sponsored_streams_container");
+    static final NamedViews BANNER = new NamedViews("sponsored_streams_container")
+            .testIds("player-controls-branded-content-disclosure");
 
     private PaidPromotion() {
     }

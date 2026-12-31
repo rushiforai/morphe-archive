@@ -19,12 +19,14 @@ import static org.mockito.Mockito.withSettings;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
@@ -34,6 +36,7 @@ import android.view.Window;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -41,14 +44,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.Fields;
+import io.github.sabopura.violatv.chat.Translators;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.ScreenDialogs;
@@ -67,7 +74,7 @@ public class CaptionHistorySheetTest {
     @Before
     public void setUp() {
         fixture = new PlayerFixture();
-        LiveCaptions.shutdown();
+        LiveCaptions.left();
         CaptionHistorySheet.clear();
         LiveCaptions.menuOff = false;
         LiveCaptions.menuOffLoaded = true;
@@ -94,8 +101,14 @@ public class CaptionHistorySheetTest {
     @After
     public void tearDown() {
         CaptionHistorySheet.clear();
-        LiveCaptions.shutdown();
+        LiveCaptions.left();
+        LiveCaptions.menuOff = false;
+        LiveCaptions.menuOffLoaded = false;
         fixture.close();
+    }
+
+    private static void record(String primary, String secondary, long nowMs) {
+        CaptionHistorySheet.record(CaptionHistorySheet.reserve(nowMs), primary, secondary);
     }
 
     @Test
@@ -117,21 +130,21 @@ public class CaptionHistorySheetTest {
         assertEquals(CaptionHistorySheet.MAX_TEXT_CHARS + 1, CaptionHistorySheet.clipText(plainLong.toString()).length());
 
         // Blank entries ignored; record without prior onStreamAttached initializes streamStartMs cleanly
-        CaptionHistorySheet.record("   ", "", 5_000L);
+        record("   ", "", 5_000L);
         assertTrue(CaptionHistorySheet.snapshot().isEmpty());
-        CaptionHistorySheet.record("First line", "最初の行", 10_000L);
+        record("First line", "最初の行", 10_000L);
         // Consecutive duplicate ignored
-        CaptionHistorySheet.record("First line", "最初の行", 12_000L);
+        record("First line", "最初の行", 12_000L);
         assertEquals(1, CaptionHistorySheet.snapshot().size());
         // Same primary with different secondary is recorded
-        CaptionHistorySheet.record("First line", "", 13_000L);
+        record("First line", "", 13_000L);
         assertEquals(2, CaptionHistorySheet.snapshot().size());
 
         // Attach same stream key twice: first switches & clears (returns true), second keeps history (returns false)
         assertTrue(CaptionHistorySheet.onStreamAttached("ch:alpha", 20_000L));
         assertTrue(CaptionHistorySheet.snapshot().isEmpty());
         for (int i = 0; i < CaptionHistorySheet.MAX_ENTRIES + 5; i++) {
-            CaptionHistorySheet.record("Line " + i, i % 2 == 0 ? "訳 " + i : "", 20_000L + i * 1000L);
+            record("Line " + i, i % 2 == 0 ? "訳 " + i : "", 20_000L + i * 1000L);
         }
         assertFalse(CaptionHistorySheet.onStreamAttached("ch:alpha", 99_000L));
         List<CaptionHistorySheet.Entry> snap = CaptionHistorySheet.snapshot();
@@ -193,6 +206,9 @@ public class CaptionHistorySheetTest {
                                  ((Runnable) call.getArgument(0)).run();
                                  return true;
                              }));
+             MockedConstruction<android.widget.Switch> switches = mockConstruction(android.widget.Switch.class, (tv, ctx) ->
+                     doAnswer(call -> texts.put(tv, String.valueOf((Object) call.getArgument(0))))
+                             .when(tv).setText(any(CharSequence.class)));
              MockedConstruction<TextView> textViews = mockConstruction(TextView.class, (tv, ctx) -> {
                  doAnswer(call -> texts.put(tv, String.valueOf((Object) call.getArgument(0))))
                          .when(tv).setText(any(CharSequence.class));
@@ -213,8 +229,13 @@ public class CaptionHistorySheetTest {
             assertTrue(texts.containsValue("Live captions"));
             assertTrue(texts.containsValue("Captions spoken during this stream will appear here."));
 
-            // Find the 4 quick-action chips by their current text
-            TextView toggleChip = findChip(texts, chipClicks, "On");
+            // Find the quick-action chips by their current text
+            android.widget.Switch toggle = switches.constructed().get(0);
+            ArgumentCaptor<android.widget.CompoundButton.OnCheckedChangeListener> listener =
+                    ArgumentCaptor.forClass(android.widget.CompoundButton.OnCheckedChangeListener.class);
+            verify(toggle).setOnCheckedChangeListener(listener.capture());
+            verify(toggle).setChecked(true);
+            assertEquals("Show captions · On", texts.get(toggle));
             TextView translateChip = findChip(texts, chipClicks, "Translate: On");
             TextView recapChip = findChip(texts, chipClicks, "Transcribe last 30s");
             TextView copyAllChip = findChip(texts, chipClicks, "Copy all");
@@ -225,8 +246,8 @@ public class CaptionHistorySheetTest {
 
             // 2. Incoming captions while sheet is open refresh the list live (1 card on first record + 2 cards on second = 3)
             CaptionHistorySheet.onStreamAttached("ch:nightowl", 1_000L);
-            CaptionHistorySheet.record("Welcome back", "おかえりなさい", 5_000L);
-            CaptionHistorySheet.record("Let's start", "", 8_000L);
+            record("Welcome back", "おかえりなさい", 5_000L);
+            record("Let's start", "", 8_000L);
             assertEquals(3, cardClicks.size());
 
             // Tap bilingual entry card and single-line entry card -> copies text to clipboard with confirmation Notice
@@ -252,24 +273,25 @@ public class CaptionHistorySheetTest {
             assertEquals("Translate: On", texts.get(translateChip));
 
             // 4. Toggle Live captions Off and back On in place
-            chipClicks.get(toggleChip).onClick(toggleChip);
-            assertEquals("Off", texts.get(toggleChip));
-            chipClicks.get(toggleChip).onClick(toggleChip);
-            assertEquals("On", texts.get(toggleChip));
+            listener.getValue().onCheckedChanged(toggle, false);
+            assertEquals("Show captions · Off", texts.get(toggle));
+            listener.getValue().onCheckedChanged(toggle, true);
+            assertEquals("Show captions · On", texts.get(toggle));
 
             // Sticky-bottom scroll preservation: while viewer scrolled up (> 48dp from bottom), incoming caption does NOT yank scroll
             CaptionHistorySheet.BoundedScrollView sv = scrolls.constructed().get(0);
-            LinearLayout listContainer = layouts.constructed().get(4);
-            when(listContainer.getHeight()).thenReturn(1000);
+            ArgumentCaptor<LinearLayout> listContainer = ArgumentCaptor.forClass(LinearLayout.class);
+            verify(sv).addView(listContainer.capture(), any(android.view.ViewGroup.LayoutParams.class));
+            when(listContainer.getValue().getHeight()).thenReturn(1000);
             when(sv.getHeight()).thenReturn(400);
             when(sv.getScrollY()).thenReturn(100); // 500px from bottom (> 96px = 48dp * 2)
             org.mockito.Mockito.clearInvocations(sv);
-            CaptionHistorySheet.record("While reading above", "", 9_000L);
+            record("While reading above", "", 9_000L);
             verify(sv, never()).fullScroll(View.FOCUS_DOWN);
 
             // Once viewer scrolls back near bottom (<= 48dp from bottom), incoming caption auto-scrolls again
             when(sv.getScrollY()).thenReturn(560); // 40px from bottom (<= 96px)
-            CaptionHistorySheet.record("Back at bottom", "", 10_000L);
+            record("Back at bottom", "", 10_000L);
             verify(sv, times(1)).fullScroll(View.FOCUS_DOWN);
 
             // Double-opening show() dismisses the existing open sheet first, and late onDismiss of the first sheet
@@ -297,13 +319,13 @@ public class CaptionHistorySheetTest {
             try (MockedStatic<Looper> loopers = mockStatic(Looper.class)) {
                 loopers.when(Looper::getMainLooper).thenReturn(fakeMainLooper);
                 fixture.posted.clear();
-                CaptionHistorySheet.record("From worker thread", "", 11_000L);
+                record("From worker thread", "", 11_000L);
                 CaptionHistorySheet.onStreamAttached("ch:worker", 12_000L);
                 assertEquals(2, fixture.posted.size());
                 fixture.runPosted();
 
                 // Clipboard exception (e.g. TransactionTooLarge / SecurityException) is caught by guarded() (G4)
-                CaptionHistorySheet.record("Too large clip", "", 13_000L);
+                record("Too large clip", "", 13_000L);
                 fixture.runPosted();
                 doThrow(new SecurityException("clipboard denied")).when(clipboard).setPrimaryClip(any());
                 chipClicks.get(copyAllChip).onClick(copyAllChip);
@@ -335,8 +357,92 @@ public class CaptionHistorySheetTest {
             showingDialogs.remove(fourthDialog);
 
             // Dismissing a second time when openSheet is already cleared is a safe no-op
-            CaptionHistorySheet.record("After close", "", 14_000L);
+            record("After close", "", 14_000L);
             dismissListeners.get(3).onDismiss(fourthDialog);
+        }
+    }
+
+    @Test
+    public void clearHistoryDropsOldResultsButKeepsListeningOnTheSameClock() {
+        CaptionHistorySheet.onStreamAttached("ch:stream", 10_000L);
+        record("Already visible", "", 12_000L);
+        Map<TextView, String> texts = new HashMap<>();
+        Map<TextView, View.OnClickListener> clicks = new HashMap<>();
+        AlertDialog transcript = mock(AlertDialog.class);
+        when(transcript.isShowing()).thenReturn(true);
+        AsrClient client = LiveCaptions.client = mock(AsrClient.class);
+        CaptionLayer layer = LiveCaptions.layer = mock(CaptionLayer.class);
+        when(client.isSessionOpen()).thenReturn(true);
+        when(client.requestRecap30s()).thenReturn(true);
+        LiveCaptions.active = true;
+        LiveCaptions.activeSessionId = 19;
+        Switches.choose(Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_STYLE, "original");
+        Consumer<Runnable> main = LiveCaptions.main;
+        LongSupplier clock = LiveCaptions.clock;
+        ArrayDeque<Runnable> queued = new ArrayDeque<>();
+        LiveCaptions.main = queued::add;
+        LiveCaptions.clock = () -> 23_000L;
+        try (MockedConstruction<Dialog> dialogs = mockConstruction(Dialog.class,
+                     (dlg, ctx) -> when(dlg.isShowing()).thenReturn(true));
+             MockedConstruction<AlertDialog.Builder> builders = mockConstruction(AlertDialog.Builder.class,
+                     withSettings().defaultAnswer(RETURNS_SELF), (builder, ctx) -> when(builder.create()).thenReturn(transcript));
+             MockedConstruction<TextView> views = mockConstruction(TextView.class, (tv, ctx) -> {
+                 doAnswer(call -> texts.put(tv, String.valueOf((Object) call.getArgument(0))))
+                         .when(tv).setText(any(CharSequence.class));
+                 doAnswer(call -> clicks.put(tv, call.getArgument(0))).when(tv).setOnClickListener(any());
+             })) {
+            LiveCaptions.showRecapDialog("Already shown", null, 5_000L);
+            LiveCaptions.CACHE.put("old", new Translators.Answer(Translators.DONE, "old translation", "en"));
+            LiveCaptions.LISTENER.onCaption(LiveCaptions.generation.get(), "Pending", true, 5);
+            LiveCaptions.requestRecapFromMenu();
+            LiveCaptions.LISTENER.onRecapResult(LiveCaptions.generation.get(), "Pending transcript", 6_000L, "");
+            assertEquals(2, queued.size());
+            CaptionHistorySheet.show();
+            TextView clear = findChip(texts, clicks, "Clear history");
+            // Clearing is a one-shot action like Copy all, never a highlighted on/off state.
+            ArgumentCaptor<Integer> clearColor = ArgumentCaptor.forClass(Integer.class);
+            ArgumentCaptor<Integer> copyColor = ArgumentCaptor.forClass(Integer.class);
+            verify(clear, org.mockito.Mockito.atLeastOnce()).setTextColor(clearColor.capture());
+            verify(findChip(texts, clicks, "Copy all"), org.mockito.Mockito.atLeastOnce()).setTextColor(copyColor.capture());
+            assertEquals(copyColor.getValue(), clearColor.getValue());
+            clicks.get(clear).onClick(clear);
+            verify(clear).setVisibility(View.GONE);
+            assertTrue(CaptionHistorySheet.snapshot().isEmpty());
+            assertTrue(LiveCaptions.CACHE.isEmpty());
+            assertTrue(texts.containsValue("Captions spoken during this stream will appear here."));
+            verify(layer).clearText();
+            verify(client).resetStream(org.mockito.ArgumentMatchers.anyInt());
+            verify(transcript).dismiss();
+            assertTrue(LiveCaptions.active);
+            assertEquals(19, LiveCaptions.activeSessionId);
+            assertFalse(CaptionHistorySheet.onStreamAttached("ch:stream", 24_000L));
+            LiveCaptions.LISTENER.onRecapResult(LiveCaptions.generation.get(), "Late", 7_000L, "");
+            LiveCaptions.LISTENER.onCaption(LiveCaptions.generation.get(), "New", true, 6);
+            while (!queued.isEmpty()) queued.remove().run();
+            verify(layer, never()).pushFinal("Pending", "");
+            verify(layer).pushFinal("New", "");
+            assertEquals(1, builders.constructed().size());
+            assertEquals(1, CaptionHistorySheet.snapshot().size());
+            assertEquals("[00:00:13] New", CaptionHistorySheet.snapshot().get(0).exportLine());
+            LiveCaptions.requestRecapFromMenu();
+            verify(client, times(2)).requestRecap30s();
+            verify(dialogs.constructed().get(0), never()).dismiss();
+        } finally {
+            LiveCaptions.main = main;
+            LiveCaptions.clock = clock;
+        }
+    }
+
+    @Test
+    public void aPhoneWrapsTheHistoryActionsAndAWideScreenShowsThemInOneRow() {
+        try (MockedConstruction<Dialog> dialogs = mockConstruction(Dialog.class);
+             MockedConstruction<android.widget.GridLayout> actions = mockConstruction(android.widget.GridLayout.class)) {
+            metrics.widthPixels = 1199; // One pixel short of 600 dp at density 2.
+            CaptionHistorySheet.show();
+            verify(actions.constructed().get(0)).setColumnCount(2);
+            metrics.widthPixels = 1200;
+            CaptionHistorySheet.show();
+            verify(actions.constructed().get(1)).setColumnCount(4);
         }
     }
 
@@ -365,11 +471,14 @@ public class CaptionHistorySheetTest {
 
         Map<TextView, String> texts = new HashMap<>();
         Map<TextView, View.OnClickListener> chipClicks = new HashMap<>();
-        CaptionHistorySheet.record("テスト字幕", "", 2_000L);
+        record("テスト字幕", "", 2_000L);
         try (MockedConstruction<Dialog> dialogs = mockConstruction(Dialog.class, (dlg, ctx) -> when(dlg.getWindow()).thenReturn(null));
              MockedConstruction<LinearLayout> layouts = mockConstruction(LinearLayout.class);
              MockedConstruction<CaptionHistorySheet.BoundedScrollView> scrolls =
                      mockConstruction(CaptionHistorySheet.BoundedScrollView.class);
+             MockedConstruction<android.widget.Switch> switches = mockConstruction(android.widget.Switch.class, (tv, ctx) ->
+                     doAnswer(call -> texts.put(tv, String.valueOf((Object) call.getArgument(0))))
+                             .when(tv).setText(any(CharSequence.class)));
              MockedConstruction<TextView> textViews = mockConstruction(TextView.class, (tv, ctx) -> {
                  doAnswer(call -> texts.put(tv, String.valueOf((Object) call.getArgument(0))))
                          .when(tv).setText(any(CharSequence.class));
@@ -383,11 +492,15 @@ public class CaptionHistorySheetTest {
             assertEquals(1, dialogs.constructed().size());
             verify(layouts.constructed().get(0)).setPadding(16, 10, 16, 18);
             assertTrue(texts.containsValue("リアルタイム字幕"));
-            assertTrue(texts.containsValue("オフ"));
+            assertEquals("字幕を表示　オフ", texts.get(switches.constructed().get(0)));
             assertTrue(texts.containsValue("翻訳：オフ"));
             TextView copyAll = findChip(texts, chipClicks, "すべてコピー");
             chipClicks.get(copyAll).onClick(copyAll);
             assertTrue(fixture.notes.contains("すべての字幕をコピーしました"));
+            TextView clear = findChip(texts, chipClicks, "履歴を消去");
+            chipClicks.get(clear).onClick(clear);
+            assertTrue(CaptionHistorySheet.snapshot().isEmpty());
+            assertTrue(LiveCaptions.menuOff);
         }
 
         // Null metrics branch + catch block trips Guard.failed(PLAYBACK_LIVE_CAPTIONS) cleanly
@@ -417,5 +530,17 @@ public class CaptionHistorySheetTest {
             }
         }
         throw new AssertionError("Chip not found: " + expected + " in " + texts.values());
+    }
+
+    @Test public void chipSelectionUpdatesTheRoundedBackground() {
+        CaptionHistorySheet sheet = mock(CaptionHistorySheet.class, CALLS_REAL_METHODS);
+        TextView chip = mock(TextView.class);
+        sheet.styleChip(chip, true);
+        ArgumentCaptor<Drawable> background =
+                ArgumentCaptor.forClass(Drawable.class);
+        verify(chip).setBackground(background.capture());
+        assertTrue(background.getValue() instanceof android.graphics.drawable.GradientDrawable);
+        sheet.styleChip(chip, false);
+        verify(chip, times(2)).setBackground(any());
     }
 }

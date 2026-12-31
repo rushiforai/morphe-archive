@@ -461,6 +461,66 @@ public class TabListTest {
         assertFalse(Settings.preferences.getBoolean(Settings.SHOW_MENU_TAB, false));
     }
 
+    /** 591's tab enum names Search too, the tab Messenger's builder adds for some accounts (#435). */
+    enum SearchBar { INBOX, PEOPLE, JEWEL, SEARCH, MORE, ME_SETTING }
+
+    // #435: Show Search tab puts Search where Messenger's own builder does, ahead of the first Menu or settings tab.
+    @Test public void showSearchTabPutsSearchAheadOfMenuOrTheSettingsTabElseLast() {
+        List<SearchBar> stock = new ArrayList<>(List.of(SearchBar.INBOX, SearchBar.PEOPLE, SearchBar.MORE));
+        assertSame("Off leaves Messenger's bar alone", stock, Settings.visibleTabs(stock));
+
+        restart();
+        Settings.preferences.edit().putBoolean(Settings.SHOW_SEARCH_TAB, true).commit();
+        assertEquals(List.of(SearchBar.INBOX, SearchBar.PEOPLE, SearchBar.SEARCH, SearchBar.MORE),
+            Settings.visibleTabs(new ArrayList<>(List.of(SearchBar.INBOX, SearchBar.PEOPLE, SearchBar.MORE))));
+        assertEquals(List.of(SearchBar.INBOX, SearchBar.JEWEL, SearchBar.SEARCH, SearchBar.ME_SETTING),
+            Settings.visibleTabs(new ArrayList<>(List.of(SearchBar.INBOX, SearchBar.JEWEL, SearchBar.ME_SETTING))));
+        assertEquals(List.of(SearchBar.INBOX, SearchBar.JEWEL, SearchBar.SEARCH),
+            Settings.visibleTabs(new ArrayList<>(List.of(SearchBar.INBOX, SearchBar.JEWEL))));
+        assertTrue(Settings.lastActive(Settings.SHOW_SEARCH_TAB) > 0);
+        assertTrue(Settings.hookErrors.isEmpty());
+
+        Settings.activeAt.clear();
+        List<SearchBar> already = new ArrayList<>(List.of(SearchBar.INBOX, SearchBar.SEARCH, SearchBar.MORE));
+        assertSame("A bar Messenger gave the tab keeps its own list", already, Settings.visibleTabs(already));
+        assertNull(Settings.activeAt.get(Settings.SHOW_SEARCH_TAB));
+
+        Settings.preferences.edit().putBoolean(Settings.SHOW_SEARCH_TAB, false).commit();
+        assertTrue("The bar keeps the tab it counted first", Settings.visibleTabs(new ArrayList<>(List.of(SearchBar.INBOX))).contains(SearchBar.SEARCH));
+        assertEquals(Boolean.TRUE, Settings.heldUntilRestart(Settings.SHOW_SEARCH_TAB));
+        restart();
+        assertFalse(Settings.visibleTabs(new ArrayList<>(List.of(SearchBar.INBOX))).contains(SearchBar.SEARCH));
+    }
+
+    @Test public void searchGoesAheadOfTheMenuTabThatShowMenuTabAdds() {
+        Settings.preferences.edit().putBoolean(Settings.SHOW_SEARCH_TAB, true).putBoolean(Settings.SHOW_MENU_TAB, true).commit();
+        assertEquals(List.of(SearchBar.INBOX, SearchBar.PEOPLE, SearchBar.JEWEL, SearchBar.SEARCH, SearchBar.MORE),
+            Settings.visibleTabs(new ArrayList<>(List.of(SearchBar.INBOX, SearchBar.PEOPLE, SearchBar.JEWEL))));
+    }
+
+    @Test public void withNoSearchTabToAddTheBarStaysAsBuiltAndTheRowSaysSo() {
+        Settings.preferences.edit().putBoolean(Settings.SHOW_SEARCH_TAB, true).commit();
+        List<CreationBar> noConstant = withoutInstants();
+        assertSame(noConstant, Settings.visibleTabs(noConstant));
+        assertNotNull(Settings.hookErrors.get(Settings.SHOW_SEARCH_TAB));
+        assertNull(Settings.activeAt.get(Settings.SHOW_SEARCH_TAB));
+    }
+
+    @Test public void theSearchTabRowSitsUnderKeepTheSearchBarAndStartsOff() {
+        int bar = -1, tab = -1;
+        for (int i = 0; i < SettingsActivity.CONTROLS.length; i++) {
+            if (SettingsActivity.CONTROLS[i][0].equals(Settings.SEARCH_BAR)) bar = i;
+            if (SettingsActivity.CONTROLS[i][0].equals(Settings.SHOW_SEARCH_TAB)) tab = i;
+        }
+        assertEquals(bar + 1, tab);
+        assertEquals("Show Search tab", SettingsActivity.CONTROLS[tab][1]);
+        assertEquals("search", SettingsActivity.CONTROLS[tab][3]);
+        assertFalse(Settings.preferences.getBoolean(Settings.SHOW_SEARCH_TAB, false));
+        assertTrue(Settings.opensSearch(SearchBar.SEARCH));
+        assertFalse(Settings.opensSearch(SearchBar.MORE));
+        assertFalse(Settings.opensSearch("SEARCH"));
+    }
+
     // #383: some accounts get the Instants tab in the middle of the bar from Messenger itself, a pencil that opens the
     // Instants camera. Hide Instants tab takes it off for the run, and Show Instants tab doesn't put it back.
     @Test public void hideInstantsTabTakesTheCreationTabAndWinsOverShowInstantsTab() {

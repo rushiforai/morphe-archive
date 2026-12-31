@@ -660,6 +660,86 @@ val materialYouThemePatch = patch(
             )
         }
 
+        // 1g6b. Square Market MarketPullRefreshIndicatorKt: replace black container/content/border
+        //       stylesheet colors with M3 Expressive primaryContainer / onPrimaryContainer / transparent.
+        MarketPullRefreshIndicatorComposableFingerprint.matchSingle().method.let { m ->
+            val colorConvertMoves = mutableListOf<Pair<Int, Int>>()
+            val insns = m.instructions
+            for (i in 0 until insns.size - 1) {
+                val insn = insns[i]
+                if (insn.opcode != Opcode.INVOKE_STATIC) continue
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.parameterTypes.size == 1 && ref.returnType == "J" && ref.name == "d" &&
+                    ref.definingClass != "Landroidx/compose/ui/graphics/ColorKt;"
+                ) {
+                    val next = insns[i + 1]
+                    if (next.opcode == Opcode.MOVE_RESULT_WIDE) {
+                        val reg = (next as OneRegisterInstruction).registerA
+                        colorConvertMoves.add(i to reg)
+                    }
+                }
+            }
+            if (colorConvertMoves.size != 3) {
+                throw PatchException(
+                    "Expected 3 Market color conversions in ${m.definingClass}.${m.name}, found ${colorConvertMoves.size}"
+                )
+            }
+            val helpers = listOf(
+                "resolvePullRefreshContainerColorCompose",
+                "resolvePullRefreshIndicatorColorCompose",
+                "resolvePullRefreshBorderColorCompose",
+            )
+            // Patch from last to first so instruction indices remain valid.
+            for (idx in 2 downTo 0) {
+                val (invokeIdx, reg) = colorConvertMoves[idx]
+                val regHi = reg + 1
+                val helper = helpers[idx]
+                m.addInstructions(
+                    invokeIdx + 2,
+                    """
+                        invoke-static/range { v$reg .. v$regHi }, $LOADING_INDICATOR_CLASS->$helper(J)J
+                        move-result-wide v$reg
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        // 1g6c. Square Market CircularProgressIndicator$3$1.invoke(DrawScope): render the
+        //       M3 Expressive shape-morphing spinner (used inside refreshing Home PTR badge).
+        MarketCircularProgressIndicatorDrawFingerprint.matchSingle().let { match ->
+            val m = match.method
+            val cls = match.classDef
+            val colorField = cls.fields.firstOrNull { it.name == "\$color" && it.type == "J" }
+                ?: throw PatchException("Missing \$color field in ${cls.type}")
+            val p0 = m.p0Register
+            val p1 = p0 + 1
+            if (p0 < 4) {
+                throw PatchException("Need >= 4 local registers in ${cls.type}.${m.name}, got p0=$p0")
+            }
+            m.addInstructionsWithLabels(
+                0,
+                """
+                    iget-wide v0, v$p0, ${cls.type}->${colorField.name}:J
+                    invoke-static { v0, v1 }, Landroidx/compose/ui/graphics/ColorKt;->toArgb-8_81llA(J)I
+                    move-result v3
+                    invoke-interface { v$p1 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getDrawContext()Landroidx/compose/ui/graphics/drawscope/DrawContext;
+                    move-result-object v0
+                    invoke-interface { v0 }, Landroidx/compose/ui/graphics/drawscope/DrawContext;->getCanvas()Landroidx/compose/ui/graphics/Canvas;
+                    move-result-object v0
+                    invoke-static { v0 }, Landroidx/compose/ui/graphics/AndroidCanvas_androidKt;->getNativeCanvas(Landroidx/compose/ui/graphics/Canvas;)Landroid/graphics/Canvas;
+                    move-result-object v0
+                    invoke-interface { v$p1 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getSize-NH-jbRc()J
+                    move-result-wide v1
+                    invoke-static { v0, v1, v2, v3 }, $LOADING_INDICATOR_CLASS->drawComposeOnContainer(Landroid/graphics/Canvas;JI)Z
+                    move-result v0
+                    if-eqz v0, :mt_orig_market_cpi
+                    return-void
+                    :mt_orig_market_cpi
+                    nop
+                """.trimIndent(),
+            )
+        }
+
         // 1g7. Android View SwipeRefreshLayout & CircularProgressDrawable
         SwipeRefreshCircularProgressDrawFingerprint.matchSingle().method.let { m ->
             val p0 = m.p0Register

@@ -293,11 +293,6 @@ final class ChatStyle {
     /** Light chat background (Q30) when the conversation has no Zalo chat theme. */
     static final int CHAT_BACKGROUND_LIGHT = 0xFFFFFFFF;
 
-    /** The header yields to a Zalo chat theme (gradient header, white title): the conversation has one. */
-    static boolean headerYieldsToTheme(boolean themeEnabled, boolean hasTheme) {
-        return themeEnabled && hasTheme;
-    }
-
     /** Every conversation gets the header avatar while the option is on. */
     static boolean hasHeaderAvatar(String conversationId, boolean optionOn) {
         return optionOn && conversationId != null && !conversationId.isEmpty();

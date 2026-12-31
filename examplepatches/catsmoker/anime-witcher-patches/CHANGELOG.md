@@ -1,3 +1,21 @@
+## [1.5.5](https://github.com/catsmoker/anime-witcher-patches/compare/v1.5.4...v1.5.5) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* Start.io banner works with rebranding; use addInstructions ([15af3bc](https://github.com/catsmoker/anime-witcher-patches/commit/15af3bc5795d4e7227bf212c649592c888efa323))
+
+## [1.5.4](https://github.com/catsmoker/anime-witcher-patches/compare/v1.5.3...v1.5.4) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* Start.io transitive deps and robust banner slot ([717b35a](https://github.com/catsmoker/anime-witcher-patches/commit/717b35a58336d84bc18f0957fd5a7e3e8d44750a))
+
+## [1.5.3](https://github.com/catsmoker/anime-witcher-patches/compare/v1.5.2...v1.5.3) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* support Anime Witcher 1.5.2 and rewrite provider authorities ([ed53e85](https://github.com/catsmoker/anime-witcher-patches/commit/ed53e85f4b7347d77fbcb0e399e626246c0af1f8))
+
 ## Unreleased
 
 ## [1.5.2](https://github.com/catsmoker/anime-witcher-patches/compare/v1.5.1...v1.5.2) (2026-12-05)

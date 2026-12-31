@@ -429,6 +429,24 @@ public class VideoStreamServerTest {
         assertEquals(503, reply(connect()).status);
     }
 
+    @Test public void turnedAwayClientsThatNeverReadDontHoldUpTheNext() throws Exception {
+        started(patient());
+        Waiting video = new Waiting();
+        String address = addVideo("one", video);
+        for (int i = 0; i < VideoStreamServer.MAX_CONNECTIONS; i++) watching(address, video);
+        // Past the limit: clients that send a request and never read the answer.
+        for (int i = 0; i < 3 * VideoStreamServer.MAX_CONNECTIONS; i++) {
+            try {
+                send(connect(), "GET", path(address));
+            } catch (IOException turnedAway) {
+                // Already answered and closed.
+            }
+        }
+        long start = System.nanoTime();
+        assertEquals(503, reply(connect()).status);
+        assertTrue("the next one was answered at once", System.nanoTime() - start < TimeUnit.SECONDS.toNanos(2));
+    }
+
     @Test public void theFifthVideoPushesOutOneNobodyIsWatching() throws Exception {
         started(patient());
         Waiting watched = new Waiting();
@@ -496,6 +514,29 @@ public class VideoStreamServerTest {
         assertEquals(60, longName.length());
         assertTrue(longName, longName.endsWith(".mkv"));
         assertEquals(60, VideoStreamServer.safeName(new String(letters)).length());
+    }
+
+    @Test public void aLongNameThatIsAllExtensionIsCutWithoutEndlessLooping() {
+        // The name comes from the sender, so a dot first or a dot with a long tail must not loop.
+        String leadingDot = "." + letters('a', 80);
+        assertEquals(leadingDot.substring(0, 60), VideoStreamServer.safeName(leadingDot));
+        String longTail = "a." + letters('b', 80);
+        assertEquals(longTail.substring(0, 60), VideoStreamServer.safeName(longTail));
+        assertEquals(letters('m', 56) + ".mp4", VideoStreamServer.safeName(letters('m', 70) + ".mp4"));
+        assertEquals(letters('x', 40) + ".part." + letters('x', 10) + ".mp4",
+                VideoStreamServer.safeName(letters('x', 40) + ".part." + letters('x', 30) + ".mp4"));
+        assertEquals(letters('a', 56) + ".m_p", VideoStreamServer.safeName(letters('a', 70) + ".m p"));
+        assertEquals("only dots and underscores aren't an extension", letters('a', 60),
+                VideoStreamServer.safeName(letters('a', 70) + ".__"));
+        assertEquals("nine characters are too many", letters('a', 60),
+                VideoStreamServer.safeName(letters('a', 70) + ".abcdefgh"));
+        assertEquals(letters('a', 60), VideoStreamServer.safeName(letters('a', 70) + "."));
+    }
+
+    private static String letters(char letter, int count) {
+        char[] all = new char[count];
+        Arrays.fill(all, letter);
+        return new String(all);
     }
 
     @Test public void onlyAWellFormedVideoTypeIsKept() {

@@ -5,12 +5,17 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import android.content.ComponentName;
@@ -43,6 +48,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
 public class AsrClientTest {
@@ -78,38 +84,181 @@ public class AsrClientTest {
         }
     }
 
+    private IBinder startLocal(AsrClient client) throws Exception {
+        IBinder service = mock(IBinder.class);
+        when(service.transact(anyInt(), any(), any(), eq(0))).thenReturn(true);
+        client.remote = service;
+        try (MockedStatic<Parcel> parcels = mockStatic(Parcel.class)) {
+            Parcel data = mock(Parcel.class);
+            Parcel reply = mock(Parcel.class);
+            parcels.when(Parcel::obtain).thenReturn(data, reply);
+            when(reply.readInt()).thenReturn(1);
+            AsrClient.pfdReader = p -> mock(ParcelFileDescriptor.class);
+            AsrClient.pipeOutput = p -> new ByteArrayOutputStream();
+            assertTrue(client.startLocalSession(temp.newFile(), 4, "en", true, false));
+            ArgumentCaptor<IBinder> cb = ArgumentCaptor.forClass(IBinder.class);
+            verify(data).writeStrongBinder(cb.capture());
+            client.remote = null;
+            return cb.getValue();
+        }
+    }
+
     @Test
-    public void callbackBinderDispatchesAllTransactions() throws RemoteException {
+    public void resetRejectsAlreadySentBinderAndCloudMessagesWithoutRestartingThePlayer() throws Exception {
+        AsrClient.Listener listener = mock(AsrClient.Listener.class);
+        AsrClient client = new AsrClient(new AtomicInteger(), listener);
+        IBinder old = startLocal(client);
+        client.remote = mock(IBinder.class);
+        when(client.remote.transact(anyInt(), any(), any(), eq(0))).thenReturn(true);
+        try (MockedStatic<Parcel> parcels = mockStatic(Parcel.class)) {
+            Parcel data = mock(Parcel.class);
+            parcels.when(Parcel::obtain).thenReturn(data, mock(Parcel.class));
+            client.resetStream(0);
+            Parcel cap = mock(Parcel.class);
+            when(cap.readString()).thenReturn("old");
+            when(cap.readInt()).thenReturn(1);
+            when(cap.readLong()).thenReturn(30L);
+            invokeOnTransact(old, LocalAsrService.CB_ON_CAPTION, cap, null);
+            verify(listener, never()).onCaption(anyInt(), anyString(), anyBoolean(), anyLong());
+            ArgumentCaptor<IBinder> fresh = ArgumentCaptor.forClass(IBinder.class);
+            verify(data).writeStrongBinder(fresh.capture());
+            when(cap.readString()).thenReturn("new");
+            invokeOnTransact(fresh.getValue(), LocalAsrService.CB_ON_CAPTION, cap, null);
+            verify(listener).onCaption(0, "new", true, 30L);
+        }
+        client.remote = null;
+        List<CloudAsr.Callback> callbacks = new ArrayList<>();
+        try (org.mockito.MockedConstruction<CloudAsr> clouds = org.mockito.Mockito.mockConstruction(
+                CloudAsr.class, (cloud, context) -> callbacks.add((CloudAsr.Callback) context.arguments().get(3)))) {
+            assertTrue(client.startCloud("openai", "key", "en"));
+            client.resetStream(0);
+            callbacks.get(0).onCaption("before seek", true, 90);
+            callbacks.get(0).onRecap("before seek", 1000, "");
+            verifyNoMoreInteractions(listener);
+            client.release();
+        }
+    }
+
+    @Test
+    public void replacedCloudAndRetiredBinderCannotDeliverLateResults() throws Exception {
+        AsrClient.Listener listener = mock(AsrClient.Listener.class);
+        AsrClient client = new AsrClient(new AtomicInteger(), listener);
+        List<CloudAsr.Callback> callbacks = new ArrayList<>();
+        try (org.mockito.MockedConstruction<CloudAsr> clouds = org.mockito.Mockito.mockConstruction(
+                CloudAsr.class, (cloud, context) -> callbacks.add((CloudAsr.Callback) context.arguments().get(3)))) {
+            IBinder old = startLocal(client);
+            assertTrue(client.startCloud("openai", "first", "en"));
+            assertTrue(client.startCloud("deepgram", "second", "ja"));
+            verify(clouds.constructed().get(0)).stop();
+            Parcel cap = mock(Parcel.class);
+            when(cap.readString()).thenReturn("stale binder");
+            when(cap.readInt()).thenReturn(1);
+            when(cap.readLong()).thenReturn(30L);
+            invokeOnTransact(old, LocalAsrService.CB_ON_CAPTION, cap, null);
+            callbacks.get(0).onCaption("stale cloud", true, 50);
+            callbacks.get(0).onRecap("stale recap", 1000, "");
+            callbacks.get(0).onState(LocalAsrService.STATE_ERROR, "AUTH_ERROR");
+            callbacks.get(1).onCaption("current", true, 1);
+            client.stopSession();
+            callbacks.get(1).onCaption("stopped", true, 2);
+            verify(listener).onCaption(0, "current", true, 1);
+            org.mockito.Mockito.verifyNoMoreInteractions(listener);
+        }
+    }
+
+    @Test
+    public void aDelayedSeekCannotRetireANewerSession() {
+        AtomicInteger generation = new AtomicInteger(4);
+        AsrClient.Listener listener = mock(AsrClient.Listener.class);
+        AsrClient client = new AsrClient(generation, listener);
+        List<CloudAsr.Callback> callbacks = new ArrayList<>();
+        try (org.mockito.MockedConstruction<CloudAsr> clouds = org.mockito.Mockito.mockConstruction(
+                CloudAsr.class, (cloud, context) -> callbacks.add((CloudAsr.Callback) context.arguments().get(3)))) {
+            assertTrue(client.startCloud("openai", "fixture", "ja"));
+            client.resetStream(3);
+            callbacks.get(0).onCaption("current", true, 1);
+            verify(listener).onCaption(4, "current", true, 1);
+            verify(clouds.constructed().get(0), never()).resetStream(any(), any());
+            client.release();
+        }
+    }
+
+    @Test
+    public void cloudLanguageChangesAndSeeksCannotPublishDifferentRecipients() throws Exception {
+        AsrClient client = new AsrClient(new AtomicInteger(), mock(AsrClient.Listener.class));
+        java.lang.reflect.Field guard = AsrClient.class.getDeclaredField("lock");
+        guard.setAccessible(true);
+        Object lock = guard.get(client);
+        try (org.mockito.MockedConstruction<CloudAsr> clouds = org.mockito.Mockito.mockConstruction(CloudAsr.class)) {
+            client.startCloud("openai", "fixture", "en");
+            CloudAsr cloud = clouds.constructed().get(0);
+            java.util.List<Boolean> serialized = new java.util.ArrayList<>();
+            org.mockito.Mockito.doAnswer(call -> serialized.add(Thread.holdsLock(lock)))
+                    .when(cloud).resetStream(any(), org.mockito.ArgumentMatchers.nullable(String.class));
+            client.updateConfig("ja", true, false);
+            client.resetStream(0);
+            assertEquals(java.util.Arrays.asList(true, true), serialized);
+            client.release();
+        }
+    }
+
+    @Test
+    public void aPipeClosedBeforeItsWriterStartsCannotCrashTheApplication() throws Exception {
+        AsrClient client = new AsrClient(new AtomicInteger(), mock(AsrClient.Listener.class));
+        ParcelFileDescriptor pipe = mock(ParcelFileDescriptor.class);
+        client.writePipe = pipe;
+        AsrClient.pipeOutput = pfd -> { throw new IllegalStateException("closed"); };
+        java.lang.reflect.Method drain = AsrClient.class.getDeclaredMethod("drainPipe", ParcelFileDescriptor.class);
+        drain.setAccessible(true);
+        drain.invoke(client, pipe);
+        assertFalse(client.isSessionOpen());
+        org.junit.Assert.assertNull(client.writePipe);
+        ParcelFileDescriptor newer = mock(ParcelFileDescriptor.class);
+        client.writePipe = newer;
+        drain.invoke(client, pipe);
+        org.junit.Assert.assertSame(newer, client.writePipe);
+        verify(newer, never()).close();
+    }
+
+    @Test
+    public void callbackBinderDispatchesAllTransactions() throws Exception {
         List<String> events = new ArrayList<>();
-        AsrClient client = new AsrClient(new AsrClient.Listener() {
+        AsrClient client = new AsrClient(new AtomicInteger(), new AsrClient.Listener() {
             @Override public void onConnected() { events.add("connected"); }
             @Override public void onDisconnected() { events.add("disconnected"); }
-            @Override public void onStateChanged(int state, String detail) { events.add("state:" + state + ":" + detail); }
-            @Override public void onCaption(String text, boolean isFinal, long seq) { events.add("cap:" + text + ":" + isFinal + ":" + seq); }
-            @Override public void onRecapResult(String text, long durationMs, String error) { events.add("recap:" + text + ":" + durationMs + ":" + error); }
+            @Override public void onStateChanged(int gen, int state, String detail) { events.add("state:" + state + ":" + detail); }
+            @Override public void onCaption(int gen, String text, boolean isFinal, long seq) { events.add("cap:" + text + ":" + isFinal + ":" + seq); }
+            @Override public void onRecapResult(int gen, String text, long durationMs, String error) { events.add("recap:" + text + ":" + durationMs + ":" + error); }
         });
 
+        IBinder callback = startLocal(client);
         Parcel stateP = mock(Parcel.class);
         when(stateP.readInt()).thenReturn(LocalAsrService.STATE_RUNNING);
         when(stateP.readString()).thenReturn("ok");
-        assertTrue(invokeOnTransact(client.callbackBinder, LocalAsrService.CB_ON_STATE, stateP, null));
+        assertTrue(invokeOnTransact(callback, LocalAsrService.CB_ON_STATE, stateP, null));
 
         Parcel capP = mock(Parcel.class);
         when(capP.readString()).thenReturn("Hello");
         when(capP.readInt()).thenReturn(1);
         when(capP.readLong()).thenReturn(7L);
-        assertTrue(invokeOnTransact(client.callbackBinder, LocalAsrService.CB_ON_CAPTION, capP, null));
+        assertTrue(invokeOnTransact(callback, LocalAsrService.CB_ON_CAPTION, capP, null));
 
         Parcel recapP = mock(Parcel.class);
         when(recapP.readString()).thenReturn("Recap", "");
         when(recapP.readLong()).thenReturn(30_000L);
-        assertTrue(invokeOnTransact(client.callbackBinder, LocalAsrService.CB_ON_RECAP, recapP, null));
+        assertTrue(invokeOnTransact(callback, LocalAsrService.CB_ON_RECAP, recapP, null));
+        when(recapP.readString()).thenReturn(null, "ENGINE_ERROR", null, null);
+        assertTrue(invokeOnTransact(callback, LocalAsrService.CB_ON_RECAP, recapP, null));
+        assertTrue(invokeOnTransact(callback, LocalAsrService.CB_ON_RECAP, recapP, null));
 
-        invokeOnTransact(client.callbackBinder, 999, mock(Parcel.class), null);
+        invokeOnTransact(callback, 999, mock(Parcel.class), null);
+        client.release();
 
         assertEquals("state:2:ok", events.get(0));
         assertEquals("cap:Hello:true:7", events.get(1));
         assertEquals("recap:Recap:30000:", events.get(2));
+        assertEquals("recap::30000:ENGINE_ERROR", events.get(3));
+        assertEquals("recap::30000:", events.get(4));
     }
 
     @Test
@@ -117,15 +266,15 @@ public class AsrClientTest {
         List<String> events = Collections.synchronizedList(new ArrayList<>());
         CountDownLatch cloudCapLatch = new CountDownLatch(1);
         CountDownLatch cloudRecapLatch = new CountDownLatch(1);
-        AsrClient client = new AsrClient(new AsrClient.Listener() {
+        AsrClient client = new AsrClient(new AtomicInteger(), new AsrClient.Listener() {
             @Override public void onConnected() { events.add("connected"); }
             @Override public void onDisconnected() { events.add("disconnected"); }
-            @Override public void onStateChanged(int state, String detail) { events.add("state:" + state + ":" + detail); }
-            @Override public void onCaption(String text, boolean isFinal, long seq) {
+            @Override public void onStateChanged(int gen, int state, String detail) { events.add("state:" + state + ":" + detail); }
+            @Override public void onCaption(int gen, String text, boolean isFinal, long seq) {
                 events.add("cap:" + text);
                 cloudCapLatch.countDown();
             }
-            @Override public void onRecapResult(String text, long durationMs, String error) {
+            @Override public void onRecapResult(int gen, String text, long durationMs, String error) {
                 events.add("recap:" + text + ":" + error);
                 cloudRecapLatch.countDown();
             }
@@ -150,6 +299,8 @@ public class AsrClientTest {
 
         Context ctx = mock(Context.class);
         when(ctx.getApplicationContext()).thenReturn(ctx);
+        assertFalse(client.bindLocal(ctx));
+        org.mockito.Mockito.clearInvocations(ctx);
         when(ctx.bindService(any(Intent.class), any(ServiceConnection.class), anyInt())).thenReturn(true);
         assertTrue(client.bindLocal(ctx));
         assertTrue(client.bindLocal(ctx));
@@ -193,7 +344,7 @@ public class AsrClientTest {
             Thread.sleep(30);
             assertTrue(client.isSessionOpen());
             client.updateConfig("ja", false, true);
-            client.resetStream();
+            client.resetStream(0);
             for (int i = 0; i < AsrClient.MAX_QUEUE + 4; i++) {
                 client.offerPcm(new byte[]{1, 2, 3, 4});
             }
@@ -238,6 +389,12 @@ public class AsrClientTest {
         }
         assertTrue(client.bindLocal(ctx));
         connCap.getValue().onServiceDisconnected(mock(ComponentName.class));
+        connCap.getValue().onServiceConnected(mock(ComponentName.class), remote);
+        assertFalse("An obsolete binding reconnected", client.isConnected());
+        org.mockito.Mockito.verify(ctx, org.mockito.Mockito.times(2))
+                .bindService(any(Intent.class), connCap.capture(), anyInt());
+        connCap.getValue().onServiceDisconnected(mock(ComponentName.class));
+        assertTrue(events.contains("disconnected"));
         doThrow(new IllegalArgumentException("already unbound")).when(ctx).unbindService(any());
         client.release();
 
@@ -267,7 +424,7 @@ public class AsrClientTest {
         client.offerPcm(tone);
         client.offerPcm(new byte[AudioChunker.SAMPLE_RATE * 2]);
         assertTrue(cloudCapLatch.await(3, TimeUnit.SECONDS));
-        client.resetStream();
+        client.resetStream(0);
         client.release();
     }
 }

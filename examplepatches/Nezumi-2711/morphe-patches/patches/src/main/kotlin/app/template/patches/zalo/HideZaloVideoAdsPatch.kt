@@ -151,6 +151,8 @@ val hideZaloVideoAdsPatch = patch(
     description = "Stops Zalo Video from loading sponsored videos and overlay, comment and outstream ads.",
     default = true,
 ) {
+    category("Ads & clutter")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

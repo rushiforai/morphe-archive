@@ -1,5 +1,8 @@
 {
   "patches": {
+    "Account cleanup": [
+      "ACCOUNT_CLEANUP_RANGE"
+    ],
     "Advanced downloads": [
       "DOWNLOAD_VIDEO_QUALITY",
       "DOWNLOAD_ASK_QUALITY",
@@ -260,6 +263,9 @@
       "GHOST_MODE",
       "GHOST_HIDE_ONLINE_STATUS"
     ],
+    "Group likes per comment": [
+      "BUNDLE_ACTIVITY_LIKES"
+    ],
     "Hide already seen videos": [
       "HIDE_SEEN_VIDEOS",
       "SEEN_VIDEO_RETENTION_DAYS",
@@ -267,6 +273,11 @@
     ],
     "Hide CAPTCHA popups": [
       "HIDE_CAPTCHA_POPUPS"
+    ],
+    "Hide caption extras": [
+      "HIDE_CAPTION_SEARCH_WORDS",
+      "HIDE_CAPTION_HASHTAGS",
+      "HIDE_CAPTION_TRANSLATE_LINK"
     ],
     "Hide comment popup ads": [
       "HIDE_COMMENT_EGGS"
@@ -289,6 +300,9 @@
     "Hide floating promotions": [
       "HIDE_HOMEPAGE_COIN",
       "HIDE_PROFILE_REWARDS_SHORTCUT"
+    ],
+    "Hide hashtag page button": [
+      "HIDE_HASHTAG_BUTTON"
     ],
     "Hide inbox items": [
       "HIDE_INBOX_NEW_FOLLOWERS",
@@ -327,6 +341,9 @@
     ],
     "Hide the launcher shortcuts": [
       "HIDE_LAUNCHER_SHORTCUTS"
+    ],
+    "Hide TikTok's sticker sets": [
+      "HIDE_TIKTOK_STICKER_SETS"
     ],
     "Hide video overlays": [
       "HIDE_FULLSCREEN_BUTTON",
@@ -415,6 +432,9 @@
     ],
     "Open the comments at full height": [
       "COMMENTS_FULL_HEIGHT"
+    ],
+    "Paused video buttons": [
+      "PAUSED_TRANSLATE"
     ],
     "Picture-in-picture": [
       "PICTURE_IN_PICTURE"
@@ -547,6 +567,13 @@
     "Skip update checks": [
       "SKIP_UPDATE_CHECKS"
     ],
+    "Smaller text sizes": [
+      "SMALLER_TEXT_SIZES",
+      "SMALLER_TEXT_SIZE_LEVEL"
+    ],
+    "Split activity list": [
+      "SPLIT_ACTIVITY_LIST"
+    ],
     "Stay on the video in full screen": [
       "FULL_SCREEN_HOLD"
     ],
@@ -581,6 +608,9 @@
       "TRANSLATE_INTO",
       "COMMENT_TRANSLATE_BUTTON",
       "SHOW_TRANSLATION_SETTINGS"
+    ],
+    "Translate one comment": [
+      "COMMENT_TRANSLATION_LANGUAGES"
     ],
     "Turn off haptics": [
       "TURN_OFF_HAPTICS"
@@ -665,6 +695,8 @@
     "CAPTION_REGULAR_WEIGHT": "Runtime state or legacy migration data; not a configurable feature default.",
     "RECENT_SETTINGS_SEARCHES": "Runtime state or legacy migration data; not a configurable feature default.",
     "RISK_NOTICE_DISMISSED": "Runtime state or legacy migration data; not a configurable feature default.",
+    "SPLIT_ACTIVITY_BOTTOM_HIDDEN": "Runtime state or legacy migration data; not a configurable feature default.",
+    "SPLIT_ACTIVITY_LIKES_FIRST": "Runtime state or legacy migration data; not a configurable feature default.",
     "LAUNCHER_SHORTCUTS_REMOVED": "Runtime state or legacy migration data; not a configurable feature default.",
     "AUTO_STREAK_STATE": "Runtime state or legacy migration data; not a configurable feature default.",
     "FEED_NAVIGATION_OBSERVED_TABS": "Runtime state or legacy migration data; not a configurable feature default.",

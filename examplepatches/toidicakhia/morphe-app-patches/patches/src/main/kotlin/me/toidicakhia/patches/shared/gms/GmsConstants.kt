@@ -2,10 +2,26 @@
 package me.toidicakhia.patches.shared.gms
 
 internal object GmsConstants {
+    /**
+     * MicroG-RE 7.x vendor group ID. Kept as the default so patches stay
+     * compatible with existing MicroG-RE installs; Morphe MicroG 8.x uses
+     * [MORPHE_GMS_CORE_VENDOR_GROUP_ID] and is selectable in the options.
+     */
     const val GMS_CORE_VENDOR_GROUP_ID = "app.revanced"
     const val GMS_CORE_PACKAGE_NAME = "$GMS_CORE_VENDOR_GROUP_ID.android.gms"
 
-    val QUERIES_PACKAGES = listOf(GMS_CORE_PACKAGE_NAME, "com.mgoogle.android.gms", "org.microg.gms")
+    /** Morphe MicroG 8.x vendor group ID (package `app.morphe.android.gms`). */
+    const val MORPHE_GMS_CORE_VENDOR_GROUP_ID = "app.morphe"
+    const val MORPHE_GMS_CORE_PACKAGE_NAME = "$MORPHE_GMS_CORE_VENDOR_GROUP_ID.android.gms"
+
+    // Every known MicroG package variant is declared so the patched app can
+    // see whichever provider is installed on Android 11+.
+    val QUERIES_PACKAGES = listOf(
+        MORPHE_GMS_CORE_PACKAGE_NAME,
+        GMS_CORE_PACKAGE_NAME,
+        "com.mgoogle.android.gms",
+        "org.microg.gms",
+    )
 
     // Permission and service-action name sets aligned with upstream
     // Morphe's GmsCore support (MorpheApp/morphe-patches, ported in
@@ -175,8 +191,9 @@ internal object GmsConstants {
 
     // AndroidX Credentials Google ID token credential option type. The
     // GmsCore chooser/provider compares the option type against a constant
-    // built from its own BASE_PACKAGE_NAME (e.g.
-    // "app.revanced.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"),
+    // built from its own BASE_PACKAGE_NAME (e.g. "app.morphe.android.libraries.
+    // identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL" for Morphe MicroG 8,
+    // or "app.revanced.android..." for MicroG-RE 7),
     // so the stock "com.google..." type must be rewritten to the vendor
     // prefix or sign-in finishes immediately with NoCredentialException
     // ("Unsupported type") before any account is consulted. The bundle

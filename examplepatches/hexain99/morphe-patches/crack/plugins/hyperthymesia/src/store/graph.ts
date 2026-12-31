@@ -57,7 +57,7 @@ export interface Candidate {
   body: string;
   /** What a state holds, or null. */
   value: string | null;
-  /** The message position that supports the row, 0 for an authored one. */
+  /** The position of the message that supports the row, as the chat is numbered now, 0 for an authored one. */
   pos: number;
   /** The title of the collection the row is a rule of, or '' for a row of the room's own chain. */
   source: string;
@@ -218,7 +218,40 @@ pins AS (
 )`;
 
 export const ROOM_HEAD = 'SELECT head, 0 FROM room WHERE chat_id = ?';
-const CHECKPOINT = 'SELECT ?, 0';
+export const CHECKPOINT = 'SELECT ?, 0';
+
+const positionsOf = (json: string): Array<number> => {
+  const positions: unknown = JSON.parse(json);
+  return Array.isArray(positions) ? positions.map(Number) : [];
+};
+
+/**
+ * Gives where the message is now that a checkpoint of the chain stored at a position, since messages
+ * deleted later move the ones after them. A deleted message counts as the one before it, and a
+ * position stored outside the chain stays as it is.
+ */
+export async function placing(
+  db: PalaceDatabase,
+  start: typeof ROOM_HEAD | typeof CHECKPOINT,
+  of: string | number,
+): Promise<(checkpointId: number, pos: number) => number> {
+  const rows = await db.query(
+    `${historyFrom(start)} SELECT c.id, c.deleted_pos FROM history h JOIN checkpoint c ON c.id = h.cp ORDER BY h.distance DESC`,
+    [of],
+  );
+  const chain = new Set(rows.map((row) => Number(row.id)));
+  const deletions = rows.flatMap((row) =>
+    typeof row.deleted_pos === 'string'
+      ? [{ id: Number(row.id), deleted: positionsOf(row.deleted_pos) }]
+      : [],
+  );
+  return (checkpointId, pos) =>
+    chain.has(checkpointId)
+      ? deletions
+          .filter(({ id }) => id > checkpointId)
+          .reduce((at, { deleted }) => at - deleted.filter((each) => each <= at).length, pos)
+      : pos;
+}
 
 /** The order rules read back in: the order their nodes were first written. */
 const FIRST_WRITTEN = '(SELECT min(f.id) FROM revision f WHERE f.node_id = r.node_id)';
@@ -259,7 +292,7 @@ ranked AS (
   SELECT r.*, row_number() OVER (PARTITION BY r.node_id ORDER BY s.layer, s.distance, r.seq DESC) AS n
   FROM selected s JOIN revision r ON r.checkpoint_id = s.cp
 )
-SELECT r.id, r.node_id, k.kind, k.predicate, r.origin, r.title, r.body, r.value, r.pos, coalesce(l.title, '') AS source,
+SELECT r.id, r.node_id, r.checkpoint_id, k.kind, k.predicate, r.origin, r.title, r.body, r.value, r.pos, coalesce(l.title, '') AS source,
   (SELECT count(*) FROM ranked e WHERE e.node_id = r.node_id) - 1 AS earlier,
   c.collection_id, c.input_hash = '' AND c.collection_id IS NULL AS edited
 FROM ranked r JOIN node k ON k.id = r.node_id
@@ -556,6 +589,7 @@ export function createGraph(db: PalaceDatabase, orm: Orm): Graph {
 
     async candidates(chatId) {
       const rows = await db.query(CANDIDATES, [chatId]);
+      const place = await placing(db, ROOM_HEAD, chatId);
       return rows.map((row) => ({
         revision: number(row.id),
         nodeId: text(row.node_id),
@@ -565,7 +599,7 @@ export function createGraph(db: PalaceDatabase, orm: Orm): Graph {
         title: text(row.title),
         body: text(row.body),
         value: typeof row.value === 'string' ? row.value : null,
-        pos: number(row.pos),
+        pos: place(number(row.checkpoint_id), number(row.pos)),
         source: text(row.source),
         earlier: number(row.earlier),
         collectionId: typeof row.collection_id === 'string' ? row.collection_id : null,

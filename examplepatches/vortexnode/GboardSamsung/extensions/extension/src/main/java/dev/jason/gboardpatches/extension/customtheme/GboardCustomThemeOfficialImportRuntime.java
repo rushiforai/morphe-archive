@@ -45,7 +45,7 @@ public final class GboardCustomThemeOfficialImportRuntime {
                                     launchZipPicker(peer, activity);
                                 }
                             })
-                    .setNegativeButton(android.R.string.cancel, null)
+                    .setNegativeButton(text(activity, R.string.gboard_patches_dialog_cancel), null)
                     .show();
             return true;
         } catch (Throwable failure) {

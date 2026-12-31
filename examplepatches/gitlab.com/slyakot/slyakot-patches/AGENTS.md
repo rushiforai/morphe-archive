@@ -120,6 +120,10 @@ To add a tool, add it to `scripts/setup-dev-env.sh` so the next thread has it to
      with **Use prereleases** turned on in Morphe Manager.
   2. When the user approves, fast-forward `main` to `dev` and push. This publishes the
      stable release, and CI fast-forwards `dev` back to `main`.
+- `dev` normally ends in a `[skip ci]` commit, so fast-forwarding `main` to it starts no
+  pipeline, and one cannot be started through the API (the jobs only run for `push` and
+  `web`). Put a small `docs`/`chore` commit on top first, for example
+  `git commit --allow-empty -m "chore: release the dev changes as stable"`.
 - CI pushes its own `chore: Release ...` / `Publish ...` commits (`[skip ci]`), so run
   `git pull --rebase origin <branch>` before committing or pushing. Never hand-edit
   `gradle.properties` `version`, `CHANGELOG.md` or `patches-bundle.json`: CI writes

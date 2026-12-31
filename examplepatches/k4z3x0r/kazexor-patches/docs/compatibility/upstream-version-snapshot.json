@@ -3,11 +3,25 @@
   "source": "Per-channel public store or official app page",
   "entries": [
     {
-      "packageName": "com.google.android.apps.photos",
-      "version": "8.4.0.1038368332",
-      "updatedMs": 1797546884875,
+      "packageName": "com.booking",
+      "version": "71.8.2",
+      "updatedMs": 1798145137000,
       "available": true,
-      "sourceFingerprint": "1771d384d9ec1e61"
+      "sourceFingerprint": ""
+    },
+    {
+      "packageName": "com.facebook.orca",
+      "version": "590.0.0.61.199",
+      "updatedMs": 1797477387000,
+      "available": true,
+      "sourceFingerprint": ""
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "version": null,
+      "updatedMs": 1796766110000,
+      "available": true,
+      "sourceFingerprint": ""
     },
     {
       "packageName": "com.locket.Locket",
@@ -18,15 +32,15 @@
     },
     {
       "packageName": "com.netflix.mediaclient",
-      "version": "9.96.1 build 16 74920",
-      "updatedMs": 1797546884875,
+      "version": null,
+      "updatedMs": 1797298663000,
       "available": true,
-      "sourceFingerprint": "f0511d591cec4b66"
+      "sourceFingerprint": ""
     },
     {
       "packageName": "com.zing.zalo",
-      "version": "26.12.01",
-      "updatedMs": 1797560610000,
+      "version": "26.12.02.r1",
+      "updatedMs": 1798095917000,
       "available": true,
       "sourceFingerprint": ""
     }

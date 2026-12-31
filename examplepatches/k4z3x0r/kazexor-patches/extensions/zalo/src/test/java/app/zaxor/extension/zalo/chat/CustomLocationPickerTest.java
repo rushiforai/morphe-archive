@@ -72,4 +72,14 @@ public class CustomLocationPickerTest {
         assertFalse(CustomLocationBridge.moveMapCamera(null, 10.7, 106.7));
         assertFalse(CustomLocationBridge.readMapCenter(null, new double[2]));
     }
+
+    @Test
+    public void buildOsmMapHtmlIncludesTilesAndBridge() {
+        String html = CustomLocationPicker.buildOsmMapHtml(11.037523, 106.354905, true);
+        org.junit.Assert.assertTrue(html.contains("11.037523"));
+        org.junit.Assert.assertTrue(html.contains("106.354905"));
+        org.junit.Assert.assertTrue(html.contains("https://tile.openstreetmap.org/"));
+        org.junit.Assert.assertTrue(html.contains("window.setMapCenter"));
+        org.junit.Assert.assertTrue(html.contains("KazeMap.onMoveEnd"));
+    }
 }

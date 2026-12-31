@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="truequeue_section_mine">Dans ta file (%s)</string>
+    <string name="truequeue_section_rest">À suivre</string>
+    <string name="truequeue_section_rest_from">À suivre de : %s</string>
+    <string name="truequeue_clear">Effacer</string>
+    <string name="truequeue_cleared">File effacée</string>
+    <string name="truequeue_cleared_old">Ancienne file effacée</string>
+    <string name="truequeue_undo">Annuler</string>
+    <string name="truequeue_added">Ajouté à la file d\'attente</string>
+
+    <string name="truequeue_settings">TrueQueue</string>
+    <string name="truequeue_settings_summary">File d\'attente personnelle et geste d\'ajout</string>
+    <string name="truequeue_personal_queue">File d\'attente personnelle</string>
+    <string name="truequeue_personal_queue_summary">Les titres que tu ajoutes passent juste après le titre en cours, avant la suite de la playlist. Ils restent quand tu lances une autre playlist ou la lecture aléatoire.</string>
+    <string name="truequeue_lifetime">Effacer une ancienne file</string>
+    <string name="truequeue_lifetime_summary">Après %s sans musique, lancer autre chose efface les titres que tu avais ajoutés. Reprendre la même musique les garde.</string>
+    <string name="truequeue_lifetime_summary_never">Jamais. Tes titres restent jusqu\'à ce qu\'ils soient joués ou que tu les effaces.</string>
+    <string name="truequeue_lifetime_30">30 minutes</string>
+    <string name="truequeue_lifetime_60">1 heure</string>
+    <string name="truequeue_lifetime_120">2 heures</string>
+    <string name="truequeue_lifetime_720">12 heures</string>
+    <string name="truequeue_lifetime_0">Jamais</string>
+    <string name="truequeue_swipe_to_queue">Glisser pour ajouter</string>
+    <string name="truequeue_swipe_to_queue_summary">Glisse un titre vers la droite pour l\'ajouter à la file d\'attente. Ce geste remplace le « Lire ensuite » de l\'appli.</string>
+</resources>

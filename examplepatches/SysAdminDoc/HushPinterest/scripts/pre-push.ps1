@@ -69,6 +69,11 @@ foreach ($envName in @('HUSHPINTEREST_DESKTOP_JAR', 'HUSHPINTEREST_FIXTURE_DIR',
 # start this hook themselves) takes the push it's checking for a release push of its own.
 $script:releasePush = $env:HUSHPINTEREST_RELEASE_GATE -eq '1'
 if (Test-Path Env:\HUSHPINTEREST_RELEASE_GATE) { Remove-Item -LiteralPath Env:\HUSHPINTEREST_RELEASE_GATE }
+# The shared Hush release driver sets this for its own pushes (the cut, the tag, the index). It has
+# run the suites, every patch on every declared build and the walk on that commit already, so those
+# pushes get the quick commit checks and not the gate a second time.
+$script:releaseDriver = $env:HUSHPINTEREST_RELEASE_DRIVER -eq '1'
+if (Test-Path Env:\HUSHPINTEREST_RELEASE_DRIVER) { Remove-Item -LiteralPath Env:\HUSHPINTEREST_RELEASE_DRIVER }
 
 $zeroObject = '0' * 40
 # The tip of each pushed ref, peeled, filled in by Get-PushedPaths. The build gate builds each of
@@ -583,6 +588,10 @@ try {
     # clean-worktree build run for a release push (HUSHPINTEREST_RELEASE_GATE=1, a tag, or the
     # index on main), with HUSHPINTEREST_FULL_GATE=1, or for a run by hand with -ChangedPaths or
     # -PushedRefs, which the routing contracts use.
+    if ($script:releaseDriver) {
+        Write-Step 'release driver push: commit checks passed; the driver ran the suites, the apply and the walk on this commit itself'
+        exit 0
+    }
     $fullGateWanted = $script:releasePush -or $script:rewritesIndex -or $env:HUSHPINTEREST_FULL_GATE -eq '1' -or
         $PSBoundParameters.ContainsKey('ChangedPaths') -or $PSBoundParameters.ContainsKey('PushedRefs') -or
         "$refs" -match '(?m)^\s*\S+\s+(?!0{40})[0-9a-f]{40}\s+refs/tags/'

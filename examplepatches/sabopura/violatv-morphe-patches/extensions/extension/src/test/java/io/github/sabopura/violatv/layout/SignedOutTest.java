@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
 
-import java.lang.reflect.Field;
 import java.util.Arrays;
 
 import org.junit.After;
@@ -17,7 +16,7 @@ import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
-import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /** Routing while signed out: on to the main screen for screens that need no account; the login screens stay. */
 public class SignedOutTest {
@@ -35,18 +34,9 @@ public class SignedOutTest {
 
     @Before
     @After
-    public void reset() throws ReflectiveOperationException {
-        Field failed = Guard.class.getDeclaredField("FAILED");
-        failed.setAccessible(true);
-        Arrays.fill((boolean[]) failed.get(null), false);
-        switches(Features.DEFAULT_ON.clone());
+    public void reset() {
+        Switches.resetFlags();
         SignedOut.routing(null);
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
     }
 
     /** The screens of [screens] the routing treats as signed in, for someone [signedIn] or not. */
@@ -71,12 +61,10 @@ public class SignedOutTest {
     }
 
     @Test
-    public void offOrAfterAFailureEverySignedOutRouteGoesToLogin() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.INTERFACE_SIGNED_OUT] = false;
-        switches(values);
+    public void offOrAfterAFailureEverySignedOutRouteGoesToLogin() {
+        Switches.defaultsWithOff(Features.INTERFACE_SIGNED_OUT);
         assertEquals("", signedInFor(false, Screen.Default, Screen.Browse));
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.INTERFACE_SIGNED_OUT));
+        Switches.truncateAt(Features.INTERFACE_SIGNED_OUT);
         assertEquals("", signedInFor(false, Screen.Default));
         assertTrue(Guard.failed(Features.INTERFACE_SIGNED_OUT));
     }
@@ -90,15 +78,13 @@ public class SignedOutTest {
     }
 
     @Test
-    public void theMainScreenShowsItsTabsSignedOutWhileOn() throws ReflectiveOperationException {
+    public void theMainScreenShowsItsTabsSignedOutWhileOn() {
         assertTrue(tabs(true));
         assertTrue(tabs(false));
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.INTERFACE_SIGNED_OUT] = false;
-        switches(values);
+        Switches.defaultsWithOff(Features.INTERFACE_SIGNED_OUT);
         assertFalse(tabs(false));
         assertTrue(tabs(true));
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.INTERFACE_SIGNED_OUT));
+        Switches.truncateAt(Features.INTERFACE_SIGNED_OUT);
         assertFalse(tabs(false));
         assertTrue(Guard.failed(Features.INTERFACE_SIGNED_OUT));
     }

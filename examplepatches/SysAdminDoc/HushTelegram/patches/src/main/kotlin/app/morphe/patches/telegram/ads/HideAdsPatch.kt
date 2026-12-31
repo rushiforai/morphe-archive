@@ -21,19 +21,30 @@ import app.morphe.patches.telegram.misc.extension.freeLocalsAt
 import app.morphe.patches.telegram.misc.extension.handleTargets
 import app.morphe.patches.telegram.misc.extension.patchLog
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
+import app.morphe.patches.telegram.misc.extension.requireLocals
 import app.morphe.patches.telegram.misc.extension.returnEarlyWhen
 import app.morphe.patches.telegram.misc.extension.telegramExtensionPatch
 import app.morphe.patches.telegram.misc.extension.writeStub
+import app.morphe.patches.telegram.misc.localcontrols.Mention
+import app.morphe.patches.telegram.misc.localcontrols.classDefsMentioning
 import app.morphe.patches.telegram.misc.localcontrols.requireReachable
 import app.morphe.patches.telegram.misc.settings.settingsPatch
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.indexOfFirstInstruction
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import app.morphe.util.names.addInstructionsWithLabels
 import app.morphe.util.names.origDefiningClass
 import app.morphe.util.names.origName
 import app.morphe.util.names.origString
@@ -121,6 +132,10 @@ private const val NODE_INFO = "Landroid/view/accessibility/AccessibilityNodeInfo
  * With the switch off that row is back, and Telegram draws its Ad badge without putting it in the
  * row's text for a screen reader, so TalkBack read it as an ordinary result (S22, 2026-10-30).
  * [nameSearchAds] has the row say it. A build that can't have that keeps the three requests.
+ *
+ * Plus Messenger also shows ads of its own from Google's ad SDK, which Telegram's builds don't
+ * carry. With channels answering as ones with no sponsored message, Plus put its own native ad in
+ * the slot at a channel's end instead (#187). [hidePlusAds] keeps those from being asked for.
  */
 @Suppress("unused")
 val hideAdsPatch = bytecodePatch(
@@ -167,6 +182,8 @@ val hideAdsPatch = bytecodePatch(
         }
 
         nameSearchAds()?.let { patchLog.warning("$PATCH: $it. A screen reader won't say that a sponsored search row is an ad.") }
+
+        hidePlusAds().forEach { (ad, why) -> patchLog.warning("$PATCH: $why. Plus Messenger's ${ad.what} can still show.") }
 
         enableStatus("hideAds")
     }
@@ -216,6 +233,226 @@ private fun BytecodePatchContext.nameSearchAds(): String? {
         e.message
     }
 }
+
+/** Every ad unit Plus Messenger asks Google's ad SDK for starts with its publisher id. */
+internal const val PLUS_AD_UNITS = "ca-app-pub-6698320528297151/"
+
+/** What every ad load from Google's ad SDK is handed. Telegram's own builds have no such class. */
+internal const val AD_REQUEST = "Lcom/google/android/gms/ads/AdRequest;"
+
+/** The word Plus's banner logs when one comes back empty, right before it gives the space back. */
+internal const val PLUS_BANNER_FAILED = "onAdFailedToLoad"
+
+private const val FRAME_LAYOUT = "Landroid/widget/FrameLayout;"
+private const val CREATE_VIEW_SHAPE = "(Landroid/content/Context;)Landroid/view/View;"
+
+/** The kinds of ad Plus Messenger loads itself, each covered on its own. */
+internal enum class PlusAd(val what: String) {
+    BANNER("banner ads"),
+    NATIVE("native ads in chats"),
+    CHAT_LIST("ad in the chat list"),
+    SETTINGS_SPACE("banner space on its settings pages"),
+}
+
+/**
+ * Keeps Plus Messenger's own ads from being asked for. Telegram's builds have no ad SDK, so they
+ * have nothing here to change and nothing to warn about.
+ *
+ * Plus loads every ad itself, each from a method that builds an `AdRequest` for one of its own ad
+ * units, so the methods that do are found by what they build and by the publisher id in front of
+ * the unit, never by their renamed names. Each starts by asking the extension, and while the switch
+ * is on none of them asks Google for anything:
+ *
+ * - the banner loader, used at the top of the chat list, a chat and Plus's settings pages, takes
+ *   the path Plus takes when a banner comes back empty: it hides the banner's box and tells the
+ *   screen that asked, which gives back the space the screen kept for it;
+ * - the native ad loader, used at a channel's end and between its posts, answers as one that
+ *   started nothing, so no row is added;
+ * - the chat list's own native ad loader returns at once, which leaves its row empty, as with no
+ *   ad to show;
+ * - the two settings pages that keep a strip at the top for a banner skip it, the way they do when
+ *   Plus doesn't show one.
+ *
+ * Only the loading is skipped. Nothing here reads, sets or answers Plus's ad-free purchase, its
+ * Premium check or the reward for watching an ad, and the ad a user asks to watch for that reward
+ * stays as it is.
+ *
+ * Found by reading Plus 13.4.3.0 (22790) on 2026-12-28 after #187: with Telegram's sponsored
+ * message answered as none, Plus filled that slot at a channel's end with its own native ad.
+ *
+ * @return each kind of Plus ad this build keeps, with why; empty when every one is covered or the
+ *         app has none
+ */
+private fun BytecodePatchContext.hidePlusAds(): Map<PlusAd, String> {
+    val loaders = classDefsMentioning(Mention.type(AD_REQUEST)).flatMap { it.methods }.filter { method ->
+        method.code().any { it.opcode == Opcode.NEW_INSTANCE && it.ref() == AD_REQUEST }
+    }
+    if (loaders.isEmpty()) return emptyMap()
+    val units = mutableMapOf<String, Boolean>()
+    fun unitGetter(call: MethodReference): Boolean = units.getOrPut(call.toString()) {
+        classDefByOrNull(call.definingClass)?.methods?.singleOrNull { it.sameShape(call) }?.code()?.any { it.loadsPlusUnit() } == true
+    }
+    // Plus's own loads name one of its units, straight or through the method that picks one. A
+    // merged class that switches between several jobs is left whole.
+    val own = loaders.filter { method ->
+        method.code().none { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH } &&
+            method.code().any { instruction ->
+                instruction.loadsPlusUnit() || (instruction.opcode == Opcode.INVOKE_STATIC &&
+                    ((instruction as ReferenceInstruction).reference as MethodReference).let { call ->
+                        call.returnType == "Ljava/lang/String;" && call.parameterTypes.map(CharSequence::toString) == listOf("I") && unitGetter(call)
+                    })
+            }
+    }
+    if (own.isEmpty()) return emptyMap()
+    val missing = mutableMapOf<PlusAd, String>()
+    fun instance(method: Method) = !AccessFlags.STATIC.isSet(method.accessFlags)
+
+    val banner = own.filter { instance(it) && it.returnType == "V" && it.params() == listOf("Ljava/lang/String;") }.singleOrNull()
+    if (banner == null) {
+        missing[PlusAd.BANNER] = "no single method of Plus's loads a banner for an ad unit"
+        missing[PlusAd.SETTINGS_SPACE] = missing.getValue(PlusAd.BANNER)
+    } else {
+        skipPlusBanners(banner)?.let { missing[PlusAd.BANNER] = it }
+        skipPlusBannerSpace(banner)?.let { missing[PlusAd.SETTINGS_SPACE] = it }
+    }
+
+    val native = own.filter {
+        it.returnType == "Z" && it.params().size == 3 && it.params()[0] == "Landroid/content/Context;" && it.params()[1] == "Z"
+    }.singleOrNull()
+    if (native == null) missing[PlusAd.NATIVE] = "no single method of Plus's loads a native ad for a chat"
+    else tgMutableClassDefBy(native.definingClass).methods.single { it.sameShape(native) }
+        .returnEarlyWhen(PATCH, "$ADS->skipPlusNativeAd()Z", "const/4 v0, 0x0\nreturn v0")
+
+    val chatList = own.filter { instance(it) && it.returnType == "V" && it.params().isEmpty() }.singleOrNull()
+    if (chatList == null) missing[PlusAd.CHAT_LIST] = "no single method of Plus's loads the chat list's native ad"
+    else tgMutableClassDefBy(chatList.definingClass).methods.single { it.sameShape(chatList) }
+        .returnEarlyWhen(PATCH, "$ADS->skipPlusNativeAd()Z", "return-void")
+    return missing
+}
+
+/**
+ * Puts a question to the extension at the start of Plus's banner loader. On true it does what the
+ * banner's own failure listener does with an empty answer, before any ad view exists or a retry is
+ * queued: hides the banner's box and calls the failure method of the screen's listener, which in a
+ * chat removes the box and gives back the space kept for it.
+ *
+ * @return why the loader couldn't be hooked, with nothing changed, or null once it has been
+ */
+private fun BytecodePatchContext.skipPlusBanners(loader: Method): String? {
+    val owner = loader.definingClass
+    val box = loader.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+        .filter { it.definingClass == owner && it.type == FRAME_LAYOUT }.map { it.toString() }.distinct().singleOrNull()
+        ?: return "Plus's banner loader doesn't fill one box of its own"
+    // The banner's failure listener reads the box, hides it and then tells the screen's listener.
+    val told = classDefsMentioning(Mention.string(PLUS_BANNER_FAILED)).flatMap { it.methods }.filter { method ->
+        method.code().any { it.opcode == Opcode.CONST_STRING && it.ref() == PLUS_BANNER_FAILED } &&
+            method.code().any { it.opcode == Opcode.IGET_OBJECT && it.ref() == box }
+    }.flatMap { method ->
+        val code = method.code()
+        code.indices.mapNotNull { i ->
+            val read = code[i].takeIf { it.opcode == Opcode.IGET_OBJECT } ?: return@mapNotNull null
+            val field = (read as ReferenceInstruction).reference as FieldReference
+            if (field.definingClass != owner || field.type == FRAME_LAYOUT) return@mapNotNull null
+            val register = (read as TwoRegisterInstruction).registerA
+            var next = i + 1
+            val test = code.getOrNull(next)
+            if ((test?.opcode == Opcode.IF_EQZ || test?.opcode == Opcode.IF_NEZ) && (test as OneRegisterInstruction).registerA == register) next++
+            val call = code.getOrNull(next)?.takeIf { it.opcode == Opcode.INVOKE_INTERFACE } as? FiveRegisterInstruction
+                ?: return@mapNotNull null
+            val failed = (call as ReferenceInstruction).reference as MethodReference
+            if (call.registerCount != 1 || call.registerC != register || failed.definingClass != field.type ||
+                failed.parameterTypes.isNotEmpty() || failed.returnType != "V"
+            ) return@mapNotNull null
+            field.toString() to failed.toString()
+        }
+    }.distinct().singleOrNull() ?: return "Plus's banner has no one failure listener that tells its screen"
+    val method = tgMutableClassDefBy(owner).methods.single { it.sameShape(loader) }
+    val self = method.implementation!!.registerCount - 2
+    if (self > 15) return "Plus's banner loader is out of an instance field read's reach"
+    method.requireLocals(PATCH, 2)
+    method.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static {}, $ADS->skipPlusBanner()Z
+            move-result v0
+            if-eqz v0, :hush_keep
+            iget-object v0, p0, $box
+            if-eqz v0, :hush_hidden
+            const/16 v1, 0x8
+            invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+            :hush_hidden
+            iget-object v0, p0, ${told.first}
+            if-eqz v0, :hush_told
+            invoke-interface {v0}, ${told.second}
+            :hush_told
+            return-void
+        """,
+        ExternalLabel("hush_keep", method.getInstruction(0)),
+    )
+    return null
+}
+
+/**
+ * Plus's settings pages keep a strip at the top of their list for a banner, which an empty banner
+ * would leave blank. Each page's `createView` decides on one test whether to keep the strip and
+ * start the banner; that test is put to the extension first, and on true the page takes the way it
+ * takes when Plus shows no banner. Only the page's own copy of the answer changes.
+ *
+ * @return why the pages couldn't be covered, with none of them changed, or null once all were
+ */
+private fun BytecodePatchContext.skipPlusBannerSpace(loader: Method): String? {
+    val owner = loader.definingClass
+    val setup = classDefByOrNull(owner)?.methods?.filter { method ->
+        method.params().contains(FRAME_LAYOUT) && method.code().any { it.ref() == loader.descriptor() }
+    }?.singleOrNull()?.descriptor() ?: return "Plus's banner has no one setup for a box"
+    val pages = classDefsMentioning(Mention.type(owner)).flatMap { it.methods }.filter { method ->
+        method.name == "createView" && method.shape() == CREATE_VIEW_SHAPE && method.code().any { it.ref() == setup }
+    }
+    if (pages.isEmpty()) return "no settings page of Plus's starts a banner"
+    val gates = pages.map { page ->
+        val method = tgMutableClassDefBy(page.definingClass).methods.single { it.sameShape(page) }
+        val code = method.instructions.toList()
+        val start = code.indexOfFirst { it.ref() == setup }
+        // The nearest test above the banner that jumps past it, on a switch the page just read.
+        val test = code.indices.filter { it < start && code[it].opcode == Opcode.IF_EQZ }
+            .lastOrNull { (code[it] as BuilderOffsetInstruction).target.location.index > start }
+            ?: return "${page.definingClass}'s page starts its banner with no test that skips it"
+        val register = (code[test] as OneRegisterInstruction).registerA
+        val read = (test - 1 downTo maxOf(0, test - 4)).firstOrNull { i ->
+            code[i].opcode.setsRegister() && (code[i] as? OneRegisterInstruction)?.registerA == register
+        }
+        if (read == null || code[read].opcode !in BOOLEAN_READS) {
+            return "${page.definingClass}'s page doesn't decide on its banner from a switch it reads"
+        }
+        Triple(method, test, register)
+    }
+    for ((method, test, register) in gates) {
+        val answer = method.freeLocalsAt(PATCH, test, 1, highest = 255).single()
+        method.addInstructionsAtControlFlowLabel(
+            test,
+            """
+                invoke-static {}, $ADS->skipPlusBanner()Z
+                move-result v$answer
+                if-eqz v$answer, :hush_keep
+                const/16 v$register, 0x0
+            """,
+            ExternalLabel("hush_keep", method.getInstruction(test)),
+        )
+    }
+    return null
+}
+
+private val BOOLEAN_READS = setOf(Opcode.IGET_BOOLEAN, Opcode.SGET_BOOLEAN)
+
+private fun Method.code(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+private fun Method.params() = parameterTypes.map(CharSequence::toString)
+private fun Method.shape() = params().joinToString("", "(", ")") + returnType
+private fun Method.descriptor() = "$definingClass->$name${shape()}"
+private fun Method.sameShape(call: MethodReference) =
+    name == call.name && returnType == call.returnType && params() == call.parameterTypes.map(CharSequence::toString)
+private fun Instruction.ref(): String? = (this as? ReferenceInstruction)?.reference?.toString()
+private fun Instruction.loadsPlusUnit() = (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) &&
+    ((this as ReferenceInstruction).reference as StringReference).string.startsWith(PLUS_AD_UNITS)
 
 /** The places Telegram asks for sponsored messages. */
 private enum class AdRequest { CHANNEL, VIDEO, SEARCH }

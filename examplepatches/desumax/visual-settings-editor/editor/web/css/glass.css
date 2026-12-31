@@ -36,7 +36,8 @@
   --g-card-edge: inset 0 0 0 1px var(--g-card-rim), inset 0 1px 0 rgba(255,255,255,calc(.42 * var(--g-k)));
   --g-ctl: rgba(255,255,255,.09);
   --g-lift: 0 1px 2px rgba(0,0,0,.28), 0 3px 8px rgba(0,0,0,.22); /* the permanent shading under every control, toggle, pill and button */
-  --g-ctl-edge: inset 0 0 0 1px rgba(255,255,255,calc(.2 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.4 * var(--g-k))), var(--g-lift);
+  --g-ctl-ring: rgba(255,255,255,calc(.2 * var(--g-k))); --g-ctl-top: rgba(255,255,255,calc(.4 * var(--g-k)));
+  --g-ctl-edge: inset 0 0 0 1px var(--g-ctl-ring), inset 0 1px 0 var(--g-ctl-top), var(--g-lift);
   --g-thumb-edge: inset 0 0 0 1px rgba(255,255,255,calc(.3 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.6 * var(--g-k))), 0 4px 12px rgba(0,0,0,.3);
   --g-on: rgba(44,116,62,.88); --g-off: rgba(128,46,46,.88); --g-blue: rgba(30,90,168,.86); --g-white: rgba(255,255,255,.82); --g-def: rgba(78,80,94,.8);
   --g-fill: rgba(62,166,255,.8);
@@ -53,7 +54,8 @@
     linear-gradient(rgba(62,166,255,0) 34%, var(--g-fill) 34% 66%, rgba(62,166,255,0) 66%) left center / 40% 100% no-repeat,
     radial-gradient(ellipse 44% 30% at 62% 50%, rgba(255,255,255,.13) 0 70%, rgba(255,255,255,0) 100%),
     linear-gradient(rgba(255,255,255,0) 34%, rgba(255,255,255,.09) 34% 66%, rgba(255,255,255,0) 66%) right center / 50% 100% no-repeat;
-  --g-knob-edge: inset 5px 0 6px -3px rgba(62,166,255,calc(.7 * var(--g-k))), inset 0 0 0 1px rgba(255,255,255,calc(.62 * var(--g-k))), inset 0 1px 1px rgba(255,255,255,calc(.95 * var(--g-k))), inset 0 -2px 3px rgba(190,225,255,calc(.45 * var(--g-k))), inset 0 0 7px rgba(120,190,255,calc(.4 * var(--g-k))), 0 0 10px rgba(62,166,255,.35), 0 4px 12px rgba(0,0,0,.35);
+  --g-knob-edge-in: inset 5px 0 6px -3px rgba(62,166,255,calc(.7 * var(--g-k))), inset 0 0 0 1px rgba(255,255,255,calc(.62 * var(--g-k))), inset 0 1px 1px rgba(255,255,255,calc(.95 * var(--g-k))), inset 0 -2px 3px rgba(190,225,255,calc(.45 * var(--g-k))), inset 0 0 7px rgba(120,190,255,calc(.4 * var(--g-k)));
+  --g-knob-edge: var(--g-knob-edge-in), 0 0 10px rgba(62,166,255,.35), 0 4px 12px rgba(0,0,0,.35);
   --g-dlg: rgba(22,22,30,.4);
   --g-dlg-edge: inset 0 0 0 1px rgba(255,255,255,calc(.24 * var(--g-k))), inset 0 1.5px 0 rgba(255,255,255,calc(.55 * var(--g-k))), 0 20px 50px rgba(0,0,0,.5);
   --g-press: rgba(255,255,255,.16); --g-line: rgba(255,255,255,.1);
@@ -180,10 +182,39 @@ html.inapp .phone.theme-glass #picker { border-radius: 0; box-shadow: none; -web
   background: var(--g-knob-paint-top), var(--g-knob-lens), var(--g-knob-tint); box-shadow: var(--g-knob-edge);
   -webkit-backdrop-filter: var(--gx-knob-fx); backdrop-filter: var(--gx-knob-fx); transition: transform .18s var(--ease); }
 html .theme-glass .ctl input[type=range]:active:not(.touchwait)::-webkit-slider-thumb { transform: scale(1.22); }
+/* Light and Full: the pill at rest is a picture of the glass it is under a finger (slider-glass.js knobPicture). The bar's
+   lit edge is painted, not a shadow, so that it stops at the pill too: the two round ends, then the top and bottom lines */
+.knobpic.theme-glass:not([data-gt="0"]) .ctl:not(.sgon) input[type=range]::-webkit-slider-runnable-track {
+  --a: calc((100% - 34px) * var(--pf, 0) + 1px); --b: calc((100% - 34px) * var(--pf, 0) + 33px); box-shadow: var(--g-lift);
+  background: radial-gradient(circle at 4px 4px, transparent 3px, var(--g-ctl-ring) 3px) left / 4px 8px no-repeat, radial-gradient(circle at 0 4px, transparent 3px, var(--g-ctl-ring) 3px) right / 4px 8px no-repeat,
+    linear-gradient(90deg, transparent 2px, var(--g-ctl-top) 2px var(--a), transparent var(--a) var(--b), var(--g-ctl-top) var(--b) calc(100% - 2px), transparent calc(100% - 2px)) top / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent 4px, var(--g-ctl-ring) 4px var(--a), transparent var(--a) var(--b), var(--g-ctl-ring) var(--b) calc(100% - 4px), transparent calc(100% - 4px)) top / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent 4px, var(--g-ctl-ring) 4px var(--a), transparent var(--a) var(--b), var(--g-ctl-ring) var(--b) calc(100% - 4px), transparent calc(100% - 4px)) bottom / 100% 1px no-repeat,
+    linear-gradient(90deg, var(--g-fill) var(--a), transparent var(--a) var(--b), var(--g-ctl) var(--b)); }
+.knobpic.theme-glass:not([data-gt="0"]) .ctl input[type=range]::-webkit-slider-thumb { background: var(--g-knob-pic) center / 100% 100% no-repeat, var(--g-knob-tint); box-shadow: 0 0 10px rgba(62,166,255,.35), 0 4px 12px rgba(0,0,0,.35); }
 .theme-glass .ctl input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--g-ctl); box-shadow: var(--g-ctl-edge); }
 .theme-glass .ctl input[type=range]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--g-fill); }
 .theme-glass .ctl input[type=range]::-moz-range-thumb { width: 34px; height: 24px; border-radius: 12px; border: 0; background: var(--g-knob-paint-top), var(--g-knob-lens), var(--g-knob-tint); box-shadow: var(--g-knob-edge); transition: transform .18s var(--ease); }
 html .theme-glass .ctl input[type=range]:active:not(.touchwait)::-moz-range-thumb { transform: scale(1.22); }
+/* a slider in use (slider-glass.js): its bar and pill, drawn by the glass (.sg) while the browser's own are hidden. --p: how
+   far it is pressed. The first b of the pill is its clear body, the second the painted lens the glass takes over from */
+.sgon { position: relative; }
+.theme-glass .sgon > input[type=range]::-webkit-slider-runnable-track { background: none; box-shadow: none; }
+.theme-glass .sgon > input[type=range]::-webkit-slider-thumb { opacity: 0; }
+.theme-glass .sgon > input[type=range]::-moz-range-track { background: none; box-shadow: none; }
+.theme-glass .sgon > input[type=range]::-moz-range-progress { background: none; }
+.theme-glass .sgon > input[type=range]::-moz-range-thumb { opacity: 0; }
+.sg { position: absolute; height: 0; pointer-events: none; z-index: 1; }
+.sgbar { position: absolute; left: 0; top: -4px; width: 100%; height: 8px; }
+.sgbar > i { position: absolute; left: 0; right: 0; top: 0; height: 8px; border-radius: 4px; }
+.sgbar:nth-child(2) > i { box-shadow: var(--g-ctl-edge); }
+/* the glow: the filled bar lights up beside the finger and fades out along the bar (u: a window whose mask fades) */
+.sgbar > u { position: absolute; left: -110px; width: 110px; top: -26px; height: 60px; opacity: var(--p); -webkit-mask-image: linear-gradient(to left, transparent 6px, #000 28px, transparent); mask-image: linear-gradient(to left, transparent 6px, #000 28px, transparent); }
+.sgbar > u > i { position: absolute; right: 0; top: 26px; height: 8px; border-radius: 4px; background: rgba(150,215,255,.55); box-shadow: 0 0 5px rgba(150,215,255,.9), 0 0 16px rgba(62,166,255,.95); }
+.sgknob { position: absolute; left: 0; top: 0; width: 34px; height: 24px; will-change: transform; filter: drop-shadow(0 calc(5px * var(--p)) calc(8px * var(--p)) rgba(0,0,0,calc(.4 * var(--p)))); }
+.sgknob > b { position: absolute; inset: 0; border-radius: 12px; }
+.sgknob > b:first-child { background: var(--g-knob-tint); box-shadow: 0 0 calc(10px + 8px * var(--p)) rgba(62,166,255,calc(.35 + .3 * var(--p))), 0 4px 12px rgba(0,0,0,.35); -webkit-backdrop-filter: var(--gx-knob-fx); backdrop-filter: var(--gx-knob-fx); }
+.sgknob > b:last-child { background: var(--g-knob-paint-top), var(--g-knob-lens); box-shadow: var(--g-knob-edge-in); }
 
 /* role: lock (plain paint: a cover never samples what is behind it). Glass, not grey ("in glass mode,
    the glass effect must be applied to the unlocking animation, instead of the grey colour"): the cover and the two

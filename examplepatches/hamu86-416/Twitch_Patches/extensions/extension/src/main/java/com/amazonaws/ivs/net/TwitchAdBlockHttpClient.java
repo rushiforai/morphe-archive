@@ -86,10 +86,20 @@ public final class TwitchAdBlockHttpClient implements HttpClient {
         PlaylistResult result;
         try {
             Map<String, String> headers = request.getHeaders();
+            if (type == StreamAdBlocker.PlaylistType.MASTER && StreamAdBlocker.isAdFreeStream(url)) {
+                // Subscriber or Turbo: no ads, so the original client does everything.
+                if (!request.isCancelled()) original.execute(request, callback);
+                return;
+            }
             if (type == StreamAdBlocker.PlaylistType.MASTER) {
-                result = fetch(url, headers);
-                if (result.status == 200) {
-                    result.body = StreamAdBlocker.onMasterPlaylist(url, result.body);
+                String proxied = StreamAdBlocker.getLiveMasterPlaylist(url);
+                if (proxied != null) {
+                    result = new PlaylistResult(200, url, proxied);
+                } else {
+                    result = fetch(url, headers);
+                    if (result.status == 200) {
+                        result.body = StreamAdBlocker.onMasterPlaylist(url, result.body);
+                    }
                 }
             } else if (type == StreamAdBlocker.PlaylistType.VOD_MASTER
                     || type == StreamAdBlocker.PlaylistType.VOD_MEDIA) {

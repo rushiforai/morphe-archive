@@ -19,7 +19,6 @@
 package me.toidicakhia.extension.locket.friends;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -32,6 +31,7 @@ import java.util.Map;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.ui.LocketModal;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
@@ -209,17 +209,14 @@ public final class LocketFriendInfo {
         if (!user.profilePictureUrl.isEmpty()) {
             sb.append("\n").append(LocketStrings.t("locket.avatar_s", user.profilePictureUrl));
         }
-        final String fullInfo = sb.toString();
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
-                .setTitle(user.displayName())
-                .setMessage(fullInfo)
-                .setPositiveButton(LocketStrings.t("locket.copy_uid"),
-                        (d, w) -> copy(activity, LocketStrings.t("locket.uid_label"), user.uid))
-                .setNeutralButton(LocketStrings.t("locket.copy_at_user"),
-                        (d, w) -> copy(activity, LocketStrings.t("locket.username_label"),
-                                user.username.isEmpty() ? user.uid : "@" + user.username))
-                .setNegativeButton(LocketStrings.t("locket.close"), null);
-        LocketUiKit.showIfAlive(activity, builder.create());
+        LocketModal modal = new LocketModal(activity, user.displayName(), sb.toString());
+        modal.addAction("locket.copy_uid", LocketUiKit.BUTTON_PRIMARY,
+                () -> copy(activity, LocketStrings.t("locket.uid_label"), user.uid));
+        modal.addAction("locket.copy_at_user", LocketUiKit.BUTTON_OUTLINED,
+                () -> copy(activity, LocketStrings.t("locket.username_label"),
+                        user.username.isEmpty() ? user.uid : "@" + user.username));
+        modal.addAction("locket.close", LocketUiKit.BUTTON_TEXT_SECONDARY, null);
+        modal.show();
     }
 
     static void copy(Context context, String label, String value) {

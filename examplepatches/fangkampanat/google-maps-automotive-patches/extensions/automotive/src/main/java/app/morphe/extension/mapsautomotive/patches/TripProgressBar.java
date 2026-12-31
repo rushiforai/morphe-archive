@@ -374,7 +374,7 @@ final class TripProgressBar extends View {
         if (hide("place changed")) show();
     }
 
-    /** From MapChip after the pill moved, main thread: draws the bar again so it keeps clear of the pill. */
+    /** From MapChip and MusicCard after theirs moved, main thread: draws the bar again so it keeps clear of them. */
     static void pillMoved() {
         TripProgressBar v = view.get();
         if (v != null && v.getVisibility() == VISIBLE) v.invalidate();
@@ -484,16 +484,17 @@ final class TripProgressBar extends View {
         if (s == null) return;
         int h = getHeight(), w = getWidth();
         boolean left = onLeft;
-        // From 6 % to 88 % of the height: clear of Maps' logo at the bottom, and clear of the speed and battery pill
-        // on the same side: the bar ends above it at the bottom corner, or starts below it at the top one.
+        // From 6 % to 88 % of the height: clear of Maps' logo at the bottom, and clear of the speed and battery pill and
+        // the music card on the same side: the bar ends above them at the bottom corner, or starts below the pill at the
+        // top one.
         float top = h * 0.06f, bottom = h * 0.88f;
-        int[] pill = MapChip.inWindow(this);
-        if (pill != null) {
+        for (int[] ours : new int[][]{MapChip.inWindow(this), MusicCard.inWindow(this)}) {
+            if (ours == null) continue;
             int[] at = new int[2];
             getLocationInWindow(at);
-            float pillTop = pill[0] - at[1], pillBottom = pill[1] - at[1];
-            if (pillTop + pillBottom > h) bottom = Math.min(bottom, pillTop - 8 * dp);
-            else top = Math.max(top, pillBottom + 8 * dp);
+            float oursTop = ours[0] - at[1], oursBottom = ours[1] - at[1];
+            if (oursTop + oursBottom > h) bottom = Math.min(bottom, oursTop - 8 * dp);
+            else top = Math.max(top, oursBottom + 8 * dp);
         }
         if (bottom - top < 40 * dp) return;
         int rows = Math.max(10, (int) (bottom - top));

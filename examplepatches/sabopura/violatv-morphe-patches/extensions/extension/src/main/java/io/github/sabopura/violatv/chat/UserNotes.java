@@ -41,10 +41,10 @@ import io.github.sabopura.violatv.core.Settings;
 
 /**
  * Feature chat.user_notes. The viewer's own notes on people in the chat, kept in the feature's list in ViolaTV's
- * settings (one per line: the person's name, a colon, the note), where they can be read, changed or removed, and
+ * settings (one per line, "#11 alice: note"), where they can be read, changed or removed, and
  * which the settings' backup carries. Nothing is sent anywhere. The menu of a long-pressed live message (a row of
  * chat.message_menu) offers to add a note on its sender, or shows the note there to change. A note belongs to the
- * login name (a line may name the display name instead, as typed in the settings), and each row on screen of a
+ * Twitch user ID across renames. Older name-only notes apply only to messages without an ID. Each row on screen of a
  * person with a note carries a small mark, drawn in the row's overlay so Twitch's text and layout stay as they are.
  * Off, the marks go from the rows on screen (also when a screen comes back from the settings) and the menu has no
  * row; the notes stay in the list. The list is read with limits, as it may be typed in the settings or come from a
@@ -66,11 +66,10 @@ public final class UserNotes {
     static final int MARK = 0xFFFFB31A;
     static final int LIGHT_TEXT = 0xFFEFEFF1, DARK_TEXT = 0xFF0E0E10, DARK_CARD = 0xFF1F1F23, LIGHT_CARD = 0xFFFFFFFF;
 
-    /** Who each row on screen is from, by the row's view: its login and display name. */
-    static final Map<View, String[]> ROWS = new WeakHashMap<>();
+    static final Map<View, MessageMenu.Seen> ROWS = new WeakHashMap<>();
     /** The mark in each row's overlay, by the row's view. */
     static final Map<View, Mark> MARKS = new WeakHashMap<>();
-    /** The list as it was last read (Settings makes a new array at each change), and its notes by lower-case name. */
+    /** The list last read and its notes by #ID or lower-case name. */
     private static String[] read;
     private static Map<String, String> notes = Collections.emptyMap();
     /** Saves the list's new text (tests hand in their own). */
@@ -88,8 +87,8 @@ public final class UserNotes {
     static void bound(View row, MessageMenu.Seen seen) {
         try {
             watch(row.getContext().getApplicationContext());
-            if (seen == null || seen.login.isEmpty()) ROWS.remove(row);
-            else ROWS.put(row, new String[] {seen.login, seen.name});
+            if (seen == null || !validLogin(seen.login)) ROWS.remove(row);
+            else ROWS.put(row, seen);
             mark(row);
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
@@ -98,8 +97,8 @@ public final class UserNotes {
 
     /** Gives [row] its mark while on and its sender has a note, or takes the mark away. */
     static void mark(View row) {
-        String[] who = ROWS.get(row);
-        boolean wanted = on() && who != null && noteOf(who[0], who[1]) != null;
+        MessageMenu.Seen who = ROWS.get(row);
+        boolean wanted = on() && who != null && noteOf(who) != null;
         Mark mark = MARKS.get(row);
         if (wanted && mark == null) {
             mark = new Mark(row);
@@ -120,11 +119,11 @@ public final class UserNotes {
 
     /** The menu's row for [seen]: add a note on its sender, or theirs to change; none while off or for no sender. */
     static List<MessageMenu.Row> rows(MessageMenu.Seen seen, Context context) {
-        if (!on() || seen.login.isEmpty()) return new ArrayList<>();
+        if (!on() || !validLogin(seen.login)) return new ArrayList<>();
         boolean japanese = Translate.japanese();
-        String note = noteOf(seen.login, seen.name);
+        String note = noteOf(seen);
         String text = note == null ? (japanese ? "メモを付ける" : "Add a note") : (japanese ? "メモ：" : "Note: ") + shortened(note);
-        return Collections.singletonList(new MessageMenu.Row(FEATURE, text, noteIcon(), () -> edit(context, seen.login, seen.name, note)));
+        return Collections.singletonList(new MessageMenu.Row(FEATURE, text, noteIcon(), () -> edit(context, seen, note)));
     }
 
     /** [note] as the menu's row shows it: its first [SHOWN] characters, then an ellipsis. */
@@ -133,13 +132,13 @@ public final class UserNotes {
         return note.substring(0, note.offsetByCodePoints(0, SHOWN)).trim() + "…";
     }
 
-    /** Opens the note's window on [login] over the screen of [context], while that screen is still there. */
-    static void edit(Context context, String login, String name, String note) {
+    /** Opens the sender's note over the screen of [context], while that screen is still there. */
+    static void edit(Context context, MessageMenu.Seen sender, String note) {
         Activity screen = screenOf(context);
         if (screen == null || screen.isFinishing() || screen.isDestroyed()) return;
         Editor shown = open.get();
         if (shown != null) shown.dialog.dismiss();
-        Editor editor = new Editor(context, login, name, note);
+        Editor editor = new Editor(context, sender, note);
         editor.dialog.show();
         open = new WeakReference<>(editor);
     }
@@ -153,20 +152,37 @@ public final class UserNotes {
         return null;
     }
 
-    /** The note on the person [login] (or, as a line may name them, [name]), or null for none. */
-    static String noteOf(String login, String name) {
+    private static boolean validLogin(String login) {
+        if (login == null || login.isEmpty() || login.length() > LONGEST_NAME) return false;
+        for (int i = 0; i < login.length(); i++) {
+            char c = login.charAt(i);
+            if (c != '_' && !(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') && !(c >= '0' && c <= '9')) return false;
+        }
+        return true;
+    }
+
+    private static String owner(MessageMenu.Seen sender) {
+        return sender.userId == null ? key(sender.login) : "#" + sender.userId;
+    }
+
+    private static String alias(MessageMenu.Seen sender) {
+        return sender.userId == null ? key(sender.name) : "";
+    }
+
+    static String noteOf(MessageMenu.Seen sender) {
         Map<String, String> all = notes();
-        String note = all.get(key(login));
-        return note == null ? all.get(key(name)) : note;
+        String note = all.get(owner(sender));
+        return note == null ? all.get(alias(sender)) : note;
     }
 
     /** [name] as the list's names are kept, trimmed and in lower case; "" for none. */
     static String key(String name) {
+        if (name != null && name.indexOf('#') >= 0) return "";
         return Settings.trim(name).toLowerCase(Locale.ROOT);
     }
 
     /**
-     * The notes in the list, by the lower-case name of each line (its first wins), [MOST] at most; lines without a
+     * The notes in the list, by the owner of each line (its first wins), [MOST] at most; lines without a
      * name or a note are left out.
      */
     static Map<String, String> notes() {
@@ -185,7 +201,7 @@ public final class UserNotes {
     }
 
     /**
-     * A line of the list as {lower-case name, note}, or null when it has no name (or one longer than [LONGEST_NAME])
+     * A line as {#ID or lower-case name, note}, or null when it has no name (or one longer than [LONGEST_NAME])
      * or no note; the note is cut to [LONGEST]. The name ends at the first colon, a full-width one too, as a Japanese
      * keyboard types it.
      */
@@ -195,19 +211,26 @@ public final class UserNotes {
         int wide = line.indexOf('：');
         int colon = ascii < 0 ? wide : wide < 0 ? ascii : Math.min(ascii, wide);
         if (colon <= 0) return null;
-        String name = key(line.substring(0, colon));
+        String name = Settings.trim(line.substring(0, colon));
+        if (name.startsWith("#")) {
+            int space = name.indexOf(' ');
+            if (space < 2 || space > 1 + MessageMenu.MAX_USER_ID_DIGITS || MessageMenu.userId(name.substring(1, space)) == null
+                    || !validLogin(name.substring(space + 1))) return null;
+            name = name.substring(0, space);
+        } else {
+            name = key(name);
+        }
         String note = clean(line.substring(colon + 1));
         return name.isEmpty() || name.length() > LONGEST_NAME || note.isEmpty() ? null : new String[] {name, note};
     }
 
     /**
-     * The list with [login]'s note set to [note] (its lines for [login] or [name] taken out, and one at the end for a
-     * note that isn't empty), as the text the settings keep. Where the list would hold more than [MOST] notes, the
-     * oldest go, so the new one is read.
+     * Removes the sender's previous lines and appends the new note unless it is empty.
+     * When there are more than [MOST] notes, the oldest go so the new one is read.
      */
-    static String with(String[] lines, String login, String name, String note) {
-        String own = key(login);
-        String shown = key(name);
+    static String with(String[] lines, MessageMenu.Seen sender, String note) {
+        String own = owner(sender);
+        String shown = alias(sender);
         String kept = clean(note);
         List<String> left = new ArrayList<>();
         int noted = 0;
@@ -226,7 +249,10 @@ public final class UserNotes {
             }
             out.append(line).append('\n');
         }
-        if (!kept.isEmpty()) out.append(login.trim()).append(": ").append(kept).append('\n');
+        if (!kept.isEmpty()) {
+            if (sender.userId != null) out.append(own).append(' ');
+            out.append(sender.login.trim()).append(": ").append(kept).append('\n');
+        }
         return out.toString();
     }
 
@@ -236,9 +262,9 @@ public final class UserNotes {
         return one.length() > LONGEST ? Settings.trim(ChatText.cut(one, LONGEST)) : one;
     }
 
-    /** Saves [note] on [login] (empty: none) and marks the rows on screen again. */
-    static void save(Context context, String login, String name, String note) {
-        saver.accept(context, with(Settings.words(LIST), login, name, note));
+    /** Saves [note] on the sender (empty: none) and marks the rows on screen again. */
+    static void save(Context context, MessageMenu.Seen sender, String note) {
+        saver.accept(context, with(Settings.words(LIST), sender, note));
         refresh();
     }
 
@@ -304,12 +330,11 @@ public final class UserNotes {
         final Dialog dialog;
         final EditText field;
         final Context context;
-        private final String login, name;
+        private final MessageMenu.Seen sender;
 
-        Editor(Context context, String login, String name, String note) {
+        Editor(Context context, MessageMenu.Seen sender, String note) {
             this.context = context;
-            this.login = login;
-            this.name = name;
+            this.sender = sender;
             boolean japanese = Translate.japanese();
             boolean dark = (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             int text = dark ? LIGHT_TEXT : DARK_TEXT;
@@ -325,6 +350,7 @@ public final class UserNotes {
             root.setBackground(card);
             TextView title = label(16, text);
             title.setTypeface(Typeface.DEFAULT_BOLD);
+            String login = sender.login, name = sender.name;
             String who = name == null || name.trim().isEmpty() ? login : name.trim();
             title.setText(japanese ? who + " のメモ" : "Note on " + who);
             root.addView(title);
@@ -365,7 +391,7 @@ public final class UserNotes {
 
         /** Saves [note] (empty: removes it) and closes the window. */
         void done(String note) {
-            save(context, login, name, note);
+            save(context, sender, note);
             dialog.dismiss();
         }
 

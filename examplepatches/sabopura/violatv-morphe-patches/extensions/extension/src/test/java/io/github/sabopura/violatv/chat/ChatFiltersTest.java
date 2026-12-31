@@ -30,6 +30,7 @@ import org.mockito.MockedStatic;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /** Live chat messages: hidden from the list or tinted by the lists, matched without letter case. */
 public class ChatFiltersTest {
@@ -98,17 +99,8 @@ public class ChatFiltersTest {
     @Before
     @After
     public void reset() throws ReflectiveOperationException {
-        Field failed = Guard.class.getDeclaredField("FAILED");
-        failed.setAccessible(true);
-        Arrays.fill((boolean[]) failed.get(null), false);
-        switches(Features.DEFAULT_ON.clone());
+        Switches.resetFlags();
         lists(new String[Features.LIST_COUNT][0]);
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
     }
 
     private static void lists(String[][] values) throws ReflectiveOperationException {
@@ -213,7 +205,7 @@ public class ChatFiltersTest {
             filters.when(() -> ChatFilters.listOf(any())).thenAnswer(call -> new ArrayList<>(Arrays.asList((Object) call.getArgument(0))));
             assertTrue(ChatFilters.single(new Row("s1")).isEmpty());
             assertEquals(1, ChatFilters.single(new Row("s2")).size());
-            switches(Arrays.copyOf(Features.DEFAULT_ON, Features.CHAT_FILTERS));
+            Switches.truncateAt(Features.CHAT_FILTERS);
             assertEquals(1, ChatFilters.single(new Row("s1")).size());
             assertTrue(Guard.failed(Features.CHAT_FILTERS));
         }
@@ -289,7 +281,7 @@ public class ChatFiltersTest {
         } catch (ReflectiveOperationException impossible) {
             throw new AssertionError(impossible);
         }
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.CHAT_FILTERS));
+        Switches.truncateAt(Features.CHAT_FILTERS);
         replay(() -> {
             ArrayList<Object> page = new ArrayList<>();
             ChatFilters.addComment(page, new Comment("b", "B", "www"));
@@ -388,16 +380,14 @@ public class ChatFiltersTest {
     public void offOrAfterAFailureEveryMessageIsShownAsItIs() throws ReflectiveOperationException {
         keep(Features.LIST_CHAT_FILTERS_HIDDEN_WORDS, "bad");
         keep(Features.LIST_CHAT_FILTERS_HIGHLIGHT_WORDS, "good");
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.CHAT_FILTERS] = false;
-        switches(values);
+        Switches.defaultsWithOff(Features.CHAT_FILTERS);
         assertEquals(Arrays.asList("off1"), added(new Message("off1", "a", "A", "TextToken(text=bad)")));
         Shown shown = new Shown();
         bridged(() -> {
             ChatFilters.bind(shown, new Row("off2"));
             assertNull(shown.background);
         });
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.CHAT_FILTERS));
+        Switches.truncateAt(Features.CHAT_FILTERS);
         assertEquals(Arrays.asList("off3"), added(new Message("off3", "a", "A", "TextToken(text=bad)")));
         bridged(() -> ChatFilters.bind(shown, new Row("off3")));
         assertNull(shown.background);

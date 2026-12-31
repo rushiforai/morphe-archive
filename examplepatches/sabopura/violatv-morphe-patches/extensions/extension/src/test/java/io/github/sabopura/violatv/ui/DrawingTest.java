@@ -16,7 +16,7 @@ import io.github.sabopura.violatv.core.Features;
 public class DrawingTest {
     @Test
     public void everyGlyphDraws() {
-        for (int icon = Glyph.HEART; icon <= Features.ICON_SPARKLE; icon++) {
+        for (int icon = Glyph.CLEAR; icon <= Features.ICON_SPARKLE; icon++) {
             Glyph glyph = new Glyph(icon, 0xffffffff);
             glyph.setAlpha(128);
             glyph.setColorFilter(null);

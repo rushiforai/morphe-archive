@@ -4326,3 +4326,25 @@ Glass,Kaca
 Size and names,Ukuran dan nama
 Highlight,Sorotan
 Behind the bar,Di balik bilah
+Export your account lists,Ekspor daftar akunmu
+"Saves your reposts, likes, Favorites, comments, following and blocked accounts as CSV files in Download/Hushfeed, one per list. Nothing is removed.","Menyimpan postingan ulang, suka, Favorit, komentar, akun yang kamu ikuti, dan akun yang diblokir sebagai file CSV di Download/Hushfeed, satu file per daftar. Tidak ada yang dihapus."
+Pick the lists to export,Pilih daftar yang akan diekspor
+Export (%1$d),Ekspor (%1$d)
+Exporting: %1$s (%2$s),Mengekspor: %1$s (%2$s)
+Saved to %1$s,Disimpan di %1$s
+%1$s couldn't be read. Try again in a moment.,Tidak bisa membaca daftar %1$s. Coba lagi sebentar lagi.
+Only the first %1$s rows are in the file.,Hanya %1$s baris pertama yang ada di file.
+Import creators to hide,Impor kreator untuk disembunyikan
+"Adds the accounts in a file to Creators hidden on this phone: a following or blocked list Hushfeed saved, a text file with one @username or profile link per line, or your TikTok data export in JSON format, whose block list is read. Nothing is sent to TikTok.","Menambahkan akun dalam file ke Kreator yang disembunyikan di ponsel ini: daftar yang diikuti atau diblokir yang disimpan Hushfeed, file teks berisi satu @username atau tautan profil per baris, atau ekspor data TikTok-mu dalam format JSON, yang daftar blokirnya dibaca. Tidak ada yang dikirim ke TikTok."
+No accounts found in that file. Choose another one.,Tidak ada akun di file itu. Pilih file lain.
+Creators added: %1$d. Already hidden: %2$d.,Kreator ditambahkan: %1$d. Sudah disembunyikan: %2$d.
+"The list is full, so %1$d weren't added.","Daftarnya penuh, jadi %1$d tidak ditambahkan."
+Reading the file,Membaca file
+Separate settings for @%1$s,Pengaturan terpisah untuk @%1$s
+Separate settings for this account,Pengaturan terpisah untuk akun ini
+"Keeps a copy of Hushfeed's settings just for this account, starting from what's set now. Other accounts keep the shared settings.","Menyimpan salinan pengaturan Hushfeed khusus untuk akun ini, dimulai dari yang diatur sekarang. Akun lain tetap memakai pengaturan bersama."
+Sign in to TikTok to give an account its own settings.,Masuk ke TikTok untuk memberi akun pengaturannya sendiri.
+Couldn't save this account's settings. Try again.,Tidak bisa menyimpan pengaturan akun ini. Coba lagi.
+Restart to use @%1$s's settings,Mulai ulang untuk memakai pengaturan @%1$s
+Restart to use this account's settings,Mulai ulang untuk memakai pengaturan akun ini
+Restart to use the shared settings,Mulai ulang untuk memakai pengaturan bersama

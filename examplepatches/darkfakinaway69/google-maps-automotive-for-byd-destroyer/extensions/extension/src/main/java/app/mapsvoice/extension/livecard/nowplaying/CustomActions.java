@@ -67,7 +67,9 @@ final class CustomActions {
             if (n.contains("remove") || n.contains("unlike") || n.contains("undo") || n.contains("unsave")) return true;
             if (n.contains("add") || n.startsWith("like") || n.startsWith("save")) return false;
             if (n.contains("liked") || n.contains("saved")) return true;
-            return null;
+            // A player that speaks another language: its id may still say it ("REMOVE_FROM_COLLECTION").
+            String id = words(a.getAction());
+            return id.contains(" remove ") || id.contains(" unlike ") ? Boolean.TRUE : id.contains(" add ") ? Boolean.FALSE : null;
         }
         boolean turn = n.contains("turn") || n.contains("enable") || n.contains("disable") || n.contains("switch");
         if (turn) {
@@ -77,6 +79,8 @@ final class CustomActions {
         }
         if (n.endsWith(" on") || n.contains(" on ") || n.endsWith(": on")) return true;
         if (n.endsWith(" off") || n.contains(" off ") || n.endsWith(": off")) return false;
+        String id = words(a.getAction());   // "TURN_SHUFFLE_ON": what it offers
+        if (id.contains(" turn ")) return id.contains(" off ") ? Boolean.TRUE : id.contains(" on ") ? Boolean.FALSE : null;
         return null;
     }
 }

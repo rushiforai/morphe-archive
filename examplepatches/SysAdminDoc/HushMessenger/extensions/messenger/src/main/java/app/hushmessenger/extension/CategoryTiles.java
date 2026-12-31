@@ -48,7 +48,7 @@ final class CategoryTiles {
                 return INDIGO;
             case "photos_videos": case "voice_messages": case "stickers":
                 return PURPLE;
-            case "inbox": case "search": case "pause": case "choices": case "backup_export": case "backup_import":
+            case "inbox": case "stories_notes": case "search": case "pause": case "choices": case "backup_export": case "backup_import":
                 return GREEN;
             case "conversations": case "business_chats": case "theme": case "fonts_screen":
                 return CYAN;

@@ -63,6 +63,8 @@ public final class Sidebar {
     private Object backWhileOpen;
     private float progress;
     private int width;
+    /** The address bar's corner size, in dp. */
+    private int corner = 24;
     private boolean open, home;
     private int travel;
     private String page;
@@ -114,7 +116,8 @@ public final class Sidebar {
 
     private int edgeInset() {
         WindowInsets insets = root.getRootWindowInsets();
-        return Build.VERSION.SDK_INT >= 29 && insets != null ? insets.getSystemGestureInsets().left : 0;
+        return Build.VERSION.SDK_INT >= 29 && insets != null ? (flag("right", false) ? insets.getSystemGestureInsets().right
+                : insets.getSystemGestureInsets().left) : 0;
     }
 
     /** The strip of the left edge taken from Android's back gesture, at most 200 dp tall. */
@@ -122,7 +125,9 @@ public final class Sidebar {
         int tall = (int) (200 * dp);
         int bottom = flag("high", false) ? (int) (root.getHeight() * 0.16f) + tall
                 : root.getHeight() / 2;
-        return new Rect(0, Math.max(0, bottom - tall), edgeInset() + (int) (EDGE_DP * dp), bottom);
+        int wide = edgeInset() + (int) (EDGE_DP * dp);
+        int from = flag("right", false) ? root.getWidth() - wide : 0;
+        return new Rect(from, Math.max(0, bottom - tall), from + wide, bottom);
     }
 
     /** Android lets an app take at most 200 dp of an edge. */
@@ -130,7 +135,7 @@ public final class Sidebar {
     private void exclude() {
         final Rect[] last = new Rect[1];
         root.getViewTreeObserver().addOnPreDrawListener(() -> {
-            Rect wanted = allowed() ? band() : new Rect();
+            Rect wanted = flag("enabled", true) && !Immersive.on && allowed() ? band() : new Rect();
             if (!wanted.equals(last[0])) {
                 last[0] = wanted;
                 root.setSystemGestureExclusionRects(Collections.singletonList(wanted));
@@ -140,6 +145,10 @@ public final class Sidebar {
         root.invalidate();
     }
 
+    private boolean right() {
+        return flag("right", false);
+    }
+
     private void touches() {
         Window window = activity.getWindow();
         Window.Callback real = window.getCallback();
@@ -147,46 +156,83 @@ public final class Sidebar {
         final float[] start = new float[2];
         final boolean[] watching = new boolean[2]; // {watching, dragging}
         final VelocityTracker[] speed = new VelocityTracker[1];
+        // Touches the page hasn't seen yet, so it can't start a long press under a swipe.
+        final List<MotionEvent> held = new ArrayList<>();
+        final Runnable release = () -> {
+            for (MotionEvent one : held) {
+                real.dispatchTouchEvent(one);
+                one.recycle();
+            }
+            held.clear();
+        };
         window.setCallback((Window.Callback) Proxy.newProxyInstance(Sidebar.class.getClassLoader(),
                 new Class<?>[] {Window.Callback.class}, (proxy, method, args) -> {
-            if (method.getName().equals("dispatchKeyEvent") && open) {
+            if (method.getName().equals("dispatchKeyEvent") && (open || Immersive.on)) {
                 KeyEvent key = (KeyEvent) args[0];
                 if (key.getKeyCode() == KeyEvent.KEYCODE_BACK) {
-                    if (key.getAction() == KeyEvent.ACTION_UP) settle(false);
+                    if (key.getAction() == KeyEvent.ACTION_UP) {
+                        if (open) settle(false); else Immersive.set(activity, false, true);
+                    }
                     return true;
                 }
             }
             if (method.getName().equals("dispatchTouchEvent")) {
                 MotionEvent e = (MotionEvent) args[0];
                 int action = e.getActionMasked();
+                float side = right() ? -1 : 1;
                 if (action == MotionEvent.ACTION_DOWN) {
+                    main.removeCallbacks(release);
+                    for (MotionEvent one : held) one.recycle();
+                    held.clear();
                     watching[1] = false;
                     int inset = edgeInset();
                     // Outside the band, Android keeps its own strip for the back gesture.
                     Rect band = band();
                     float from = e.getRawY() >= band.top && e.getRawY() < band.bottom ? 0 : inset;
-                    watching[0] = !open && e.getRawY() < Math.max(root.getHeight() / 2f, band().bottom)
-                            && e.getRawX() >= from && e.getRawX() <= inset + EDGE_DP * dp
+                    float edge = right() ? root.getWidth() - e.getRawX() : e.getRawX();
+                    watching[0] = flag("enabled", true) && !Immersive.on && !open
+                            && e.getRawY() < Math.max(root.getHeight() / 2f, band.bottom)
+                            && edge >= from && edge <= inset + EDGE_DP * dp
                             && !onToolbar(e.getRawX(), e.getRawY()) && allowed();
                     start[0] = e.getRawX();
                     start[1] = e.getRawY();
-                    if (watching[0]) speed[0] = VelocityTracker.obtain();
+                    if (watching[0]) {
+                        speed[0] = VelocityTracker.obtain();
+                        speed[0].addMovement(e);
+                        held.add(MotionEvent.obtain(e));
+                        // A finger resting here is meant for the page.
+                        main.postDelayed(release, 300);
+                        return true;
+                    }
                 }
                 if (watching[0] || watching[1]) {
                     speed[0].addMovement(e);
-                    float dx = e.getRawX() - start[0], dy = e.getRawY() - start[1];
+                    float dx = (e.getRawX() - start[0]) * side, dy = e.getRawY() - start[1];
                     boolean end = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL;
-                    if (watching[0] && action == MotionEvent.ACTION_MOVE) {
-                        if (dx > slop && dx > 1.5f * Math.abs(dy)) {
+                    boolean swallow = false;
+                    if (watching[0]) {
+                        boolean move = action == MotionEvent.ACTION_MOVE;
+                        if (move && dx > slop && dx > 1.5f * Math.abs(dy)) {
                             watching[0] = false;
-                            // The page must not also scroll or click.
-                            MotionEvent cancel = MotionEvent.obtain(e);
-                            cancel.setAction(MotionEvent.ACTION_CANCEL);
-                            real.dispatchTouchEvent(cancel);
-                            cancel.recycle();
+                            main.removeCallbacks(release);
+                            if (held.isEmpty()) {
+                                MotionEvent cancel = MotionEvent.obtain(e);
+                                cancel.setAction(MotionEvent.ACTION_CANCEL);
+                                real.dispatchTouchEvent(cancel);
+                                cancel.recycle();
+                            }
+                            for (MotionEvent one : held) one.recycle();
+                            held.clear();
                             watching[1] = prepare();
-                        } else if (Math.abs(dy) > slop || dx < -slop) {
+                            swallow = true;
+                        } else if (end || !move || Math.abs(dy) > slop || dx < -slop) {
+                            // Not a swipe: give the page everything it missed.
                             watching[0] = false;
+                            main.removeCallbacks(release);
+                            release.run();
+                        } else if (!held.isEmpty()) {
+                            held.add(MotionEvent.obtain(e));
+                            swallow = true;
                         }
                     }
                     boolean dragging = watching[1];
@@ -194,14 +240,14 @@ public final class Sidebar {
                     if (end) {
                         if (dragging) {
                             speed[0].computeCurrentVelocity(1000);
-                            float v = speed[0].getXVelocity();
+                            float v = speed[0].getXVelocity() * side;
                             settle(action == MotionEvent.ACTION_UP
                                     && (v > 500 * dp || (progress > 0.4f && v > -500 * dp)));
                         }
                         watching[0] = watching[1] = false;
                     }
                     if (!watching[0] && !watching[1]) speed[0].recycle();
-                    if (dragging) return true;
+                    if (dragging || swallow) return true;
                 }
             }
             try {
@@ -217,8 +263,8 @@ public final class Sidebar {
     private void show(float p) {
         if (running != null) running.cancel();
         progress = Math.max(0, Math.min(1, p));
-        panel.setTranslationX((progress - 1) * travel);
-        flare.setTranslationX((progress - 1) * travel);
+        panel.setTranslationX((progress - 1) * travel * (right() ? -1 : 1));
+        flare.setTranslationX((progress - 1) * travel * (right() ? -1 : 1));
         scrim.setAlpha(progress);
     }
 
@@ -244,8 +290,8 @@ public final class Sidebar {
         a.setInterpolator(Motion.EASE);
         a.addUpdateListener(v -> {
             progress = (float) v.getAnimatedValue();
-            panel.setTranslationX((progress - 1) * travel);
-            flare.setTranslationX((progress - 1) * travel);
+            panel.setTranslationX((progress - 1) * travel * (right() ? -1 : 1));
+            flare.setTranslationX((progress - 1) * travel * (right() ? -1 : 1));
                 scrim.setAlpha(progress);
             if (progress == 0 && !open) host.setVisibility(View.GONE);
         });
@@ -272,8 +318,7 @@ public final class Sidebar {
             host = null;
             list = null;
             open = false;
-            Toast.makeText(activity, "Sidebar error: " + e.getClass().getSimpleName(),
-                    Toast.LENGTH_LONG).show();
+            say("Sidebar error: " + e.getClass().getSimpleName());
             return false;
         }
     }
@@ -315,7 +360,7 @@ public final class Sidebar {
     }
 
     private void open(String next) {
-        search.setText("");
+        if (search != null) search.setText("");
         page = next;
         render();
     }
@@ -411,8 +456,7 @@ public final class Sidebar {
         return new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33888888), back, null);
     }
 
-    private void build() {
-        if (host != null) root.removeView(host);
+    private void colors() {
         boolean night = Reflect.night(activity);
         surface = FirefoxMods.surfaceOf(activity);
         primary = FirefoxMods.themed(activity, night ? android.R.color.system_accent1_200
@@ -426,6 +470,32 @@ public final class Sidebar {
         rowColor = mix(surface, primary, night ? 0.08f : 0.07f);
         text = night ? 0xFFE6E1E5 : 0xFF1D1B20;
         soft = mix(rowColor, text, 0.65f);
+    }
+
+    /** True when the settings are opened from Firefox's settings, without the panel. */
+    private boolean standalone;
+
+    /** The sidebar's own settings screen, full page. */
+    static void settingsPage(Activity a) {
+        Sidebar s = new Sidebar(a);
+        s.standalone = true;
+        s.colors();
+        s.corner = a.getSharedPreferences("firefox_mods", 0).getInt("corners", 24);
+        s.list = new LinearLayout(a);
+        s.list.setOrientation(LinearLayout.VERTICAL);
+        s.list.setPadding(s.px(16), 0, s.px(16), s.px(24));
+        s.rowColor = Cards.color(a);
+        s.list.setPadding(s.px(12), 0, s.px(12), s.px(32));
+        Pages.open(a, "Sidebar", s.list);
+        s.page = "settings";
+        s.render();
+        s.load();
+    }
+
+    private void build() {
+        if (host != null) root.removeView(host);
+        boolean night = Reflect.night(activity);
+        colors();
 
         SharedPreferences mods = activity.getSharedPreferences("firefox_mods", Context.MODE_PRIVATE);
         View start = FirefoxMods.find(activity, root, "homepageView");
@@ -433,7 +503,9 @@ public final class Sidebar {
         // The homepage view can stay around behind a website, so the tab has the last word.
         for (Tabs.Tab tab : Tabs.visible()) if (tab.selected) home &= tab.home();
         // Always the address bar's own corner size.
-        float r = mods.getInt("corners", 24) * dp;
+        corner = mods.getInt("corners", 24);
+        float r = corner * dp;
+        final boolean flip = right();
         // On the homepage the drawer floats, so every corner is simply rounded.
         boolean inward = !home && mods.getInt("corner_style", 1) == 1;
 
@@ -464,16 +536,18 @@ public final class Sidebar {
                     x = e.getX();
                     y = e.getY();
                 }
+                float d = (x - e.getX()) * (flip ? -1 : 1);
                 return e.getActionMasked() == MotionEvent.ACTION_MOVE
-                        && x - e.getX() > px(12) && x - e.getX() > 1.5f * Math.abs(y - e.getY());
+                        && d > px(12) && d > 1.5f * Math.abs(y - e.getY());
             }
 
             @Override
             public boolean onTouchEvent(MotionEvent e) {
-                if (e.getActionMasked() == MotionEvent.ACTION_MOVE && x - e.getX() > px(12)) {
-                    show(1 - (x - e.getX()) / width);
+                float d = (x - e.getX()) * (flip ? -1 : 1);
+                if (e.getActionMasked() == MotionEvent.ACTION_MOVE && d > px(12)) {
+                    show(1 - d / width);
                 } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-                    settle(progress > 0.75f && (x - e.getX() > px(12) || x < width));
+                    settle(progress > 0.75f && (d > px(12) || (flip ? x > getWidth() - width : x < width)));
                 } else if (e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
                     settle(true);
                 }
@@ -496,16 +570,17 @@ public final class Sidebar {
         panel.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View v, Outline o) {
-                o.setRoundRect(home ? 0 : (int) -r, inward ? (int) -r : 0,
-                        v.getWidth(), v.getHeight(), r);
+                o.setRoundRect(home || flip ? 0 : (int) -r, home || !inward ? 0 : (int) -r,
+                        v.getWidth() + (flip && !home ? (int) r : 0), v.getHeight(), r);
             }
         });
         panel.setClipToOutline(true);
         // On the homepage the dimming covers the whole screen, status bar included,
         // and only the drawer keeps clear of the bars.
         FrameLayout.LayoutParams card = new FrameLayout.LayoutParams(width, -1);
+        card.gravity = flip ? Gravity.RIGHT : Gravity.LEFT;
         if (home) {
-            card.leftMargin = margin;
+            card.leftMargin = card.rightMargin = margin;
             card.topMargin = top + margin;
             card.bottomMargin = bottom + margin;
         }
@@ -519,6 +594,7 @@ public final class Sidebar {
             @Override
             protected void onDraw(Canvas canvas) {
                 paint.setColor(surface);
+                if (flip) canvas.scale(-1, 1, getWidth() / 2f, 0);
                 Path path = new Path();
                 path.moveTo(0, 0);
                 path.lineTo(r + lap, 0);
@@ -530,14 +606,16 @@ public final class Sidebar {
         };
         if (inward) {
             FrameLayout.LayoutParams at = new FrameLayout.LayoutParams((int) r + lap, (int) r);
-            at.leftMargin = width - lap;
+            at.gravity = flip ? Gravity.RIGHT : Gravity.LEFT;
+            at.leftMargin = at.rightMargin = width - lap;
             host.addView(flare, at);
         }
 
         head = new LinearLayout(activity);
         head.setOrientation(LinearLayout.VERTICAL);
         head.setPadding(px(16), px(16), px(16), px(4));
-        title = label("Bookmarks", 24, text);
+        title = label("Bookmarks", 28, text);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setPadding(px(6), 0, 0, px(14));
         title.setVisibility(flag("title", true) ? View.VISIBLE : View.GONE);
         head.addView(title);
@@ -548,7 +626,7 @@ public final class Sidebar {
         search.setHintTextColor(soft);
         search.setHint("Search bookmarks");
         search.setPadding(px(16), 0, px(16), 0);
-        search.setBackground(round(rowColor, 26));
+        search.setBackground(round(rowColor, corner));
         Drawable glass = icon("M10 4a6M15 15l5 5", soft);
         glass.setBounds(0, 0, px(20), px(20));
         search.setCompoundDrawablesRelative(glass, null, null, null);
@@ -592,6 +670,12 @@ public final class Sidebar {
         ((LinearLayout.LayoutParams) all.getLayoutParams()).leftMargin = px(8);
         ((LinearLayout.LayoutParams) edit.getLayoutParams()).leftMargin = px(8);
         viewAll = all;
+        View full = round("M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", "Full screen", () -> {
+            settle(false);
+            Immersive.set(activity, true, true);
+        });
+        ((LinearLayout.LayoutParams) full.getLayoutParams()).leftMargin = px(8);
+        foot.addView(full);
         foot.addView(all);
         foot.addView(edit);
         panel.addView(foot);
@@ -625,12 +709,17 @@ public final class Sidebar {
         LinearLayout add = new LinearLayout(activity);
         add.setGravity(Gravity.CENTER);
         add.setContentDescription("Add");
-        GradientDrawable shape = round(header, 24);
+        boolean night = Reflect.night(activity);
+        int tertiary = FirefoxMods.themed(activity, night ? android.R.color.system_accent3_200
+                : android.R.color.system_accent3_500, night ? 0xFFFFB0C8 : 0xFFD0457A);
+        GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] {primary, tertiary});
+        shape.setCornerRadius(corner * dp);
         add.setBackground(press(shape));
         ImageView plus = new ImageView(activity);
-        plus.setImageDrawable(icon("M12 6v12M6 12h12", onTonal));
+        plus.setImageDrawable(icon("M12 6v12M6 12h12", onPrimary));
         add.addView(plus, new LinearLayout.LayoutParams(px(22), px(22)));
-        TextView words = label("Add", 15, onTonal);
+        TextView words = label("Add", 15, onPrimary);
         words.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
         words.setPadding(px(8), 0, 0, 0);
         add.addView(words);
@@ -638,7 +727,7 @@ public final class Sidebar {
             int action = e.getActionMasked();
             boolean down = action == MotionEvent.ACTION_DOWN;
             if (down || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                shape.setCornerRadius((down ? 14 : 24) * dp);
+                shape.setCornerRadius((down ? corner * 0.6f : corner) * dp);
                 v.animate().scaleX(down ? 0.93f : 1).scaleY(down ? 0.93f : 1).setDuration(220)
                         .setInterpolator(new android.view.animation.OvershootInterpolator(3));
             }
@@ -658,7 +747,7 @@ public final class Sidebar {
         v.setImageDrawable(icon(data, onTonal));
         v.setScaleType(ImageView.ScaleType.CENTER);
         v.setContentDescription(name);
-        v.setBackground(press(round(header, 24)));
+        v.setBackground(press(round(header, corner)));
         v.setOnClickListener(x -> action.run());
         v.setLayoutParams(new LinearLayout.LayoutParams(px(48), px(48)));
         return v;
@@ -715,6 +804,16 @@ public final class Sidebar {
         if (list == null) return;
         list.removeAllViews();
         group.clear();
+        if (standalone) {
+            if ("folders".equals(page)) {
+                row("M19 12H5M11 6l-6 6l6 6", "Back", null, null, () -> open("settings"));
+                chooseFolders();
+            } else {
+                settings();
+            }
+            seal();
+            return;
+        }
         String query = search.getText().toString().trim().toLowerCase(Locale.ROOT);
         boolean customizing = page != null && query.isEmpty();
         if (!flag("bookmarks", true)) query = "";
@@ -827,7 +926,7 @@ public final class Sidebar {
         row.animate().alpha(0).translationX(-row.getWidth() / 2f).setDuration(180)
                 .setInterpolator(Motion.EASE).withEndAction(() -> {
             if (!Tabs.close(tab.id)) {
-                Toast.makeText(activity, "Could not close the tab", Toast.LENGTH_SHORT).show();
+                say("Could not close the tab");
             } else if (tab.selected && !home) {
                 // Show whichever tab Firefox picked next, or the homepage.
                 String next = Tabs.selectedId();
@@ -840,7 +939,9 @@ public final class Sidebar {
 
     /** Rounds the rows since the last heading into one Material group. */
     private void seal() {
-        float outer = 22 * dp, inner = 5 * dp;
+        // The settings screen groups its cards as Firefox's settings do.
+        float outer = (standalone ? 16 : corner) * dp;
+        float inner = (standalone ? 2 : Math.min(5, corner)) * dp;
         for (int n = 0; n < group.size(); n++) {
             float t = n == 0 ? outer : inner, b = n == group.size() - 1 ? outer : inner;
             GradientDrawable shape = round(Boolean.TRUE.equals(group.get(n).getTag())
@@ -853,7 +954,7 @@ public final class Sidebar {
 
     private void section(String name) {
         seal();
-        TextView v = label(name, 13, primary);
+        TextView v = label(name, standalone ? 14 : 13, primary);
         v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         v.setPadding(px(8), px(18), 0, px(8));
         list.addView(v);
@@ -881,15 +982,18 @@ public final class Sidebar {
     private View addRow(View lead, String name, String detail, View end, Runnable action) {
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(px(14), px(6), px(14), px(6));
+        row.setPadding(px(standalone ? 22 : 14), px(standalone ? 12 : 6),
+                px(standalone ? 20 : 14), px(standalone ? 12 : 6));
         row.setMinimumHeight(px(detail != null ? 68 : flag("small", true) ? 50 : 58));
         if (lead != null) row.addView(lead);
         LinearLayout words = new LinearLayout(activity);
         words.setOrientation(LinearLayout.VERTICAL);
         words.setPadding(lead == null ? px(4) : px(14), 0, px(8), 0);
-        words.addView(label(name, 15, text));
+        // Settings rows use Firefox's own sizes; the bookmark list stays compact.
+        boolean setting = standalone || "settings".equals(page) || "folders".equals(page);
+        words.addView(label(name, setting ? 16 : 15, text));
         if (detail != null) {
-            TextView second = label(detail, 12, soft);
+            TextView second = label(detail, setting ? 14 : 12, soft);
             second.setSingleLine(false);
             words.addView(second);
         }
@@ -939,7 +1043,7 @@ public final class Sidebar {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(px(8), px(8), px(8), px(8));
-        card.setBackground(round(rowColor, 24));
+        card.setBackground(round(rowColor, corner));
         LinearLayout heading = new LinearLayout(activity);
         heading.setGravity(Gravity.CENTER_VERTICAL);
         TextView name = label("Quick Favorites", 14, text);
@@ -1033,12 +1137,20 @@ public final class Sidebar {
             boolean on = !flag(key, usual);
             activity.getSharedPreferences(PREFS, 0).edit().putBoolean(key, on).apply();
             knob.set(on);
-            if (key.equals("title")) title.setVisibility(on ? View.VISIBLE : View.GONE);
+            if (key.equals("title") && title != null) title.setVisibility(on ? View.VISIBLE : View.GONE);
             if (key.equals("high")) root.invalidate();
+            if (key.equals("right")) {
+                if (!standalone) settle(false);
+                root.invalidate();
+            }
         });
     }
 
     private void settings() {
+        // Inside the sidebar the real thing is already showing.
+        if (standalone) list.addView(new Mock(activity, Mock.SIDEBAR), new LinearLayout.LayoutParams(-1, px(420)));
+        section("General");
+        toggle("Sidebar", "Swipe in from the screen edge", "enabled", true);
         section("Appearance");
         toggle("Small icons", "Five favorites in a row", "small", true);
         toggle("Icon names", "Show a name under each favorite", "names", true);
@@ -1052,11 +1164,13 @@ public final class Sidebar {
         toggle("Recent bookmarks", null, "recent", false);
         row(null, "Folders", "Choose which ones appear", chevron(), () -> open("folders"));
         section("Gesture");
+        toggle("Open from the right", "Swipe in from the right edge", "right", false);
+        toggle("Messages", "Short notes after you add or remove something", "messages", true);
         toggle("Swipe higher up", "Open from nearer the top of the screen", "high", false);
         section("Reset");
         row(null, "Show hidden items", null, null, () -> {
             activity.getSharedPreferences(PREFS, 0).edit().remove("hidden").apply();
-            Toast.makeText(activity, "Hidden items are back", Toast.LENGTH_SHORT).show();
+            say("Hidden items are back");
         });
         row(null, "Restore starting favorites", null, null, () -> {
             activity.getSharedPreferences(PREFS, 0).edit().remove("fav").apply();
@@ -1225,7 +1339,7 @@ public final class Sidebar {
 
     /** Opens one of Firefox's own screens. The scheme differs between release channels. */
     private void link(String screen) {
-        settle(false);
+        if (!standalone) settle(false);
         for (String scheme : new String[] {"firefox", "fenix-nightly", "firefox-beta", "fenix"}) {
             try {
                 activity.startActivity(new Intent(Intent.ACTION_VIEW,
@@ -1246,7 +1360,7 @@ public final class Sidebar {
     private void addSheet() {
         String[] page = ShareRow.page();
         if (page == null) {
-            Toast.makeText(activity, "Open a website first", Toast.LENGTH_SHORT).show();
+            say("Open a website first");
             return;
         }
         String url = page[0], name = page[1].isEmpty() ? page[0] : page[1];
@@ -1256,7 +1370,7 @@ public final class Sidebar {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(px(16), px(12), px(16), px(20));
         GradientDrawable back = round(surface, 0);
-        float r = 28 * dp;
+        float r = corner * dp;
         back.setCornerRadii(new float[] {r, r, r, r, 0, 0, 0, 0});
         box.setBackground(back);
         View handle = new View(activity);
@@ -1277,7 +1391,7 @@ public final class Sidebar {
         option(box, sheet, STAR, "Starred", false, false,
                 () -> change("star", new Item(name, url), true));
         option(box, sheet, "M7 4h10v16l-5-4l-5 4z", "Bookmarks", false, true,
-                () -> addBookmark(name, url));
+                () -> bookmarkSheet(name, url));
         sheet.setContentView(box);
         Window window = sheet.getWindow();
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -1297,7 +1411,8 @@ public final class Sidebar {
         words.setPadding(px(16), 0, 0, 0);
         row.addView(words);
         GradientDrawable shape = round(rowColor, 0);
-        float t = (first ? 22 : 5) * dp, b = (last ? 22 : 5) * dp;
+        float t = (first ? corner : Math.min(5, corner)) * dp,
+                b = (last ? corner : Math.min(5, corner)) * dp;
         shape.setCornerRadii(new float[] {t, t, t, t, b, b, b, b});
         row.setBackground(press(shape));
         row.setOnClickListener(v -> {
@@ -1333,7 +1448,7 @@ public final class Sidebar {
                 message = "Could not add the shortcut";
             }
             String told = message;
-            main.post(() -> Toast.makeText(activity, told, Toast.LENGTH_SHORT).show());
+            main.post(() -> say(told));
         });
     }
 
@@ -1344,8 +1459,70 @@ public final class Sidebar {
         places = api;
     }
 
+    /** A Material You note inside the window: no app icon, and it can be turned off. */
+    private void say(String message) {
+        if (!flag("messages", true)) return;
+        boolean night = Reflect.night(activity);
+        TextView v = new TextView(activity);
+        v.setText(message);
+        v.setTextSize(14);
+        v.setTextColor(Reflect.system(activity, night ? "system_accent1_100"
+                : "system_accent1_900", night ? 0xFFEADDFF : 0xFF21005D));
+        v.setPadding(px(20), px(12), px(20), px(12));
+        v.setBackground(round(Reflect.system(activity, night ? "system_accent2_800"
+                : "system_accent2_100", night ? 0xFF332D41 : 0xFFE8DEF8),
+                activity.getSharedPreferences("firefox_mods", 0).getInt("corners", 24)));
+        v.setElevation(24 * dp);
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(-2, -2,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        at.bottomMargin = px(112);
+        root.addView(v, at);
+        v.setAlpha(0);
+        v.setTranslationY(16 * dp);
+        v.animate().alpha(1).translationY(0).setDuration(250).setInterpolator(Motion.EASE);
+        main.postDelayed(() -> v.animate().alpha(0).setDuration(200)
+                .withEndAction(() -> root.removeView(v)), 2200);
+    }
+
+    /** Name and folder for a new bookmark, with the option of a new folder. */
+    private void bookmarkSheet(String name, String url) {
+        List<String> ids = new ArrayList<>(), names = new ArrayList<>();
+        for (Item i : bookmarks) {
+            if (i.folder && i.id != null) {
+                ids.add(i.id);
+                names.add(i.title);
+            }
+        }
+        if (!ids.contains("mobile______")) {
+            ids.add(0, "mobile______");
+            names.add(0, "Mobile Bookmarks");
+        }
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(px(24), px(8), px(24), 0);
+        EditText title = new EditText(activity), fresh = new EditText(activity);
+        title.setSingleLine(true);
+        title.setText(name);
+        title.setHint("Name");
+        fresh.setSingleLine(true);
+        fresh.setHint("New folder inside it (optional)");
+        Spinner folders = new Spinner(activity);
+        folders.setAdapter(new ArrayAdapter<>(activity,
+                android.R.layout.simple_spinner_dropdown_item, names));
+        folders.setSelection(Math.max(0, ids.indexOf("mobile______")));
+        box.addView(title);
+        box.addView(folders, new LinearLayout.LayoutParams(-1, px(52)));
+        box.addView(fresh);
+        Popups.show(new android.app.AlertDialog.Builder(activity).setTitle("Add bookmark").setView(box)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (d, which) -> addBookmark(
+                        title.getText().toString().trim(), url,
+                        ids.get(folders.getSelectedItemPosition()),
+                        fresh.getText().toString().trim())).create());
+    }
+
     /** Through Mozilla's own library, so syncing and the bookmark screens stay right. */
-    private void addBookmark(String name, String url) {
+    private void addBookmark(String name, String url, String parent, String newFolder) {
         Object api = places;
         DISK.execute(() -> {
             String message = "Could not add the bookmark. Open Bookmarks once, then try again";
@@ -1356,12 +1533,20 @@ public final class Sidebar {
                         continue;
                     }
                     Object writer = get.invoke(api);
+                    java.lang.reflect.Method item = null, folder = null;
                     for (java.lang.reflect.Method m : writer.getClass().getMethods()) {
                         if (m.getName().startsWith("createBookmarkItem")
-                                && m.getParameterTypes().length == 4) {
-                            m.invoke(writer, "mobile______", url, name, null);
-                            message = "Added to bookmarks";
-                        }
+                                && m.getParameterTypes().length == 4) item = m;
+                        if (m.getName().startsWith("createFolder")
+                                && m.getParameterTypes().length == 3) folder = m;
+                    }
+                    String into = parent;
+                    if (!newFolder.isEmpty() && folder != null) {
+                        into = (String) folder.invoke(writer, parent, newFolder, null);
+                    }
+                    if (item != null) {
+                        item.invoke(writer, into, url, name, null);
+                        message = "Added to bookmarks";
                     }
                 }
             } catch (Exception e) {
@@ -1369,7 +1554,7 @@ public final class Sidebar {
             }
             String told = message;
             main.post(() -> {
-                Toast.makeText(activity, told, Toast.LENGTH_SHORT).show();
+                say(told);
                 load();
             });
         });
@@ -1406,8 +1591,8 @@ public final class Sidebar {
         }
         if (add) out.put(new JSONArray().put(item.title).put(item.url));
         activity.getSharedPreferences(PREFS, 0).edit().putString(key, out.toString()).apply();
-        Toast.makeText(activity, (add ? "Added to " : "Removed from ")
-                + (key.equals("fav") ? "favorites" : "Starred"), Toast.LENGTH_SHORT).show();
+        say((add ? "Added to " : "Removed from ")
+                + (key.equals("fav") ? "favorites" : "Starred"));
         render();
     }
 

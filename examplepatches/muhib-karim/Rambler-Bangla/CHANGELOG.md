@@ -2,6 +2,23 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [44.4.14] - 2026-12-30
+
+### Added
+- **Opt-in `Spoof Version` Morphe patch (Issue #308 follow-up):** Adds a standalone resource patch (`default = false`) that raises `AndroidManifest` `android:versionCode` (default `2100000000`, presets `2100000000` / `2147483647` / `999999999`, or any valid positive 32-bit integer) while keeping `android:versionName` untouched and stripping `android:versionCodeMajor` if present. Useful when self-patching with the original `com.google.android.inputmethod.latin` package name so Play Store stops showing Gboard updates, without affecting side-by-side `com.aidev2024.ramblerbangla` installs.
+- **`PatchCatalog` option publishing:** `patches-list.json` now serializes Rambler patch options using the same schema as Gboard patches (including `Spoof Version`'s `version_code` and `Rambler Waveform Animation`'s `offline_voice_dev_unlock`).
+
+### Fixed
+- **Toolbar panel edit button reconciliation (Issues #303, #282):** Disassembly of Gboard 18.5.4 showed `mwv.F()`/`M()` call `AccessPointsPanelV2.q(true)` before `m(list)`, and `f(pageCount)` only calls `o()` when `PageIndicatorView` visibility flips. Single-page panels could therefore leave the edit pencil hidden or fail to hide it on live 1→0 item removal. Added `o()` calls on `AccessPointsPanelV2.m(List)` and `l()` (replacing `return-void` in place so early branches also reconcile) and preferred direct `f` field lookup with `0x7f0b0089` fallback.
+- **Bangla AI chips on English switch & cold start (Issue #268):** Switching active keyboard layouts via `setActiveGboardKeyboard` now notifies `RamblerAtMentionStripRuntime.onActiveKeyboardChanged()` to immediately clear stale Bangla AI smart replies on an empty field. Added `physicalSubtypeLayout3()` so cold-start English subtypes block Bangla AI chips even when EN/BN multilingual pairing is enabled, and expanded browser-field smart-reply suppression.
+- **SwiftKey Smart Space Trim anchoring (Issues #267, #256):** Anchors the pending space to the preceding 1–3 character word tail so cursor moves, glide/swipe typing, voice dictation, or non-At-Mention commits cannot cause accidental double-deletion on punctuation. Handles both pre-space and post-space event sequences plus auto-capitalized standalone `"I"`.
+- **Generalized Bangla voice conjunct repair (Issue #285):** Expands lexicon-gated repair in `GboardRamblerBanglaLexicon` to handle `য` without nukta (`সমস্সযা`), sibilant-homophone geminates (`সমশ্শয়া`, `সমশ্সয়া`, `অবস্সয়`, `উদ্দেস্সয়`), non-geminate `C+য়` (`সমসয়া`), extra gemination before yophola (`কল্ল্যাণ`), and unique-hit spoken geminate → yophola/bophola/mophola assimilations (`সমস্সা`, `অবশ্শ`, `অবশ্শই`, `উদ্দেশ্শ`, `ভবিস্সৎ`, `ভবিস্সত`, `বক্তব্ব`, `সাহাজ্জ`, `বিশ্শাস`, `বিস্সাস`, `আত্তীয়`, `আত্তবিশ্বাস`, `সত্ত`, `সত্তি`, `যোগ্গ`, `অভ্ভাস`, `সাব্বস্ত`, `বন্না`).
+- **Bangla/Akkhor ZWNJ/ZWJ runtime optimization (Issues #293, #287):** Caches the `rambler_bangla_body_marker` integer resource ID to avoid per-measure/per-layout `getResourceEntryName` lookups and tracks all observed Bangla/Akkhor body views in a `WeakHashMap` so preference toggles refresh both layouts immediately.
+- **Ridmik spacebar swipe cancel-on-backtrack (Issue #283):** Sliding back below the 80% threshold before finger-up now cancels the language switch while keeping touch events swallowed (no accidental space insert). Default Quick short swipe is unchanged.
+
+### Testing
+- Added `RamblerSpoofVersionPatchTest`, `AccessPointsPanelV2` `m()`/`l()` branch-target patch contract tests and single-page runtime sequence test, Bangla→English live strip dismissal & cold-start subtype tests, anchored Smart Space Trim tests, expanded Bangla conjunct repair & valid-word preservation tests, dual-body Akkhor toggle test, and Ridmik backtrack cancel test.
+
 ## [44.4.13] - 2026-12-29
 
 ### Fixed

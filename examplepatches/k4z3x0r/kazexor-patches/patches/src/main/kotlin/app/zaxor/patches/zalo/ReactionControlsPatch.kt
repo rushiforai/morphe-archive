@@ -5,7 +5,9 @@
 package app.zaxor.patches.zalo
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -290,6 +292,32 @@ internal val reactionControlsPatch = patch {
             ExternalLabel("zaxor_native_reaction_pair", code[dismissIndex]),
         )
         registeredHooks.add(touch)
+
+        // Structural hook for media viewer quick-reaction list: replace first entry with custom default emoji.
+        val viewerReactionsFp = Fingerprint(
+            returnType = "Ljava/util/List;",
+            parameters = emptyList(),
+            filters = listOf(methodCall(definingClass = modelDescriptor, name = "a")),
+        )
+        viewerReactionsFp.matchAll(0..1).forEach { match ->
+            val viewerMethod = match.method
+            val returns = viewerMethod.implementation?.instructions?.toList()?.withIndex()
+                ?.filter { it.value.opcode == Opcode.RETURN_OBJECT }
+                ?.reversed() ?: emptyList()
+            for ((retIdx, retInsn) in returns) {
+                val listReg = (retInsn as OneRegisterInstruction).registerA
+                viewerMethod.addInstructions(
+                    retIdx,
+                    """
+                        invoke-static/range {v$listReg .. v$listReg}, $REACTION_CONTROLS->filterViewerReactions(Ljava/util/List;)Ljava/util/List;
+                        move-result-object v$listReg
+                    """.trimIndent(),
+                )
+            }
+            if (returns.isNotEmpty() && viewerMethod !in registeredHooks) {
+                registeredHooks.add(viewerMethod)
+            }
+        }
 
         registerHooks(PatchId.REACTION_CONTROLS, *registeredHooks.toTypedArray())
         attachZaxorSettings("attachReactionControls")

@@ -157,7 +157,7 @@ public final class SendToCarStart {
     }
 
     /** The dialog's row: a title, what it does and a switch; the whole row is the touch target. */
-    static View switchRow(Activity host, Context themed, M3.Colors colors, boolean thai) {
+    static View switchRow(Activity host, Context themed, M3.Colors colors, AppLanguage.Language language) {
         LinearLayout row = new LinearLayout(themed);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -167,12 +167,13 @@ public final class SendToCarStart {
         LinearLayout texts = new LinearLayout(themed);
         texts.setOrientation(LinearLayout.VERTICAL);
         TextView title = M3.text(themed, 18, colors.onSurface, false);
-        title.setText(thai ? "เริ่มนำทางเอง" : "Start navigation automatically");
+        title.setText(language.choose("Start navigation automatically", "เริ่มนำทางเอง", "Iniciar navegación automáticamente"));
         texts.addView(title);
         TextView status = M3.text(themed, 14, colors.onSurfaceVariant, false);
         status.setLineSpacing(0, 1.2f);
-        status.setText(thai ? "เริ่มหลังสถานที่ที่ส่งจากมือถือเปิดขึ้น 10 วินาที ปิดหน้านั้นก่อนถ้ายังไม่ไป"
-                : "Starts 10 seconds after a place sent from the phone opens. Close it first if you don't want to go yet.");
+        status.setText(language.choose("Starts 10 seconds after a place sent from the phone opens. Close it first if you don't want to go yet.",
+                "เริ่มหลังสถานที่ที่ส่งจากมือถือเปิดขึ้น 10 วินาที ปิดหน้านั้นก่อนถ้ายังไม่ไป",
+                "Se inicia 10 segundos después de abrir un lugar enviado desde el teléfono. Ciérralo primero si aún no quieres ir."));
         texts.addView(status);
         row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         M3.Switch toggle = new M3.Switch(themed, colors);

@@ -107,5 +107,5 @@ val splitwiseMaterialYouPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_SPLITWISE)
-    dependsOn(menuPatch, materialYouOverlay)
+    dependsOn(menuPatch, materialYouOverlay, themeWrappersPatch)
 }

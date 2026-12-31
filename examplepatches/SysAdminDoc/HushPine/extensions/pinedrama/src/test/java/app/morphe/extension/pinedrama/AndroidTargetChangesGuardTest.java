@@ -111,6 +111,10 @@ public class AndroidTargetChangesGuardTest {
                     "safe: writes the search results' mItems, friendFeedData and, since #12, the "
                             + "Following feed's items field (mItems up to 46.8.3, items from "
                             + "46.9.3), each an instance field on the response the hook was given"),
+            new ReviewedWrites("inbox/ActivityLikeBundler.java", 1,
+                    "safe: write() refuses a static field, then writes mergeCount and fromUsers on "
+                            + "a like row's title template and hasRead on the row and its template, "
+                            + "all instances in the Likes page PineDrama just received"),
             new ReviewedWrites("privacy/AppLock.java", 1,
                     "safe: writes mViews on the WindowManagerGlobal instance getInstance() "
                             + "returned, an instance field, with a list holding the same windows; "
@@ -223,7 +227,8 @@ public class AndroidTargetChangesGuardTest {
         }
         int reviewed = REVIEWED_WRITES.stream().mapToInt(row -> row.writes).sum();
         assertEquals("the reviewed total no longer matches what the scan finds", reviewed, total);
-        assertEquals("the audit counted fourteen reflective writes on 2026-12-23", 14, total);
+        // Group likes per comment's folded rows on 2026-12-30.
+        assertEquals("the audit counted fifteen reflective writes on 2026-12-30", 15, total);
     }
 
     @Test

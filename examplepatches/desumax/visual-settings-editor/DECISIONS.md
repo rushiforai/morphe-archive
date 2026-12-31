@@ -4,6 +4,7 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 30 | The light under a tap is "Bloom", menu cards 20% stronger, Morphe and Original at 60%. A part gets it only when Max names it. | Max: "I like the bloom", "add only if work overhead is negligible". |
 | Dec 29 | A release waits for the editor checks of its own commit (`.github/scripts/wait_for_editor_checks.sh`). | A release could go out while its checks were still running or had failed. |
 | Dec 29 | The installed patch carries the editor's files without their comments; the sources keep them. | A quarter of the packed files was comments. |
 | Dec 29 | `convert.js` gives window setters only to `let` names and to the functions its `REPLACED` list names. A check or tool that replaces another function adds it there. | One name per line and few setters keep diffs readable; a missing name fails loudly. |

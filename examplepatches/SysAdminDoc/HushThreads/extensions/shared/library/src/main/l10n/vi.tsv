@@ -218,7 +218,7 @@ Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to 
 Hide the Instagram button	Ẩn nút Instagram
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	Bỏ nút Instagram ở đầu trang cá nhân, của bạn và của người khác. Khởi động lại Threads để thấy thay đổi.
 Hide the Create group button	Ẩn nút Tạo nhóm
-Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	Khi chọn hai người trở lên trên bảng chia sẻ, bạn chỉ thấy Gửi riêng, không có Tạo nhóm. Bạn vẫn có thể tạo nhóm từ phần tin nhắn.
+The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.	Bảng chia sẻ không còn hiện Tạo nhóm, cả bên cạnh ô tìm kiếm lẫn bên dưới Gửi riêng khi chọn hai người trở lên. Bạn vẫn có thể tạo nhóm từ phần tin nhắn.
 # context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
 Hide suggested people when sharing	Ẩn người được gợi ý khi chia sẻ
 The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	Bảng chia sẻ chỉ hiện các đoạn chat bạn đã có, không có những người Threads gợi ý. Bạn vẫn có thể tìm kiếm bất kỳ ai.

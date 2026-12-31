@@ -1,0 +1,24 @@
+--- e/e/a/NicoliveNg.smali
++++ e/e/a/NicoliveNg.smali
+@@ -160,7 +160,9 @@
+ .end method
+ 
+ .method blocked(Le/e/a/NicoliveData$Chat;)Z
+-    .registers 5
++    .registers 6
++
++    move-object v3, p0
+ 
+     invoke-static {p0, p1}, Le/e/a/CommentNg255;->live(Le/e/a/NicoliveNg;Le/e/a/NicoliveData$Chat;)Z
+ 
+@@ -200,7 +202,9 @@
+ 
+     if-nez v0, :cond_21
+ 
+-    const/4 p0, 0x0
++    invoke-static {v3, p1}, Le/e/a/LocalNgStore268;->live(Le/e/a/NicoliveNg;Le/e/a/NicoliveData$Chat;)Z
++
++    move-result p0
+ 
+     return p0
+ 

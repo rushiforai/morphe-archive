@@ -73,6 +73,10 @@ public class FragmentHook {
             actionBarTitleKey = "piko_glass_navigation_bar";
         }else if(key.equals(Constants.PIKO_FRAGMENT_SECURITY)){
             actionBarTitleKey = "piko_category_security";
+        }else if(key.equals(Constants.PIKO_FRAGMENT_SYSTEM)){
+            actionBarTitleKey = "piko_category_system";
+        }else if(key.equals(Constants.PIKO_FRAGMENT_SENT_REQUESTS)){
+            actionBarTitleKey = "piko_view_sent_requests";
         }
 
         return actionBarTitleKey;

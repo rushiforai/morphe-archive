@@ -19,6 +19,8 @@ The repository root carries the bundle metadata Morphe Manager reads: [`patches-
 
 ### Google Photos (`com.google.android.apps.photos` · `8.3.0.1032258758`)
 
+Needs [Morphe MicroG](https://morphe.software/microg) **8.0 or newer** (`app.morphe.android.gms`). MicroG 7 and older do not work with it.
+
 Morphe Settings is pulled in automatically whenever a patch needs it.
 
 | Patch | Default | Options | What it does |
@@ -41,6 +43,16 @@ Open it from **Morphe Settings → Storage**.
 - **Find duplicates**, **Backup profile**, **AI models**, **Diagnostics**, **Clear duplicate previews**, **Reset saved creations**, **Reset saved stories**, and the **export queue**.
 
 Real Pixel 8/9 Pro users need to switch *Backup Storage Profile* to **Original device** temporarily for cloud Video Boost. *"Free up space"* percentage shows local `/data` usage, not cloud quota.
+
+## Version 1.9.0: Morphe MicroG 8
+
+Morphe MicroG 8 is a new app (`app.morphe.android.gms`) next to the old one (`app.revanced.android.gms`), with new names for its accounts, permissions, services and providers. This version uses the new one only.
+
+**Install order:** MicroG 8 first, with the old MicroG still installed. Open it once and check that it shows your account; it copies the account from the old one. Only then install the newly patched Photos. If Photos starts without an account in MicroG 8, it may sign out. Remove the old MicroG once no patched app uses it; MicroG 8 lists the ones that do.
+
+- The patch, the account lookup, avatars, maps, the log and the "MicroG is missing" check all use the new names.
+- **Notifications after a MicroG change:** a push token only works with the MicroG that issued it, but Firebase keeps the cached one for up to 7 days. The cached token is now dropped once for every new MicroG install, so Photos asks for a new one. Problem described in [morphe-patches#7036](https://github.com/MorpheApp/morphe-patches/pull/7036).
+- Checked by running the patch with Morphe's patcher on a test app and comparing all 275 names with the MicroG 8.0.2 release: every name MicroG 7.6.2 answered to is answered by 8.0.2. Not yet tested on a device.
 
 ## Version 1.8.2: Ultra HDR photos keep their HDR
 
@@ -204,7 +216,7 @@ Based on kasimeka/morphe-patches v1.3.1, licensed GPLv3 with the Morphe section 
 - Google Photos only: the Busuu and CIB Pay patches and their sources were removed.
 - Original dates are kept on re-uploaded copies (above), with unit tests in `extensions/shared/library/src/test`.
 - **Back up photos only** brings back the video part of upstream's *Backup folder control* patch, which upstream removed before its first release. The camera folder part is left out.
-- Renamed (the NOTICE does not allow the Morphe name as a project's name), new metadata and version `1.8.2`, new release workflow, CI also runs the extension unit tests.
+- Renamed (the NOTICE does not allow the Morphe name as a project's name), new metadata and version `1.9.0`, new release workflow, CI also runs the extension unit tests.
 
 All other behaviour, including every option in the storage toolkit, is unchanged.
 
@@ -223,8 +235,8 @@ The patches file is written to `patches/build/libs/patches-<version>.mpp`. `scri
 ## Publishing a release
 
 1. Create `Airstrike200/google-photos-patches` on GitHub and push this repository to its default branch (`main`).
-2. Make sure `version` in `gradle.properties` is the one you want (currently `1.8.2`).
-3. `git tag v1.8.2 && git push origin v1.8.2`.
+2. Make sure `version` in `gradle.properties` is the one you want (currently `1.9.0`).
+3. `git tag v1.9.0 && git push origin v1.9.0`.
 
 The Release workflow builds and tests, attaches `patches-1.7.0.mpp` to a GitHub release, and commits the regenerated `patches-bundle.json` and `patches-list.json` back to the default branch. The committed copies of those two files point at the v1.4.5 release that step creates, so they are only valid once it has run.
 

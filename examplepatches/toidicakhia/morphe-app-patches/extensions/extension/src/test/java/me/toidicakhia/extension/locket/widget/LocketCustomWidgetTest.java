@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.locket.widget;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -11,9 +12,13 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 
 import java.lang.reflect.Field;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -254,6 +259,97 @@ class LocketCustomWidgetTest {
         // When all image flags are off, returns original instance untouched.
         prefs.edit().putBoolean(LocketSettings.WIDGET_HIDE_FRAME.key(), false).apply();
         assertSame(orig, LocketCustomWidget.transformImages(null, orig));
+    }
+
+    @Test
+    void widgetNightDimmingUsesTheSleepWindowAndIsOffByDefault() {
+        assertArrayEquals(new int[] {100, 100}, LocketCustomWidget.nightLevelsAtHour(23));
+        prefs.edit().putBoolean(LocketSettings.WIDGET_NIGHT_DIMMING.key(), true).apply();
+
+        assertArrayEquals(new int[] {100, 100}, LocketCustomWidget.nightLevelsAtHour(22));
+        assertArrayEquals(new int[] {40, 100}, LocketCustomWidget.nightLevelsAtHour(23));
+        assertArrayEquals(new int[] {40, 100}, LocketCustomWidget.nightLevelsAtHour(0));
+        assertArrayEquals(new int[] {40, 100}, LocketCustomWidget.nightLevelsAtHour(5));
+        assertArrayEquals(new int[] {100, 100}, LocketCustomWidget.nightLevelsAtHour(6));
+
+        prefs.edit().putInt(LocketSettings.WIDGET_NIGHT_BRIGHTNESS.key(), 65)
+                .putInt(LocketSettings.WIDGET_NIGHT_OPACITY.key(), 25).apply();
+        assertArrayEquals(new int[] {65, 25}, LocketCustomWidget.nightLevelsAtHour(1));
+        prefs.edit().putBoolean(LocketSettings.WIDGET_NIGHT_DIMMING.key(), false).apply();
+        assertArrayEquals(new int[] {100, 100}, LocketCustomWidget.nightLevelsAtHour(1));
+    }
+
+    @Test
+    void widgetNightDimmingHandlesDaytimeAndEmptyWindows() {
+        prefs.edit().putBoolean(LocketSettings.WIDGET_NIGHT_DIMMING.key(), true)
+                .putInt(LocketSettings.WIDGET_NIGHT_START_HOUR.key(), 9)
+                .putInt(LocketSettings.WIDGET_NIGHT_END_HOUR.key(), 17)
+                .putInt(LocketSettings.WIDGET_NIGHT_OPACITY.key(), 0).apply();
+        assertArrayEquals(new int[] {100, 100}, LocketCustomWidget.nightLevelsAtHour(8));
+        assertArrayEquals(new int[] {40, 0}, LocketCustomWidget.nightLevelsAtHour(9));
+        assertArrayEquals(new int[] {40, 0}, LocketCustomWidget.nightLevelsAtHour(16));
+        assertArrayEquals(new int[] {100, 100}, LocketCustomWidget.nightLevelsAtHour(17));
+
+        prefs.edit().putInt(LocketSettings.WIDGET_NIGHT_END_HOUR.key(), 9).apply();
+        assertArrayEquals(new int[] {100, 100}, LocketCustomWidget.nightLevelsAtHour(9));
+    }
+
+    @Test
+    void widgetNightDimmingWithoutPhotoLeavesImagesUntouched() {
+        LocketSettings.markCustomWidgetPatchApplied();
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        prefs.edit().putBoolean(LocketSettings.WIDGET_NIGHT_DIMMING.key(), true)
+                .putInt(LocketSettings.WIDGET_NIGHT_START_HOUR.key(), (hour + 23) % 24)
+                .putInt(LocketSettings.WIDGET_NIGHT_END_HOUR.key(), (hour + 2) % 24).apply();
+        FakeKig images = new FakeKig(null, null, null, null, Collections.emptyMap());
+        assertSame(images, LocketCustomWidget.transformImages(null, images));
+    }
+
+    @Test
+    void widgetTimestampUsesRelativeAgeByDefault() {
+        LocketSettings.markCustomWidgetPatchApplied();
+        long now = Instant.parse("2026-01-02T00:30:00Z").toEpochMilli();
+        assertEquals("Just now", formatTimestamp(now + 60_000L, now, "UTC"));
+        assertEquals("1m ago", formatTimestamp(now - 60_000L, now, "UTC"));
+        assertEquals("1h ago", formatTimestamp(now - 3_600_000L, now, "UTC"));
+        assertEquals("14d ago", formatTimestamp(now - 14 * 86_400_000L, now, "UTC"));
+        prefs.edit().putString(LocketSettings.DISPLAY_LANGUAGE.key(), "vi").apply();
+        assertEquals("1 phút trước", formatTimestamp(now - 60_000L, now, "UTC"));
+    }
+
+    @Test
+    void widgetTimestampSwitchesLiveAndUsesTheLocalDateAndTime() {
+        LocketSettings.markCustomWidgetPatchApplied();
+        long timestamp = Instant.parse("2026-01-02T00:30:00Z").toEpochMilli();
+        long now = timestamp + 60_000L;
+        prefs.edit().putBoolean(LocketSettings.WIDGET_EXACT_TIMESTAMP.key(), true).apply();
+        assertEquals("2 Jan 2026, 00:30", formatTimestamp(timestamp, now, "UTC"));
+        assertEquals("1 Jan 2026, 16:30", formatTimestamp(timestamp, now + 86_400_000L, "America/Los_Angeles"));
+
+        prefs.edit().putBoolean(LocketSettings.WIDGET_EXACT_TIMESTAMP.key(), false).apply();
+        assertEquals("1m ago", formatTimestamp(timestamp, now, "UTC"));
+    }
+
+    @Test
+    void widgetTimestampRequiresAnActivePatchAndValidPostTime() {
+        long now = Instant.parse("2026-01-02T00:30:00Z").toEpochMilli();
+        assertNull(formatTimestamp(now, now, "UTC"));
+        LocketSettings.markCustomWidgetPatchApplied();
+        assertNull(formatTimestamp(null, now, "UTC"));
+        assertNull(formatTimestamp(0L, now, "UTC"));
+        prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
+        assertNull(formatTimestamp(now, now, "UTC"));
+    }
+
+    @Test
+    void widgetDescriptionIncludesTheVisibleTimestamp() {
+        assertEquals("Sender. Caption. 1m ago", LocketWidgetTimestamp.withTimestamp("Sender. Caption", "1m ago"));
+        assertEquals("1m ago", LocketWidgetTimestamp.withTimestamp(null, "1m ago"));
+        assertEquals("Sender. Caption", LocketWidgetTimestamp.withTimestamp("Sender. Caption", null));
+    }
+
+    private static String formatTimestamp(Long timestamp, long now, String zone) {
+        return LocketWidgetTimestamp.format(timestamp, now, Locale.UK, ZoneId.of(zone));
     }
 
     private static void resetState(SharedPreferences mockPrefs) throws Exception {

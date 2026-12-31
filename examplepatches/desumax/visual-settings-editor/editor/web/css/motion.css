@@ -216,6 +216,16 @@
 .phone:not(.theme-glass) :is(.seg3 button, .seg button) { transition: color 300ms var(--ease), transform var(--spring-dur) var(--spring); }
 .phone:not(.theme-glass) :is(.tab7, .kidbtn, .ordreset, .offnew, .goto, .dbtn) { transition: transform var(--spring-dur) var(--spring); }
 html .phone:not(.theme-glass) :is(.ctl .opt, .tab7, .seg3 button, .seg button, .kidbtn, .ordreset, .offnew):not(.lift):active:not(.touchwait) { transform: scale(.96); }
+/* the light under a tap (js/bloom.js): behind the part's words, inside its corners */
+:where(.bloomed) { position: relative; }
+.bloomed { isolation: isolate; }
+.bloom { position: absolute; inset: 0; z-index: -1; margin: 0; border-radius: inherit; overflow: clip; contain: strict; pointer-events: none; }
+.bloom > i { position: absolute; width: 128px; height: 128px; border-radius: 50%; opacity: 0; will-change: transform, opacity; }
+#scroller > .bloom > i { will-change: opacity; } /* (it waits with the growing screen: with transform it was painted as it waited and again as it went on, 16 pieces each) */
+:is(.gcard, .lt7, .seg3, .seg) > .bloom { z-index: 0; }
+.gcard.bloomed :is(.gc-rail > *, .gc-body) { position: relative; z-index: 1; }
+:is(.themetog, .sres, .chopt) > .bloom { border-radius: 0; -webkit-mask: linear-gradient(transparent, #000 38%, #000 62%, transparent); mask: linear-gradient(transparent, #000 38%, #000 62%, transparent); } /* (no edge of their own) */
+html .bloomsink:active { transform: none !important; } /* (the part sinks once, not twice) */
 /* a dialog or a text-selection bar in a comparison phone pops in from a little smaller (Select text, Nov 24) */
 @keyframes dlgin7 { from { opacity: 0; scale: .92; } }
 .row .ctl.side:has(> .filepick) .val { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* a long file name stays under its pill */

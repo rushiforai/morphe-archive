@@ -1,6 +1,7 @@
 package io.github.sabopura.violatv.ui;
 
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -20,15 +21,21 @@ import android.graphics.Canvas;
 import android.graphics.RectF;
 import android.util.DisplayMetrics;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.MockedConstruction;
 
 import io.github.sabopura.violatv.appearance.Nocturne;
 import io.github.sabopura.violatv.appearance.ReadableNames;
+import io.github.sabopura.violatv.appearance.StageIcon;
 import io.github.sabopura.violatv.appearance.StreamTint;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Switches;
+import io.github.sabopura.violatv.playback.Tools;
 
 /** The appearance's preview shows Twitch's or Nocturne's colours, black with AMOLED, and the names as the chat draws them. */
 public class NocturnePreviewTest {
@@ -86,6 +93,19 @@ public class NocturnePreviewTest {
     }
 
     @Test
+    public void previewSunIsOverTheHillsToTheRightOfThePauseButton() {
+        Canvas canvas = mock(Canvas.class);
+        RectF box = mock(RectF.class);
+        box.left = 20;
+        box.top = 50;
+        when(box.width()).thenReturn(800f);
+        preview(true, true).draw(canvas, box);
+        org.mockito.Mockito.verify(canvas).drawCircle(org.mockito.ArgumentMatchers.eq(612f),
+                org.mockito.ArgumentMatchers.eq(176f), org.mockito.ArgumentMatchers.eq(36.75f),
+                org.mockito.ArgumentMatchers.any(android.graphics.Paint.class));
+    }
+
+    @Test
     public void itDrawsInBothLooksBothModesAndBothLanguages() {
         // Its drawing runs on the JVM here (android.jar's stubs draw nothing): every line of it, each way.
         RectF box = new RectF();
@@ -109,6 +129,29 @@ public class NocturnePreviewTest {
         }
         Switches.set(Features.INTERFACE_CLEAR_STAGE, false);
         preview(true, false).draw(new Canvas(), box);
+    }
+
+    @Test
+    public void theRowKeepsMoreWhenFullOrWhenEveryToolIsHidden() {
+        Switches.set(Features.INTERFACE_CLEAR_STAGE, true);
+        Switches.choose(Features.CHOICE_INTERFACE_CLEAR_STAGE_PLACE, "row");
+        Switches.set(Features.PLAYBACK_MUTE_LOCK, true);
+        for (int available : new int[]{Tools.ALL.length, 5, 0}) {
+            if (available == 5) Switches.list(Features.LIST_INTERFACE_CLEAR_STAGE_HIDDEN,
+                    new String[]{Tools.CAPTIONS, Tools.SPEED, Tools.CHAPTERS, Tools.CATCH_UP, Tools.DANMAKU});
+            if (available == 0) Switches.list(Features.LIST_INTERFACE_CLEAR_STAGE_HIDDEN, Tools.ALL);
+            List<Object> tools = new ArrayList<>();
+            try (org.mockito.MockedStatic<Tools> support = org.mockito.Mockito.mockStatic(Tools.class, org.mockito.Mockito.CALLS_REAL_METHODS);
+                 MockedConstruction<StageIcon> icons = org.mockito.Mockito.mockConstruction(StageIcon.class,
+                         (icon, call) -> tools.add(call.arguments().get(0)))) {
+                support.when(() -> Tools.supported(anyString())).thenReturn(true);
+                support.when(() -> Tools.supported(Tools.QUALITY)).thenReturn(false);
+                preview(true, false).draw(new Canvas(), new RectF());
+                assertEquals(available == 0 ? 1 : 5, icons.constructed().size());
+                assertFalse(tools.contains(Tools.QUALITY));
+                assertEquals(available == 5 ? Tools.LOCK : StageIcon.MORE, tools.get(tools.size() - 1));
+            }
+        }
     }
 
     @Test

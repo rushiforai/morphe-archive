@@ -28,6 +28,13 @@ public class MusicVideoTypeTest {
     }
 
     @Test
+    public void aFailedLookupIsTriedAgainAfterAMinute() {
+        assertFalse(MusicVideoType.held(null, 5_000));
+        assertTrue(MusicVideoType.held(5_000L, 5_000 + 59_000));
+        assertFalse(MusicVideoType.held(5_000L, 5_000 + 61_000));
+    }
+
+    @Test
     public void anAccountThatNeverSetItGetsItOnOnce() {
         Prefs ours = new Prefs(new HashMap<>());
         Map<String, Object> yt = new HashMap<>();

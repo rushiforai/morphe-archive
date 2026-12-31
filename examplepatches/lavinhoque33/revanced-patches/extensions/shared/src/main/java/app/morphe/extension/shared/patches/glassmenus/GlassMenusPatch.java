@@ -13,7 +13,7 @@
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-12-05.
- * Modified by lavin33, 2026-12-04
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -55,6 +55,20 @@ import app.morphe.extension.shared.utils.Utils;
 public final class GlassMenusPatch {
     @Nullable private static WeakHashMap<View, Boolean> landscapePlayerSheetRoots;
 
+    /** Implemented by YouTube's ComponentHost when its mounted drawable iterator is available. */
+    public interface SheetDrawableHost {
+        void rvxVisitSheetDrawables(Consumer<Drawable> visitor);
+    }
+
+    /** The optional paint behind YouTube's touch effect, not the animated feedback itself. */
+    public interface SheetRowFeedback {
+        @Nullable Drawable rvxRowBackground();
+    }
+
+    static int sheetListId(View sheet) {
+        return Utils.getResourceIdentifier(sheet.getContext(), "bottom_sheet_list", "id");
+    }
+
     /** Only an app with its own glass style registers a renderer. Each attached panel has its own lens. */
     public interface RendererFactory {
         @Nullable PanelRenderer create(boolean snackbar);
@@ -64,7 +78,7 @@ public final class GlassMenusPatch {
         int blurRadius(int frostedRadius);
 
         boolean draw(Canvas canvas, Rect panel, float radius, boolean roundBottom, boolean dark,
-                     int videoTint, float opacity, int alpha, float dim, Consumer<Canvas> backdrop);
+                     int videoTint, float opacity, int alpha, float dim, boolean liveVideo, Consumer<Canvas> backdrop);
     }
 
     @Nullable static RendererFactory rendererFactory;

@@ -31,8 +31,10 @@ public final class ClusterRelay implements Handler.Callback {
     private static final String CONNECT_AS = "com.waze";
     /** Everything is sent again this often while a song plays: BYD's MediaController may write over it. */
     private static final long BEAT_MS = 1_500L;
-    /** A pause is sent this many times, then the cluster is left to whatever plays next (such as the radio). */
+    /** A pause is sent this many times, then the cluster is left to whatever plays next. */
     private static final int PAUSE_SENDS = 2;
+    /** This many beats a playing song waits while the radio has the sound: it is about to be paused. */
+    private static final int RADIO_BEATS = 3;
     /** The wait before each new try after the player couldn't be reached; the last one is kept. */
     private static final int[] WAIT_SECONDS = {3, 6, 12, 24, 48, 60};
 
@@ -49,6 +51,8 @@ public final class ClusterRelay implements Handler.Callback {
     /** The song on the cluster as far as this relay sent it, null when it shows none of ours. */
     private Song shown;
     private int pausesSent;
+    private int beatsWaited;
+    private boolean ownerUnknown;
 
     private ClusterRelay(Context app) {
         this.app = app;
@@ -81,8 +85,13 @@ public final class ClusterRelay implements Handler.Callback {
      * Injection point: the start of Spotify's player caller check (user id, package). True for Spotify itself (this
      * relay): Spotify's list checks its original signature, which a patched app no longer has.
      */
-    public static boolean selfCaller(int uid) {
+    public static boolean trusted(int uid, String name) {
         return uid == Process.myUid();
+    }
+
+    /** Injection point (Spotify 8.9): the same, asked after Spotify's caller check said no. */
+    public static boolean trustedCaller(String name, int uid) {
+        return trusted(uid, name);
     }
 
     /**
@@ -120,7 +129,7 @@ public final class ClusterRelay implements Handler.Callback {
         return true;
     }
 
-    /** Spotify's own player service by its name, in any other app the first media browser service it has. */
+    /** Spotify 9.2's own player service by its name, in any other app the first media browser service it has. */
     private ComponentName findPlayer() {
         ComponentName spotify = new ComponentName(app, SPOTIFY_PLAYER);
         try {
@@ -218,6 +227,9 @@ public final class ClusterRelay implements Handler.Callback {
     /**
      * Tells the cluster what plays now. The players report the same song many times in a row, so between two [beat]s
      * only a new title or a new state is sent.
+     * <p>
+     * BYD's MediaController tells the cluster a radio station only once. Anything sent after it would stay there instead
+     * of the station, so nothing is sent once another player has the sound.
      */
     private void tell(boolean beat) {
         Song now = link == null || link.player == null ? null : Song.of(link.player, shown);
@@ -229,11 +241,23 @@ public final class ClusterRelay implements Handler.Callback {
             case Song.PAUSED:
                 if (now.title == null || !beat && now.sameAs(shown)) return;
                 // A song paused before anything played (the app just opened) doesn't take the cluster over.
-                if (shown == null || pausesSent == PAUSE_SENDS) return;
+                if (shown == null) return;
+                String owner = soundOwner();
+                if (isOther(owner)) {
+                    forget();
+                    return;
+                }
+                // Without knowing the owner, a second pause could come after the radio's station.
+                if (pausesSent >= (owner == null ? 1 : PAUSE_SENDS)) return;
                 pausesSent++;
                 break;
             default:
                 if (now.title == null || !beat && now.sameAs(shown)) return;
+                if (!isRadio(soundOwner())) beatsWaited = 0;
+                else if (beatsWaited < RADIO_BEATS) {
+                    if (beat) beatsWaited++;
+                    return;
+                }
                 pausesSent = 0;
         }
         shown = now;
@@ -242,8 +266,38 @@ public final class ClusterRelay implements Handler.Callback {
 
     /** The player stopped. After a pause the cluster may already show something else, so it is cleared only from play. */
     private void takeAway() {
-        if (shown != null && pausesSent == 0) car.clear();
+        if (shown != null && pausesSent == 0 && !isOther(soundOwner())) car.clear();
+        forget();
+    }
+
+    private void forget() {
         shown = null;
         pausesSent = 0;
+    }
+
+    // ---- Who has the sound ----
+
+    /** The app that has the sound (audio focus) now, "" for none, null when this head unit doesn't tell. */
+    private String soundOwner() {
+        if (ownerUnknown) return null;
+        try {
+            // BYD's own addition to Android, which its MediaController uses for the same question.
+            Object audio = app.getSystemService(Context.AUDIO_SERVICE);
+            Object owner = audio.getClass().getMethod("getCurrentAudioFocusPackage").invoke(audio);
+            return owner == null ? "" : owner.toString();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            ownerUnknown = true;
+            Log.i(TAG, "This head unit doesn't tell which app has the sound: " + e);
+            return null;
+        }
+    }
+
+    private boolean isOther(String owner) {
+        return owner != null && !owner.isEmpty() && !owner.equals(app.getPackageName());
+    }
+
+    /** BYD's Media Center, which plays the radio. */
+    private static boolean isRadio(String owner) {
+        return owner != null && owner.startsWith("com.byd.") && owner.contains("mediacenter");
     }
 }

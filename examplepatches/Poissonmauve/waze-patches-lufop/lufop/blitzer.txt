@@ -1,0 +1,5 @@
+# Written by blitzer.py from github.com/v1rtu0s/morphe-googlemaps-blitzer
+api=https://www.blitzer.de/karte/api/markers
+agent=Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Mobile Safari/537.36
+referer=https://www.blitzer.de/karte/
+format=67ade534b754

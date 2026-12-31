@@ -6,8 +6,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
@@ -17,7 +19,15 @@ import org.w3c.dom.Element
 import org.w3c.dom.Node
 
 private const val FROM_PACKAGE = "com.google.android.apps.magazines"
-private const val GMS_CORE_VENDOR = "app.revanced"
+
+// Vendor prefix of the MicroG build the patched app talks to. MicroG RE 7 and older use "app.revanced"
+// (package app.revanced.android.gms); Morphe MicroG 8 renamed it to "app.morphe". Kept as the default so
+// existing setups do not change. Declared on the GmsCore support patch below and read at execute time.
+private const val VENDOR_MICROG_RE = "app.revanced"
+private const val VENDOR_MORPHE_MICROG = "app.morphe"
+
+private lateinit var gmsCoreVendorOption: Option<String>
+private val gmsCoreVendor: String get() = gmsCoreVendorOption.value!!
 
 private val COMPAT = Compatibility(
     name = "Google News",
@@ -36,6 +46,8 @@ private const val SPOOFED_PACKAGE_SIGNATURE = "24bb24c05e47e0aefa68a58a766179d9b
 
 private val gmsCoreSupportResourcePatch = resourcePatch {
     execute {
+        val vendor = gmsCoreVendor
+
         document("AndroidManifest.xml").use { doc ->
             val applicationNode = doc.getElementsByTagName("application").item(0)
 
@@ -49,16 +61,16 @@ private val gmsCoreSupportResourcePatch = resourcePatch {
             // These three entries are read by MicroG RE to spoof the original package
             // identity when requesting OAuth tokens from Google's servers.
             applicationNode.addMetaData(
-                "$GMS_CORE_VENDOR.android.gms.SPOOFED_PACKAGE_NAME",
+                "$vendor.android.gms.SPOOFED_PACKAGE_NAME",
                 FROM_PACKAGE,
             )
             applicationNode.addMetaData(
-                "$GMS_CORE_VENDOR.android.gms.SPOOFED_PACKAGE_SIGNATURE",
+                "$vendor.android.gms.SPOOFED_PACKAGE_SIGNATURE",
                 SPOOFED_PACKAGE_SIGNATURE,
             )
             applicationNode.addMetaData(
-                "$GMS_CORE_VENDOR.MICROG_PACKAGE_NAME",
-                "$GMS_CORE_VENDOR.android.gms",
+                "$vendor.MICROG_PACKAGE_NAME",
+                "$vendor.android.gms",
             )
 
             // MicroG RE is a regular user app, so on Android 11+ package visibility hides it from
@@ -68,7 +80,7 @@ private val gmsCoreSupportResourcePatch = resourcePatch {
             val manifestNode = doc.getElementsByTagName("manifest").item(0)
             val queriesNode = doc.getElementsByTagName("queries").item(0)
                 ?: doc.createElement("queries").also { manifestNode.insertBefore(it, applicationNode) }
-            val microGPackage = "$GMS_CORE_VENDOR.android.gms"
+            val microGPackage = "$vendor.android.gms"
             val children = queriesNode.childNodes
             val alreadyDeclared = (0 until children.length).any { index ->
                 val node = children.item(index) as? Element ?: return@any false
@@ -78,6 +90,27 @@ private val gmsCoreSupportResourcePatch = resourcePatch {
                 val gmsPackage = doc.createElement("package") as Element
                 gmsPackage.setAttribute("android:name", microGPackage)
                 queriesNode.appendChild(gmsPackage)
+            }
+
+            // Push notifications: point the manifest's cloud-messaging entries at MicroG RE.
+            // The bytecode transform already rewrites com.google.android.c2dm.* in the code, but the
+            // manifest kept Google's names: the app asked for com.google.android.c2dm.permission.RECEIVE,
+            // and FirebaseInstanceIdReceiver required com.google.android.c2dm.permission.SEND and listened
+            // for com.google.android.c2dm.intent.RECEIVE. MicroG RE holds and sends the app.revanced.*
+            // versions, so Android dropped every push and Google News showed no notifications.
+            // Same rewrite as Morphe's own GmsCore support patch. (waylo fix, see way-lo/waylo-patches#5)
+            val allElements = doc.getElementsByTagName("*")
+            for (index in 0 until allElements.length) {
+                val element = allElements.item(index) as? Element ?: continue
+                val attributes = element.attributes
+                for (attrIndex in 0 until attributes.length) {
+                    val attribute = attributes.item(attrIndex)
+                    val value = attribute.nodeValue ?: continue
+                    if ("com.google.android.c2dm" in value) {
+                        attribute.nodeValue =
+                            value.replace("com.google.android.c2dm", "$vendor.android.c2dm")
+                    }
+                }
             }
         }
     }
@@ -351,6 +384,20 @@ val gmsCoreSupportPatch = bytecodePatch(
     description = "Allows Google News to sign in via MicroG (GmsCore) instead of Google Play Services " +
             "when installed under a renamed package.",
 ) {
+    gmsCoreVendorOption = stringOption(
+        key = "gmsCoreVendor",
+        default = VENDOR_MICROG_RE,
+        values = mapOf(
+            "MicroG RE 7 and older (app.revanced.android.gms)" to VENDOR_MICROG_RE,
+            "Morphe MicroG 8 and newer (app.morphe.android.gms)" to VENDOR_MORPHE_MICROG,
+        ),
+        title = "MicroG build",
+        description = "Which MicroG the patched app signs in through. Morphe MicroG 8 changed its package " +
+                "from app.revanced.android.gms to app.morphe.android.gms, so the patched app must be built " +
+                "for the MicroG you have installed.",
+        required = true,
+    )
+
     dependsOn(gmsCoreSupportResourcePatch)
 
     dependsOn(changePackageNamePatch)
@@ -358,6 +405,8 @@ val gmsCoreSupportPatch = bytecodePatch(
     compatibleWith(COMPAT)
 
     execute {
+        val vendor = gmsCoreVendor
+
         // region 1 — Bypass GMS availability checks so MicroG can handle them instead.
         //
         // This must run BEFORE the string transform below. GooglePlayUtilityFingerprint matches on
@@ -386,15 +435,15 @@ val gmsCoreSupportPatch = bytecodePatch(
             str == "com.google.android.gms" ||
             str in PERMISSIONS ||
             str in ACTIONS ||
-            str in AUTHORITIES -> str.replace("com.google", GMS_CORE_VENDOR)
+            str in AUTHORITIES -> str.replace("com.google", vendor)
 
-            str == "subscribedfeeds" -> "$GMS_CORE_VENDOR.subscribedfeeds"
+            str == "subscribedfeeds" -> "$vendor.subscribedfeeds"
 
             str.startsWith("content://") && AUTHORITIES.any { str.startsWith("content://$it") } ->
-                str.replace("com.google", GMS_CORE_VENDOR)
+                str.replace("com.google", vendor)
 
             str.startsWith("content://subscribedfeeds") ->
-                str.replace("content://subscribedfeeds", "content://$GMS_CORE_VENDOR.subscribedfeeds")
+                str.replace("content://subscribedfeeds", "content://$vendor.subscribedfeeds")
 
             str == "$FROM_PACKAGE.SuggestionProvider" ||
             str == "$FROM_PACKAGE.fileprovider" ->

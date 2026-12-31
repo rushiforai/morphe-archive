@@ -615,7 +615,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
   transition: font-size .32s var(--ease), color .3s var(--ease), background-color .3s var(--ease), text-shadow .3s var(--ease); }
 .capln.two { max-height: 0; opacity: 0; overflow: hidden; transition: font-size .32s var(--ease), color .3s var(--ease), background-color .3s var(--ease), text-shadow .3s var(--ease), max-height .32s var(--ease), opacity .3s var(--ease); }
 .capview.dual .capln.two { max-height: 6em; opacity: 1; }
-.capscroll { flex: 1 999 auto; /* (it gives way before the preview does) */ min-height: 80px; max-height: min(40 * var(--vh, 1vh), 340px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; }
+.capscroll { flex: 1 999 auto; /* (it gives way before the preview does) */ min-height: 80px; max-height: min(40 * var(--vh, 1vh), 340px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -12px; padding: 0 12px; } /* (room at the sides for a held slider pill at either end) */
 .capctl { padding-bottom: 4px; }
 .caprow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; color: var(--m-on); font-size: calc(14px * var(--tx, 1)); }
 .caprow .capl { flex: 1; min-width: 0; }

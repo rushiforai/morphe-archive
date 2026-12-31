@@ -28,18 +28,24 @@ object Constants {
         ),
     )
 
-    // EZVIZ 7.6.12.1208 (version code 2280) and 7.6.11.1125 (version code
-    // 2236), distributed as APKS bundles (APKCube) with a base APK plus
-    // arm64-v8a and ezviz_assets splits (Android 9+). All fingerprints were
-    // verified against the 7.6.12.1208 build (base APK SHA-256
-    // 46c061ffccb3af11bae1ca45d80ae6c38be7c70ae0be106ef432d4f2e1393b18)
-    // and match the 7.6.11.1125 build unchanged.
+    // EZVIZ 7.6.13.1224 (version code 2336), 7.6.12.1208 (version code 2280)
+    // and 7.6.11.1125 (version code 2236), distributed as APKS bundles
+    // (APKCube) with a base APK plus arm64-v8a and ezviz_assets splits
+    // (Android 9+). All fingerprints were verified against the 7.6.13.1224
+    // build (base APK SHA-256
+    // eec744a4bc3518b270fa2fa3b294a311867562f8529920c193b7dc9c23ba74a3)
+    // and match the 7.6.12.1208 and 7.6.11.1125 builds unchanged.
     val EZVIZ_COMPATIBILITY = Compatibility(
         name = "EZVIZ",
         packageName = "com.ezviz",
         apkFileType = ApkFileType.APKS,
         appIconColor = 0xFFFFFF,
         targets = listOf(
+            AppTarget(
+                version = "7.6.13.1224",
+                versionCode = 2336,
+                minSdk = 28,
+            ),
             AppTarget(
                 version = "7.6.12.1208",
                 versionCode = 2280,
@@ -91,20 +97,23 @@ object Constants {
         ),
     )
 
-    // TeraBox 4.31.0 (version code 714), distributed as an XAPK bundle
-    // with an arm64-v8a split (Android 6.0+).
+    // TeraBox 4.32.5 (version code 716), distributed as an APKS split bundle
+    // with arm64-v8a, en and xxhdpi splits (Android 6.0+). The signing
+    // certificate is unchanged; every fingerprint was verified against its
+    // base APK (SHA-256
+    // 78cef3ecb7c86ea885e5d4ac09de40a5ad27b3cbbfda9676a7aca970a11e5d5c).
     val TERABOX_COMPATIBILITY = Compatibility(
         name = "TeraBox",
         packageName = "com.dubox.drive",
-        apkFileType = ApkFileType.XAPK,
+        apkFileType = ApkFileType.APKS,
         appIconColor = 0x226DF6,
         signatures = setOf(
             "b75fd2b70084d7e0813b8f74dd74b62ab79b2aa0ce1372331a1841bd88eed993",
         ),
         targets = listOf(
             AppTarget(
-                version = "4.31.0",
-                versionCode = 714,
+                version = "4.32.5",
+                versionCode = 716,
                 minSdk = 23,
             ),
         ),
@@ -156,10 +165,12 @@ object Constants {
         ),
     )
 
-    // VTVGo 12.12.18 (version code 260950), distributed as XAPK/APKM bundles
-    // with arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+). It keeps
-    // every obfuscated class name and target method signature from 12.12.10;
-    // only BetterPlayer internals changed.
+    // VTVGo 12.12.27 (version code 260952), distributed as XAPK/APKM bundles
+    // with arm64-v8a, armeabi-v7a and x86_64 splits (Android 12L+). Obfuscated
+    // class names were remapped from 12.12.18, so the fingerprints target the
+    // names in this build (base APK SHA-256
+    // ba443468b693609797593e9af6388f3ab9570eff0e1c4f0b6b144168b8974b81);
+    // the signing certificate and target method signatures are unchanged.
     val VTVGO_COMPATIBILITY = Compatibility(
         name = "VTVGo",
         packageName = "vn.vtv.vtvgo",
@@ -170,15 +181,44 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "12.12.18",
-                versionCode = 260950,
+                version = "12.12.27",
+                versionCode = 260952,
                 minSdk = 32,
             ),
         ),
     )
 
+    // VTV Go for Smart TV 12.12.28 (version code 260945), distributed as APKM
+    // bundles with base APK + ABI/density splits. The universal Android 6.0+
+    // (minSdk 23), arm64 Android 10+ (minSdk 29) and universal Android 12L+
+    // (minSdk 32) variants share byte-identical DEX files (classes.dex
+    // aae1ef13d5f75f4ba32483465dc1b15899a9fabb24fc3b4ae813bf276be9db02,
+    // classes2.dex 67142d31046dd75a42623176c9fa812f4e9b9d22aedeb4e617e9cbb1ac09ffcd,
+    // classes3.dex aefeaa23d7f5ff23200e9b0a2b1e738db28eabd458df3fd326533870eed304d4).
+    // Fingerprints were verified against all three base APKs; the signing
+    // certificate is the same one used by VTVGo. Like Universal Copy's APKM
+    // entry, minSdk is pinned to the lowest bundle (universal Android 6.0+) so
+    // every API level that has an installable variant is offered the version.
+    val VTVGOTV_COMPATIBILITY = Compatibility(
+        name = "VTV Go for Smart TV",
+        packageName = "vn.vtv.vtvgotv",
+        apkFileType = ApkFileType.APKM,
+        formFactor = FormFactor.TV,
+        appIconColor = 0xF42020,
+        signatures = setOf(
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227",
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "12.12.28",
+                versionCode = 260945,
+                minSdk = 23,
+            ),
+        ),
+    )
+
     // Locket Widget 2.6.2 (version code 688), distributed as an APKM bundle
-    // with a base APK plus ABI/locale/density splits (Android 12L+, SDK 32). Verified DEX MD5s: classes.dex
+    // with a base APK plus ABI/locale/density splits (Android 8.1+, SDK 27). Verified DEX MD5s: classes.dex
     // a1db1386b75ad29b7d2419b8e8c7215a, classes2.dex
     // 405d8c66cd5046d05a5524c4e903482e, classes3.dex
     // f2f8181e13fce2f11476d3ab5f232dde; base APK SHA-256
@@ -196,8 +236,7 @@ object Constants {
             AppTarget(
                 version = "2.6.2",
                 versionCode = 688,
-                minSdk = 32,
-                description = "Requires Android 12L+ (SDK 32).",
+                minSdk = 27,
             ),
         ),
     )
@@ -242,10 +281,11 @@ object Constants {
         ),
     )
 
-    // Scientific Calculator 991+ (CalcES) 7.7.8.345 (version code 20261210),
-    // distributed as an XAPK with config.arm64_v8a and config.mdpi splits
+    // Scientific Calculator 991+ (CalcES) 7.8.4.99 (version code 20261229),
+    // distributed as an XAPK with config.arm64_v8a and config.xxhdpi splits
     // (Android 12+). It ships the VM-based PairIP variant, whose signature
-    // check expects this signing certificate.
+    // check expects this signing certificate (base APK SHA-256
+    // 9db8558db50621cfeaa8c0eae011376387a5348b9ee2d5cb7438af1599a3928d).
     val CALC991_COMPATIBILITY = Compatibility(
         name = "Scientific Calculator 991+",
         packageName = "advanced.scientific.calculator.calc991.plus",
@@ -256,14 +296,14 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "7.7.8.345",
-                versionCode = 20261210,
+                version = "7.8.4.99",
+                versionCode = 20261229,
                 minSdk = 32,
             ),
         ),
     )
 
-    // Same 7.7.8.345 build distributed as an APKS bundle (APKCube) with the
+    // Same 7.8.4.99 build distributed as an APKS bundle (APKCube) with the
     // armeabi-v7a split instead of arm64-v8a and locale/density splits. The
     // dex code and signing certificate are identical to the XAPK build; only
     // the native library split and the base manifest minSdk (24) differ.
@@ -277,8 +317,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "7.7.8.345",
-                versionCode = 20261210,
+                version = "7.8.4.99",
+                versionCode = 20261229,
                 minSdk = 24,
             ),
         ),
@@ -343,11 +383,11 @@ object Constants {
         ),
     )
 
-    // Claude 1.261225.19 (version code 26122519), distributed as an XAPK
+    // Claude 1.261228.19 (version code 26122819), distributed as an XAPK
     // split bundle with a base APK plus arm64-v8a and locale/density splits
     // (Android 8.0+). All fingerprints were verified against this exact build
     // (base APK SHA-256
-    // 8bc4db9718d4eb6847afdfb87809a26ed7a9f4c4ae9d329eac78535fc5843502).
+    // 192e2c7c0136a1e5ec8ccebd2f3eeeb6dec2d761854082c4057b612b8df95903).
     // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
         name = "Claude",
@@ -359,8 +399,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261225.19",
-                versionCode = 26122519,
+                version = "1.261228.19",
+                versionCode = 26122819,
                 minSdk = 26,
             ),
         ),
@@ -390,33 +430,36 @@ object Constants {
         ),
     )
 
-    // G Navigation 3.1 (version code 2213),
-    // distributed as APKS bundles with a base APK plus arm64-v8a and density splits.
+    // G Navigation 3.2 (version code 2227), distributed as an XAPK bundle from
+    // APKPure with a base APK plus arm64-v8a, fr and mdpi splits (Android 12L+).
+    // Signing certificate is unchanged.
     val GNAV_COMPATIBILITY = Compatibility(
         name = "G Navigation",
         packageName = GNAV_PACKAGE_NAME,
         description = "Smartwatch navigation & companion.",
-        apkFileType = ApkFileType.APKS,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0x1E88E5,
         signatures = setOf(
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07",
         ),
         targets = listOf(
             AppTarget(
-                version = "3.1",
-                versionCode = 2213,
-                minSdk = 29,
+                version = "3.2",
+                versionCode = 2227,
+                minSdk = 32,
             ),
         ),
     )
 
-    // NCT 8.5.04 (version code 297), distributed as an XAPK bundle from APKPure
+    // NCT 8.5.05 (version code 298), distributed as an XAPK bundle from APKPure
     // (https://apkpure.com/vn/nct-nhaccuatui-nghe-mp3/ht.nct/download) with a
-    // base APK plus split APKs. The armeabi-v7a variant supports Android 7.0+
-    // (API 24); the arm64-v8a variant requires Android 10+ and ships
-    // byte-identical DEX files. All fingerprints were verified against the
-    // armeabi-v7a build (base APK SHA-256
-    // 01f0164cc8453f29a507c6cf4f0b91da8fcad99c326d2f503659ed8d5cf4d53a).
+    // base APK plus arm64-v8a and mdpi splits (Android 12L+, API 32). Google
+    // Play also serves an armeabi-v7a base APK for Android 7.0+ (API 24); both
+    // bases ship byte-identical DEX files. All fingerprints were verified
+    // against both builds (Play armeabi-v7a base APK SHA-256
+    // 88a7e4f67fd3976b609a27b7dee62a0bc05a05d383f49813d83e9ebd554687fb; APKPure
+    // XAPK arm64-v8a base APK SHA-256
+    // 49b628266198518853db92085e1735faa3f795618f94e9535665dda9cbe67584).
     val HTNCT_COMPATIBILITY = Compatibility(
         name = "NCT",
         packageName = "ht.nct",
@@ -427,8 +470,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "8.5.04",
-                versionCode = 297,
+                version = "8.5.05",
+                versionCode = 298,
                 minSdk = 24,
             ),
         ),
@@ -521,6 +564,77 @@ object Constants {
             AppTarget(
                 version = "2.0.21",
                 versionCode = 52,
+                minSdk = 23
+            )
+        )
+    )
+
+    // TV360 6.7.4 (version code 692), distributed as an APKM bundle with a
+    // base APK plus arm64-v8a and density splits (Android 7.0+). Protected by
+    // PairIP 2.x (com.pairip.* classes, libpairipcore.so and 20 VM bridge
+    // classes in the encrypted startup asset). All fingerprints were verified
+    // against this exact build (base APK SHA-256
+    // 6befa8e503da347ccae52e8c9fbc31fecb50262ab62d749c9325b61e53d71ab4).
+    val TV360_COMPATIBILITY = Compatibility(
+        name = "TV360",
+        packageName = "com.viettel.tv360",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xE30613,
+        signatures = setOf(
+            "eec4a1c85ff09df4201b883837d4a8581ea1e6030b7cd3f1f2a28ffbf590357b"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "6.7.4",
+                versionCode = 692,
+                minSdk = 24,
+                description = "Requires Android 7.0+."
+            )
+        )
+    )
+
+    // TV360 SmartTV 6.5 (version code 653), distributed as an APKM bundle with a
+    // base APK plus arm64-v8a/armeabi-v7a and density splits (Android 6.0+,
+    // Android TV/leanback). All fingerprints were verified against this exact
+    // build (base APK SHA-256
+    // 7fe1006e3732d7cb44cf689fe1ab73ae4cdeafd0cce2eec51ea8ee02c6d00344).
+    val TV360_SMARTTV_COMPATIBILITY = Compatibility(
+        name = "TV360 SmartTV",
+        packageName = "com.viettel.tv360.tv",
+        apkFileType = ApkFileType.APKM,
+        formFactor = FormFactor.TV,
+        appIconColor = 0xEC2C28,
+        signatures = setOf(
+            "7bba67a2808917665408a339cd2f06c00194a5f3f4164208959737c93e5d764e"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "6.5",
+                versionCode = 653,
+                minSdk = 23,
+                description = "Requires Android 6.0+."
+            )
+        )
+    )
+
+    // T2S: Text to Voice/Read Aloud 13.2.5 (version code 1326), distributed as a
+    // universal APK containing all four ABIs (Android 6.0+). All fingerprints
+    // were verified against this exact build (APK SHA-256
+    // 872efa880f83e128d06cc282034969698e5ac8bb3f2c19e2f355c3ec471e0dfe;
+    // signing certificate SHA-256
+    // 41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d).
+    val T2S_COMPATIBILITY = Compatibility(
+        name = "T2S: Text to Voice/Read Aloud",
+        packageName = "hesoft.T2S",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x35AE6A,
+        signatures = setOf(
+            "41f8d92862b86dfa22950f77de5dfe95692ff48186b4956786d434a8169f655d"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "13.2.5",
+                versionCode = 1326,
                 minSdk = 23
             )
         )

@@ -2,7 +2,7 @@
 
 [← Back to README](README.md)
 
-> **[v3.1.0](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v3.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**68 patches** across **11 apps**
+> **[v3.2.1](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v3.2.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**69 patches** across **11 apps**
 
 These tables describe the stable release linked above. For the exact compatibility of any selected bundle, including development previews, open its tag's source tree from [Releases](https://github.com/XBadFellaX/BadFella-Patches/releases) and use that tag's `patches-list.json`. Check the app version and, where declared, the version code for your ABI.
 
@@ -175,9 +175,9 @@ These tables describe the stable release linked above. For the exact compatibili
 
 **Supported versions:**
 
-| 2.229 | 2.230 | 2.232 |
+| 2.230 | 2.232 | 2.233 |
 | :---: | :---: | :---: |
-| Version 2.229, build 2026111701 (universal). | Version 2.230, build 2026112404 (universal). | Version 2.232, build 2026121100 (universal). |
+| Version 2.230, build 2026112404 (universal). | Version 2.232, build 2026121100 (universal). | Version 2.233, build 2026122308 (universal). |
 
 | Patch | Description | Options |
 |---|---|---|
@@ -198,3 +198,4 @@ These tables describe the stable release linked above. For the exact compatibili
 | **Play Store install source** | Reports the app as installed from the Play Store, so the bundled Play licensing check accepts a re-signed build. |  |
 | **Unlimited words** | Removes the free-plan weekly word limit, so dictation keeps working past the quota. |  |
 | **Unlock Pro status** | Makes Wispr Flow report an active Pro subscription. |  |
+| **Voice input method** | Registers Wispr Flow as a system Voice Input method, so it appears in Settings → Voice input. Selecting it makes the dictation bubble appear when a keyboard mic is pressed. |  |

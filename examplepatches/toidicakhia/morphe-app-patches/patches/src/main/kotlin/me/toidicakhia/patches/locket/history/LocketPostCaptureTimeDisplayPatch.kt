@@ -6,9 +6,9 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.*
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -48,26 +48,40 @@ val locketPostCaptureTimeDisplayPatch = patch(
             invoke-static {p0}, $SETTINGS->initialize(Landroid/content/Context;)V
             invoke-static {}, $SETTINGS->markPatchApplied()V
         """.trimIndent())
-        val model = classDefBy("Lhm7;")
-        val epoch = model.fields.singleOrNull { it.name == "e" && it.type == "J" }
-            ?: throw PatchException("Expected native immutable hm7.e capture epoch seconds")
-        if (!AccessFlags.FINAL.isSet(epoch.accessFlags)) {
-            throw PatchException("Native hm7.e must be a final persisted epoch")
-        }
-        val capture = model.methods.singleOrNull {
-            it.name == "e" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/time/Instant;"
-        } ?: throw PatchException("Expected native hm7.e() fresh Instant accessor")
-        if (capture.implementation?.instructions?.none {
-                (it as? ReferenceInstruction)?.reference?.toString() ==
-                    "Ljava/time/Instant;->ofEpochSecond(J)Ljava/time/Instant;"
-            } != true) throw PatchException("Native hm7.e() must construct an Instant from its epoch")
+        validateNativeCaptureModel(classDefBy("Lhm7;"))
         val card = classDefBy("Lgl7;").methods.single { it.toString() == HISTORY_CARD }
         val constructor = "Lel7;-><init>(ZLhm7;Ljava/time/Instant;Ldc3;ZLhn7;Ljava/lang/String;Lwt1;)V"
         if (card.instructions.none {
                 (it as? ReferenceInstruction)?.reference?.toString() == constructor
             }) throw PatchException("History card must construct el7, with its immutable hm7")
-        patchHistoryByline(classDefBy("Lel7;").methods.single { it.toString() == HISTORY_CONTENT }.toMutable())
+        patchHistoryByline(mutableClassDefBy("Lel7;").methods.single { it.toString() == HISTORY_CONTENT })
         // Settings are hosted only in Locket Extra; no extra native Privacy row is injected.
+    }
+}
+
+internal fun validateNativeCaptureModel(model: ClassDef) {
+    val epoch = model.fields.singleOrNull { it.name == "e" && it.type == "J" }
+        ?: throw PatchException("Expected native immutable hm7.e capture epoch seconds")
+    if (!AccessFlags.FINAL.isSet(epoch.accessFlags)) {
+        throw PatchException("Native hm7.e must be a final persisted epoch")
+    }
+    val capture = model.methods.singleOrNull { it.toString() == GET_CAPTURE }
+        ?: throw PatchException("Expected native hm7.e() fresh Instant accessor")
+    val accessor = capture.implementation?.instructions
+        ?: throw PatchException("Expected implementation of native hm7.e()")
+    val readsEpoch = accessor.any {
+        it.opcode == Opcode.IGET_WIDE && (it as? ReferenceInstruction)?.reference?.toString() == "Lhm7;->e:J"
+    }
+    val constructsInstant = accessor.any {
+        if (it.opcode != Opcode.INVOKE_STATIC && it.opcode != Opcode.INVOKE_STATIC_RANGE) return@any false
+        when ((it as? ReferenceInstruction)?.reference?.toString()) {
+            "Ljava/time/Instant;->ofEpochSecond(J)Ljava/time/Instant;",
+            "Ljava/time/Instant;->ofEpochSecond(JJ)Ljava/time/Instant;" -> true
+            else -> false
+        }
+    }
+    if (!readsEpoch || !constructsInstant) {
+        throw PatchException("Native hm7.e() must construct an Instant from its epoch")
     }
 }
 

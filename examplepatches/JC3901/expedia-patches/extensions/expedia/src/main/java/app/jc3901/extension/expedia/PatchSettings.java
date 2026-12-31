@@ -49,8 +49,8 @@ public final class PatchSettings {
     private static Context context;
 
     /** The order of the switches on the screen. */
-    private static final List<String> ORDER = java.util.Arrays.asList("block_tracking", "decline_marketing",
-            "hide_sponsored", "hide_home_promos", "hide_insurance", "hide_lto_deals", "hide_ai_banner", "start_nags", "allow_screenshots",
+    private static final List<String> ORDER = java.util.Arrays.asList("block_tracking", "block_expedia_analytics", "decline_marketing",
+            "hide_sponsored", "hide_home_promos", "hide_insurance", "hide_lto_deals", "hide_ai_banner", "start_nags", "disable_live_updates", "allow_screenshots",
             "disable_prompts", "hide_surveys");
 
     static {
@@ -113,6 +113,11 @@ public final class PatchSettings {
     /** Whether a survey may show: never while "Hide surveys" is on. */
     public static boolean showSurveys(boolean show) {
         return !on("hide_surveys") && show;
+    }
+
+    /** Whether an AI assistant component may show: never while "Hide AI assistant" is on. */
+    public static boolean showAi(boolean enabled) {
+        return !on("hide_ai_banner") && enabled;
     }
 
     /** Whether a prompt may show: never while "Disable prompts" is on. */
@@ -232,7 +237,7 @@ public final class PatchSettings {
                         "\"No\" to the marketing (targeting) cookie question. Push notifications may stop.");
             case "hide_sponsored":
                 return new Texts("Hide sponsored content",
-                        "Ads on the home screen, on hotel and other product pages, and in trip details.");
+                        "Ads on the home screen, on hotel and other product pages, in the Trips list and in trip details.");
             case "hide_home_promos":
                 return new Texts("Hide home promos",
                         "Expedia's own promotions on the home screen: credit card offers, refer a friend, One Key "
@@ -243,8 +248,16 @@ public final class PatchSettings {
                 return new Texts("Hide limited-time deals",
                         "The limited-time deals carousel on the home screen (Black Friday and other sales).");
             case "hide_ai_banner":
-                return new Texts("Hide AI assistant banner",
-                        "The AI trip planning assistant's banner on the home screen.");
+                return new Texts("Hide AI assistant",
+                        "The AI trip planner banners, and the AI \"property expert\" on hotel pages and in trip "
+                                + "details. Customer support chat stays.");
+            case "block_expedia_analytics":
+                return new Texts("Block Expedia analytics",
+                        "Expedia's own analytics (clickstream events for every screen, search and tap) and its "
+                                + "remote logs.");
+            case "disable_live_updates":
+                return new Texts("Disable Live Updates",
+                        "No check-in Live Updates notification pinned to the lock screen and status bar.");
             case "start_nags":
                 return new Texts("Fewer start-up nags",
                         "No onboarding screens, no location and notification permission prompts at start, and no "

@@ -1,0 +1,38 @@
+--- Media3VideoPlayer.smali
++++ Media3VideoPlayer.smali
+@@ -1754,6 +1754,8 @@
+ 
+     .line 415
+     iput-boolean v0, p0, Le/e/a/Media3VideoPlayer;->scrubbing:Z
++
++    invoke-static {p0, v0}, Le/e/a/WatchStats268;->scrub(Ljava/lang/Object;Z)V
+ 
+     .line 416
+     iget-object v1, p0, Le/e/a/Media3VideoPlayer;->player:Landroidx/media3/exoplayer/ExoPlayer;
+@@ -2571,6 +2573,8 @@
+ 
+     move-result v1
+ 
++    invoke-static {p0, v0, v1}, Le/e/a/WatchStats268;->state(Ljava/lang/Object;ZI)V
++
+     invoke-static {p0, v0, v1}, Le/e/a/QueueSession265;->state(Ljava/lang/Object;ZI)V
+ 
+     invoke-static {p0, p1, p2}, Le/e/a/Media3Diagnostics276;->onEvents(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
+@@ -3094,6 +3098,8 @@
+ 
+ .method public release()V
+     .registers 4
++
++    invoke-static {p0}, Le/e/a/WatchStats268;->released(Ljava/lang/Object;)V
+ 
+     invoke-static {p0}, Le/e/a/QueueSession265;->released(Ljava/lang/Object;)V
+ 
+@@ -4148,6 +4154,8 @@
+     .line 401
+     iput-boolean v0, p0, Le/e/a/Media3VideoPlayer;->scrubbing:Z
+ 
++    invoke-static {p0, v0}, Le/e/a/WatchStats268;->scrub(Ljava/lang/Object;Z)V
++
+     .line 402
+     iget-object v1, p0, Le/e/a/Media3VideoPlayer;->player:Landroidx/media3/exoplayer/ExoPlayer;
+ 

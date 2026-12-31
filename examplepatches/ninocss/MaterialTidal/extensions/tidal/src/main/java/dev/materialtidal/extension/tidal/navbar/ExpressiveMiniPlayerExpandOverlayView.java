@@ -74,6 +74,7 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
 
     private ExpressiveMiniPlayerExpandOverlayView(Context context, ViewGroup root, View coordinator) {
         super(context);
+        dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine.requestHighFrameRate(this);
         this.density = context.getResources().getDisplayMetrics().density;
         this.rootRef = new WeakReference<>(root);
         this.coordinatorRef = new WeakReference<>(coordinator);
@@ -169,7 +170,20 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
         if (overlay == null) {
             return false;
         }
-        return overlay.startDragInternal(miniPlayer);
+        return overlay.startDragInternal(miniPlayer, null, null, 0f);
+    }
+
+    static boolean beginInteractiveDragFromRect(
+            ExpressiveMiniPlayerView miniPlayer,
+            View sourceView,
+            RectF cardRectInSource,
+            float artSizePx
+    ) {
+        ExpressiveMiniPlayerExpandOverlayView overlay = ensureAttachedFromMiniPlayer(miniPlayer);
+        if (overlay == null) {
+            return false;
+        }
+        return overlay.startDragInternal(miniPlayer, sourceView, cardRectInSource, artSizePx);
     }
 
     public static void updateInteractiveDrag(float dragUpPx) {
@@ -213,7 +227,12 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
         }
     }
 
-    private boolean startDragInternal(ExpressiveMiniPlayerView miniPlayer) {
+    private boolean startDragInternal(
+            ExpressiveMiniPlayerView miniPlayer,
+            View overrideSourceView,
+            RectF overrideCardRectInSource,
+            float overrideArtSizePx
+    ) {
         ViewGroup root = rootRef.get();
         if (root == null || miniPlayer == null || root.getWidth() <= 0 || root.getHeight() <= 0) {
             return false;
@@ -314,16 +333,29 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
         );
 
         // Compute Mini-Player pill & artwork rect in root coordinates
-        miniPlayer.getLocationInWindow(tempLocMini);
         root.getLocationInWindow(tempLocRoot);
-        float dx = tempLocMini[0] - tempLocRoot[0];
-        float dy = tempLocMini[1] - tempLocRoot[1];
+        if (overrideSourceView != null && overrideCardRectInSource != null && overrideArtSizePx > 0f) {
+            overrideSourceView.getLocationInWindow(tempLocMini);
+            float dx = tempLocMini[0] - tempLocRoot[0];
+            float dy = tempLocMini[1] - tempLocRoot[1];
+            startCardRect.set(overrideCardRectInSource);
+            startCardRect.offset(dx, dy);
 
-        miniPlayer.getBaseCardRect(startCardRect);
-        startCardRect.offset(dx, dy);
+            float artPad = (startCardRect.height() - overrideArtSizePx) * 0.5f;
+            float artLeft = startCardRect.left + artPad;
+            float artTop = startCardRect.top + artPad;
+            startArtRect.set(artLeft, artTop, artLeft + overrideArtSizePx, artTop + overrideArtSizePx);
+        } else {
+            miniPlayer.getLocationInWindow(tempLocMini);
+            float dx = tempLocMini[0] - tempLocRoot[0];
+            float dy = tempLocMini[1] - tempLocRoot[1];
 
-        miniPlayer.getBaseArtRect(startArtRect);
-        startArtRect.offset(dx, dy);
+            miniPlayer.getBaseCardRect(startCardRect);
+            startCardRect.offset(dx, dy);
+
+            miniPlayer.getBaseArtRect(startArtRect);
+            startArtRect.offset(dx, dy);
+        }
 
         startArtRadiusPx = miniPlayer.getCurrentArtCornerRadiusPx();
         startCardScale = miniPlayer.getCurrentCardScale();
@@ -567,6 +599,7 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
             mp.setExpandOverlayActive(false);
         }
         ExpressiveScaffoldBridge.notifyMiniPlayerPullUp(0f);
+        CompactDockController.syncSourceViewAlphas();
         if (getVisibility() != GONE) {
             setVisibility(GONE);
         }
@@ -617,6 +650,9 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
     @Override
     protected void onDetachedFromWindow() {
         finishAndReset();
+        if (activeOverlayRef.get() == this) {
+            activeOverlayRef = new WeakReference<>(null);
+        }
         super.onDetachedFromWindow();
     }
 }

@@ -224,6 +224,7 @@ public final class GboardKeyEffectsStudioView {
                         GboardKeyEffectsSettings.KEY_COLOR_WATERCOLOR,
                         GboardKeyEffectsSettings.KEY_COLOR_INK_DROP,
                         GboardKeyEffectsSettings.KEY_COLOR_GRADIENT,
+                        GboardKeyEffectsSettings.KEY_COLOR_GRADIENT_TOP,
                         GboardKeyEffectsSettings.KEY_COLOR_BORDER
                 };
                 labels = new int[] {
@@ -233,6 +234,7 @@ public final class GboardKeyEffectsStudioView {
                         R.string.gboard_patches_key_effects_keycolor_watercolor,
                         R.string.gboard_patches_key_effects_keycolor_ink_drop,
                         R.string.gboard_patches_key_effects_keycolor_gradient,
+                        R.string.gboard_patches_key_effects_keycolor_gradient_top,
                         R.string.gboard_patches_key_effects_keycolor_border
                 };
                 currentSelected = GboardKeyEffectsSettings.getKeyColorMode(context);
@@ -485,7 +487,10 @@ public final class GboardKeyEffectsStudioView {
                     .setTitle(GboardSettingsText.get(
                             context, R.string.gboard_patches_key_effects_palette_custom))
                     .setView(container)
-                    .setNegativeButton(android.R.string.cancel, null)
+                    .setNegativeButton(
+                            dev.jason.gboardpatches.extension.settings.GboardSettingsText.get(
+                                    context, dev.jason.gboardpatches.extension.R.string.gboard_patches_dialog_cancel),
+                            null)
                     .setPositiveButton(android.R.string.ok, (d, w) -> {
                         if (forKey) {
                             GboardKeyEffectsSettings.writeKeyColorCustomColors(context, colors);

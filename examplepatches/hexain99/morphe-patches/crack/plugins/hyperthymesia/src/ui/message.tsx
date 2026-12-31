@@ -33,6 +33,7 @@ import type { LogItem } from '../store/changelog.ts';
 import { labelOf } from '../store/delivery.ts';
 import type { Reminder } from '../store/delivery.ts';
 import { inspectSent } from './composer.tsx';
+import { MemoryCount } from './memory-count.tsx';
 import { countsOf, headlineOf, onlyChangeOf, openChange } from './screens.tsx';
 import { crackHook, useChatIdOfScreen } from '../../../lib/chat-screen.ts';
 import { crack, findDesignSystem, showToast } from '../../../lib/crack.ts';
@@ -77,7 +78,7 @@ function flagged(
 
 const FLAG_LABEL = '연속성 확인 · 1';
 const FLAG_NOTE =
-  '판단 모델이 이 문장이 기억과 어긋난다고 보았습니다. 이야기가 실제로 바뀐 것일 수도 있으니 직접 확인해 주세요.';
+  '판단 모델이 이 답변이 기억과 어긋난다고 보았습니다. 이야기가 실제로 바뀐 것일 수도 있으니 직접 확인해 주세요.';
 const REPAIR_LABEL = '기억 붙여 다시 생성';
 const REPAIR_NOTE = `${REPAIR_LABEL}하면 이 기억을 붙여 답변을 다시 생성합니다.`;
 /** Crack's limit of replies to one message, and what its reroll button says past it (modules 8125 and 8111). */
@@ -94,7 +95,7 @@ function useReroll(): Reroll | undefined {
 }
 
 /**
- * Opens a flag: the sentence, the memory it contradicts, and a way to dismiss it, and, in a chat
+ * Opens a flag: the sentence, when one is known, the memory it contradicts, and a way to dismiss it, and, in a chat
  * that allowed reminders, to reroll the reply with the memory. `replies` counts the row's replies.
  */
 function inspectFlag(
@@ -116,7 +117,7 @@ function inspectFlag(
   );
   const children = (
     <View gap={12}>
-      {part('답변의 문장', flag.passage)}
+      {flag.passage ? part('답변의 문장', flag.passage) : null}
       {part(`기억 · ${flag.entry.title}`, statement(flag.entry))}
       {part('출처', flag.entry.source)}
     </View>
@@ -398,6 +399,11 @@ function Pills(props: {
   onPress(reminder: Reminder): void;
 }) {
   const { Pressable, Typo, View } = crack();
+  const manual = props.reminders.filter((item) => item.origin === 'manual');
+  const picked = new Set(manual.map((item) => item.nodeId));
+  const auto = props.reminders.filter(
+    (item) => item.origin === 'auto' && (!item.nodeId || !picked.has(item.nodeId)),
+  );
   return (
     <View
       row
@@ -406,7 +412,7 @@ function Pills(props: {
       pb={props.bubble ? 6 : 12}
       style={{ flexWrap: 'wrap', justifyContent: props.bubble ? 'flex-end' : 'flex-start' }}
     >
-      {props.reminders.map((reminder, index) => (
+      {manual.concat(auto.length === 1 ? auto : []).map((reminder, index) => (
         <Pressable
           key={index}
           accessibilityRole="button"
@@ -423,6 +429,16 @@ function Pills(props: {
           </Typo>
         </Pressable>
       ))}
+      {auto.length > 1 ? (
+        <MemoryCount
+          items={auto.map((item, index) => ({
+            id: item.nodeId ?? String(index),
+            title: item.title,
+            text: item.statement,
+            onPress: () => props.onPress(item),
+          }))}
+        />
+      ) : null}
     </View>
   );
 }

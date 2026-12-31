@@ -1,7 +1,7 @@
 # Notesnook
 
-*Streetwriters' notes app. Package `com.streetwriters.notesnook`, target **3.4.18**
-(versionCode 4197428, minSdk 24), the four-ABI APKM. Sources under `patches/.../notesnook/`,
+*Streetwriters' notes app. Package `com.streetwriters.notesnook`, target **3.4.19**
+(versionCode 4197429, minSdk 24), the four-ABI APKM. Sources under `patches/.../notesnook/`,
 extension under `extensions/notesnook/`. Ported from
 [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches) (GPL-3.0-only).*
 
@@ -57,16 +57,16 @@ recolor works on the same launch.
 
 The scratch register is not a literal: the patch scans the instructions after the injection point (wide
 pairs expanded) and takes the lowest local register they never touch, failing when there is none. In
-3.4.18 that is v2.
+3.4.19 that is v2.
 
 ## First-run onboarding
 
-Applies to 3.4.18, recorded 2026-12-08 on a clean install:
+Applies to 3.4.19, recorded 2026-12-30 on a clean install:
 
 1. The app opens on a three-page welcome carousel (quotes / "Privacy for everyone" / more
    quotes). The page dots and the *Get started* button sit at the bottom; tapping the
-   carousel body pages it, the button is at `[42,2089][1038,2199]` on the 840×1960 emulator
-   (uiautomator dump it when in doubt — tapping the carousel text area does nothing useful).
+   carousel body pages it, and the device flow taps *Get started* by text (tapping the
+   carousel text area does nothing useful).
 2. *Get started* → **Create account** (email, password, confirm). Top-right has **Use
    offline** — that is the shortcut for the emulator: tap it, then **I understand** in the
    "no sync" dialog.
@@ -78,7 +78,7 @@ is under [Verification](#verification).
 
 ## Telemetry audit (no tracking patch)
 
-Notesnook 3.4.18 has no telemetry or tracking to disable, which is why there is no "Disable tracking"
+Notesnook 3.4.19 has no telemetry or tracking to disable, which is why there is no "Disable tracking"
 patch:
 
 - **Native DEX:** no analytics, crash, ads or advertising-ID SDKs. The bare
@@ -93,7 +93,6 @@ patch:
 
 If a future build grows trackers, check the DEX class prefixes, the manifest permissions and
 `assets/index.android.bundle` again; hooks would go into the RN networking callback Unlock Pro uses.
-RN networking callback Unlock Pro uses.
 
 ## Known issues and limits
 
@@ -114,20 +113,21 @@ RN networking callback Unlock Pro uses.
 
 ## Verification
 
-`tools/device_test.py` (2026-12-27, physical Pixel 9, Android 17, clean installs): the patched build passes. The stock
-build fails the accent check, because its green `#008837` is still on the notes screen. *Unlock Pro* needs a signed-in
-account, so the flow doesn't cover it.
+`tools/device_test.py` (2026-12-30, Android 16 emulator, x86_64, clean install): the patched build passes. The
+stock build keeps its green `#008837` on the notes screen, so the flow's accent check fails without the patch.
+*Unlock Pro* needs a signed-in account, so the flow doesn't cover it.
 
-Patches 1.19.1 tree, Morphe Desktop CLI 2.6.3, both patches applied with `--validate` (2026-12-08). The
-patched DEX has both calls in place and merges only the Notesnook extension classes. On an emulator
-(Android 16, x86_64), clean install:
+Patches 1.28.3 tree, Morphe Desktop CLI v2.9.0 (Patcher 2.9.0), both patches applied with `--validate` to
+the 3.4.19 APKM (2026-12-30). The patched DEX has both calls in place (`rewriteSubscription` and
+`recolorDefaultThemes`) and merges only the Notesnook extension classes. Clean install on an Android 16
+(API 36) x86_64 emulator:
 
-- Cold start without a fatal exception. After an app restart the notes-screen accent changed from
-  stock green to the system accent.
-- Signed in with a real account: Settings shows **Believer plan** and the 25 GB quota, with sync
-  working, so the rewrite works on the live `/users/me` response. The dark theme shows the system
-  accent too.
-- **Not exercised:** app lock, the individual premium limit screens (notebook/tag/colour/reminder
+- Cold start without a fatal exception. Onboarding is unchanged: three-page carousel → *Get started* →
+  *Use offline* → *I understand* → notes screen.
+- After an app restart the notes-screen accent changed from stock green to the system accent.
+- **Not exercised on 3.4.19:** *Unlock Pro* against a live `/users/me` response (needs a signed-in
+  account; last verified on 3.4.18, 2026-12-08, when Settings showed **Believer plan** and the 25 GB
+  quota with sync working), app lock, the individual premium limit screens (notebook/tag/colour/reminder
   counts) and wallpaper-driven accent changes.
 
 ## Port notes
@@ -138,5 +138,6 @@ patched DEX has both calls in place and merges only the Notesnook extension clas
 - `ResponseHandlerFingerprint` was re-resolved for 3.4.18: upstream matched
   `NetworkingModule$ResponseHandler.onResponse`, but this RN build has the callback in the anonymous
   `sendRequestInternal$2`. The premium hook also tolerates a 3rc invoke and asserts exactly one
-  `toResponseData` call site.
+  `toResponseData` call site. In 3.4.19 the callback and `RNMMKVModule.install` layout are
+  unchanged, so no fingerprint needed re-resolving.
 - Upstream's extension unit tests (`ProUnlockTest`, `MaterialYouThemeTest`) were not ported.

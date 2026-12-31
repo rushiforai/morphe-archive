@@ -223,6 +223,20 @@ class KeepDeletedFixtureTest {
             assertEquals("$name: the secret chat deletes line shows", 1L, (secretDeletes.first() as WideLiteralInstruction).wideLiteral)
             val pending = context.tgMutableClassDefBy(SECRET_HELPER).methods.single { it.origName == "processPendingEncMessages" }.controlBody()
             assertEquals("$name: the waiting deletes go over first", listOf(SECRET_PENDING, SECRET_DELETES), pending.take(2).map { it.controlRef() })
+            // And its line about a whole secret chat they delete, asked about before Telegram deletes it (#82).
+            val secretHistory = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "keepSecretHistory" }.controlBody()
+            assertEquals("$name: the deleted secret chat line shows", 1L, (secretHistory.first() as WideLiteralInstruction).wideLiteral)
+            val update = context.tgMutableClassDefBy(SECRET_HELPER).methods.single { it.origName == "processUpdateEncryption" }.controlBody()
+            assertEquals("$name: the deleted chat flag is asked about once", 1, update.count { it.controlRef() == SECRET_HISTORY })
+            // And its line about a secret chat's history they clear for both, asked about before Telegram empties it (#82).
+            val secretCleared = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "keepSecretCleared" }.controlBody()
+            assertEquals("$name: the cleared secret chat line shows", 1L, (secretCleared.first() as WideLiteralInstruction).wideLiteral)
+            // processDecryptedObject, which Plus keeps no name for: the one method that checks for a cleared history
+            // (sending one builds the same action, so the check is what tells it apart).
+            val decrypted = context.tgMutableClassDefBy(SECRET_HELPER).methods.map { it.controlBody() }
+                .single { body -> body.any { it.opcode == Opcode.INSTANCE_OF && it.controlRef() == "Lorg/telegram/tgnet/TLRPC\$TL_decryptedMessageActionFlushHistory;" } }
+            assertEquals("$name: the cleared history is asked about once", 1,
+                decrypted.count { it.controlRef() == "$KEEP_SECRET_TIMED->historyCleared(Ljava/lang/Object;J)Z" })
             // A group or channel that removes you stays, and so does its chat list row (#71).
             val removed = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "keepRemovedChats" }.controlBody()
             assertEquals("$name: the removed chats switch shows", 1L, (removed.first() as WideLiteralInstruction).wideLiteral)

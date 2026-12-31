@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.7.0 (2026-12-30)
+
+### New Features
+
+- **Settings:** Add, remove and reorder Favorites. Browse shorter groups under All settings, tap the info icon for details or search by name. On foldables, opening the phone keeps your place and the preview stays open or closed as you left it.
+- **Player controls:** Choose which tools appear beside chat. In the hold menu, arrange up to five tools independently of your pins. Hold the lower middle of the video and slide to a tool. Pause on Speed before dragging sideways to adjust it.
+- **Playback speed:** Tap a preset or adjust by 0.25×. On a delayed live stream, Catch up plays at 1.5× and returns to normal speed without skipping ahead.
+- **ViolaTV theme:** The player, chat, settings and bottom navigation share rounded controls and a clearer selection highlight. The quality list opens below its button. Captions and translation have separate controls.
+- **Custom fonts and emoji:** Pick separate TTF files for text and emoji on Home, Browse, chat, danmaku and ViolaTV settings. You can reset either one independently. Both files stay on your device and are excluded from backups.
+
+### Bug Fixes
+
+- **AMOLED:** Chat now matches the black background around the message box in dark mode, even with stream tinting on.
+- **Live playback:** Opening a stream can reuse its playing preview. When two video qualities load during a break, they can share a backup session. Each checks for live video before switching back. Ads can still interrupt playback when no live feed is available.
+- **Stream switching:** When a backup stream delivers its last live segment and the first ads together, ViolaTV starts looking for another source while that segment plays. The player now gets a single transition marker when Twitch and ViolaTV mark the same switch.
+- **Ad cover:** Repeated cues from the player no longer uncover ads early when you open a stream or change quality.
+- **Startup:** Older Twitch builds can get past the splash screen if a link service stops responding. The supported versions remain 32.4.0 and 32.5.0.
+- **Live captions:** Captions follow the current stream after a reconnect. Late translations keep their place in history and no longer replace newer lines. A failed model download leaves the previous model intact.
+- **Chat:** Reactions stay visible when you exclude them from danmaku. New viewer notes use the account ID when available, so they follow the viewer through a name change.
+- **FrankerFaceZ and Chatterino badges:** A chat message without a sender ID keeps its Twitch badges and no longer disables extra badges on later messages.
+- **Backups and alerts:** A failed save shows an error. A failed import leaves your settings intact. Alerts can resume after the notification limit resets.
+
 ## 1.6.1 (2026-12-20)
 
 ### New Features

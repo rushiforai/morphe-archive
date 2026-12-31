@@ -22,9 +22,29 @@ constexpr double kMaxHz = 11000.0;
 constexpr double kLogMultiplier = 1000.0;
 constexpr double kAmplitudeFloor = 1e-10;
 
+// The weights of every stage of Fft, one stage after the other (1, 2, 4, ...
+// of them). Multiplied up step by step, not taken from cos and sin: the
+// rounding of the running product is part of the output's exact bits.
+std::vector<std::complex<double>> FftWeights(size_t size) {
+  std::vector<std::complex<double>> table;
+  table.reserve(size);
+  for (size_t length = 2; length <= size; length <<= 1) {
+    const std::complex<double> root = std::polar(1.0, -2.0 * kPi / length);
+    std::complex<double> weight(1, 0);
+    for (size_t offset = 0; offset < length / 2; ++offset) {
+      table.push_back(weight);
+      weight *= root;
+    }
+  }
+  return table;
+}
+
 // Unnormalized in-place radix-2 FFT. kBeatSpectrogramFft is a power of two,
-// so no generic padding is performed.
-void Fft(std::vector<std::complex<double>>& values) {
+// so no generic padding is performed. `weights` is FftWeights of the same size.
+void Fft(
+  std::vector<std::complex<double>>& values,
+  const std::vector<std::complex<double>>& weights
+) {
   const size_t size = values.size();
   for (size_t index = 1, swapped = 0; index < size; ++index) {
     size_t bit = size >> 1;
@@ -32,18 +52,17 @@ void Fft(std::vector<std::complex<double>>& values) {
     swapped ^= bit;
     if (index < swapped) std::swap(values[index], values[swapped]);
   }
+  size_t base = 0;
   for (size_t length = 2; length <= size; length <<= 1) {
-    const std::complex<double> root = std::polar(1.0, -2.0 * kPi / length);
     for (size_t start = 0; start < size; start += length) {
-      std::complex<double> weight(1, 0);
       for (size_t offset = 0; offset < length / 2; ++offset) {
         const auto even = values[start + offset];
-        const auto odd = values[start + offset + length / 2] * weight;
+        const auto odd = values[start + offset + length / 2] * weights[base + offset];
         values[start + offset] = even + odd;
         values[start + offset + length / 2] = even - odd;
-        weight *= root;
       }
     }
+    base += length / 2;
   }
 }
 
@@ -162,6 +181,7 @@ BeatSpectrogram ComputeBeatSpectrogram(
   const size_t frames = (padded.size() - kBeatSpectrogramFft) / kBeatSpectrogramHop + 1;
 
   const auto window = HannWindow(kBeatSpectrogramFft);
+  const auto weights = FftWeights(kBeatSpectrogramFft);
   const auto filters = MelFilterbank(sample_rate);
   const size_t bins = kBeatSpectrogramFft / 2 + 1;
   // torchaudio's `normalized=True` divides the transform by the square root
@@ -179,7 +199,7 @@ BeatSpectrogram ComputeBeatSpectrogram(
     for (size_t index = 0; index < kBeatSpectrogramFft; ++index) {
       spectrum[index] = std::complex<double>(padded[start + index] * window[index], 0.0);
     }
-    Fft(spectrum);
+    Fft(spectrum, weights);
     for (size_t bin = 0; bin < bins; ++bin) {
       magnitude[bin] = std::abs(spectrum[bin]) / normalization;
     }

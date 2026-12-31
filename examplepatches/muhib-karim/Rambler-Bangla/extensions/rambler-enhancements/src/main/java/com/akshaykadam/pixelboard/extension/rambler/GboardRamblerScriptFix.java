@@ -106,9 +106,15 @@ public final class GboardRamblerScriptFix {
 
     public static void setActiveGboardLocale(String localeTag) { setActiveGboardKeyboard(localeTag, null); }
     public static void setActiveGboardKeyboard(String localeTag, String layoutDescriptor) {
-        activeGboardLocale = (localeTag == null || localeTag.trim().isEmpty()) ? null : localeTag.trim();
-        activeGboardLayout = (layoutDescriptor == null || layoutDescriptor.trim().isEmpty()) ? null : layoutDescriptor.trim();
+        String nextLocale = (localeTag == null || localeTag.trim().isEmpty()) ? null : localeTag.trim();
+        String nextLayout = (layoutDescriptor == null || layoutDescriptor.trim().isEmpty()) ? null : layoutDescriptor.trim();
+        boolean changed = !Objects.equals(activeGboardLocale, nextLocale) || !Objects.equals(activeGboardLayout, nextLayout);
+        activeGboardLocale = nextLocale;
+        activeGboardLayout = nextLayout;
         refreshVoiceScriptPolicy();
+        if (changed) {
+            try { dev.abotmaker.ramblerenhancements.RamblerAtMentionStripRuntime.onActiveKeyboardChanged(); } catch (Throwable ignored) {}
+        }
     }
 
     static void refreshVoiceScriptPolicy() {
@@ -428,6 +434,16 @@ public final class GboardRamblerScriptFix {
 
     static int classifyLayout(String str, String str2) {
         return (str != null && str.toLowerCase(Locale.US).startsWith("bn")) ? ((str2 == null || !str2.contains("TrySuppressingImeSwitcher")) ? 1 : 2) : 2;
+    }
+
+    /** Physical system subtype layout (1=Bangla, 2=mixed bn-XU, 3=English/Latin, 0=unknown) without EN/BN pairing adjustment. */
+    public static int physicalSubtypeLayout3() {
+        try {
+            if (jvmLayoutKind != 0) return jvmLayoutKind;
+            InputMethodSubtype sub = currentSubtypeOrNull();
+            if (sub == null) return 0;
+            return classifyLayout3(sub.getLocale(), sub.getLanguageTag(), sub.hashCode());
+        } catch (Throwable ignored) { return 0; }
     }
 
     public static int currentLayout3() { return voiceScriptLayout(keyboardLayout3()); }

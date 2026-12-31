@@ -187,6 +187,7 @@ export const ICON_NAMES = [
   'addressStroke',
   'arrowDownSquareStroke',
   'arrowShortDownStroke',
+  'arrowShortRightStroke',
   'arrowShortUpStroke',
   'cancelStroke',
   'checkStroke',
@@ -216,8 +217,6 @@ type MasterShapes = Record<
 interface CrackImage {
   clearDiskCache(): Promise<unknown>;
   clearMemoryCache(): Promise<unknown>;
-  /** The absolute path of the file that keeps the image downloaded from an address, or null. */
-  getCachePathAsync(url: string): Promise<string | null>;
 }
 
 /** Told by its cache from the `Image` of other modules, such as react-native-svg's. */

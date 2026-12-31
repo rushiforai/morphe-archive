@@ -13,11 +13,13 @@ val anixartTelemetryPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_ANIXART)
 
     execute {
-        fun stubVoidMethods(classType: String, methodNames: Set<String>): Int {
+        fun stubVoidMethods(classType: String, methodNames: Set<String>? = null): Int {
             val cls = mutableClassDefBy(classType)
             var count = 0
             cls.methods.forEach { method ->
-                if (method.name in methodNames && method.returnType == "V" && method.implementation != null) {
+                if (!method.name.startsWith("<") && (methodNames == null || method.name in methodNames) &&
+                    method.returnType == "V" && method.implementation != null
+                ) {
                     method.addInstructions(0, "return-void")
                     count++
                 }
@@ -56,11 +58,10 @@ val anixartTelemetryPatch = bytecodePatch(
                 "return-object v0",
         )
 
-        // Anixart's own playback telemetry reporter.
-        stubVoidMethods(
-            "Lcom/swiftsoft/anixartd/utils/analytics/EpisodeTelemetryReporter;",
-            setOf("I11IlllI11", "IlIllIllll", "l1l1lI11I", "lll11l1lll", "lII1II1I1I"),
-        )
+        // All void methods on the reporter are telemetry entry points or wrappers; names vary by build.
+        check(stubVoidMethods("Lcom/swiftsoft/anixartd/utils/analytics/EpisodeTelemetryReporter;") > 0) {
+            "No playback telemetry methods found"
+        }
 
         // Yandex Mobile Ads SDK initializer: do not initialize the ads SDK at all.
         val yandexAdsInitializer = mutableClassDefBy(

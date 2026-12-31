@@ -1,0 +1,185 @@
+name: Maps
+
+# Google Maps, the way build.yml does Waze. Every 6 hours, and after each change in maps/: take the newest
+# v1rtu0s/morphe-googlemaps-blitzer, add Radarbot, Lufop and our alerts (maps/apply.py), build and test it with that
+# project's own script (our tests run inside), publish a release "maps-v..." and point maps/patches-bundle.json at it.
+# All or nothing: if one change no longer fits or one test fails, nothing is published, everyone stays on the last good
+# version, and one issue says why until it works again.
+# That project's code runs in the job "build", which may only read; only "publish" can write.
+# On a pull request: build and tests only.
+
+on:
+  schedule:
+    - cron: '37 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Rebuild even if nothing has changed'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['maps/**', '!maps/*.md', '!maps/patches-bundle.json', 'lufop/exceptions.txt', 'lufop/NoWarnZones.java', '.github/workflows/maps.yml']
+  pull_request:
+    paths: ['maps/**', 'lufop/exceptions.txt', 'lufop/NoWarnZones.java', '.github/workflows/maps.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maps-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      do: ${{ steps.plan.outputs.do }}
+      theirs: ${{ steps.plan.outputs.theirs }}
+      commit: ${{ steps.plan.outputs.commit }}
+      ours: ${{ steps.plan.outputs.ours }}
+      version: ${{ steps.plan.outputs.version }}
+      built: ${{ steps.build.outcome }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+          path: self
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          repository: v1rtu0s/morphe-googlemaps-blitzer
+          path: upstream
+          persist-credentials: false
+
+      - name: What there is to do
+        id: plan
+        run: |
+          field() { python3 -c "import json,os,sys;p='self/maps/patches-bundle.json';print(json.load(open(p)).get(sys.argv[1],'') if os.path.exists(p) else '')" "$1"; }
+          COMMIT=$(git -C upstream rev-parse HEAD)
+          THEIRS=$(python3 -c "import json,re;v=json.load(open('upstream/patches-bundle.json'))['version'];assert re.fullmatch(r'[\w.-]+',v);print(v)")
+          OURS=$(cd self && cat maps/*.java maps/apply.py lufop/exceptions.txt lufop/NoWarnZones.java | sha1sum | cut -c1-7)
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "${{ inputs.force }}" != true ] \
+            && [ "$(field upstream) $(field ours)" = "$COMMIT $OURS" ]; then DO=nothing; else DO=build; fi
+          echo "theirs $THEIRS ($COMMIT), ours $OURS -> $DO"
+          { echo "do=$DO"; echo "theirs=$THEIRS"; echo "commit=$COMMIT"; echo "ours=$OURS"; echo "version=1.0.$GITHUB_RUN_NUMBER"; } >> "$GITHUB_OUTPUT"
+
+      - name: Add our cameras and alerts, build, test
+        id: build
+        if: steps.plan.outputs.do == 'build'
+        continue-on-error: true
+        env:
+          FORCE_REBUILD: '1'
+          BUNDLE_VERSION: ${{ steps.plan.outputs.version }}
+          BUNDLE_FILENAME: google-maps-radars-${{ steps.plan.outputs.version }}.mpp
+        run: |
+          python3 self/maps/apply.py upstream 2>&1 | tee why.log
+          export JAVA_HOME="$JAVA_HOME_21_X64" # their script takes the Java it finds; GitHub's default is an older one
+          bash upstream/scripts/build-v6-bundle.sh 2>&1 | tee why.log
+          grep -q "PASS: MoreCamerasTest" why.log
+          grep -q "Live Speed Cameras" why.log # Morphe can read the bundle and lists the cameras
+          mkdir -p dist && cp "upstream/bundles/$BUNDLE_FILENAME" dist/
+          [ "$(stat -c %s dist/*.mpp)" -gt 1000000 ]
+
+      - uses: actions/upload-artifact@v4
+        if: steps.build.outcome == 'success'
+        with:
+          name: dist
+          path: dist
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.plan.outputs.do == 'build'
+        with:
+          name: log
+          path: why.log
+
+      - name: A pull request must pass
+        if: github.event_name == 'pull_request' && steps.build.outcome != 'success'
+        run: exit 1
+
+  publish:
+    needs: build
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      # GitHub stops the schedule of a repo without commits for 60 days; this starts the count again.
+      - name: Keep the schedule alive
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        run: gh workflow enable maps.yml -R "$GITHUB_REPOSITORY"
+
+      - uses: actions/download-artifact@v4
+        if: needs.build.outputs.do == 'build'
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/got
+
+      - name: Publish
+        id: publish
+        if: needs.build.outputs.built == 'success'
+        continue-on-error: true
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          THEIRS: ${{ needs.build.outputs.theirs }}
+          UPSTREAM: ${{ needs.build.outputs.commit }}
+          OURS: ${{ needs.build.outputs.ours }}
+        run: |
+          FILE="$RUNNER_TEMP/got/dist/google-maps-radars-$VERSION.mpp"
+          {
+            echo "Google Maps with Radarbot, Lufop and Blitzer.de, on [v1rtu0s $THEIRS](https://github.com/v1rtu0s/morphe-googlemaps-blitzer/commit/$UPSTREAM)."
+            echo "How to install it: [maps/README.md](https://github.com/$GITHUB_REPOSITORY/blob/main/maps/README.md)."
+            echo; echo "SHA-256: \`$(sha256sum "$FILE" | cut -d' ' -f1)\`"
+          } > "$RUNNER_TEMP/notes.md"
+          # never "latest": that is Waze's
+          gh release create "maps-v$VERSION" "$FILE" -R "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
+            --title "Google Maps $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest=false
+          python3 - <<'EOF'
+          import datetime, json, os
+          e = os.environ
+          repo = f"https://github.com/{e['GITHUB_REPOSITORY']}/releases"
+          json.dump({
+              "created_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
+              "description": f"Google Maps: Radarbot + Lufop + Blitzer.de, on v1rtu0s {e['THEIRS']}",
+              "download_url": f"{repo}/download/maps-v{e['VERSION']}/google-maps-radars-{e['VERSION']}.mpp",
+              "signature_download_url": "",
+              "version": e["VERSION"],
+              "page_url": f"{repo}/tag/maps-v{e['VERSION']}",
+              "upstream": e["UPSTREAM"], "ours": e["OURS"],
+          }, open("maps/patches-bundle.json", "w"), indent=1)
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add maps/patches-bundle.json
+          git commit -qm "maps: v$VERSION on v1rtu0s $THEIRS"
+          for i in 1 2 3; do git push -q origin main && exit 0; git pull -q --rebase origin main; done
+          exit 1
+
+      - name: One issue while it is broken, closed once it works again
+        if: always() && needs.build.outputs.do != ''
+        run: |
+          LOG="$RUNNER_TEMP/got/log/why.log"
+          {
+            echo "La nouvelle version pour Google Maps n'a pas pu être publiée. La dernière bonne version reste en place."
+            echo "*The new Google Maps version could not be published. The last good one stays.*"
+            echo; echo '```'
+            grep -E "NOT APPLIED|^- |FAILED|error:|Exception|Error|Assertion" -A2 "$LOG" 2>/dev/null | head -40 | grep . || tail -30 "$LOG" 2>/dev/null || true
+            echo '```'; echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > "$RUNNER_TEMP/body.md"
+          python3 lufop/issue.py "Publication en panne / build broken: Google Maps" "${{ steps.publish.outcome == 'success' || needs.build.outputs.do == 'nothing' }}" "$RUNNER_TEMP/body.md"

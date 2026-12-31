@@ -1,0 +1,24 @@
+--- e/e/a/CommentNg255.smali
++++ e/e/a/CommentNg255.smali
+@@ -480,6 +480,10 @@
+ 
+     move-result-object v1
+ 
++    invoke-static {p0, v1}, Le/e/a/LocalNgStore268;->filter(Ljava/lang/Object;Ljava/util/ArrayList;)Ljava/util/ArrayList;
++
++    move-result-object v1
++
+     .line 122
+     sget-object v2, Le/e/a/CommentNg255;->batches:Ljava/util/WeakHashMap;
+ 
+@@ -1308,6 +1312,10 @@
+ 
+     move-result-object v1
+ 
++    invoke-static {p0, v1}, Le/e/a/LocalNgStore268;->filter(Ljava/lang/Object;Ljava/util/ArrayList;)Ljava/util/ArrayList;
++
++    move-result-object v1
++
+     .line 113
+     iget-object v3, p1, Le/e/a/CommentNg255$Batch;->visible:Ljava/util/ArrayList;
+     :try_end_22

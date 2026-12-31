@@ -4,7 +4,7 @@ Questions about setting up, or about whether a Facebook build works, go in [Disc
 
 ## Unsupported Version
 
-Manager shows this before it patches, usually with "This is a different build of the same version". Facebook 591.1.0.61.56 comes in several builds, each compiled separately, and Hushfacebook declares only the two its patches are checked against, 708120120 for 64-bit phones and 708120119 for 32-bit ones. For 589.0.0.103.55, still supported, they're 707827137 and 707827136. Download one of those as [Install](../README.md#install) describes and the warning goes away. **Proceed anyway** patches the build you have, but other builds haven't been tried, and if a patch can't find what it changes, patching stops and names it. The same check is why Manager won't offer the Facebook you installed from Google Play unless it's that exact build. Facebook Lite declares 545.0.0.8.109 build 518102752 for 32-bit phones and 544.0.0.11.106 build 518102723 for 64-bit ones, since Meta hasn't put out 545 for 64-bit phones. Lite's other builds of those versions, 518102736 and 518102744 on 32-bit and 518002410, 518002418 and 518002427 on 64-bit, get this warning too, and **Proceed anyway** is fine for them: the Lite patches apply to all of them.
+Manager shows this before it patches, usually with "This is a different build of the same version". Facebook 591.1.0.61.56 comes in several builds, each compiled separately, and Hushfacebook declares only the two its patches are checked against, 708120120 for 64-bit phones and 708120119 for 32-bit ones. Older versions like 589 aren't supported, so update Facebook first. Download one of those as [Install](../README.md#install) describes and the warning goes away. **Proceed anyway** patches the build you have, but other builds haven't been tried, and if a patch can't find what it changes, patching stops and names it. The same check is why Manager won't offer the Facebook you installed from Google Play unless it's that exact build. Facebook Lite declares 545.0.0.8.109 build 518102752 for 32-bit phones and 544.0.0.11.106 build 518102723 for 64-bit ones, since Meta hasn't put out 545 for 64-bit phones. Lite's other builds of those versions, 518102736 and 518102744 on 32-bit and 518002410, 518002418 and 518002427 on 64-bit, get this warning too, and **Proceed anyway** is fine for them: the Lite patches apply to all of them.
 
 ## Fails its signature check
 
@@ -40,6 +40,8 @@ Android only installs an update signed with the same key as the app it replaces,
 
 Messenger, Facebook Lite, Meta Business Suite and Workplace declare two permissions under the same names as Facebook, and Android lets only one signing key own each name. `Install beside Meta's apps` renames Facebook's two, and it's on by default. If you patched without it, patch again with it, install over the top and then install the other app.
 
+`Install beside Meta's apps` gives those two permissions Hushfacebook's own names, and every install that renames them declares the same ones: patched Facebook, a Facebook copy under another package name and Lite patched with `Clone install in Lite`. So those have to be signed with the same key. Manager signs everything it patches with one key, so this only shows up when one of them came from another phone, another Manager install or the command line. Patch that one again in the Manager you used for the others and it installs.
+
 ## Android blocks apps from unverified developers
 
 Google has started checking that apps on certified Android phones come from a developer registered with it. Since [September 30, 2026](https://developer.android.com/developer-verification/guides) the check runs in Brazil, Indonesia, Singapore and Thailand on Android 7 or newer, and only for apps installed from the stores Google lists: Google Play and six phone makers' own stores, Samsung's Galaxy Store and Xiaomi's GetApps among them. Manager isn't on that list, so a patched Facebook still installs as before, even in those four countries. Google plans to check every app on certified phones everywhere in 2027.
@@ -64,7 +66,7 @@ Android ties facebook.com links to Meta's signature, so it may stop sending them
 
 ## Instagram links open the wrong Instagram
 
-Facebook sends its Instagram links, a story's profile link included, to the app Android opens instagram.com links in. A copy of Instagram under another package name gets them once Android picks it. If Android still picks the official app or a browser, choose your copy under **Instagram links open in** in Links and sharing. That list only shows installed apps that take Instagram links. A copy that can't open a profile by username gets the profile's web address instead. It comes with Restore screens on re-signed builds, which is on by default.
+Facebook sends its Instagram links to the app Android opens instagram.com links in. That covers a story's profile link, a story's Instagram link sticker or post and links that `Open links in your browser` sends out of Facebook. A copy of Instagram under another package name gets them once Android picks it. If Android still picks the official app or a browser, choose your copy under **Instagram links open in** in Links and sharing. That list only shows installed apps that take Instagram links. A copy that can't open a profile by username gets the profile's web address instead. It comes with Restore screens on re-signed builds, which is on by default.
 
 ## A second Facebook beside the first
 
@@ -79,6 +81,12 @@ A patched Facebook can't install Meta's updates, so it stays on the version you 
 ## Signing in keeps going back to verification
 
 Some people get through the password and then land on a browser or Google verification that keeps coming back, even after they approve it. So far it's been accounts with a passkey. What got them in: sign in to facebook.com in a browser, remove the passkey in Accounts Center under Password and security, then sign in on the patched app again. Facebook then asks you to approve the login from another device, and that goes through. A patched Messenger that loops the same way gets in after the same change.
+
+## No notifications with GmsCore support
+
+`GmsCore support` gets Facebook's push notifications through MicroG. Since 0.30.0 it talks to Morphe MicroG (MicroG 8, `app.morphe.android.gms`) unless you pick microG-RE (MicroG 7, `app.revanced.android.gms`) under its MicroG option in Manager. The two install side by side. So if your phone only has microG-RE and you patched with the default, notifications stop. Install Morphe MicroG, or patch again with MicroG 7 picked and the same signing key. Pausing Hushfacebook won't bring them back, since a pause leaves every patch's code in place.
+
+While the phone doesn't have the MicroG your build talks to, the Hush settings page says so in a line under the status card, and names the other MicroG if that's the one you have. The `GmsCore support` line of the diagnostic report says which MicroG your build talks to and whether the phone has it. If it says installed and notifications still don't come, attach that report to a [bug report](https://github.com/SysAdminDoc/Hushfacebook/issues/new?template=bug_report.yml). It shows whether Facebook's push registration went through.
 
 ## Facebook through VLESS or another proxy
 

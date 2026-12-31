@@ -92,6 +92,34 @@ public class AdsTest {
     }
 
     @Test
+    public void plusMessengersOwnAdLoadersAreSkippedAndCountedWhileTheSwitchIsOn() {
+        Settings.HIDE_ADS.save(true);
+        assertTrue(Ads.skipPlusBanner());
+        assertTrue(Ads.skipPlusNativeAd());
+        assertTrue(Ads.skipPlusNativeAd());
+        assertEquals(Arrays.asList("Hide ads: invoked 3, 0 found, 0 missing. "
+                        + "Counted: Plus banner ad skipped 1, Plus native ad skipped 2"),
+                HookStatus.report());
+    }
+
+    @Test
+    public void plusMessengersOwnAdLoadersRunWithTheSwitchOffWhilePausedAndBeforeTheSettingsAreReady() {
+        Settings.HIDE_ADS.save(false);
+        assertFalse(Ads.skipPlusBanner());
+        assertFalse(Ads.skipPlusNativeAd());
+        Settings.HIDE_ADS.save(true);
+        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+        assertFalse(Ads.skipPlusBanner());
+        assertFalse(Ads.skipPlusNativeAd());
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> {
+            assertFalse(Ads.skipPlusBanner());
+            assertFalse(Ads.skipPlusNativeAd());
+        });
+        assertEquals(Arrays.asList("Hide ads: invoked 6, 0 found, 0 missing"), HookStatus.report());
+    }
+
+    @Test
     public void aHookThatCannotReadTheSwitchSkipsNothingAndRecordsWhatThrew() {
         Settings.HIDE_ADS.save(true);
         SettingReadsForTests.breakReads(Settings.HIDE_ADS);

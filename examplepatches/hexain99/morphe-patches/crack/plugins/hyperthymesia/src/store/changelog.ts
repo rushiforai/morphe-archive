@@ -145,8 +145,8 @@ async function openHistory(deps: ChangelogDeps, chatId: string, limit: number) {
   }
 
   /**
-   * What a step did, or null for one the history leaves out: a root, a player's step that changed
-   * neither an entry nor the standing list, and one that only turned on or off a collection deleted since.
+   * What a step did, or null for one the history leaves out: a root, a player's step or a review that
+   * changed neither an entry nor the standing list, and one that only turned on or off a collection deleted since.
    */
   async function itemAt(index: number): Promise<LogItem | null> {
     const step = steps[index];
@@ -197,7 +197,8 @@ async function openHistory(deps: ChangelogDeps, chatId: string, limit: number) {
       }
     }
     const unpinned = cause === 'pin' && !step.pins.length;
-    if (!changes.length && !list.length && (PLAYER.has(cause) || cause === 'forget' || unpinned)) {
+    const quiet = PLAYER.has(cause) || cause === 'forget' || cause === 'review' || unpinned;
+    if (!changes.length && !list.length && quiet) {
       return null;
     }
     const item: LogItem = { checkpoint: step.id, at: step.at, cause, changes, list };

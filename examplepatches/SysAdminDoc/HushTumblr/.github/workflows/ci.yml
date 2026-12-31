@@ -27,7 +27,7 @@ jobs:
       - name: Install pytest
         run: python -m pip install --disable-pip-version-check pytest
       - name: Release text tests
-        run: python -m pytest -q scripts/release/test_release_text.py
+        run: python -m pytest -q tools/test_release_text.py
       - name: Generated translations match the tables
         run: |
           python scripts/gen-l10n.py

@@ -182,6 +182,62 @@ public class BuildUpTest {
         assertNull("a glide", build(glide, plain(), b()));
     }
 
+    private static void sameBits(double want, double got) {
+        assertEquals(Double.doubleToLongBits(want), Double.doubleToLongBits(got));
+    }
+
+    /** The copies a plan makes of a song share its curve: one walk for all of them. */
+    @Test
+    public void theUsualLevelIsWalkedOncePerSong() {
+        Planner.USUAL_LEVEL.clear();
+        Analysis a = b();
+        double want = Planner.usualLevelWalk(a);
+        assertTrue(want > 0);
+        for (Analysis x : new Analysis[]{a, a.copy(), Planner.asOutgoing(a)}) sameBits(want, Planner.usualLevel(x));
+        assertEquals(1, Planner.USUAL_LEVEL.misses);
+        Analysis shorter = a.copy();
+        shorter.durationSec = 30;   // (its quiet part alone)
+        double low = Planner.usualLevel(shorter);
+        sameBits(Planner.usualLevelWalk(shorter), low);
+        assertTrue(low < want);
+        assertEquals(2, Planner.USUAL_LEVEL.misses);
+        // a song with no level known is remembered too
+        Planner.USUAL_LEVEL.clear();
+        Analysis none = song(t -> Double.NaN, t -> 0.6, t -> false);
+        assertTrue(Double.isNaN(Planner.usualLevel(none)));
+        assertTrue(Double.isNaN(Planner.usualLevel(none)));
+        assertEquals(1, Planner.USUAL_LEVEL.misses);
+        Planner.USUAL_LEVEL.clear();
+    }
+
+    @Test
+    public void theDropIsLookedForOncePerWindow() {
+        Planner.DROPS.clear();
+        Analysis a = plain(), next = b();
+        Planner.Build one = build(plan(), a, next), two = build(plan(), a, next.copy());
+        assertNotNull(one);
+        assertNotNull(two);
+        assertEquals(1, Planner.DROPS.misses);
+        sameBits(one.mixIn, two.mixIn);
+        sameBits(one.clash, two.clash);
+        sameBits(one.rollAt, two.rollAt);
+        assertTrue(Arrays.deepEquals(one.cues, two.cues));
+        assertEquals(one.why, two.why);
+        Planner.Plan longer = plan();
+        longer.bars = 8;
+        longer.durationSec = longer.curves.durationSec = 16;
+        longer.mixOutTrackTime = 162.4;
+        assertEquals(16.4, build(longer, a, next).mixIn, 1e-6);
+        assertEquals(2, Planner.DROPS.misses);
+        // no drop: looked for once as well
+        Planner.DROPS.clear();
+        Analysis flat = plain();
+        assertNull(build(plan(), a, flat));
+        assertNull(build(plan(), a, flat));
+        assertEquals(1, Planner.DROPS.misses);
+        Planner.DROPS.clear();
+    }
+
     /** 8 bars: a 4-bar roll; mid-line there, a bar later before a bar earlier. */
     @Test
     public void anEightBarWindow() {

@@ -49,7 +49,7 @@ public class OnScreenTest {
     @Before
     public void setUp() {
         fixture = new PlayerFixture();
-        LiveCaptions.shutdown();
+        LiveCaptions.left();
         savedMain = LiveCaptions.main;
         savedInteractive = LiveCaptions.screenInteractive;
         savedThermal = LiveCaptions.thermalStatus;
@@ -60,7 +60,7 @@ public class OnScreenTest {
 
     @After
     public void tearDown() {
-        LiveCaptions.shutdown();
+        LiveCaptions.left();
         LiveCaptions.main = savedMain;
         LiveCaptions.screenInteractive = savedInteractive;
         LiveCaptions.thermalStatus = savedThermal;

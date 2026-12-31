@@ -472,9 +472,11 @@ public final class SelectionCheck {
         hook(calls, flags, "holidayLook", "misc/HolidayLook", "mode");
         hook(calls, flags, "titleEmoji", "misc/TitleEmoji", "decorate");
         hook(calls, flags, "chatListBanner", "misc/ChatListBanner", "draw", "blur", "over");
+        hook(calls, flags, "centeredTitles", "misc/CenteredTitle", "layOut");
         hook(calls, flags, "useSystemFont", "misc/SystemFont", "typeface", "built");
         hook(calls, flags, "customFont", "misc/CustomFont", "paint", "view", "regular", "bold");
         hook(calls, flags, "codeFont", "misc/SystemFont", "monospace");
+        hook(calls, flags, "systemEmoji", "misc/SystemEmoji", "image");
         hook(calls, flags, "amoledBlack", "misc/BlackTheme", "loaded");
         hook(calls, flags, "listBackground", "misc/ListBackground", "refreshing", "mark", "laidOut");
         hook(calls, flags, "ignoreChatWallpapers", "misc/ChatWallpapers", "person", "group", "saved");
@@ -492,6 +494,7 @@ public final class SelectionCheck {
         hook(calls, flags, "externalPlayer", "misc/ExternalVideo", "open", "pressed");
         hook(calls, flags, "videoSeek", "misc/VideoSeek", "seekMillis", "seekStep", "seekFloor");
         hook(calls, flags, "videoFiles", "misc/VideoFiles", "plays", "streams", "stored", "storedMessage");
+        hook(calls, flags, "stopVideoDownloads", "misc/VideoDownloads", "streamOpened", "downloadAsked", "viewerLeft");
         hook(calls, flags, "swipeBackOnProfiles", "misc/SwipeBack", "touchBlocks");
         hook(calls, flags, "hidePhoneNumber", "misc/HidePhone", "shown");
         hook(calls, flags, "shareNumberUnticked", "misc/ContactShare", "startsTicked");
@@ -503,6 +506,7 @@ public final class SelectionCheck {
         hook(calls, flags, "limit60Hz", "misc/RefreshRate", "rate");
         hook(calls, flags, "voiceOneAtATime", "misc/VoicePlaylist", "queue");
         hook(calls, flags, "lockedVoice", "misc/LockedVoice", "refuse");
+        hook(calls, flags, "profileMusic", "misc/ProfileMusic", "keepPlaying");
         hook(calls, flags, "noHaptics", "misc/Haptics", "tap");
         hook(calls, flags, "reactionEffectsOff", "misc/ReactionEffects", "skipped");
         hook(calls, flags, "reactionSelection", "misc/DoubleTapReactions", "selection");
@@ -562,7 +566,7 @@ public final class SelectionCheck {
         hook(calls, flags, "hideSendAs", "misc/SendAs", "show");
         hook(calls, flags, "messageBarButtons", "misc/MessageBar", "gift", "slash", "bell");
         hook(calls, flags, "aiButtons", "misc/MessageBar", "ai", "aiView");
-        hook(calls, flags, "hideContactsTab", "misc/MainTabs", "tabsShown", "blocksSwipe");
+        hook(calls, flags, "hideContactsTab", "misc/MainTabs", "tabsShown", "swipeTarget", "barPosition");
         hook(calls, flags, "compactTabBar", "misc/MainTabs", "barPadding", "barCorner", "barHeight", "barMinWidth");
         hook(calls, flags, "sideMenu", "misc/SideMenu", "swipeStarts", "back");
         hook(calls, flags, "hideNewMessage", "misc/MainTabs", "newMessageButton");
@@ -571,6 +575,7 @@ public final class SelectionCheck {
         hook(calls, flags, "alwaysShowDownloadsButton", "misc/MainTabs", "downloadsWanted", "downloadsKept");
         hook(calls, flags, "keepSearchField", "misc/PinnedSearch", "offset");
         hook(calls, flags, "forwardDates", "misc/ForwardDates", "header", "compact");
+        hook(calls, flags, "forwardCounts", "misc/ForwardCounts", "views");
         hook(calls, flags, "mediaSizes", "misc/MediaSizes", "labelAt", "draw", "length", "measured");
         hook(calls, flags, "localNames", "misc/LocalNames", "user", "chat", "updates", "storedUser", "storedChat", "outgoing",
                 "mentionName", "phoneBookUser");

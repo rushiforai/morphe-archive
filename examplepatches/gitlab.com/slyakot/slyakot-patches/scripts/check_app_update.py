@@ -2,11 +2,15 @@
 """Check whether supported apps have newer versions than the last supported ones.
 
 For every app in `APPS`, checks Google Play (primary), RuStore (where listed) and
-APKPure, and compares the result with that app's supported-version file in this
-directory (`latest-app-version.txt` for Child Growth Tracker,
-`latest-logicgames-version.txt` for LogicGames, `latest-unolingo-version.txt` for
-Unolingo, `latest-codewords-version.txt` for Codewords). When a store reports a different version, opens (or reuses) a GitLab issue per app so the repository owner gets
-notified. Run with `--dry-run` locally to only print the results.
+APKPure, and compares the result with that app's `latest-<app>-version.txt` in this
+directory (`latest-app-version.txt` for Child Growth Tracker). For a version that has
+not been reported yet, opens a GitLab issue and exits with status 1.
+
+The failure is on purpose. The issue is opened with the repository owner's own token,
+and GitLab does not email people about what they did themselves, but it does email them
+when their pipeline fails. The next run finds the issue and passes again.
+
+Run with `--dry-run` locally to only print the results.
 
 Environment variables used when not in dry-run mode:
   GITLAB_TOKEN   project/personal access token with the `api` scope (CI/CD variable)
@@ -61,6 +65,14 @@ class App:
 
 
 APPS = (
+    App(
+        name="CBC Gem",
+        package="ca.cbc.android.cbctv",
+        version_file=SCRIPTS_DIR / "latest-cbcgem-version.txt",
+        apkpure_slug="cbc-gem-shows-live-tv",
+        # Not listed on RuStore.
+        sources=("play", "apkpure"),
+    ),
     App(
         name="Child Growth Tracker",
         package="com.abqappsource.childgrowthtracker",
@@ -124,6 +136,14 @@ APPS = (
         version_file=SCRIPTS_DIR / "latest-townandcountry-version.txt",
         apkpure_slug="town-and-country",
         sources=("play",),
+    ),
+    App(
+        name="The Weather Network",
+        package="com.pelmorex.WeatherEyeAndroid",
+        version_file=SCRIPTS_DIR / "latest-weathernetwork-version.txt",
+        apkpure_slug="the-weather-network",
+        # Not listed on RuStore.
+        sources=("play", "apkpure"),
     ),
     App(
         name="Unolingo",
@@ -240,12 +260,13 @@ def gitlab_request(method: str, path: str, token: str, payload: dict | None = No
 
 
 def notify_gitlab(app: App, new_version: str, current_version: str,
-                  sources: dict[str, dict[str, str]]) -> None:
+                  sources: dict[str, dict[str, str]]) -> bool:
+    """Open an issue. Returns True only when this version had not been reported before."""
     token = os.environ.get("GITLAB_TOKEN")
     project = os.environ.get("CI_PROJECT_ID")
     if not token or not project:
         print("GITLAB_TOKEN/CI_PROJECT_ID not set; skipping GitLab issue creation.")
-        return
+        return False
 
     title = f"App update available: {app.name} {new_version}"
     query = urllib.parse.urlencode({"state": "all", "per_page": 100, "search": title, "in": "title"})
@@ -253,7 +274,7 @@ def notify_gitlab(app: App, new_version: str, current_version: str,
     for issue in issues if isinstance(issues, list) else []:
         if issue.get("title") == title:
             print(f"Issue already exists: {issue.get('web_url')}")
-            return
+            return False
 
     def fmt(source: str, key: str) -> str:
         return sources.get(source, {}).get(key, "n/a")
@@ -280,7 +301,7 @@ def notify_gitlab(app: App, new_version: str, current_version: str,
             "",
             "### Next steps",
             "- [ ] Download the new original APK/XAPK/APKM from a trusted mirror and verify its package, version code and signing certificate.",
-            "- [ ] Check whether the existing patch fingerprints still apply; update them if needed (see `UPDATE.md`).",
+            "- [ ] Run `scripts/try-new-version.sh <new-apk>` to see which patches still apply; fix the others (see `UPDATE.md`).",
             "- [ ] Test as a clone first, update compatibility/version files and release a new bundle.",
             f"- [ ] Update `scripts/{app.version_file.name}` to the new supported version.",
         ]
@@ -293,10 +314,11 @@ def notify_gitlab(app: App, new_version: str, current_version: str,
     )
     if isinstance(issue, dict):
         print(f"Created issue: {issue.get('web_url')}")
+    return True
 
 
 def check_app(app: App, dry_run: bool) -> bool:
-    """Check one app. Returns False only when no source reports a version."""
+    """Check one app. Returns False when no source reports a version, or a new version was just reported."""
     current_version = app.version_file.read_text(encoding="utf-8").strip()
 
     sources: dict[str, dict[str, str]] = {}
@@ -333,7 +355,9 @@ def check_app(app: App, dry_run: bool) -> bool:
         print(f"[{app.name}] Dry run: not creating a GitLab issue.")
         return True
 
-    notify_gitlab(app, primary, current_version, sources)
+    if notify_gitlab(app, primary, current_version, sources):
+        print(f"[{app.name}] Failing this job so that GitLab emails the owner about the new version.")
+        return False
     return True
 
 

@@ -363,7 +363,7 @@ public final class AddonDownloads {
         write(meta(c, p.id), j.toString());
     }
 
-    /** A downloaded song, ready to play: its deck PCM written again (the cache is cleared at start). */
+    /** A downloaded song, ready to play. The prep worker writes its deck PCM afterwards (the cache is cleared at start). */
     static AddonPrep.Prepared load(Context c, String id) throws Exception {
         JSONObject j = new JSONObject(read(meta(c, id)));
         AddonPrep.Prepared p = new AddonPrep.Prepared();
@@ -400,13 +400,6 @@ public final class AddonDownloads {
             p.file = p.wav;
             p.bakedDb = p.gainDb;
             p.gainDb = 0;
-        }
-        try {
-            app.ayham.extension.music.automix.AddonPcm.write(c, p);
-        } catch (Throwable t) {
-            if (p.wav != null) //noinspection ResultOfMethodCallIgnored
-                p.wav.delete();
-            throw t;
         }
         Log.i(TAG, "downloaded file of " + id + " loaded: " + p.file.getName());
         return p;

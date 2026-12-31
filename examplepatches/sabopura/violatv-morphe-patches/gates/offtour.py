@@ -17,13 +17,14 @@ Signed out, the original Twitch 32.2.0 opens no stream, video or clip (it asks t
          (written before the start), then turned off on the page while the stream is open, and the tour gone on from
          there. Whatever a switch left behind once off (a view still hidden, a host still reached, a feature's
          exception) shows as a difference. A last variant turns every switch on, runs the tour, writes them off and
-         starts again: what stays after a restart.
+         starts again: what stays after a restart. Its control watches the same stream and video twice, restarting
+         with guest viewing alone both times. A first visit can contact hosts the second no longer needs.
 
 In "open", a difference found in the three runs of each side is measured again, and only what both rounds show counts.
-Each variant of "watch" runs once; a variant that differs runs twice more beside a baseline run taken at the same time
-(the same streams), and only differences in all three count. There the views differ only against that baseline beside,
-when its screen could be read (it is taken again up to twice); a host only when the other side's run never reached it
-on any screen (Google's log batches leave when due); Home with the switches on is "home.on", not compared. A run that
+Each variant of "watch" runs once. A variant that differs is checked up to twice more. The views are compared
+against fresh baseline runs on the same streams. An unread screen or a view difference with only one fresh reading
+triggers another baseline, up to two retakes in all. A host differs only when the other side never reached it on any
+screen (Google's log batches leave when due). Home with the switches on is "home.on", excluded from comparison. A run that
 stops short of the screens the baseline reached (no stream opened) is taken again up to twice. What still could not be
 compared (a screen some runs did not reach, views without a readable baseline beside, views no run of one side could
 read) is BLIND: it fails the gate, as a capture that saw nothing does. A video is read once its chat replay came (up to
@@ -36,7 +37,6 @@ usage: python -I gates/offtour.py <serial> <twitch.apkm> <patched.apk> <out-dir>
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
-import os
 import pathlib
 import queue
 import re
@@ -59,12 +59,17 @@ SIGNED_OUT = pairwise.SIGNED_OUT
 KINDS = ("screen", "tls", "exceptions")
 KNOWN = GATES / "offtour_known.txt"
 FIRST_START = 10  # seconds after am start -W (~2.5 s) before the journey, on both sides: enough for once-a-day fetches
-BESIDE_RETAKES = 2  # baseline runs more beside a variant whose views differ while the baseline's screen was unread
+BESIDE_RETAKES = 2  # extra baselines for an unread screen or a view difference seen in just one fresh baseline
 PAGE_ALIASES = {"playback": "player", "interface": "home"}
 # What a screen must show to be read, by screen: a video's chat replay comes from Twitch's servers, a few seconds after
 # the video (2 to 6 s, 2026-12-03), and in some runs not at all, the baseline's too (Q16).
-NEEDS = {"vod": ("chomment_root_view",)}
+# With every switch off, either app can still be on the blank landing screen when the first reading starts.
+NEEDS = {"start": ("login_button", "sign_up_button"), "vod": ("chomment_root_view",)}
 NEEDS_WAIT = 20  # seconds a screen is read again for what it needs
+VOD_AD_WAIT = 60  # separate retry budget only while an ad is visible on an archive
+PREROLL_COOLDOWN_S = 300  # Twitch 32.5.0 enforces a 300 s preroll spacing window after any live/VOD ad
+PREROLL_COOLDOWN_PAD_S = 5
+AD_PREF_RE = re.compile(r'name="lastAdCompletionTime"\s+value="(\d+)"')
 # Transient loading spinner on VOD playback whose visibility depends solely on buffering timing.
 TRANSIENT_VIEWS = frozenset({"android.widget.ProgressBar#overlay_progress_bar"})
 # Twitch's own HLS / media CDN shards assign random shard numbers or hex hashes per session; normalize only these
@@ -86,15 +91,77 @@ def normalize_host(host):
     return host
 
 
-class Recorder:
+def _read_ad_completion_ms(d):
+    """Reads Twitch 32.5.0's latest preroll completion timestamp (ms) from shared_prefs/twitch_app_prefs.xml."""
+    shell = getattr(d, "shell", None)
+    pkg = getattr(d, "package", None)
+    if shell is None or not pkg:
+        return 0
+    try:
+        xml = shell("cat", f"/data/data/{pkg}/shared_prefs/twitch_app_prefs.xml")
+    except Exception:
+        return 0
+    if not isinstance(xml, str):
+        return 0
+    stamps = [int(m) for m in AD_PREF_RE.findall(xml)]
+    return max(stamps, default=0)
+
+
+class RunResult(dict):
+    """Per-screen record dict with optional prior-visit metadata (keeps dict compatibility everywhere)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.prior = []
+
+
+def _read_pcap_hosts(d, folder, capture):
+    d.adb("emu", "network", "capture", "stop")
+    pcap = folder / capture
+    try:
+        raw = pcap.read_bytes() if pcap.exists() else b""
+    finally:
+        pcap.unlink(missing_ok=True)
+    captured = len(raw) >= 24
+    hosts = netlog.hosts(raw) if captured else {"dns": set(), "tls": set()}
+    return {k: {normalize_host(h) for h in v} for k, v in hosts.items()}, captured
+
+
+class _AdTracker:
+    """Shared ad-completion tracking for Recorder and FirstVisit."""
+
+    def _init_ad_state(self, d):
+        self.last_ad_monotonic = None
+        self.last_ad_pref_ms = _read_ad_completion_ms(d)
+        self.live_ad = False
+
+    def inherit_ad_state(self, other):
+        self.last_ad_monotonic = getattr(other, "last_ad_monotonic", None)
+        self.last_ad_pref_ms = max(self.last_ad_pref_ms, getattr(other, "last_ad_pref_ms", 0))
+
+    def note_live_ad(self, now=time.monotonic):
+        self.live_ad = True
+        self.last_ad_monotonic = now()
+
+    def _advance_ad_pref(self, d):
+        pref_ms = _read_ad_completion_ms(d)
+        if pref_ms > self.last_ad_pref_ms:
+            self.last_ad_pref_ms = pref_ms
+            self.last_ad_monotonic = time.monotonic()
+            return True
+        return False
+
+
+class Recorder(_AdTracker):
     """One run of one side: a capture per screen, read when the screen is recorded."""
 
     def __init__(self, t, out, label, use_views=False):
         self.t, self.out, self.label = t, out, label
         self.use_views = use_views
         self.folder = offdiff.capture_folder(t.d.serial)
-        self.screens = {}
+        self.screens = RunResult()
         self.capture = None
+        self._init_ad_state(t.d)
         self.begin()
 
     def begin(self):
@@ -105,35 +172,44 @@ class Recorder:
     def record(self, name, settle=4):
         time.sleep(settle)
         d = self.t.d
-        nodes, read = read_screen(d, NEEDS.get(name, ()), use_views=self.use_views)
+        ad_seen = []
+        nodes, read = read_screen(d, NEEDS.get(name, ()), use_views=self.use_views, ad_seen=ad_seen)
         views = {f"{n['class']}#{n['id']}" for n in nodes} - TRANSIENT_VIEWS
-        d.adb("emu", "network", "capture", "stop")
-        pcap = self.folder / self.capture
-        raw_pcap = pcap.read_bytes() if pcap.exists() else b""
-        captured = len(raw_pcap) >= 24
-        raw_hosts = netlog.hosts(raw_pcap) if captured else {"dns": set(), "tls": set()}
-        hosts = {k: {normalize_host(h) for h in v} for k, v in raw_hosts.items()}
-        pcap.unlink(missing_ok=True)
+        hosts, captured = self.read_capture()
         log = d.adb("logcat", "-d")
         pid = d.shell("pidof", d.package).strip()
+        pref_advanced = self._advance_ad_pref(d)
+        saw_ad = bool(ad_seen) or pref_advanced or (name == "stream" and self.live_ad)
+        if name == "stream" and saw_ad and self.last_ad_monotonic is None:
+            self.last_ad_monotonic = time.monotonic()
         (self.out / "logs").mkdir(parents=True, exist_ok=True)
         (self.out / "logs" / f"{self.label}-{name}.log").write_text(log, encoding="utf-8")
         d.screenshot(self.out / "logs" / f"{self.label}-{name}.png")
         self.screens[name] = {"screen": views, "tls": hosts["tls"], "dns": hosts["dns"], "hosts": hosts["tls"] | hosts["dns"],
                               "exceptions": offdiff.exceptions(log, pid) if pid else set(), "captured": captured,
-                              "alive": bool(pid), "read": read}
+                              "alive": bool(pid), "read": read, "ad": saw_ad}
         print(f"    {self.label} {name}: {len(views)} views, {len(hosts['tls'])} TLS hosts"
+              f"{', ad' if saw_ad else ''}"
               f"{'' if pid else ', not running'}{'' if read else ', unread' if not nodes else ', without ' + ' '.join(NEEDS[name])}",
               flush=True)
         self.begin()
+
+    def read_capture(self):
+        return _read_pcap_hosts(self.t.d, self.folder, self.capture)
 
     def close(self):
         self.t.d.adb("emu", "network", "capture", "stop")
         (self.folder / self.capture).unlink(missing_ok=True)
 
-    def restart(self):
-        """Drops what was captured since the last screen: the next screen's hosts start now."""
-        self.close()
+    def restart(self, *, switching=False):
+        """Only a batch actually sent while switching counts toward the preceding .on screen."""
+        if switching:
+            hosts, _ = self.read_capture()
+            sent = hosts["tls"] & BATCHED_HOSTS
+            self.screens["stream.on"]["tls"].update(sent)
+            self.screens["stream.on"]["hosts"].update(sent)
+        else:
+            self.close()
         self.begin()
 
 
@@ -156,20 +232,29 @@ def _view_server_nodes(d):
     return nodes
 
 
-def read_screen(d, needs, wait=NEEDS_WAIT, sleep=time.sleep, use_views=False):
+def read_screen(d, needs, wait=NEEDS_WAIT, sleep=time.sleep, use_views=False, ad_seen=None):
     """(nodes, read): reads the screen's views via ViewServer when [use_views] (the watch part: both sides are
     ViolaTV on the same debuggable emulator, so ViewServer gives identical class names in ~0.2 s without hanging
-    on flowing live chat), or via uiautomator otherwise. Retries up to [wait] while none of [needs] shows."""
+    on flowing live chat), or via uiautomator otherwise. Retries up to [wait] while none of [needs] shows.
+    A visible archive preroll has a separate bounded wait and cannot itself confirm a replay."""
     step = 1.5 if use_views else 3
-    waited = 0
+    waited = ad_waited = 0
     while True:
         nodes = _view_server_nodes(d) if use_views else d.nodes(tries=3)[1]
-        if nodes and (not needs or any(n["id"] in needs for n in nodes)):
+        if ad_seen is not None and any(tour.ad_overlay(n) for n in nodes):
+            ad_seen.append(True)
+        if needs == NEEDS["vod"] and any(tour.ad_overlay(n) for n in nodes):
+            # The replay begins after the preroll. Keep recording the whole break, including its traffic.
+            if ad_waited >= VOD_AD_WAIT:
+                return nodes, False
+            ad_waited += step
+        elif nodes and (not needs or any(n["id"] in needs for n in nodes)):
             return nodes, True
-        if (not nodes and not use_views) or waited >= wait:
+        elif (not nodes and not use_views) or waited >= wait:
             return nodes, False
+        else:
+            waited += step
         sleep(step)
-        waited += step
 
 
 def compared(runs, name):
@@ -345,6 +430,8 @@ def blind(runs):
         for i, r in enumerate(rs):
             if not r:
                 problems.append(f"{label} run {i}: recorded no screens")
+            elif "start" in r and not r["start"]["read"]:
+                problems.append(f"{label} run {i}: the signed-out start screen did not open")
             elif any(not s.get("captured", True) for s in r.values()):
                 missing_cap = sorted(k for k, s in r.items() if not s.get("captured", True))
                 problems.append(f"{label} run {i}: no capture on {', '.join(missing_cap)}")
@@ -376,9 +463,6 @@ def journey_open(t, rec):
         rec.record(name)
 
 
-STREAM_AD_IDS = frozenset({"ad_countdown_text", "ad_progress_bar", "ad_overlay_root", "video_ad_mute_button"})
-
-
 def _wait_out_stream_ad(t, rec, limit=35, sleep=time.sleep):
     """If Twitch is currently playing an unblocked preroll ad on the live stream (offtour runs with ads.* switches off),
     waits up to [limit] seconds for the preroll break to finish and resets [rec]'s capture window before recording
@@ -392,14 +476,34 @@ def _wait_out_stream_ad(t, rec, limit=35, sleep=time.sleep):
     saw_ad = False
     while waited < limit:
         nodes = read_nodes() or []
-        if not any(n.get("id") in STREAM_AD_IDS for n in nodes):
+        if not any(tour.ad_overlay(n) for n in nodes):
             break
         saw_ad = True
         sleep(2)
         waited += 2
     if saw_ad:
+        note = getattr(rec, "note_live_ad", None)
+        if note is not None:
+            note()
         rec.restart()
     return saw_ad
+
+
+def _wait_out_preroll_cooldown(d, rec, sleep=time.sleep, now=time.monotonic, wall=time.time):
+    """Waits out Twitch 32.5.0's 300 s preroll spacing window before opening a VOD so prior live/VOD ads never
+    suppress VOD ad requests (VAST_AD_INELIGIBLE_SPACING). Always restarts capture before opening the VOD so
+    waited and non-waited runs record the exact same VOD window."""
+    pref_ms = _read_ad_completion_ms(d)
+    if pref_ms > getattr(rec, "last_ad_pref_ms", 0):
+        rec.last_ad_pref_ms = pref_ms
+    pref_rem = max(0.0, PREROLL_COOLDOWN_S - max(0.0, wall() - pref_ms / 1000.0)) if pref_ms > 0 else 0.0
+    last_mono = getattr(rec, "last_ad_monotonic", None)
+    mono_rem = max(0.0, PREROLL_COOLDOWN_S - max(0.0, now() - last_mono)) if last_mono is not None else 0.0
+    rem = max(pref_rem, mono_rem)
+    if rem > 0.0:
+        sleep(rem + PREROLL_COOLDOWN_PAD_S)
+    rec.restart()
+    return rem > 0.0
 
 
 def journey_watch(t, rec, switch_off=None, on=False):
@@ -419,7 +523,7 @@ def journey_watch(t, rec, switch_off=None, on=False):
             t.open_stream()
         # What was reached while the switches were still on (a chat line's pronouns looked up before the tap) is not
         # what they left behind: the stream's hosts are those of the 8 seconds after.
-        rec.restart()
+        rec.restart(switching=True)
         _wait_out_stream_ad(t, rec)
         rec.record("stream", settle=8)
     else:
@@ -438,14 +542,16 @@ def journey_watch(t, rec, switch_off=None, on=False):
         time.sleep(2)
     direct_vod = getattr(t, "direct_vod", None)
     if direct_vod:
+        _wait_out_preroll_cooldown(t.d, rec)
         t.d.start("-a", "android.intent.action.VIEW", "-d", f"https://www.twitch.tv/videos/{direct_vod}", "-p", t.d.package)
         time.sleep(8)
         t.dismiss_prompts()
         rec.record("vod")  # read once its chat replay came (NEEDS)
-    elif t.tap(texts=("Videos", "動画", "ビデオ"), why="the channel's videos tab", wait=4) and \
-            t.tap(ids=("vod_thumbnail", "duration_text"), why="the channel's first video", wait=10):
-        t.dismiss_prompts()
-        rec.record("vod")  # read once its chat replay came (NEEDS)
+    elif t.tap(texts=("Videos", "動画", "ビデオ"), why="the channel's videos tab", wait=4):
+        _wait_out_preroll_cooldown(t.d, rec)
+        if t.tap(ids=("vod_thumbnail", "duration_text"), why="the channel's first video", wait=10):
+            t.dismiss_prompts()
+            rec.record("vod")  # read once its chat replay came (NEEDS)
 
 
 def open_first_clip(t, sleep=time.sleep):
@@ -504,6 +610,7 @@ def page_switcher(index, keys, titles):
         t.d.start("-n", f"{t.d.package}/{tour.SETTINGS_ENTRY}", "--ei", tour.EXTRA + "group", index)
         time.sleep(2)
         left, turned, already, seen = set(keys), [], [], set()
+        opened = set()
         # Up to 40 scrolls: a tap is no scroll, and a page of 30 switches spent 40 readings on taps and scrolls before
         # its last five rows came (the player page, 2026-12-03). Each reading taps plain switches that cannot shift row
         # heights and stops to re-read immediately after any switch whose sub-controls or preset row could shift heights.
@@ -531,6 +638,12 @@ def page_switcher(index, keys, titles):
                             break
                     else:
                         already.append(key)
+                continue
+            # Opening the next card closes the previous one. Finish all its visible switches first.
+            header = tour.next_panel(nodes, opened)
+            if header:
+                t.d.tap(header, "opening settings section")
+                time.sleep(0.8)
                 continue
             texts = tuple(n["text"] for n in nodes if n["text"])
             if texts in seen:
@@ -595,7 +708,12 @@ def start_again(t, write):
     t.d.shell("am", "force-stop", PACKAGE)
     t.d.shell("svc", "wifi", "enable")
     try:
-        return first_start(t, write)
+        if not write():
+            return False
+        # A bound service can start a process with the old settings between force-stop and the write.
+        # Stop that process too, so the initialization launch reads the settings just written.
+        t.d.shell("am", "force-stop", PACKAGE)
+        return first_start(t, None)
     finally:
         t.d.shell("svc", "wifi", "disable")
 
@@ -718,7 +836,7 @@ def main(argv):
         if not pairwise.online(s):
             print(f"G6 tour: no device {s}, so nothing was compared")
             return 2
-    direct_channel, direct_vod = tour.public_live_target() if a.part in ("watch", "both") else (None, None)
+    direct_channel, direct_vod = tour.public_live_target(finished=True) if a.part in ("watch", "both") else (None, None)
     workers = [Worker(s, a.apkm, a.patched, out if len(serials) == 1 else out / f"worker-{i}", a.slot,
                       direct_channel=direct_channel, direct_vod=direct_vod)
                for i, s in enumerate(serials)]
@@ -822,30 +940,84 @@ def _build_watch_tasks(a, keys, titles):
     return tasks, keep_on
 
 
-def _task_journey(w, keys, keep_on, visit, kind, switcher):
+def _task_journey(keys, keep_on, visit, kind, switcher, warm_after_restart=False):
     if kind == "page":
         return lambda t, rec, s=switcher: journey_watch(t, rec, s, on=True)
 
     def restarted(t, rec):
-        journey_watch(t, tour_rec_null(), None)
+        label = getattr(rec, "label", "")
+        if hasattr(rec, "close"):
+            rec.close()
+        prior = FirstVisit(t.d, label=f"{label}-prior" if label else "")
+        try:
+            journey_watch(t, prior)
+        finally:
+            prior.close()
+        if not prior.video:
+            return  # No first visit. complete() retries, and blind() rejects an empty run.
         write_back = lambda: pairwise.write_settings(
-            w.serial, keys, [k == SIGNED_OUT or k in keep_on for k in keys], w.out)
+            t.d.serial, keys, [k == SIGNED_OUT or k in keep_on for k in keys], t.out)
         if not start_again(t, write_back):
             sys.exit("could not write the settings back")
+        priors = [prior.summary("on" if warm_after_restart else "guest")]
+        last_visit = prior
+        if warm_after_restart:
+            # Match the baseline's unblocked first-visit ad/VAES exposure before measuring the reopened replay.
+            after = FirstVisit(t.d, label=f"{label}-after-restart" if label else "")
+            after.inherit_ad_state(prior)
+            try:
+                journey_watch(t, after)
+            finally:
+                after.close()
+            if not after.video:
+                return
+            if not start_again(t, write_back):
+                sys.exit("could not restart after warming")
+            priors.append(after.summary("after_restart"))
+            last_visit = after
+        inherit = getattr(rec, "inherit_ad_state", None)
+        if inherit is not None:
+            inherit(last_visit)
+        if hasattr(rec.screens, "prior"):
+            rec.screens.prior = priors
         rec.restart()
         journey_watch(t, rec, visit)
     return restarted
 
 
 def _run_watch(a, workers, keys):
-    """Runs all initial baseline runs and initial variant take(0) runs across [workers] on one shared work queue
-    (eliminating the single-worker baseline barrier), then completes any needed retakes or beside comparisons."""
+    """Keep first visits and post-restart replays in separate comparisons, including all retakes."""
     titles, _ = tour.titles()
-    base = {SIGNED_OUT: True}
-    visit = page_switcher(0, [], titles)
-    base_journey = lambda t, rec: journey_watch(t, rec, visit)
     tasks, keep_on = _build_watch_tasks(a, keys, titles)
+    visit = page_switcher(0, [], titles)
+    report = {"compared": "Guest viewing alone (A) against each group switched on and then off (B). "
+                          "For restart, both sides complete an unblocked prior visit and wait out Twitch's 300 s preroll cooldown before measuring the reopening.",
+              "blind": [], "baselines": {}, "variants": {}}
+    for kind in ("page", "restart"):
+        group = [task for task in tasks if task[0] == kind]
+        if not group:
+            continue
+        # The negative control (--watch-keep-on) is deliberately kept on only in B.
+        if kind == "restart":
+            control = _task_journey(keys, set(), visit, "restart", None)
+            prefix = "base-restart"
+        else:
+            control = lambda t, rec: journey_watch(t, rec, visit)
+            prefix = "base"
+        unseen_base, baseline_runs, variants = _watch_group(a, workers, keys, group, keep_on, visit, control, prefix)
+        report["blind"].extend(f"{kind} {line}" for line in unseen_base)
+        report["baselines"][kind] = {
+            "screens": [sorted(r) for r in baseline_runs],
+            "hosts": hosts_by_screen({"baseline": baseline_runs})["baseline"],
+            "ads": [run_ads(r) for r in baseline_runs],
+        }
+        report["variants"].update(variants)
+    return report
 
+
+def _watch_group(a, workers, keys, tasks, keep_on, visit, base_journey, prefix):
+    """Run this group's controls and first variants on the shared queue, then check persistent differences."""
+    base = {SIGNED_OUT: True}
     init_q = queue.Queue()
     for i in range(a.runs):
         init_q.put(("base", i))
@@ -856,6 +1028,9 @@ def _run_watch(a, workers, keys):
     base_by_idx = {}
     first_by_name = {}
 
+    def make_journey(kind, switcher):
+        return _task_journey(keys, keep_on, visit, kind, switcher, warm_after_restart=(kind == "restart"))
+
     def drain_initial(w):
         while True:
             try:
@@ -864,14 +1039,13 @@ def _run_watch(a, workers, keys):
                 break
             if tag == "base":
                 i = payload
-                res = w.run(f"base-{i}", w.clear_or_install_patched, base, base_journey, use_views=True)
+                res = w.run(f"{prefix}-{i}", w.clear_or_install_patched, base, base_journey, use_views=True)
                 with lock:
                     base_by_idx[i] = res
             else:
                 kind, name, settings, switcher, _ = payload
                 label = f"page-{name}" if kind == "page" else "restart"
-                journey = _task_journey(w, keys, keep_on, visit, kind, switcher)
-                res = w.run(f"{label}-0", w.clear_or_install_patched, settings, journey, use_views=True)
+                res = w.run(f"{label}-0", w.clear_or_install_patched, settings, make_journey(kind, switcher), use_views=True)
                 with lock:
                     first_by_name[name] = res
 
@@ -898,7 +1072,7 @@ def _run_watch(a, workers, keys):
                 except queue.Empty:
                     break
                 fixed = complete(
-                    lambda n, idx=i: w.run(f"base-{idx}-again-{n}", w.clear_or_install_patched, base, base_journey, use_views=True),
+                    lambda n, idx=i: w.run(f"{prefix}-{idx}-again-{n}", w.clear_or_install_patched, base, base_journey, use_views=True),
                     reached,
                     first=baseline[i],
                 )
@@ -917,43 +1091,13 @@ def _run_watch(a, workers, keys):
     unseen_base = [f"baseline run {i}: did not reach {', '.join(sorted(missing(r, reached)))}"
                    for i, r in enumerate(baseline) if missing(r, reached)]
     unseen_base += blind({"baseline": baseline})
-    return _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, visit,
-                           precomputed=(tasks, keep_on, first_by_name))
-
-
-def _watch_baseline(a, w):
-    titles, _ = tour.titles()
-    base = {SIGNED_OUT: True}
-    visit = page_switcher(0, [], titles)
-    base_journey = lambda t, rec: journey_watch(t, rec, visit)
-    base_run = lambda name, n: w.run(name + (f"-again-{n}" if n else ""), w.clear_or_install_patched, base, base_journey, use_views=True)
-    baseline = [base_run(f"base-{i}", 0) for i in range(a.runs)]
-    reached = set().union(*baseline)
-    baseline = [complete(lambda n, i=i: base_run(f"base-{i}", n), reached, first=r) for i, r in enumerate(baseline)]
-    reference = set.intersection(*(set(r) for r in baseline))
-    unseen_base = [f"baseline run {i}: did not reach {', '.join(sorted(missing(r, reached)))}"
-                   for i, r in enumerate(baseline) if missing(r, reached)]
-    unseen_base += blind({"baseline": baseline})
-    return baseline, reference, unseen_base, titles, visit
-
-
-def _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, visit, precomputed=None):
-    base = {SIGNED_OUT: True}
-    if precomputed is not None:
-        tasks, keep_on, first_by_name = precomputed
-    else:
-        tasks, keep_on = _build_watch_tasks(a, keys, titles)
-        first_by_name = {}
 
     variants = {}
-    lock = threading.Lock()
     work_q = queue.Queue()
     for task in tasks:
         work_q.put(task)
 
     def run_on_worker(w):
-        base_journey = lambda t, rec: journey_watch(t, rec, visit)
-
         def w_run(label, install, settings, journey):
             return w.run(label, install, settings, journey, use_views=True)
 
@@ -975,8 +1119,7 @@ def _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, 
             except queue.Empty:
                 break
             label = f"page-{name}" if kind == "page" else "restart"
-            journey = _task_journey(w, keys, keep_on, visit, kind, switcher)
-            res = measure_variant(w_run, label, w.clear_or_install_patched, settings, journey,
+            res = measure_variant(w_run, label, w.clear_or_install_patched, settings, make_journey(kind, switcher),
                                   baseline, switched, base_again, reference,
                                   first_run=first_by_name.get(name), parallel_base_again=peer_base_again)
             with lock:
@@ -990,9 +1133,7 @@ def _watch_variants(a, workers, keys, baseline, reference, unseen_base, titles, 
             for fut in futs:
                 fut.result()
     ordered = {name: variants[name] for _, name, *_ in tasks if name in variants}
-    return {"compared": "ViolaTV with Watch without signing in alone (A) with each variant (B): the switches named turned on, "
-                        "then off on their settings page with the stream open (restart: every switch on, then off and "
-                        "the app started again)", "blind": unseen_base, "variants": ordered}
+    return unseen_base, baseline, ordered
 
 
 def measure_variant(run, label, install, settings, journey, baseline, switched, base_again, reference,
@@ -1000,8 +1141,8 @@ def measure_variant(run, label, install, settings, journey, baseline, switched, 
     """The variant once; when it differs, a baseline run and two variant runs more, side by side, so a stream that
     changed since the baseline (another channel on top of Browse) shows on both sides; only what all three runs of
     the variant show against all the baseline's counts, and the views only against the baseline taken beside them.
-    A run that stops short is taken again (complete()), and so is the baseline beside when its screen could not be
-    read where the views differ from the earlier baselines'; what still could not be compared is blind."""
+    Retake a short run (complete()), an unread baseline, or a screen difference based on a single fresh reading.
+    What still could not be compared is blind."""
     take = lambda i: complete(lambda n: run(f"{label}-{i}" + (f"-again-{n}" if n else ""), install, settings, journey),
                               reference, first=(first_run if i == 0 else None))
     once = [take(0)]
@@ -1021,11 +1162,15 @@ def measure_variant(run, label, install, settings, journey, baseline, switched, 
             else:
                 now = [base_again(label)]
                 once.append(take(2))
-            for attempt in range(BESIDE_RETAKES):
-                if not unread_beside(baseline + now, once, now):
+            for attempt in range(BESIDE_RETAKES + 1):
+                differences = compare(baseline + now, once, now, anywhere=True)
+                # A Turbo animation can appear in just one baseline. Check a second readable screen on
+                # the same stream before reporting a difference. Keep earlier streams out of view checks.
+                single = any("screen" in diff and sum(r.get(name, {}).get("read", False) for r in now) == 1
+                             for name, diff in differences.items())
+                if attempt == BESIDE_RETAKES or not (single or unread_beside(baseline + now, once, now)):
                     break
                 now.append(base_again(f"{label}-{attempt + 2}"))
-            differences = compare(baseline + now, once, now, anywhere=True)
             unseen_now = unseen(baseline + now, once, now) + blind({"beside": now})
         else:
             unseen_now = unseen(baseline, once)
@@ -1036,15 +1181,89 @@ def measure_variant(run, label, install, settings, journey, baseline, switched, 
                    for i, r in enumerate(once) if r.get("stream.on", {}).get("left on")]
     print_differences(f"watch {label}", differences, unseen_now)  # as it goes: the whole part takes hours
     return {"switches": switched, "runs": len(once), "differences": differences, "blind": unseen_now,
-            "hosts": hosts_by_screen({"variant": once}), "screens": [sorted(r) for r in once]}
+            "hosts": hosts_by_screen({"variant": once}), "screens": [sorted(r) for r in once],
+            "ads": [run_ads(r) for r in once]}
 
 
-class tour_rec_null:  # noqa: N801 (a recorder that keeps nothing)
+class FirstVisit(_AdTracker):
+    """Confirm the same video screen as on the measured pass, recording prior-visit hosts and ad state without
+    mixing them into the measured run's screens."""
+
+    def __init__(self, device, label=""):
+        self.device = device
+        self.label = label
+        self.video = False
+        self.vod_ad = False
+        self.tls = set()
+        self.dns = set()
+        self.captured = False
+        self._init_ad_state(device)
+        self._capture = None
+        self._folder = offdiff.capture_folder(device.serial) if label and hasattr(device, "adb") else None
+        self._begin()
+
+    def _begin(self):
+        if self._folder is None:
+            return
+        self._capture = f"violatv-offtour-{self.device.serial}-{self.label}-{int(time.monotonic() * 1000)}.pcap"
+        self.device.adb("emu", "network", "capture", "start", self._capture)
+
+    def _collect(self):
+        if self._folder is None or not self._capture:
+            return
+        hosts, captured = _read_pcap_hosts(self.device, self._folder, self._capture)
+        self._capture = None
+        if captured:
+            self.captured = True
+            self.tls |= hosts["tls"]
+            self.dns |= hosts["dns"]
+
     def record(self, name, settle=4):
         time.sleep(settle)
+        if name == "vod":
+            ad_seen = []
+            if self.label:
+                _, self.video = read_screen(self.device, NEEDS[name], use_views=True, ad_seen=ad_seen)
+            else:
+                _, self.video = read_screen(self.device, NEEDS[name], use_views=True)
+            if self._advance_ad_pref(self.device):
+                self.vod_ad = True
+            elif ad_seen:
+                self.vod_ad = True
+                self.last_ad_monotonic = time.monotonic()
+        elif self._advance_ad_pref(self.device) and name == "stream":
+            self.live_ad = True
+        self._collect()
+        self._begin()
 
     def restart(self):
-        pass
+        self._collect()
+        self._begin()
+
+    def close(self):
+        self._collect()
+
+    def summary(self, phase):
+        return {
+            "phase": phase,
+            "video": self.video,
+            "captured": self.captured,
+            "ads": {"live": self.live_ad, "vod": self.vod_ad},
+            "tls": sorted(self.tls),
+            "dns": sorted(self.dns),
+        }
+
+
+def run_ads(run):
+    """Per-run ad-occurrence and prior-visit summary written to offtour.json."""
+    out = {
+        "live": bool(run.get("stream", {}).get("ad", False) or run.get("stream.on", {}).get("ad", False)),
+        "vod": bool(run.get("vod", {}).get("ad", False)),
+    }
+    prior = getattr(run, "prior", None)
+    if prior:
+        out["prior"] = prior
+    return out
 
 
 def needs_restart():

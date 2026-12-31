@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-10-21.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.player.fullscreen
@@ -25,6 +26,8 @@ import app.morphe.patches.shared.litho.lithoFilterPatch
 import app.morphe.patches.shared.mainactivity.onConfigurationChangedMethod
 import app.morphe.patches.shared.mainactivity.onStartMethod
 import app.morphe.patches.shared.mainactivity.onStopMethod
+import app.morphe.patches.youtube.utils.DRAW_WITH_OPACITY
+import app.morphe.patches.youtube.utils.hookMountedDrawables
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.extension.Constants.COMPONENTS_PATH
 import app.morphe.patches.youtube.utils.extension.Constants.PATCH_STATUS_CLASS_DESCRIPTOR
@@ -275,6 +278,15 @@ val fullscreenComponentsPatch = bytecodePatch(
         }
 
         updatePatchStatus(PATCH_STATUS_CLASS_DESCRIPTOR, "QuickActions")
+
+        val opacityHooked = hookMountedDrawables { index, drawable, canvas ->
+            replaceInstruction(index, "invoke-static { v$drawable, v$canvas }, $DRAW_WITH_OPACITY")
+        }
+        if (opacityHooked) {
+            settingArray += "SETTINGS: QUICK_ACTIONS_OPACITY"
+        } else {
+            printWarn("Fullscreen components: Litho draw helper not found; skipping Quick actions opacity.")
+        }
 
         // endregion
 

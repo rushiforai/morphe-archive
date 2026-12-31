@@ -55,6 +55,7 @@ private fun findTopLevelZoomEnabledValueRange(rawJson: String): IntRange? {
     var i = 0
     val n = rawJson.length
     var expectingKey = false
+    var zoomRange: IntRange? = null
     while (i < n) {
         when (rawJson[i]) {
             '"' -> {
@@ -72,28 +73,29 @@ private fun findTopLevelZoomEnabledValueRange(rawJson: String): IntRange? {
                     }
                     i++
                 }
-                if (i >= n) return null
+                if (i >= n) throw PatchException("Unterminated string in $CAPACITOR_CONFIG_PATH.")
                 val strEnd = i
                 i++
                 if (depth == 1 && expectingKey) {
                     if (rawJson.substring(strStart + 1, strEnd) == "zoomEnabled") {
+                        if (zoomRange != null) throw PatchException("Duplicate zoomEnabled in $CAPACITOR_CONFIG_PATH.")
                         var j = i
                         while (j < n && rawJson[j].isWhitespace()) j++
-                        if (j < n && rawJson[j] == ':') {
-                            j++
-                            while (j < n && rawJson[j].isWhitespace()) j++
-                            val valueRange = when {
-                                rawJson.startsWith("true", j) -> j until (j + 4)
-                                rawJson.startsWith("false", j) -> j until (j + 5)
-                                else -> null
-                            }
-                            if (valueRange != null) {
-                                val after = valueRange.last + 1
-                                if (after >= n || rawJson[after].isWhitespace() || rawJson[after] == ',' || rawJson[after] == '}') {
-                                    return valueRange
-                                }
-                            }
+                        if (rawJson.getOrNull(j) != ':') throw PatchException("Missing ':' after zoomEnabled in $CAPACITOR_CONFIG_PATH.")
+                        j++
+                        while (j < n && rawJson[j].isWhitespace()) j++
+                        val start = j
+                        j += when {
+                            rawJson.startsWith("true", j) -> 4
+                            rawJson.startsWith("false", j) -> 5
+                            else -> throw PatchException("Expected boolean zoomEnabled in $CAPACITOR_CONFIG_PATH.")
                         }
+                        zoomRange = start until j
+                        while (j < n && rawJson[j].isWhitespace()) j++
+                        if (j >= n || (rawJson[j] != ',' && rawJson[j] != '}')) {
+                            throw PatchException("Malformed zoomEnabled in $CAPACITOR_CONFIG_PATH.")
+                        }
+                        i = j
                     }
                     expectingKey = false
                 }
@@ -125,7 +127,7 @@ private fun findTopLevelZoomEnabledValueRange(rawJson: String): IntRange? {
             else -> i++
         }
     }
-    return null
+    return zoomRange
 }
 
 internal fun enableCapacitorZoomJson(rawJson: String): String {

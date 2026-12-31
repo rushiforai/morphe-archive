@@ -20,6 +20,8 @@ final class SuggestionStore {
     /** Roughly what fits across the suggestion bar at normal text size. */
     static final int BAR_CHARS = 33;
     private static final int CHIP_CHARS = 18;
+    /** Value of the words setting that means "as much as fits". */
+    static final int WHOLE_PHRASE = 9;
 
     private static final String HEBREW_PREFIX_LETTERS = "ובהלמשכ";
     private static final Set<String> HEBREW_PREFIX_PAIRS =
@@ -66,14 +68,17 @@ final class SuggestionStore {
         while (recent.size() > MAX_SETS) recent.removeLast();
     }
 
-    /** Suggestions that still fit {@code live}, newest first. {@code extraPerChip} is the width of any badge. */
-    List<Pick> match(String live, int extraPerChip) {
+    /**
+     * Suggestions that still fit {@code live}, newest first, each at most {@code maxWords} long.
+     * {@code extraPerChip} is the width of any badge.
+     */
+    List<Pick> match(String live, int extraPerChip, int maxWords) {
         List<Pick> picks = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         int used = 0;
         for (Prediction p : recent) {
             for (String target : p.targets) {
-                Pick pick = pick(p.base, target, live);
+                Pick pick = pick(p.base, target, live, maxWords);
                 if (pick == null || !seen.add(pick.display.toLowerCase(Locale.ROOT))) continue;
                 int width = pick.display.length() + extraPerChip;
                 if (!picks.isEmpty() && used + width > BAR_CHARS) continue;
@@ -85,7 +90,7 @@ final class SuggestionStore {
         return picks;
     }
 
-    private static Pick pick(String base, String target, String live) {
+    private static Pick pick(String base, String target, String live, int maxWords) {
         int from;
         if (target.length() > live.length() && target.regionMatches(true, 0, live, 0, live.length())) {
             from = live.length();
@@ -98,14 +103,16 @@ final class SuggestionStore {
         }
         while (from < target.length() && Character.isWhitespace(target.charAt(from))) from++;
         if (from >= target.length()) return null;
-        int to = chunkEnd(target, from);
+        int to = chunkEnd(target, from, maxWords);
         return new Pick(target.substring(from, to), target.substring(0, to));
     }
 
-    /** As many whole words as fit in one chip, and at least one. */
-    private static int chunkEnd(String text, int from) {
+    /** As many whole words as fit in one chip and are allowed, and at least one. */
+    private static int chunkEnd(String text, int from, int maxWords) {
         int end = wordEnd(text, from);
-        while (end < text.length()) {
+        for (int words = 1; end < text.length() && words < maxWords; words++) {
+            // The next words belong to a new sentence.
+            if (maxWords < WHOLE_PHRASE && ".!?".indexOf(text.charAt(end - 1)) >= 0) break;
             int next = wordEnd(text, end + 1);
             if (next - from > CHIP_CHARS) break;
             end = next;

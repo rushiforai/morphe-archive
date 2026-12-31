@@ -120,3 +120,16 @@ tasks {
         dependsOn("generatePatchesList")
     }
 }
+
+// Include the tested Redact patch bytecode and assets without modifying them.
+tasks.jar {
+    val redactBundle = layout.projectDirectory.file("vendor/redact-local.mpp")
+    val mergeScript = layout.projectDirectory.file("scripts/include_redact.py")
+    inputs.files(redactBundle, mergeScript)
+    doLast {
+        val process = ProcessBuilder("python3", mergeScript.asFile.absolutePath,
+            archiveFile.get().asFile.absolutePath, redactBundle.asFile.absolutePath)
+            .inheritIO().start()
+        check(process.waitFor() == 0) { "Failed to include the Redact patches" }
+    }
+}

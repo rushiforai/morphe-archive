@@ -38,6 +38,7 @@ public final class GboardSplitKeyboardEligibilityRuntimeTest {
         preferences = context.getSharedPreferences(GboardPatchesSettings.PREF_FILE, Context.MODE_PRIVATE);
         preferences.edit().clear().commit();
         GboardSplitKeyboardSettings.ensureDefault(preferences);
+        GboardSplitKeyboardSettings.writeEnabled(preferences, true);
     }
 
     @After public void restoreRuntimeContext() {

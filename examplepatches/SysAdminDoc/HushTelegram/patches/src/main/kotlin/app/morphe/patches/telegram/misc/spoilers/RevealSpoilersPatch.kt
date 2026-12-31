@@ -41,6 +41,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -68,6 +69,8 @@ private const val MEDIA_EXISTS = "$MESSAGE_OBJECT->mediaExists:Z"
 private const val DOWNLOADS = "Lorg/telegram/messenger/DownloadController;"
 private const val CAN_DOWNLOAD = "$DOWNLOADS->canDownloadMedia($MESSAGE_OBJECT)Z"
 private const val IS_LOADING = "Lorg/telegram/messenger/FileLoader;->isLoadingFile(Ljava/lang/String;)Z"
+/** MediaActionDrawable.ICON_FIRE. */
+private const val ICON_FIRE = 7
 private val ASKS_BLURRED = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
 private val JUMPS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 internal val ADD = listOf("Landroid/view/View;", "Landroid/text/Layout;", "I", "I", "Ljava/util/Stack;", "Ljava/util/List;")
@@ -117,7 +120,7 @@ val revealSpoilersPatch = bytecodePatch(
         }
         // Assembled on copies first, so a refusal leaves the app untouched.
         site.insertText(MutableMethod(ImmutableMethod.of(site.textCovers)))
-        (site.media + timed.sites).groupBy { it.method }.forEach { (method, sites) ->
+        (site.media + timed.all).groupBy { it.method }.forEach { (method, sites) ->
             val copy = MutableMethod(ImmutableMethod.of(method))
             sites.forEach { it.replace(copy) }
         }
@@ -184,8 +187,11 @@ val revealSpoilersPatch = bytecodePatch(
         site.media.forEach { it.replace(it.method) }
         enableStatus("revealSpoilers")
         if (timed.missing == null) {
-            timed.sites.forEach { it.replace(it.method) }
+            timed.all.forEach { it.replace(it.method) }
             enableCapability("revealTimedMedia")
+            if (timed.iconMissing != null) {
+                patchLog.warning("Reveal spoilers: ${timed.iconMissing}. Unblurred view-once and timed media keep the fire icon in the middle.")
+            }
         } else {
             patchLog.warning("Reveal spoilers: ${timed.missing}. The patch goes on without showing view-once and timed media unblurred.")
         }
@@ -335,15 +341,27 @@ internal fun BytecodePatchContext.resolveRevealSpoilers(): RevealSpoilersSite {
     return RevealSpoilersSite(textCovers, span, media)
 }
 
-/** The chat bubble's checks that keep view-once and timed media blurred, or why this build has none. */
-internal class TimedBlurPlan(val missing: String?, val sites: List<MediaSpoilerSite>)
+/**
+ * The chat bubble's checks that keep view-once and timed media blurred, or why this build has none.
+ * [icon] is the check that puts the fire icon in the middle of it, or [iconMissing] says why it
+ * stays (#82).
+ */
+internal class TimedBlurPlan(
+    val missing: String?,
+    val sites: List<MediaSpoilerSite>,
+    val icon: MediaSpoilerSite? = null,
+    val iconMissing: String? = null,
+) {
+    val all get() = sites + listOfNotNull(icon)
+}
 
 /**
  * The chat bubble decides on the dark blur with three needDrawBluredPreview checks in a row, and a
  * fourth tells its image to stay on the thumbnail. A photo also only loads in full when it's on the
  * device or the download rules allow it, which they don't for timed media, so that check is answered
- * too. Only these go to the runtime: needDrawBluredPreview also makes a tap open the timed viewer,
- * which refuses a message it answers false for.
+ * too, and so is the state icon's check that draws the fire icon over it. Only these go to the
+ * runtime: needDrawBluredPreview also makes a tap open the timed viewer, which refuses a message it
+ * answers false for.
  */
 internal fun BytecodePatchContext.resolveTimedBlur(): TimedBlurPlan {
     fun missing(why: String) = TimedBlurPlan(why, emptyList())
@@ -356,9 +374,29 @@ internal fun BytecodePatchContext.resolveTimedBlur(): TimedBlurPlan {
     }
     val (method, indexes) = found.singleOrNull() ?: return missing("the chat bubble's blur check moved (found ${found.size})")
     val gate = method.fullPhotoGate() ?: return missing("the chat bubble's full photo check moved")
-    val target = tgMutableClassDefBy(method.definingClass).methods.single { it.toString() == method.toString() }
+    val bubble = tgMutableClassDefBy(method.definingClass)
+    val target = bubble.methods.single { it.toString() == method.toString() }
+    val icons = bubble.methods.mapNotNull { m -> m.fireIconIndex()?.let { MediaSpoilerSite(m, it, "blurred") } }
     return TimedBlurPlan(null, listOf(MediaSpoilerSite(target, gate, "loadsPhoto", "Ljava/lang/Object;Ljava/lang/Object;")) +
-        indexes.map { MediaSpoilerSite(target, it, "blurred") })
+        indexes.map { MediaSpoilerSite(target, it, "blurred") }, icons.singleOrNull(),
+        if (icons.size == 1) null else "the chat bubble's fire icon check moved (found ${icons.size})")
+}
+
+/**
+ * The state icon's check that answers the fire icon for blurred media at once, so unblurred media
+ * would still wear it in the middle. Its index, or null when this isn't that method.
+ */
+private fun Method.fireIconIndex(): Int? {
+    if (returnType != "I" || parameterTypes.isNotEmpty()) return null
+    val code = controlBody()
+    val at = code.indices.filter { code[it].opcode in ASKS_BLURRED && code[it].controlRef() == BLURRED }.singleOrNull() ?: return null
+    val answer = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction ?: return null
+    val test = code.getOrNull(at + 2)?.takeIf { it.opcode == Opcode.IF_EQZ } as? OneRegisterInstruction ?: return null
+    val fire = code.getOrNull(at + 3)?.takeIf { it.opcode == Opcode.RETURN } as? OneRegisterInstruction ?: return null
+    if (test.registerA != answer.registerA) return null
+    return at.takeIf {
+        code.any { it.opcode == Opcode.CONST_4 && (it as OneRegisterInstruction).registerA == fire.registerA && (it as NarrowLiteralInstruction).narrowLiteral == ICON_FIRE }
+    }
 }
 
 /**

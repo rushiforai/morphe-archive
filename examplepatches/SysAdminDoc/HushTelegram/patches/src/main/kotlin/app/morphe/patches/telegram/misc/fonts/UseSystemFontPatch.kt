@@ -75,7 +75,8 @@ private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opc
 val useSystemFontPatch = bytecodePatch(
     name = "Use system font",
     description = "Draws Telegram's bold, italic and code text in your phone's font instead of the one built into the " +
-        "app. Starts off. Turn it on in HushTelegram settings > Look and feel, then restart Telegram.",
+        "app. Starts off. Turn it on in HushTelegram settings > Look and feel, then restart Telegram. Use system emoji, " +
+        "also off to start, draws emoji the way your phone does.",
     default = true,
 ) {
     category("Theme")
@@ -106,6 +107,15 @@ val useSystemFontPatch = bytecodePatch(
             enableCapability("codeFont")
         } catch (unfit: PatchException) {
             patchLog.warning("Use system font: ${unfit.message}. The patch goes on without the Code font choice.")
+        }
+        // Emoji are pictures, not text, so Use system emoji has a hook of its own where they come in.
+        try {
+            val emoji = resolveSystemEmoji()
+            emoji.insert(MutableMethod(ImmutableMethod.of(emoji.method)))
+            emoji.insert()
+            enableCapability("systemEmoji")
+        } catch (unfit: PatchException) {
+            patchLog.warning("Use system font: ${unfit.message}. The patch goes on without Use system emoji.")
         }
     }
     finalize {

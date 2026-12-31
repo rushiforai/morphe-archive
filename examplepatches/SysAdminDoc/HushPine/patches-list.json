@@ -172,8 +172,57 @@
       ]
     },
     {
+      "name": "Account cleanup",
+      "description": "Adds Remove all reposts, Clear Favorites and Remove all notifications to HushPine settings > Privacy, with a date range that can limit them. Each one takes items off your account one at a time through PineDrama's own requests, with a pause between them, and stops on the first error.",
+      "category": "Privacy",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.4"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.4",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803040,
+                "ARMEABI_V7A": 2024803040,
+                "X86": 2024803040,
+                "X86_64": 2024803040
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "account_cleanup_range",
+          "title": "Default: account cleanup range",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Advanced downloads",
-      "description": "Adds more ways to save: pick the video quality, save full-size photos, the sound on its own or a photo post as one video, hold a profile picture or story to save it, save a story or a video's cover from the share sheet, and pick videos on a profile grid or episodes in a drama's episode list to save in one run. Starts off. Turn it on in HushPine settings > Downloads.",
+      "description": "Adds more ways to save: pick the video quality, save full-size photos, the sound on its own or a photo post as one video, hold a profile picture or story to save it, save a story or a video's cover from the share sheet, and pick videos on a profile grid or episodes in a drama's episode list or grid to save in one run. Starts off. Turn it on in HushPine settings > Downloads.",
       "category": "Downloads",
       "use": true,
       "dependencies": [
@@ -1337,7 +1386,7 @@
     },
     {
       "name": "Clean full screen",
-      "description": "In PineDrama's full screen view, takes away the Up next countdown and the title that shows over each new episode. In clear display, the bottom bar and the progress bar stay hidden until you tap the video, Android's status and navigation bars hide too, and the whole video fits the screen instead of stretching. Starts off. Turn it on in HushPine settings > Playback.",
+      "description": "In PineDrama's full screen view, takes away the Up next countdown and the title and uploader that show as it opens and over each new episode, so only a tap brings them up. In clear display, the bottom bar and the progress bar stay hidden until you tap the video, Android's status and navigation bars hide too, and the whole video fits the screen instead of stretching. Starts off. Turn it on in HushPine settings > Playback.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -3992,6 +4041,55 @@
       ]
     },
     {
+      "name": "Group likes per comment",
+      "description": "Shows one row in the Inbox's Likes list for each comment or video people liked, with everyone counted, instead of a new row every few likes. Starts off. Turn it on in HushPine settings > Inbox.",
+      "category": "Inbox",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.4"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.4",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803040,
+                "ARMEABI_V7A": 2024803040,
+                "X86": 2024803040,
+                "X86_64": 2024803040
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "bundle_activity_likes",
+          "title": "Default: bundle activity likes",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Hide CAPTCHA popups",
       "description": "Skips the puzzle PineDrama shows while you're just browsing. A puzzle right after you like, follow or comment still shows, and so do sign-in, SMS and two-step checks. Starts off. Turn it on in HushPine settings > Feed screen, then restart PineDrama. TikTok can see this, and it might get your PineDrama account banned.",
       "category": "Feed",
@@ -4079,6 +4177,55 @@
       "options": []
     },
     {
+      "name": "Hide TikTok's sticker sets",
+      "description": "Hides TikTok's own sticker sets in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay. Starts off. Turn it on in HushPine settings > Comments.",
+      "category": "Comments",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.4"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.4",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803040,
+                "ARMEABI_V7A": 2024803040,
+                "X86": 2024803040,
+                "X86_64": 2024803040
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hide_tiktok_sticker_sets",
+          "title": "Default: hide tiktok sticker sets",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Hide already seen videos",
       "description": "Remembers the videos you've watched and hides them when the feed sends them again, so you only see new ones. The record stays on your phone. Starts off. Turn it on in HushPine settings > Feed filter.",
       "category": "Feed",
@@ -4142,6 +4289,73 @@
           "required": false,
           "type": "kotlin.Int",
           "default": 0,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide caption extras",
+      "description": "Turns the words PineDrama marks for a search in a caption back into plain text, and can leave out the hashtags and the See translation link, on videos and photo posts. All three switches start off in HushPine settings > Feed screen.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.4"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.4",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803040,
+                "ARMEABI_V7A": 2024803040,
+                "X86": 2024803040,
+                "X86_64": 2024803040
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hide_caption_search_words",
+          "title": "Default: hide caption search words",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_caption_hashtags",
+          "title": "Default: hide caption hashtags",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_caption_translate_link",
+          "title": "Default: hide caption translate link",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
           "values": null
         }
       ]
@@ -4441,6 +4655,55 @@
         {
           "key": "hide_profile_rewards_shortcut",
           "title": "Default: hide profile rewards shortcut",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide hashtag page button",
+      "description": "Hides the button at the bottom of a hashtag page that opens the camera to post a video with that hashtag. Starts off. Turn it on in HushPine settings > Feed screen.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.4"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.4",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803040,
+                "ARMEABI_V7A": 2024803040,
+                "X86": 2024803040,
+                "X86_64": 2024803040
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hide_hashtag_button",
+          "title": "Default: hide hashtag button",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -6549,6 +6812,56 @@
         {
           "key": "comments_full_height",
           "title": "Default: comments full height",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Paused video buttons",
+      "description": "Adds a Translate button beside the play icon while a video is paused. It opens the frame in Google Translate or Google Lens, so you can read a drama's subtitles in your language. Starts off. Turn it on in HushPine settings > Feed screen.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "Block author button",
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.4"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.4",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803040,
+                "ARMEABI_V7A": 2024803040,
+                "X86": 2024803040,
+                "X86_64": 2024803040
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "paused_translate",
+          "title": "Default: paused translate",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -8842,6 +9155,113 @@
       ]
     },
     {
+      "name": "Smaller text sizes",
+      "description": "Adds three stops below the smallest size on PineDrama's own Text size slider, for smaller text and more on screen. Starts off. Turn it on in HushPine settings > App, then pick a stop in Settings and privacy > Accessibility > Text size and restart PineDrama.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.4"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.4",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803040,
+                "ARMEABI_V7A": 2024803040,
+                "X86": 2024803040,
+                "X86_64": 2024803040
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "smaller_text_sizes",
+          "title": "Default: smaller text sizes",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "smaller_text_size_level",
+          "title": "Default: smaller text size level",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Split activity list",
+      "description": "Shows the Inbox's Activity page as two lists, your newest comments on top and likes below, each scrolling on its own, with a bar between them that swaps them or hides the lower one. Starts off. Turn it on in HushPine settings > Inbox.",
+      "category": "Inbox",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.4"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.4",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803040,
+                "ARMEABI_V7A": 2024803040,
+                "X86": 2024803040,
+                "X86_64": 2024803040
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "split_activity_list",
+          "title": "Default: split activity list",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Stay on the video in full screen",
       "description": "When a video ends in PineDrama's full screen view, it stays on that video instead of moving to the next one. Swiping still moves on. Starts off. Turn it on in HushPine settings > Playback.",
       "category": "Playback",
@@ -9504,6 +9924,55 @@
       ]
     },
     {
+      "name": "Translate one comment",
+      "description": "Adds Translate under each comment and reply. Pick one or more languages in HushPine settings > Comments. Starts off.",
+      "category": "Comments",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.4"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.4",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803040,
+                "ARMEABI_V7A": 2024803040,
+                "X86": 2024803040,
+                "X86_64": 2024803040
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "comment_translation_languages",
+          "title": "Default: comment translation languages",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Trust user certificates",
       "description": "Lets PineDrama trust security certificates you install yourself, so a tool like mitmproxy can show what the app sends. The risk: anyone who gets a certificate onto your phone can read PineDrama's traffic too. Use it only on a test phone.",
       "category": "Privacy",
@@ -9638,6 +10107,45 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Turn profiles and comment pictures on tablets",
+      "description": "On a tablet where PineDrama lets its main screen turn, a profile opened from search and a comment's picture turn with it instead of flipping the screen to portrait. Works as soon as you patch it in, with no switch.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.ss.android.ttmd.video": [
+          "48.3.4"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "PineDrama",
+          "packageName": "com.ss.android.ttmd.video",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "e97ca0c8835c5a9e4f7702a0382b103ede9c5d51e5194c8db54f4c8833f54e18"
+          ],
+          "targets": [
+            {
+              "version": "48.3.4",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024803040,
+                "ARMEABI_V7A": 2024803040,
+                "X86": 2024803040,
+                "X86_64": 2024803040
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "UI scale",

@@ -43,3 +43,10 @@ dependencyResolutionManagement {
         maven { url = uri("https://jitpack.io") }
     }
 }
+
+settings {
+    extensions {
+        defaultNamespace = "app.morphe.extension"
+        proguardFiles(rootProject.projectDir.resolve("extensions/proguard-rules.pro").toString())
+    }
+}

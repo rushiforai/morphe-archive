@@ -53,6 +53,10 @@ public final class AddonDirect {
     private static final String TAG = "AyhamDirect";
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final long TICK_MS = 10;
+    /** The tick while no song has a copy to time (idle). */
+    private static final long IDLE_MS = 100;
+    /** One object, so a waiting tick can be taken back. */
+    private static final Runnable TICK = AddonDirect::tick;
     /** A length within this of YouTube's: the player holds this song. */
     private static final double SAME_SONG_SEC = 2;
     /** YT's position under this: the song is starting, so it plays from its start on the addon. */
@@ -111,7 +115,7 @@ public final class AddonDirect {
         DUO = "1".equals(Features.prop("directDuo"));
         // (before Android 11 any app may write the file the property comes from)
         if (TEST_HOOKS || android.os.Build.VERSION.SDK_INT >= 30 && "1".equals(Features.prop("directTest"))) registerTest();
-        main.postDelayed(AddonDirect::tick, 2000);
+        main.postDelayed(TICK, 2000);
     }
 
     private static Shadow get(Object host) {
@@ -254,6 +258,11 @@ public final class AddonDirect {
         Shadow s = get(host);
         if (s != null && s.p == p && !s.done) return;
         Shadow n = begin(host, p, Automix.position(host), false, true);
+        if (n != null) {
+            // the lock is timed from now on, not from the end of an idle wait
+            main.removeCallbacks(TICK);
+            main.post(TICK);
+        }
         if (s != null && n != null) s.end("the mix's next song", false);
     }
 
@@ -280,11 +289,22 @@ public final class AddonDirect {
                 next = 500;
             } else {
                 step();
+                if (idle()) next = IDLE_MS;
             }
         } catch (Throwable t) {
             Log.e(TAG, "tick failed", t);
         }
-        main.postDelayed(AddonDirect::tick, next);
+        main.postDelayed(TICK, next);
+    }
+
+    /** No player of ours is open, and neither the playing song nor the next one has a copy. */
+    private static boolean idle() {
+        if (armed != null) return false;
+        synchronized (shadows) {
+            if (!shadows.isEmpty()) return false;
+        }
+        String[] q = Automix.queue();
+        return AddonPrep.get(q[0]) == null && AddonPrep.get(q[3]) == null;
     }
 
     private static void disarm() {

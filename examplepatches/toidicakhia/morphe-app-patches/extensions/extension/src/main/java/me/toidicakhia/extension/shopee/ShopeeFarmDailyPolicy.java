@@ -96,6 +96,19 @@ public final class ShopeeFarmDailyPolicy {
         return calendar.getTimeInMillis();
     }
 
+    /**
+     * When to ring next. {@code planned} is the alarm set earlier and not delivered yet, or 0; if it
+     * was missed, for example while the phone was off, today's reminder is delivered right away.
+     */
+    static long trigger(long now, long planned, int hour, int minute, TimeZone zone) {
+        boolean missed = planned > 0 && planned <= now && due(now, null, hour, minute, zone);
+        return missed ? now : next(now, hour, minute, zone);
+    }
+
+    static boolean isDeliveryDue(long now, long planned, TimeZone zone) {
+        return planned > 0 && planned <= now && day(now, zone).equals(day(planned, zone));
+    }
+
     private static TimeZone effectiveZone(TimeZone zone) {
         return zone != null ? zone : ZONE;
     }

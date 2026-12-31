@@ -103,3 +103,113 @@ internal object ComposeDialogWrapperInitFingerprint : Fingerprint(
     name = "<init>",
     returnType = "V",
 )
+
+internal object WaveSwitchImplFingerprint : Fingerprint(
+    definingClass = "Lcom/tidal/wave/components/WaveSwitchKt;",
+    returnType = "V",
+    strings = listOf("com.tidal.wave.components.Switch (WaveSwitch.kt:64)"),
+)
+
+internal object WaveScaffoldFingerprint : Fingerprint(
+    definingClass = "Lcom/tidal/wave/components/WaveScaffoldKt;",
+    returnType = "V",
+    strings = listOf("com.tidal.wave.components.WaveScaffold (WaveScaffold.kt:13)"),
+)
+
+internal object WaveTopAppBarAppBarFingerprint : Fingerprint(
+    definingClass = "Lcom/tidal/wave/components/WaveTopAppBarKt;",
+    returnType = "V",
+    strings = listOf("com.tidal.wave.components.AppBar (WaveTopAppBar.kt:68)"),
+)
+
+internal object SettingsScreenContentLambdaFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("com.aspiro.wamp.settings.compose.SettingsScreen.<anonymous> (SettingsScreen.kt:66)"),
+)
+
+internal object SettingsScreenBodyLambdaFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("com.aspiro.wamp.settings.compose.SettingsScreen.<anonymous>.<anonymous> (SettingsScreen.kt:70)"),
+)
+
+internal object SettingsItemsListItemLambdaFingerprint : Fingerprint(
+    returnType = "V",
+    custom = { method, classDef ->
+        method.parameterTypes.size == 4 &&
+            classDef.type.startsWith("Lcom/aspiro/wamp/settings/compose/SettingsScreenKt\$SettingsItemsList") &&
+            classDef.type.endsWith("\$4;")
+    },
+)
+
+internal object SettingsItemTextRowFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("com.aspiro.wamp.settings.compose.SettingsItemTextRow (SettingsItemTextRow.kt:33)"),
+)
+
+internal object SettingsItemToggleRowInnerFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("com.aspiro.wamp.settings.compose.SettingsItemToggleRow (SettingsItemToggleRow.kt:52)"),
+)
+
+internal object SettingsItemSliderRowFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("com.aspiro.wamp.settings.compose.SettingsItemSliderRow (SettingsItemSliderRow.kt:12)"),
+)
+
+internal object SliderRowOuterFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("com.tidal.android.core.compose.components.SliderRow (SliderRow.kt:57)"),
+)
+
+internal object SettingsItemSectionRowFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("com.aspiro.wamp.settings.compose.SettingsItemSectionRow (SettingsItemSectionRow.kt:17)"),
+)
+
+internal object SettingsItemSpaceEntryFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("com.aspiro.wamp.settings.compose.SettingsItemSpaceEntry (SettingsItemSpace.kt:9)"),
+)
+
+internal object QualitySelectorBottomSheetFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("com.aspiro.wamp.settings.subpages.quality.common.QualitySelectorBottomSheet (QualitySelectorBottomSheet.kt:22)"),
+)
+
+internal object QualitySelectorScreenLambdaFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("com.aspiro.wamp.settings.subpages.quality.common.QualitySelectorScreen.<anonymous> (QualitySelector.kt:74)"),
+)
+
+internal object QualitySelectorTopBarLambdaFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("com.aspiro.wamp.settings.subpages.quality.common.QualitySelectorScreen.<anonymous>.<anonymous> (QualitySelector.kt:83)"),
+)
+
+internal object QualitySelectorBodyLambdaFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("com.aspiro.wamp.settings.subpages.quality.common.QualitySelectorScreen.<anonymous>.<anonymous> (QualitySelector.kt:90)"),
+)
+
+internal object QualitySelectorContentFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("com.aspiro.wamp.settings.subpages.quality.common.QualitySelector (QualitySelector.kt:129)"),
+    custom = { method, _ ->
+        method.parameterTypes.size == 9
+    },
+)
+
+internal object QualityRowFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("com.aspiro.wamp.settings.subpages.quality.common.QualityRow (QualitySelector.kt:192)"),
+)
+
+internal object LowQualityDropdownFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("com.aspiro.wamp.settings.subpages.quality.common.LowQualityDropdown (QualitySelector.kt:232)"),
+)
+
+internal object QualitySelectorDividerFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("com.aspiro.wamp.settings.subpages.quality.common.RowDivider (QualitySelector.kt:176)"),
+)

@@ -8,9 +8,10 @@ import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 
 /**
- * Throwing the Flutter PlatformException ("wr1") from the IMA loader is caught
- * by the Pigeon handler, which sends it back to Dart. The ad repository treats
- * it as a failed ad request and lets playback continue.
+ * Throwing the Flutter PlatformException (obfuscated to Lrs1; in 12.12.27)
+ * from the IMA loader is caught by the Pigeon handler, which sends it back to
+ * Dart. The ad repository treats it as a failed ad request and lets playback
+ * continue.
  */
 private fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.disableImaRequest() {
     val provider = getFreeRegisterProvider(0, 4)
@@ -22,11 +23,11 @@ private fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.disableImaR
     addInstructions(
         0,
         """
-            new-instance v$exception, Lwr1;
+            new-instance v$exception, Lrs1;
             const-string v$code, "ad-disabled"
             const-string v$message, "Ads are disabled by patch"
             const-string v$details, ""
-            invoke-direct {v$exception, v$code, v$message, v$details}, Lwr1;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+            invoke-direct {v$exception, v$code, v$message, v$details}, Lrs1;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
             throw v$exception
         """.trimIndent(),
     )

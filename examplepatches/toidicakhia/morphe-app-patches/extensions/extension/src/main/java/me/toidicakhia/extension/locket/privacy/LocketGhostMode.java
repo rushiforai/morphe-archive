@@ -334,6 +334,8 @@ public final class LocketGhostMode {
         }
         String convId = extractConversationId(chatVm);
         if (convId == null || convId.isEmpty()) {
+            LocketLogger.w(TAG, "captureActiveChat: conversationId unreadable on "
+                    + chatVm.getClass().getName() + " (field b)");
             return;
         }
         LocketHistoryBridge.clearHistoryVisible();
@@ -343,6 +345,7 @@ public final class LocketGhostMode {
             effectiveTs = Math.max(prev.latestTimestamp, latestTimestamp);
         }
         ACTIVE_CHAT.set(new ActiveChatState(chatVm, convId, effectiveTs));
+        LocketLogger.d(TAG, "Active chat captured: " + convId);
         scheduleChatOverlayRefresh();
     }
 
@@ -350,6 +353,7 @@ public final class LocketGhostMode {
     public static void clearActiveChat(Object chatVm) {
         if (chatVm == null) {
             ACTIVE_CHAT.set(null);
+            LocketLogger.d(TAG, "Active chat cleared");
             scheduleChatOverlayRefresh();
             return;
         }
@@ -357,7 +361,9 @@ public final class LocketGhostMode {
         if (current != null) {
             Object tracked = current.vmRef.get();
             if (tracked == null || tracked == chatVm) {
-                ACTIVE_CHAT.compareAndSet(current, null);
+                if (ACTIVE_CHAT.compareAndSet(current, null)) {
+                    LocketLogger.d(TAG, "Active chat cleared: " + current.conversationId);
+                }
                 scheduleChatOverlayRefresh();
             }
         }
@@ -506,6 +512,7 @@ public final class LocketGhostMode {
         if (!isAlive(activity)) {
             return;
         }
+        LocketLogger.w(TAG, "GhostMode.install on " + activity.getClass().getName());
         try {
             registerLifecycleCallbacks(activity);
             if (activityRef.get() != activity) {
@@ -664,13 +671,17 @@ public final class LocketGhostMode {
         boolean onCameraOrHistory =
                 LocketCameraControls.isReviewScreen() || LocketHistoryBridge.isHistoryScreenActive();
         if (!onCameraOrHistory) {
-            Rect previewRect = LocketCameraControls.findPreviewRect(content, btn);
+            // Only a named camera preview host counts as the camera screen. Chat screens draw
+            // moment photos in a raw TextureView, which the generic preview fallback mistook for
+            // the camera preview and cleared ACTIVE_CHAT on every poll (issue L117).
+            Rect previewRect = LocketCameraControls.findNamedPreviewRect(content, btn);
             if (previewRect != null && previewRect.width() > 0 && previewRect.height() >= previewRect.width() * 0.45f) {
                 onCameraOrHistory = true;
             }
         }
         if (onCameraOrHistory) {
             if (ACTIVE_CHAT.get() != null) {
+                LocketLogger.d(TAG, "Active chat cleared: camera/review/history screen is visible");
                 ACTIVE_CHAT.set(null);
             }
             if (btn != null && btn.getVisibility() != View.GONE) {
@@ -721,6 +732,7 @@ public final class LocketGhostMode {
 
         if (btn.getVisibility() != View.VISIBLE) {
             btn.setVisibility(View.VISIBLE);
+            LocketLogger.d(TAG, "Ghost chat eye shown for " + getActiveConversationId());
         }
         if (content.getChildCount() > 0 && content.getChildAt(content.getChildCount() - 1) != btn) {
             btn.bringToFront();

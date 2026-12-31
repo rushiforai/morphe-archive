@@ -20,6 +20,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.util.DisplayMetrics;
+import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -432,37 +433,91 @@ public class AdvancedVideoQualityMenuPatch {
      * Check on each gesture since rotation and changes to the available qualities can both change this.
      */
     static void keepQualityListScrollable(LinearLayout sheet) {
-        for (int i = 0; i < sheet.getChildCount(); i++) {
-            if (sheet.getChildAt(i) instanceof ListView list) {
-                list.setOnTouchListener(new QualityListTouch());
-                return;
-            }
+        ListView list = findQualityList(sheet);
+        if (list != null) {
+            list.setOnTouchListener(new QualityListTouch(list));
         }
     }
 
-    private static final class QualityListTouch implements View.OnTouchListener {
-        private boolean restoreNestedScrolling;
+    @Nullable
+    private static ListView findQualityList(ViewGroup parent) {
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View child = parent.getChildAt(i);
+            if (child instanceof ListView list) {
+                return list;
+            }
+            if (child instanceof ViewGroup group) {
+                ListView list = findQualityList(group);
+                if (list != null) {
+                    return list;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static final class QualityListTouch extends GestureDetector.SimpleOnGestureListener
+            implements View.OnTouchListener {
+        private final ListView list;
+        private final GestureDetector detector;
+        private boolean tracking;
+        private boolean dragging;
+
+        QualityListTouch(ListView list) {
+            this.list = list;
+            detector = new GestureDetector(list.getContext(), this);
+            detector.setOnDoubleTapListener(null);
+            detector.setIsLongpressEnabled(false);
+        }
 
         @Override
         public boolean onTouch(View view, MotionEvent event) {
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
-                ListView list = (ListView) view;
-                if (list.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
-                        && (list.canScrollList(1) || list.canScrollList(-1))) {
+                dragging = false;
+                tracking = list.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
+                        && (list.canScrollList(1) || list.canScrollList(-1));
+                if (tracking) {
                     list.getParent().requestDisallowInterceptTouchEvent(true);
-                    // AbsListView starts a nested scroll on every move, even after stopNestedScroll().
-                    if (list.isNestedScrollingEnabled()) {
-                        restoreNestedScrolling = true;
-                        list.setNestedScrollingEnabled(false);
-                    }
                 }
-            } else if (restoreNestedScrolling && (action == MotionEvent.ACTION_UP
-                    || action == MotionEvent.ACTION_CANCEL)) {
-                view.setNestedScrollingEnabled(true);
-                restoreNestedScrolling = false;
             }
-            return false;
+            if (!tracking) {
+                return false;
+            }
+
+            detector.onTouchEvent(event);
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                tracking = false;
+            }
+            return dragging;
+        }
+
+        @Override
+        public boolean onScroll(MotionEvent down, MotionEvent move, float distanceX, float distanceY) {
+            if (!dragging) {
+                if (Math.abs(distanceY) <= Math.abs(distanceX)) {
+                    return false;
+                }
+
+                // Let ListView handle taps. Once past touch slop, cancel the pressed row and its nested
+                // scroll before moving the adapter directly, without offering the sheet a pre-scroll.
+                dragging = true;
+                MotionEvent cancel = MotionEvent.obtain(move);
+                cancel.setAction(MotionEvent.ACTION_CANCEL);
+                list.onTouchEvent(cancel);
+                cancel.recycle();
+            }
+
+            list.scrollListBy(Math.round(distanceY));
+            return true;
+        }
+
+        @Override
+        public boolean onFling(MotionEvent down, MotionEvent up, float velocityX, float velocityY) {
+            if (dragging) {
+                list.fling(Math.round(-velocityY));
+            }
+            return dragging;
         }
     }
 

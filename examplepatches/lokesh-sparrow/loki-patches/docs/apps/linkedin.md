@@ -1,9 +1,9 @@
 <!-- HEADER_START -->
 # <img src="../../assets/icons/com.linkedin.android.svg" width="36" height="36" align="top" alt=""> LinkedIn
 
-![version](https://img.shields.io/badge/version-4.1.1288-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-25-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APK%20%28Android%2010%2B%29-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Me%20panel-6e7681?style=for-the-badge&labelColor=0d1117)
+![version](https://img.shields.io/badge/version-4.1.1288-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-26-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APK%20%28Android%2010%2B%29-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Me%20panel-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.linkedin.android`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.12.2](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.12.2)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.linkedin.android`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.13.0](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.13.0)
 
 **🎯 Supported versions:** `4.1.1283` · `4.1.1288`
 <!-- HEADER_END -->
@@ -110,6 +110,7 @@ The colors are read when the app is patched, and a few older screens in LinkedIn
 | **Hide promoted jobs** | Drops promoted job listings from the Jobs tab and from job searches. |  |
 | **Hide suggested posts** | Drops the "Suggested" posts from people outside your network. |  |
 | **Keep feed on reopen** | Keeps your place in the feed when you come back to LinkedIn, instead of reloading it. Pull down or tap the "New posts" button to load new posts. |  |
+| **Liquid Glass** | The bottom bar floats as glass that blurs and bends the feed behind it, shrinks on scroll, with sliders. |  |
 | **Material You** | Takes LinkedIn's colors from your wallpaper (Android 12+). Some screens LinkedIn sends from its servers keep their own colors. |  |
 | **Messaging** | Drops sponsored messages from the inbox, and adds an optional ghost mode that sends no typing indicators and no read receipts. |  |
 | **Open links directly** | Skips LinkedIn's safety/go warning page and opens external links straight away. |  |
@@ -119,3 +120,7 @@ The colors are read when the app is patched, and a few older screens in LinkedIn
 | **Swipe between feeds** | Swipe left and right on the home feed to switch between For you and Network, like on X. |  |
 | **Tap to hide in viewers** | Tap a video or document in full screen to hide the caption and buttons, like photos. |  |
 <!-- PATCHES_END -->
+
+## Liquid Glass (off by default)
+
+The bottom bar floats as glass that blurs and bends the feed behind it, with a gliding selection and a choice of what the bar does while you scroll: stay, shrink to icons, or hide for full screen. Hidden tabs stay hidden. Switches, sliders and a live preview are in Loki Patches > Appearance > Liquid Glass. Blur needs Android 12, the bending edge Android 13.

@@ -59,6 +59,8 @@ const tablesSchema = v.object({
       cause: orNull(v.picklist(CHECKPOINT_CAUSES)),
       rewoundFrom: orNull(id),
       summary: orNull(text),
+      speechUnread: orNull(count),
+      deletedPos: orNull(v.array(count)),
     }),
   ),
   node: v.array(

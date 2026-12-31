@@ -8,7 +8,12 @@ package app.badfella.patches.ticktick.misc
 
 import app.badfella.patches.util.DEFAULT_GMS_CORE_VENDOR
 import app.badfella.patches.util.LEGACY_GMS_CORE_VENDOR
+import app.badfella.patches.util.GMS_CORE_MAX_APK_VERSION
+import app.badfella.patches.util.GOOGLE_ID_TOKEN_CREDENTIAL_TYPE
+import app.badfella.patches.util.applyGmsCoreCredentialManagerRouting
+import app.badfella.patches.util.googleIdTokenCredentialTypeForVendor
 import app.badfella.patches.util.gmsCoreResourcePatch
+import app.badfella.patches.util.patchGooglePlayServicesUtilLightForGmsCore
 import app.badfella.patches.util.validateGmsCoreVendor
 import app.badfella.patches.ticktick.shared.Constants.COMPATIBILITY_TICKTICK
 import app.badfella.patches.ticktick.shared.Constants.TICKTICK_PACKAGE
@@ -29,12 +34,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-
-/**
- * Play services version from which Credential Manager uses the Identity Credentials API, which GmsCore doesn't
- * implement (androidx.credentials' PRE_U_MIN_GMS_APK_VERSION).
- */
-private const val GMS_CORE_MAX_APK_VERSION = 252400000
 
 private object GooglePlayServicesUtilAvailableFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/gms/common/GooglePlayServicesUtil;",
@@ -77,6 +76,7 @@ val gmsCoreSupportPatch = bytecodePatch(
         val replacements = buildMap {
             // Keep "com.google" intact because MicroG registers Google accounts in AccountManager under "com.google".
             put("com.google.android.gms", "$vendor.android.gms")
+            put(GOOGLE_ID_TOKEN_CREDENTIAL_TYPE, googleIdTokenCredentialTypeForVendor(vendor))
             (PERMISSIONS + ACTIONS + AUTHORITIES).forEach { put(it, it.replace("com.google", vendor)) }
         }
         fun replacement(string: String): String? = replacements[string]
@@ -127,6 +127,12 @@ val gmsCoreSupportPatch = bytecodePatch(
                 return v0
             """,
         )
+        mutableClassDefBy(targetRef.definingClass).methods
+            .filter { it.name == "ensurePlayServicesAvailable" && it.implementation != null }
+            .forEach { method -> method.addInstructions(0, "return-void") }
+
+        patchGooglePlayServicesUtilLightForGmsCore()
+        applyGmsCoreCredentialManagerRouting()
     }
 }
 

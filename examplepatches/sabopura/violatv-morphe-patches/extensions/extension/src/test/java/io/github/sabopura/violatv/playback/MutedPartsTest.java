@@ -14,6 +14,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
+import android.os.SystemClock;
 import android.view.View;
 
 import java.io.IOException;
@@ -40,6 +41,8 @@ public class MutedPartsTest {
             + "{\"duration\":180,\"offset\":600},{\"duration\":180,\"offset\":0},{\"duration\":180,\"offset\":180},"
             + "{\"duration\":180,\"offset\":3420}]}}}}}";
     private PlayerFixture fixture;
+    private MockedStatic<SystemClock> clock;
+    private long elapsed = 120_000L;
     private MockedStatic<MutedParts> bridges;
     private MockedStatic<StitchedAds> gql;
     private final List<String> asked = new ArrayList<>();
@@ -58,6 +61,8 @@ public class MutedPartsTest {
     @Before
     public void start() {
         fixture = new PlayerFixture();
+        clock = mockStatic(SystemClock.class);
+        clock.when(SystemClock::elapsedRealtime).thenAnswer(call -> elapsed);
         View view = fixture.theatreView();
         fixture.onScreen(presenter, view, media, 60 * MINUTE);
         fixture.events.when(() -> PlayerEvents.durationOf(media)).thenAnswer(call -> length);
@@ -90,10 +95,11 @@ public class MutedPartsTest {
         gql.close();
         bridges.close();
         fixture.close();
+        clock.close();
     }
 
     private void tick() {
-        PlayerFixture.write(MutedParts.class, "lastAt", System.currentTimeMillis() - step);
+        elapsed += step;
         MutedParts.tick(presenter, fixture.context);
     }
 
@@ -180,15 +186,15 @@ public class MutedPartsTest {
         Switches.set(Features.PLAYBACK_KEEP_PLACE, true);
         at(0);
         // The stream broke off and Twitch loads the video again at its start, a muted part: the place waits to be put back.
-        PlayerFixture.write(KeepPlace.class, "reloaded", System.currentTimeMillis());
+        PlayerFixture.write(KeepPlace.class, "reloaded", elapsed);
         at(1_000);
         PlayerFixture.write(KeepPlace.class, "reloaded", 0L);
         // Keep the place sought back this tick: its seek still lands.
-        PlayerFixture.write(KeepPlace.class, "putBack", System.currentTimeMillis());
+        PlayerFixture.write(KeepPlace.class, "putBack", elapsed);
         at(1_500);
         neverSought();
         // Landed in the middle of a part it played in before: heard out.
-        PlayerFixture.write(KeepPlace.class, "putBack", System.currentTimeMillis() - KeepPlace.SETTLE_MILLIS - 1);
+        elapsed += KeepPlace.SETTLE_MILLIS + 1;
         at(11 * MINUTE);
         at(11 * MINUTE + 2_000);
         neverSought();
@@ -291,7 +297,7 @@ public class MutedPartsTest {
         at(2_000);
         assertEquals(1, asked.size());
         assertNull(MutedParts.KNOWN.get("2940728802"));
-        PlayerFixture.write(MutedParts.class, "failedAt", System.currentTimeMillis() - MutedParts.RETRY_MILLIS - 1);
+        elapsed += MutedParts.RETRY_MILLIS + 1;
         answer = "{\"data\":{\"video\":{\"muteInfo\":null}}}";
         at(4_000);
         assertEquals(2, asked.size());

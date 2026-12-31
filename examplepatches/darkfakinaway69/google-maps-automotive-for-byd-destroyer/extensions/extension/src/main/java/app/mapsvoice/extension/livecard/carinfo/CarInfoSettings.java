@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.livecard.carinfo;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.SharedPreferences;
@@ -46,7 +48,7 @@ public final class CarInfoSettings {
                 } catch (Throwable error) {
                     open = false;
                     Log.e(CarInfo.TAG, "could not show the settings", error);
-                    Toast.makeText(host, "Couldn't show these settings", Toast.LENGTH_LONG).show();
+                    Toast.makeText(host, t("Couldn't show these settings"), Toast.LENGTH_LONG).show();
                 }
             });
         });

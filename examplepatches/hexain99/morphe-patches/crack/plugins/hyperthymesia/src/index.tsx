@@ -20,6 +20,7 @@ import { installSettingsUi } from './ui/entry.tsx';
 import { aiFeatures, openRoom, UI_TITLE } from './ui/screens.tsx';
 import { getChat } from '../../chat/src/api.ts';
 import { installMessageUi } from './ui/message.tsx';
+import { DraftMemories } from './ui/memory-count.tsx';
 import { getAi } from '../../ai/src/api.ts';
 import type { Ai } from '../../ai/src/api.ts';
 import { showToast } from '../../lib/crack.ts';
@@ -78,6 +79,7 @@ palace.plugin({
     onCleanup(
       outgoing.contribute('hyperthymesia', {
         name: UI_TITLE,
+        AutoChips: DraftMemories,
         position: () => (app.inReply.common() ? 'reply' : 'after'),
         // A character chat's messages are on another API, which this plugin does not read.
         supports: (room) => room.kind === 'episode',

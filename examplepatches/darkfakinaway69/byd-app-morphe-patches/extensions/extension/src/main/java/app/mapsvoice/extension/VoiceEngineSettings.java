@@ -1,17 +1,24 @@
 package app.mapsvoice.extension;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
-
-import app.mapsvoice.extension.settings.RestartPrompt;
-import app.mapsvoice.extension.settings.SettingsPage;
-
 import android.content.Context;
-import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
 
+import app.mapsvoice.extension.maps.byd.BydNavigationVoice;
+import app.mapsvoice.extension.maps.byd.BydVoicePlayer;
+import app.mapsvoice.extension.patchlog.PatchLog;
+import app.mapsvoice.extension.settings.RestartPrompt;
+import app.mapsvoice.extension.settings.SettingsPage;
+
+import java.io.File;
+import java.io.FileInputStream;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +64,7 @@ public final class VoiceEngineSettings {
     /** Its rows, on the main page's Voice group. */
     public static void addRows(Activity host, List<SettingsPage.Row> rows) {
         rows.add(SettingsPage.Row.open("Voice engine", label(host, VoiceEngine.stored(host)), () -> showChooser(host)));
-        rows.add(SettingsPage.Row.open("Test voice", "Speaks a sentence with the chosen engine", () -> testVoice(host)));
+        rows.add(SettingsPage.Row.open("Test voice", "Speaks a sentence like Maps speaks a direction", () -> testVoice(host)));
         rows.add(SettingsPage.Row.open("Voice status", "What Maps' voice uses now", () -> showStatus(host)));
     }
 
@@ -77,69 +84,47 @@ public final class VoiceEngineSettings {
         }
         SettingsPage.choose(host, null, "Voice engine", labels, checked, which -> {
             String picked = choices.get(which);
-            if (!picked.equals(current)) confirmRestart(host, picked);
+            if (!picked.equals(current)) {
+                RestartPrompt.before(host, TITLE, label(host, picked), () -> VoiceEngine.save(host, picked));
+            }
         });
     }
-
-    // Maps reads the choice once per process, so it restarts to use a new one.
-    private static void confirmRestart(Activity host, String choice) {
-        new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
-                .setTitle("Voice engine")
-                .setMessage("Maps restarts to use " + label(host, choice) + ". Active navigation stops.")
-                .setPositiveButton("Restart", (dialog, which) -> {
-                    VoiceEngine.save(host, choice);
-                    RestartPrompt.restart(host);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
 
     private static void showStatus(Activity host) {
         String inUse = VoiceEngine.appliedOrNull();
         String system = VoiceEngine.systemDefault(host);
         StringBuilder text = new StringBuilder()
-                .append("Chosen: ").append(label(host, VoiceEngine.stored(host)))
-                .append("\nIn use since Maps started: ").append(inUse == null ? "not read yet" : label(host, inUse))
-                .append("\nAndroid default engine: ").append(system == null ? "none" : system)
-                .append("\n\nMaps' voice uses: ")
-                .append(VoiceEngine.givenEngine == null ? "not created yet (start navigation)" : VoiceEngine.givenEngine)
-                .append("\nGoogle TTS names redirected: ").append(VoiceEngine.nameRedirects)
-                .append("\nMaps' voice choice: ").append(VoiceEngine.mapsChoice == -1 ? "not made yet (start navigation)"
-                        : VoiceEngine.mapsChoice == 0 ? "device voice only"
-                        : VoiceEngine.mapsChoice == 1 ? "Google's online voice only" : "both voices")
-                .append("\nGoogle's online voice skipped: ").append(VoiceEngine.deviceOnly ? "yes" : "no")
-                .append("\nEngine: ").append(VoiceEngine.initResult)
-                .append("\nLanguage: ").append(VoiceEngine.language)
-                .append("\nPrompts asked: ").append(VoiceEngine.prompts)
-                .append(VoiceEngine.refused > 0 ? " (" + VoiceEngine.refused + " refused)" : "")
-                .append("\nPrompts made: ").append(VoiceEngine.done).append(", failed: ").append(VoiceEngine.failed)
-                .append(VoiceEngine.failed > 0 && VoiceEngine.lastError != 0 ? " (last error " + VoiceEngine.lastError + ")" : "")
-                .append("\n\nInstalled engines:");
+                .append(t("Chosen: {0}", label(host, VoiceEngine.stored(host))))
+                .append('\n').append(t("In use since Maps started: {0}", inUse == null ? t("none so far") : label(host, inUse)))
+                .append('\n').append(t("Android default engine: {0}", system == null ? t("none") : system))
+                .append("\n\n").append(t("Maps' voice uses: {0}",
+                        VoiceEngine.givenEngine == null ? t("not created yet (start navigation)") : VoiceEngine.givenEngine))
+                .append('\n').append(t("Google TTS names redirected: {0}", VoiceEngine.nameRedirects))
+                .append('\n').append(t("Maps' voice choice: {0}", t(VoiceEngine.voicesText())))
+                .append('\n').append(t("Google's online voice skipped: {0}", t(VoiceEngine.onlineSkipped ? "yes" : "no")))
+                .append('\n').append(t("Engine: {0}", t(VoiceEngine.initResult)))
+                .append('\n').append(t("Language: {0}", VoiceEngine.languageText()))
+                .append('\n').append(VoiceEngine.refused > 0 ? t("Prompts asked: {0} ({1} refused)", VoiceEngine.prompts, VoiceEngine.refused)
+                        : t("Prompts asked: {0}", VoiceEngine.prompts))
+                .append('\n').append(t("Prompts made: {0}, failed: {1}", VoiceEngine.done, VoiceEngine.failed))
+                .append(VoiceEngine.failed > 0 && VoiceEngine.lastError != 0 ? " " + t("(last error {0})", VoiceEngine.lastError) : "")
+                .append("\n\n").append(t("Installed engines:"));
         for (String[] engine : VoiceEngine.installedEngines(host)) {
             text.append("\n· ").append(engine[1]).append(" (").append(engine[0]).append(")");
         }
         AlertDialog.Builder status = new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
-                .setTitle("Voice engine status")
+                .setTitle(t("Voice engine status"))
                 .setMessage(text.toString())
-                .setPositiveButton("Close", null)
-                .setNeutralButton("Refresh", (dialog, which) -> showStatus(host));
-        // The "Patch log" patch's log screen, when that patch is in Maps too (named, not linked, so that patch can be
-        // removed on its own).
-        Intent log = new Intent().setClassName(host, "app.mapsvoice.extension.patchlog.PatchLogActivity");
-        if (host.getPackageManager().resolveActivity(log, 0) != null) {
-            status.setNegativeButton("Patch log", (dialog, which) -> {
-                try {
-                    host.startActivity(log);
-                } catch (Throwable error) {
-                    Log.w(VoiceEngine.TAG, "Patch log screen failed", error);
-                }
-            });
-        }
+                .setPositiveButton(t("Close"), null)
+                .setNeutralButton(t("Refresh"), (dialog, which) -> showStatus(host));
+        if (PatchLog.patched()) status.setNegativeButton(t("Patch log"), (dialog, which) -> PatchLog.openMenu(host));
         status.show();
     }
 
-    /** Speaks a sentence with the engine Maps' voice gets for the saved choice, and shows which engine answered. */
+    /**
+     * Speaks a sentence with the engine Maps' voice gets for the saved choice, and shows which engine answered. Like Maps,
+     * the engine writes it to a file and a player plays that, so it comes from the same speakers as the directions.
+     */
     private static void testVoice(Activity host) {
         String asked = VoiceEngine.packageFor(host, VoiceEngine.stored(host));
         final TextToSpeech[] holder = new TextToSpeech[1];
@@ -148,11 +133,12 @@ public final class VoiceEngineSettings {
                 TextToSpeech tts = holder[0];
                 if (tts == null) return;
                 if (status != TextToSpeech.SUCCESS) {
-                    showResult(host, "The engine did not start (code " + status + ").");
+                    showResult(host, t("The engine did not start (code {0}).", status));
                     tts.shutdown();
                     return;
                 }
                 String used = currentEngine(tts);
+                File sentence = new File(host.getCacheDir(), "mapsvoice_test.wav");
                 tts.setLanguage(Locale.getDefault());
                 tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                     @Override
@@ -162,19 +148,45 @@ public final class VoiceEngineSettings {
                     @Override
                     public void onDone(String id) {
                         tts.shutdown();
+                        play(host, sentence);
                     }
 
                     @Override
                     @SuppressWarnings("deprecation")
                     public void onError(String id) {
                         tts.shutdown();
+                        showResult(host, t("The engine could not speak the sentence."));
                     }
                 });
-                tts.speak("In two hundred meters, turn right.", TextToSpeech.QUEUE_FLUSH, null, "maps_voice_test");
-                showResult(host, "Asked for: " + asked + "\nSpeaking with: " + (used == null ? "unknown" : label(host, used)));
+                tts.synthesizeToFile(t("In two hundred meters, turn right."), null, sentence, "maps_voice_test");
+                showResult(host, t("Asked for: {0}\nSpeaking with: {1}", asked, used == null ? t("unknown") : label(host, used)));
             }, asked);
         } catch (Throwable error) {
-            showResult(host, "Test failed: " + error);
+            showResult(host, t("Test failed: {0}", error));
+        }
+    }
+
+    /** Held while it plays: Android cuts off a player that nobody holds. */
+    private static MediaPlayer testing;
+
+    private static void play(Activity host, File sentence) {
+        MediaPlayer player = BydNavigationVoice.patched() ? new BydVoicePlayer() : new MediaPlayer();
+        try (FileInputStream file = new FileInputStream(sentence)) {
+            player.setDataSource(file.getFD());
+            AudioAttributes directions = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+            player.setOnCompletionListener(over -> {
+                over.release();
+                if (testing == over) testing = null;
+            });
+            testing = player;
+            player.setAudioAttributes(directions);
+            player.prepare();
+            player.start();
+        } catch (Throwable error) {
+            player.release();
+            Log.w(VoiceEngine.TAG, "test sentence not played", error);
+            showResult(host, t("Test failed: {0}", error));
         }
     }
 
@@ -182,7 +194,7 @@ public final class VoiceEngineSettings {
         host.runOnUiThread(() -> {
             if (host.isFinishing()) return;
             new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
-                    .setTitle("Test voice")
+                    .setTitle(t("Test voice"))
                     .setMessage(message)
                     .setPositiveButton("OK", null)
                     .show();
@@ -204,12 +216,12 @@ public final class VoiceEngineSettings {
     }
 
     private static String label(Context context, String choice) {
-        if (VoiceEngine.MAPS.equals(choice)) return "Maps' default (Google TTS)";
+        if (VoiceEngine.MAPS.equals(choice)) return t("Maps' default (Google TTS)");
         if (VoiceEngine.SYSTEM.equals(choice)) {
             String name = VoiceEngine.engineLabel(context, VoiceEngine.packageFor(context, choice));
-            return "System default" + (name != null ? " (" + name + ")" : "");
+            return name != null ? t("System default ({0})", name) : t("System default");
         }
         String name = VoiceEngine.engineLabel(context, choice);
-        return name != null ? name : choice + " (not installed)";
+        return name != null ? name : t("{0} (not installed)", choice);
     }
 }

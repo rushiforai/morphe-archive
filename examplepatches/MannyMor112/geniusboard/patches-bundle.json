@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T18:56:37",
-  "description": "Faster: the next suggestions are prepared before you tap, and the first one after opening the keyboard arrives sooner.",
-  "download_url": "https://github.com/MannyMor112/geniusboard/releases/download/v1.3.0/patches-1.3.0.mpp",
+  "created_at": "2026-12-30T17:19:17",
+  "description": "Short suggestions (1-2 words, adjustable), an AI on/off button in the keyboard's panel, a filter for passwords and tokens, context that lasts for hours, and quicker answers.",
+  "download_url": "https://github.com/MannyMor112/geniusboard/releases/download/v1.4.0/patches-1.4.0.mpp",
   "signature_download_url": "",
-  "version": "1.3.0"
+  "version": "1.4.0"
 }

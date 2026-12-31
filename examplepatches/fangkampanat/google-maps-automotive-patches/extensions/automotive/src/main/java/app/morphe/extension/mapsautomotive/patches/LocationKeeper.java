@@ -338,11 +338,12 @@ public final class LocationKeeper {
         }
 
         private static Notification notification(Context context) {
-            boolean thai = UiDensityPatch.isThai(context);
+            AppLanguage.Language language = UiDensityPatch.language(context);
             NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (manager != null) {
                 NotificationChannel channel = new NotificationChannel(CHANNEL,
-                        thai ? "ตำแหน่งเมื่อแอปอื่นบัง Maps" : "Location while another app covers Maps", NotificationManager.IMPORTANCE_MIN);
+                        language.choose("Location while another app covers Maps", "ตำแหน่งเมื่อแอปอื่นบัง Maps",
+                                "Ubicación mientras otra app cubre Maps"), NotificationManager.IMPORTANCE_MIN);
                 channel.setSound(null, null);
                 channel.enableVibration(false);
                 manager.createNotificationChannel(channel);
@@ -350,8 +351,10 @@ public final class LocationKeeper {
             Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
             Notification.Builder b = new Notification.Builder(context, CHANNEL)
                     .setSmallIcon(Icon.createWithResource("android", android.R.drawable.ic_menu_mylocation))
-                    .setContentTitle(thai ? "Maps ใช้ตำแหน่งอยู่" : "Maps is using your location")
-                    .setContentText(thai ? "เพื่อให้ลูกศรตรงขณะที่แอปอื่นอยู่บนหน้าจอ" : "So the arrow stays accurate while another app is on the screen")
+                    .setContentTitle(language.choose("Maps is using your location", "Maps ใช้ตำแหน่งอยู่", "Maps está usando tu ubicación"))
+                    .setContentText(language.choose("So the arrow stays accurate while another app is on the screen",
+                            "เพื่อให้ลูกศรตรงขณะที่แอปอื่นอยู่บนหน้าจอ",
+                            "Para que la flecha siga siendo precisa mientras otra app está en pantalla"))
                     .setOngoing(true)
                     .setCategory(Notification.CATEGORY_SERVICE);
             if (open != null) {

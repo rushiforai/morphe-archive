@@ -35,6 +35,46 @@ class Regressions(unittest.TestCase):
     def test_an_entry_that_fits_has_no_problems(self):
         self.assertEqual([], regressions.problems([entry()], self.root))
 
+    def assert_guards(self, kind, guard, source, valid, missing):
+        file = regressions.guard_file(kind, guard, self.root)
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(source, encoding="utf-8")
+        found = regressions.problems([entry(kind=kind, guards=valid + missing)], self.root)
+        self.assertEqual([f"X-1: no test {g}" for g in missing], found)
+
+    def test_python_guards_must_name_a_test_case_method(self):
+        source = ("class Sample(unittest.TestCase):\n"
+                  "    def test_run(self): pass\n"
+                  "    def helper(self): pass\n"
+                  "    # def test_old(self): pass\n"
+                  "class Helper:\n"
+                  "    def test_old(self): pass\n")
+        self.assert_guards("gate-test", "test_sample", source,
+                          ["test_sample#test_run", "test_sample.Sample#test_run"],
+                          ["test_sample#test_old", "test_sample#helper", "test_sample.Other#test_run"])
+
+    def test_java_guards_exclude_comments_literals_helpers_and_inner_classes(self):
+        source = ('class Sample {\n'
+                  '    String text = "@Test public void test_old() {}";\n'
+                  '    /* @Test public void test_old() {} */\n'
+                  '    @Test public void test_run() {}\n'
+                  '    public void helper() {}\n'
+                  '    class Other { @Test public void test_old() {} }\n'
+                  '}')
+        self.assert_guards("unit", "example.Sample", source, ["example.Sample#test_run"],
+                          ["example.Sample#test_old", "example.Sample#helper"])
+
+    def test_kotlin_guards_use_the_backtick_name_in_the_named_class(self):
+        source = ('class Sample {\n'
+                  '    // @Test fun test_old() {}\n'
+                  '    @Test\n'
+                  '    fun `the test runs`() {}\n'
+                  '    fun helper() {}\n'
+                  '}\n'
+                  'class Other { @Test fun test_old() {} }')
+        self.assert_guards("kotlin", "patches:example.Sample", source, ["patches:example.Sample#the test runs"],
+                          ["patches:example.Sample#test_old", "patches:example.Sample#helper"])
+
     def test_an_undo_whose_text_is_gone_is_a_problem(self):
         found = regressions.problems([entry(undo=[{"file": "Code.java", "find": "gone();", "replace": "x();"}])], self.root)
         self.assertEqual(["X-1: the undo's text is in Code.java 0 times, not once"], found)

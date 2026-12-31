@@ -2,7 +2,7 @@
 
 Every HushPinterest release, newest first.
 
-## Unreleased
+## 0.0.18 (2026-12-30)
 
 * New `Shuffle boards` switch (Pin actions, under Download board, starts off) adds Shuffle to a board's menu. It mixes up the pins loaded so far, and the same row then reads Original order and puts them back. Nothing is sent to Pinterest.
 * New `Switches Pinterest can see` row on the Privacy page lists every switch with the red ! and whether it's on. You can turn them off there one at a time, or tap `Turn them all off` and get an Undo. A Restart Pinterest button shows up when a change needs it.
@@ -26,8 +26,6 @@ Every HushPinterest release, newest first.
 * The About your account card is down to one sentence about the red !, with a See them button that opens Switches Pinterest can see. Its title and sentence are the same size as the rows below it, so they're easier to read. The whole note is under About > About your account.
 * Rows Pinterest can see end in one short red line led by a red !, and the `?` is a plain gray question mark.
 * Report a problem, Export settings and Import settings at the bottom of the main page show just their names, with what each does behind its `?`. A plain line that sat alone in a box on a category page is gray text on the page now.
-* **Tooling:** The notes on why the build forces Bouncy Castle 1.87 now list all nine advisories it steps around, with GitHub's current ranges, and a fresh dependency scan finds nothing known against the 206 libraries the build resolves.
-* **Tooling:** The README's Help section now says what happens when HushPinterest pauses itself after three crashed starts, how to turn it back on, and where the `hushpinterest-safe-mode` file goes when Pinterest won't open far enough to reach the settings.
 * Pinterest 14.47.0's second build, version code 14478020, is supported beside 14478010. APKMirror has offered it since December 18, and Manager refused it before.
 * `Hide pins you've already seen` doesn't lose pins anymore on phones whose storage can't swap its list file in one step. If saving fails some other way, every pin waits for the next save. Its count on the settings page no longer reads any files, either.
 * `Export settings` keeps your settings in their usual order. A setting first touched in the background could also collide with the settings screen or a backup reading the list at the same moment, and that's fixed.
@@ -96,6 +94,11 @@ Every HushPinterest release, newest first.
 * When Undo or the restart button comes up at the bottom, TalkBack stays on the row you pressed. It used to move to the row above it. Undo also waits 20 seconds with TalkBack on, and stays as long as you're on it.
 * With TalkBack on, `Pause HushPinterest` keeps you on its switch and says whether it's on. A card comes in above it when you pause, and that used to push you onto the next row.
 * With a font picked under `Custom font`, the search box in the settings and the boxes you type in use it too. On Samsung phones they stayed in Roboto while everything around them changed.
+* **Tooling:** Releases can run through the shared Hush release driver now. `tools/release_text.py` (moved from `scripts/release/`) gained the `guide` and `github-notes` commands and takes the driver's index arguments, the scripts gained the bundle signature and declared target helpers it reads, and the pre-push hook keeps only its quick checks for the driver's own pushes, since the driver has already tested, applied and walked that commit.
+* **Tooling:** The device scripts (walk, device build install, the dex2oat check) reach a phone that's off USB on wireless debugging. Given the phone's serial, they find the address adb lists it under and check the phone answers with that serial. Leases and reports keep the serial.
+* **Tooling:** The source census is current again (last clean run was mid-November). It re-pins the projects whose Pinterest code moved, records three new ones and their forks, and reads Awesome Morphe's new data files. A listing of a repository that's gone, or a GitHub count it won't serve in full, is now a note instead of a stop.
+* **Tooling:** The notes on why the build forces Bouncy Castle 1.87 now list all nine advisories it steps around, with GitHub's current ranges, and a fresh dependency scan finds nothing known against the 206 libraries the build resolves.
+* **Tooling:** The README's Help section now says what happens when HushPinterest pauses itself after three crashed starts, how to turn it back on, and where the `hushpinterest-safe-mode` file goes when Pinterest won't open far enough to reach the settings.
 * **Tooling:** Building from source needs no GitHub token anymore. Morphe's patcher and Gradle plugin come from Maven Central and the Gradle Plugin Portal, so GitHub Packages is out of the build.
 * **Tooling:** The translation tables turn into code on every build instead of a script somebody has to remember, and the translated text takes about 110 KB less room inside Pinterest.
 * **Tooling:** The code that stamps and signs the bundle and lists its libraries moved out of the patches build script into `buildSrc/`. The release check that refuses a bundle older than its sources, and the push gate, both count that folder now.

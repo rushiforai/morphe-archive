@@ -107,7 +107,7 @@ public final class BydBatteryPatch {
     /** Must match the provider authority the patch adds to the manifest. */
     private static final String AUTHORITY_SUFFIX = ".morphe_byd_energy";
     private static final String MODEL_PATH = "model";
-    private static final long START_DELAY_MS = 1000, POLL_MS = 10000, FRESH_MS = 30000, DIALOG_REFRESH_MS = 2000;
+    private static final long START_DELAY_MS = 1000, HUD_WAIT_MS = 250, POLL_MS = 10000, FRESH_MS = 30000, DIALOG_REFRESH_MS = 2000;
     /** The battery health and temperatures (dialog and report only): how often each is read. */
     private static final long HEALTH_EVERY_MS = 30 * 60 * 1000, TEMPERATURE_EVERY_MS = 60 * 1000;
     // Phone priors (fank-morphe-maps-patches 1.4.0): capacity below 10% SOC until one is measured, and
@@ -679,6 +679,11 @@ public final class BydBatteryPatch {
 
     // Worker thread only.
     private static void poll() {
+        // DiLink 5's head-up display opens before this connects to the car: both use the same adapter.
+        if (reader instanceof TsEnergyReader && !reader.ready() && HudCluster.opensFirst(context)) {
+            worker.postDelayed(BydBatteryPatch::poll, HUD_WAIT_MS);
+            return;
+        }
         try {
             openReader();
             if (hybridLevels()) {
@@ -2114,42 +2119,51 @@ public final class BydBatteryPatch {
     }
 
     // The dialog's line: the summary, the read in progress, why it failed, or how to read it.
-    private static String tripLogText(boolean thai, MapsUnits.Shown u) {
-        if (tripLogReading) return thai ? "กำลังอ่าน…" : "Reading…";
+    private static String tripLogText(AppLanguage.Language language, MapsUnits.Shown u) {
+        if (tripLogReading) return language.choose("Reading…", "กำลังอ่าน…", "Leyendo…");
         BydTripLog.Summary s = tripLog;
         String error = tripLogError;
         StringBuilder text = new StringBuilder();
         if (s != null && s.km > 0) {
-            text.append(String.format(Locale.ROOT, thai ? "%.1f" + NBSP + u.per100 + " จาก %d ทริป %.0f" + NBSP + u.distance + " ใน 120 วัน"
-                    : "%.1f" + NBSP + u.per100 + " over %d trips, %.0f" + NBSP + u.distance + " in 120 days", u.consumption(s.consumption()),
-                    s.trips, u.of(s.km)));
+            text.append(String.format(Locale.ROOT, language.choose(
+                    "%.1f" + NBSP + u.per100 + " over %d trips, %.0f" + NBSP + u.distance + " in 120 days",
+                    "%.1f" + NBSP + u.per100 + " จาก %d ทริป %.0f" + NBSP + u.distance + " ใน 120 วัน",
+                    "%.1f" + NBSP + u.per100 + " en %d trayectos, %.0f" + NBSP + u.distance + " en 120 días"),
+                    u.consumption(s.consumption()), s.trips, u.of(s.km)));
             if (!Double.isNaN(s.ratio)) {
-                text.append(String.format(Locale.ROOT, thai ? "\nทริปเฉลี่ย %d" + NBSP + u.speed + " ขึ้นไป ใช้ไฟ ×%.2f ของตาราง BYD"
-                        : "\nTrips averaging %d" + NBSP + u.speed + " or more used ×%.2f of BYD's table", Math.round(u.of(20)), s.ratio));
+                text.append(String.format(Locale.ROOT, language.choose(
+                        "\nTrips averaging %d" + NBSP + u.speed + " or more used ×%.2f of BYD's table",
+                        "\nทริปเฉลี่ย %d" + NBSP + u.speed + " ขึ้นไป ใช้ไฟ ×%.2f ของตาราง BYD",
+                        "\nTrayectos con media de %d" + NBSP + u.speed + " o más usaron ×%.2f de la tabla de BYD"),
+                        Math.round(u.of(20)), s.ratio));
             }
         } else if (s != null) {
-            text.append(thai ? "ไม่มีทริปใน 120 วัน" : "No trips in 120 days");
+            text.append(language.choose("No trips in 120 days", "ไม่มีทริปใน 120 วัน", "Sin trayectos en 120 días"));
         }
         if (error != null) {
             if (text.length() > 0) text.append('\n');
-            text.append(thai ? "อ่านไม่ได้: " : "Not read: ").append(error);
+            text.append(language.choose("Not read: ", "อ่านไม่ได้: ", "No leído: ")).append(error);
         }
         if (text.length() > 0) return text.toString();
-        return thai ? "ยังไม่ได้อ่าน" : "Not read yet";
+        return language.choose("Not read yet", "ยังไม่ได้อ่าน", "Aún no leído");
     }
 
     // The card's text: what Allow does on this car, or why the last tap did not read it.
-    private static String tripLogCardText(boolean thai) {
-        if (tripLogReading) return thai ? "กำลังอ่านบันทึกทริปของรถ…" : "Reading the car's trip log…";
-        StringBuilder text = new StringBuilder(thai ? "ให้ Maps อ่านบันทึกทริปของรถ เพื่อให้แบตแม่นตั้งแต่วันแรก"
-                : "Let Maps read the car's trip log, so the battery is accurate from day one.");
+    private static String tripLogCardText(AppLanguage.Language language) {
+        if (tripLogReading) return language.choose("Reading the car's trip log…", "กำลังอ่านบันทึกทริปของรถ…",
+                "Leyendo el registro de viajes del coche…");
+        StringBuilder text = new StringBuilder(language.choose(
+                "Let Maps read the car's trip log, so the battery is accurate from day one.",
+                "ให้ Maps อ่านบันทึกทริปของรถ เพื่อให้แบตแม่นตั้งแต่วันแรก",
+                "Permite que Maps lea el registro de viajes del coche para que la batería sea precisa desde el primer día."));
         boolean storage = BydTripLogReader.storageRoute() && !BydTripLogReader.permitted(context) && !tripLogPermissionAsked;
         if (!storage) {
-            text.append(thai ? " Maps อ่านผ่าน ADB ของรถ ถ้า Android ถามเรื่องการแก้ไขข้อบกพร่องผ่าน USB ให้กด อนุญาต"
-                    : " Maps reads it through the car's ADB. If Android asks \"Allow USB debugging?\", tap Allow.");
+            text.append(language.choose(" Maps reads it through the car's ADB. If Android asks \"Allow USB debugging?\", tap Allow.",
+                    " Maps อ่านผ่าน ADB ของรถ ถ้า Android ถามเรื่องการแก้ไขข้อบกพร่องผ่าน USB ให้กด อนุญาต",
+                    " Maps lo lee mediante el ADB del coche. Si Android pregunta \"¿Permitir depuración USB?\", toca Permitir."));
         }
         String error = tripLogError;
-        if (error != null) text.append(thai ? "\nอ่านไม่ได้: " : "\nNot read: ").append(error);
+        if (error != null) text.append(language.choose("\nNot read: ", "\nอ่านไม่ได้: ", "\nNo leído: ")).append(error);
         return text.toString();
     }
 
@@ -2226,34 +2240,43 @@ public final class BydBatteryPatch {
 
     /** Injection point: the row title. */
     public static String getSettingsTitle(Context context) {
-        return UiDensityPatch.isThai(context) ? "แบตเตอรี่ BYD" : "BYD battery";
+        return UiDensityPatch.language(context).choose("BYD battery", "แบตเตอรี่ BYD", "Batería BYD");
     }
 
     /** Injection point: the row subtitle, the current state. */
     public static String getSettingsSummary(Context context) {
-        boolean thai = UiDensityPatch.isThai(context);
+        AppLanguage.Language language = UiDensityPatch.language(context);
         if (!SafeMode.on(context, SafeMode.BYD_BATTERY)) {
-            return (thai ? "ปิดชั่วคราว (เปิดคืนใน " : "Off for now (back on in ") + ReportPatch.reportPlace(context, thai) + ")";
+            return language.choose("Off for now (back on in ", "ปิดชั่วคราว (เปิดคืนใน ", "Desactivado por ahora (se reactiva en ")
+                    + ReportPatch.reportPlace(context, language) + ")";
         }
         if (!isEnabled(context)) {
-            if (isByd() && hasBydSdk() && denied(context)) return thai ? "ปิด · ระบบรถไม่ให้อ่านแบต" : "Off · the car refuses battery reads";
-            if (untestedByd(context) && mismatch(context)) return thai ? "ปิด · ข้อมูลรถไม่เข้ากัน" : "Off · car data does not fit";
-            if (untestedByd(context)) return thai ? "ปิด · ยังไม่ได้ทดสอบรุ่นนี้" : "Off · model not tested";
-            return thai ? "ปิด" : "Off";
+            if (isByd() && hasBydSdk() && denied(context)) return language.choose("Off · the car refuses battery reads",
+                    "ปิด · ระบบรถไม่ให้อ่านแบต", "Desactivado · el coche no permite leer la batería");
+            if (untestedByd(context) && mismatch(context)) return language.choose("Off · car data does not fit",
+                    "ปิด · ข้อมูลรถไม่เข้ากัน", "Desactivado · los datos del coche no encajan");
+            if (untestedByd(context)) return language.choose("Off · model not tested", "ปิด · ยังไม่ได้ทดสอบรุ่นนี้",
+                    "Desactivado · modelo no probado");
+            return language.choose("Off", "ปิด", "Desactivado");
         }
-        if (deniedNow) return thai ? "เปิด · ระบบรถไม่ให้อ่านแบต" : "On · the car refuses battery reads";
-        if (BydHybrid.on()) return thai ? "เปิด · รถไฮบริด แสดงเฉพาะระดับ" : "On · hybrid, levels only";
-        if (!active) return thai ? "เปิด · ไม่พบระบบรถ BYD" : "On · no BYD system found";
+        if (deniedNow) return language.choose("On · the car refuses battery reads", "เปิด · ระบบรถไม่ให้อ่านแบต",
+                "Activado · el coche no permite leer la batería");
+        if (BydHybrid.on()) return language.choose("On · hybrid, levels only", "เปิด · รถไฮบริด แสดงเฉพาะระดับ",
+                "Activado · híbrido, solo niveles");
+        if (!active) return language.choose("On · no BYD system found", "เปิด · ไม่พบระบบรถ BYD",
+                "Activado · no se encontró el sistema BYD");
         double soc = lastSoc;
-        if (Double.isNaN(soc)) return thai ? "เปิด · รอแบตเตอรี่" : "On · waiting for the battery";
+        if (Double.isNaN(soc)) return language.choose("On · waiting for the battery", "เปิด · รอแบตเตอรี่",
+                "Activado · esperando la batería");
         // With BYD's table the load preset, which the user changes before a trip.
         if (energyFile != null) {
-            return String.format(Locale.ROOT, thai ? "เปิด · %.0f%% · %s" : "On · %.0f%% · %s", soc,
-                    loadName(loadKg, thai).toLowerCase(Locale.ROOT));
+            return String.format(Locale.ROOT, language.choose("On · %.0f%% · %s", "เปิด · %.0f%% · %s", "Activado · %.0f%% · %s"), soc,
+                    loadName(loadKg, language).toLowerCase(Locale.ROOT));
         }
         BydVehicleModel.Status status = BydVehicleModel.status();
-        MapsUnits.Shown u = MapsUnits.shown(thai);
-        return String.format(Locale.ROOT, "%s · %.0f%% · %.1f " + u.per100Plain, thai ? "เปิด" : "On", soc, u.consumption(status.consumption));
+        MapsUnits.Shown u = MapsUnits.shown(language);
+        return String.format(Locale.ROOT, "%s · %.0f%% · %.1f " + u.per100Plain,
+                language.choose("On", "เปิด", "Activado"), soc, u.consumption(status.consumption));
     }
 
     /**
@@ -2279,7 +2302,7 @@ public final class BydBatteryPatch {
         M3.Builder builder = new M3.Builder(host).setTitle(getSettingsTitle(host));
         // The builder's context and colors (Maps' night or day), so the views match the dialog.
         BatteryDialog views = new BatteryDialog(host, builder.getContext(), builder.colors());
-        builder.setView(views.root).setPositiveButton(views.thai ? "ปิดหน้าต่าง" : "Close", null);
+        builder.setView(views.root).setPositiveButton(views.language.choose("Close", "ปิดหน้าต่าง", "Cerrar"), null);
         M3.Dialog dialog = builder.create();
         Handler main = new Handler(Looper.getMainLooper());
         Runnable refresh = new Runnable() {
@@ -2304,7 +2327,7 @@ public final class BydBatteryPatch {
      */
     private static final class BatteryDialog {
         private static final float NAME_WEIGHT = 1.4f;
-        final boolean thai;
+        final AppLanguage.Language language;
         // Miles or km as Maps shows them when the dialog opens.
         private final MapsUnits.Shown u;
         final ScrollView root;
@@ -2375,8 +2398,8 @@ public final class BydBatteryPatch {
             this.host = host;
             this.themed = themed;
             this.colors = colors;
-            thai = UiDensityPatch.isThai(host);
-            u = MapsUnits.shown(thai);
+            language = UiDensityPatch.language(host);
+            u = MapsUnits.shown(language);
             primary = colors.onSurface;
             secondary = colors.onSurfaceVariant;
             accent = colors.primary;
@@ -2450,7 +2473,7 @@ public final class BydBatteryPatch {
             fuelTop.addView(fuelPercent, wrap());
             TextView fuelLabel = text(17, primary, false);
             fuelLabel.setPadding(px(12), 0, 0, 0);
-            fuelLabel.setText(thai ? "น้ำมัน" : "Fuel");
+            fuelLabel.setText(language.choose("Fuel", "น้ำมัน", "Combustible"));
             fuelTop.addView(fuelLabel, weight(1));
             fuel.addView(fuelTop);
             fuelBar = new M3.LevelBar(themed, colors);
@@ -2467,10 +2490,10 @@ public final class BydBatteryPatch {
                     LinearLayout.LayoutParams.WRAP_CONTENT);
             noteParams.setMargins(0, 0, 0, px(8));
             battery.addView(batteryNote, noteParams);
-            kmBadge = badge(thai ? "ต่อ 1%" : "per 1%", BydBadgeIcon.ROAD);
-            healthBadge = badge(thai ? "สุขภาพแบต" : "Battery health", BydBadgeIcon.HEALTH);
-            temperatureBadge = badge(thai ? "อุณหภูมิแบต" : "Battery temp.", BydBadgeIcon.THERMOMETER);
-            outsideBadge = badge(thai ? "นอกรถ" : "Outside", BydBadgeIcon.SUN);
+            kmBadge = badge(language.choose("per 1%", "ต่อ 1%", "por 1%"), BydBadgeIcon.ROAD);
+            healthBadge = badge(language.choose("Battery health", "สุขภาพแบต", "Salud de batería"), BydBadgeIcon.HEALTH);
+            temperatureBadge = badge(language.choose("Battery temp.", "อุณหภูมิแบต", "Temp. batería"), BydBadgeIcon.THERMOMETER);
+            outsideBadge = badge(language.choose("Outside", "นอกรถ", "Exterior"), BydBadgeIcon.SUN);
             badgeRowTop = badgeRow(kmBadge, healthBadge);
             badgeRowBottom = badgeRow(temperatureBadge, outsideBadge);
             badges = new LinearLayout(themed) {
@@ -2500,7 +2523,7 @@ public final class BydBatteryPatch {
             for (int choice : RANGE_TARGETS) if (choice == savedTarget) targetPercent = choice;
             LinearLayout rangeHeader = horizontal();
             rangeToggle = disclosure(accent);
-            rangeToggle.setText(thai ? "ระยะทางตามความเร็ว" : "Range by speed");
+            rangeToggle.setText(language.choose("Range by speed", "ระยะทางตามความเร็ว", "Autonomía por velocidad"));
             rangeToggle.setOnClickListener(view -> {
                 rangeOpen = !rangeOpen;
                 prefs.edit().putBoolean(KEY_RANGE_OPEN, rangeOpen).apply();
@@ -2548,7 +2571,7 @@ public final class BydBatteryPatch {
                     chip.setGravity(Gravity.CENTER);
                     chip.setMinHeight(px(48));
                     chip.setPadding(px(8), px(4), px(8), px(4));
-                    chip.setText(chipName(preset, thai));
+                    chip.setText(chipName(preset, language));
                     chip.setOnClickListener(view -> selectLoad(preset));
                     LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
                     params.setMargins(j == i ? 0 : px(8), px(4), 0, px(4));
@@ -2573,13 +2596,13 @@ public final class BydBatteryPatch {
             LinearLayout cardButtons = horizontal();
             cardButtons.setGravity(Gravity.END);
             cardButtons.setPadding(0, px(12), 0, 0);
-            Button notNow = M3.button(themed, colors, thai ? "ไม่ต้อง" : "Not now", M3.GRAY);
+            Button notNow = M3.button(themed, colors, language.choose("Not now", "ไม่ต้อง", "Ahora no"), M3.GRAY);
             notNow.setOnClickListener(view -> {
                 dismissTripLogCard(host);
                 update();
             });
             cardButtons.addView(notNow, wrap());
-            Button allow = M3.button(themed, colors, thai ? "อนุญาต" : "Allow", M3.FILLED);
+            Button allow = M3.button(themed, colors, language.choose("Allow", "อนุญาต", "Permitir"), M3.FILLED);
             allow.setOnClickListener(view -> {
                 requestTripLog(host);
                 update();
@@ -2600,9 +2623,11 @@ public final class BydBatteryPatch {
             content.addView(modelNotice);
 
             // Battery on arrival: the levels Maps plans its charging stops for, one tap per choice.
-            arrival = section(thai ? "แบตเมื่อไปถึง" : "Battery on arrival");
-            arrivalChips(ArrivalBattery.CHARGING_STOP, chargingStopChips, thai ? "ที่จุดชาร์จ อย่างน้อย" : "At charging stops, at least");
-            arrivalChips(ArrivalBattery.DESTINATION, destinationChips, thai ? "ที่ปลายทาง อย่างน้อย" : "At the destination, at least");
+            arrival = section(language.choose("Battery on arrival", "แบตเมื่อไปถึง", "Batería al llegar"));
+            arrivalChips(ArrivalBattery.CHARGING_STOP, chargingStopChips,
+                    language.choose("At charging stops, at least", "ที่จุดชาร์จ อย่างน้อย", "En paradas de carga, al menos"));
+            arrivalChips(ArrivalBattery.DESTINATION, destinationChips,
+                    language.choose("At the destination, at least", "ที่ปลายทาง อย่างน้อย", "En destino, al menos"));
             arrivalCaption = text(14, secondary, false);
             arrival.addView(arrivalCaption);
             stopsRow();
@@ -2610,25 +2635,31 @@ public final class BydBatteryPatch {
 
             // Battery on the phone (PhoneBattery), one switch, on by default: Maps' uploads to the Google account carry the
             // battery percentage and the car's energy model while it is on. A change applies at Maps' next upload of each.
-            phone = section(thai ? "แบตบนมือถือ" : "Battery on the phone");
+            phone = section(language.choose("Battery on the phone", "แบตบนมือถือ", "Batería en el teléfono"));
             phoneStatus = text(14, secondary, false);
             phoneStatus.setLineSpacing(0, 1.2f);
             phoneToggle = new M3.Switch(themed, colors);
             phoneToggle.setChecked(PhoneBattery.isOn(host));
-            phone.addView(phoneSwitch(thai ? "แสดงแบตใน Google Maps บนมือถือ" : "Show the battery in Google Maps on the phone",
+            phone.addView(phoneSwitch(language.choose("Show the battery in Google Maps on the phone",
+                    "แสดงแบตใน Google Maps บนมือถือ", "Mostrar la batería en Google Maps del teléfono"),
                     phoneStatus, phoneToggle, () -> PhoneBattery.choose(host, !PhoneBattery.isOn(host))));
             phoneCaption = text(14, secondary, false);
             phoneCaption.setLineSpacing(0, 1.2f);
-            phoneCaption.setText(thai
-                    ? "ขณะแอปทำงาน Maps ส่ง % แบตเข้าบัญชี Google ทุก 2 นาทีและทุกครั้งที่ % ลดลง และส่งโมเดลพลังงานของรถตอนเปิดแอปและทุก 2 ชั่วโมง"
-                    + " ไม่ส่งขณะจอรถดับ โมเดลมีความจุ น้ำหนัก กำลังสูงสุด อัตราสิ้นเปลือง และกราฟการชาร์จ"
-                    + " ไม่มีระดับแบตหรืออุณหภูมิภายนอก Google Maps บนมือถือที่ลงชื่อบัญชีเดียวกันจึงแสดงแบตของรถคันนี้"
-                    + " และแบตเมื่อถึงปลายทางได้"
-                    : "While it runs, Maps sends the battery percentage to your Google account every 2 minutes and again when the"
+            phoneCaption.setText(language.choose(
+                    "While it runs, Maps sends the battery percentage to your Google account every 2 minutes and again when the"
                     + " percentage drops, and this car's energy model when it starts and every 2 hours. Maps sends nothing while the car's screen is off. The model holds"
                     + " capacity, weight, power limits, consumption and charging curves, without the battery level or the outside"
                     + " temperature. Google Maps on a phone signed in to the same account can then show this car's battery and"
-                    + " the battery on arrival.");
+                    + " the battery on arrival.",
+                    "ขณะแอปทำงาน Maps ส่ง % แบตเข้าบัญชี Google ทุก 2 นาทีและทุกครั้งที่ % ลดลง และส่งโมเดลพลังงานของรถตอนเปิดแอปและทุก 2 ชั่วโมง"
+                    + " ไม่ส่งขณะจอรถดับ โมเดลมีความจุ น้ำหนัก กำลังสูงสุด อัตราสิ้นเปลือง และกราฟการชาร์จ"
+                    + " ไม่มีระดับแบตหรืออุณหภูมิภายนอก Google Maps บนมือถือที่ลงชื่อบัญชีเดียวกันจึงแสดงแบตของรถคันนี้"
+                    + " และแบตเมื่อถึงปลายทางได้",
+                    "Mientras funciona, Maps envía el porcentaje de batería a tu cuenta de Google cada 2 minutos y de nuevo"
+                    + " cuando baja el porcentaje, y el modelo de energía de este coche al iniciarse y cada 2 horas. No envía"
+                    + " nada con la pantalla del coche apagada. El modelo incluye capacidad, peso, límites de potencia, consumo"
+                    + " y curvas de carga, sin el nivel de batería ni la temperatura exterior. Google Maps en un teléfono con la"
+                    + " misma cuenta puede entonces mostrar la batería de este coche y la batería al llegar."));
             // The explanation goes under Details (phoneDetails, below the toggle).
 
 
@@ -2650,17 +2681,17 @@ public final class BydBatteryPatch {
 
             // Details (the main view keeps what is set before a trip): the last guided drive, Maps' battery on arrival at
             // its start against the battery on arrival.
-            lastSection = section(thai ? "ทริปนำทางล่าสุด" : "Last guided drive");
+            lastSection = section(language.choose("Last guided drive", "ทริปนำทางล่าสุด", "Último trayecto guiado"));
             lastText = text(15, primary, false);
             lastText.setLineSpacing(0, 1.2f);
             lastSection.addView(lastText);
 
             // Details: what the phone gets while its switch is on.
-            phoneDetails = section(thai ? "แบตบนมือถือ" : "Battery on the phone");
+            phoneDetails = section(language.choose("Battery on the phone", "แบตบนมือถือ", "Batería en el teléfono"));
             phoneDetails.addView(phoneCaption);
 
             // Details: the guided drives before the last one (kept on the car), and the export of the drive records.
-            guidedSection = section(thai ? "ทริปก่อนหน้า" : "Earlier drives");
+            guidedSection = section(language.choose("Earlier drives", "ทริปก่อนหน้า", "Trayectos anteriores"));
             guidedText = text(15, primary, false);
             guidedText.setLineSpacing(0, 1.2f);
             guidedSection.addView(guidedText);
@@ -2668,19 +2699,19 @@ public final class BydBatteryPatch {
             guidedFooter.setGravity(Gravity.CENTER_VERTICAL);
             guidedCaption = text(13, secondary, false);
             guidedFooter.addView(guidedCaption, weight(1));
-            Button export = M3.button(themed, colors, thai ? "ส่งออกบันทึก" : "Export records", M3.OUTLINED);
+            Button export = M3.button(themed, colors, language.choose("Export records", "ส่งออกบันทึก", "Exportar registros"), M3.OUTLINED);
             export.setOnClickListener(view -> exportRecords());
             guidedFooter.addView(export, after());
             guidedSection.addView(guidedFooter);
 
             // Details: the model Maps receives, BYD's table adjusted with the values learned on this car.
-            modelSection = section(thai ? "โมเดลที่ส่งให้ Maps" : "Model sent to Maps");
+            modelSection = section(language.choose("Model sent to Maps", "โมเดลที่ส่งให้ Maps", "Modelo enviado a Maps"));
             modelCaption = text(14, secondary, false);
             modelCaption.setLineSpacing(0, 1.2f);
             modelSection.addView(modelCaption);
 
             // Details: what BYD's own trip log says (read by itself, or after the card's Allow).
-            tripLogSection = section(thai ? "บันทึกทริปของ BYD" : "BYD's trip log");
+            tripLogSection = section(language.choose("BYD's trip log", "บันทึกทริปของ BYD", "Registro de viajes de BYD"));
             tripLogCaption = text(14, secondary, false);
             tripLogCaption.setLineSpacing(0, 1.2f);
             tripLogSection.addView(tripLogCaption);
@@ -2691,43 +2722,47 @@ public final class BydBatteryPatch {
             bandTable = vertical();
             LinearLayout heading = horizontal();
             heading.addView(cell(u.per100Plain, Gravity.START), weight(NAME_WEIGHT));
-            heading.addView(cell(thai ? "วัดได้" : "Measured", Gravity.END), weight(1));
-            heading.addView(cell(thai ? "ตาราง BYD" : "BYD table", Gravity.END), weight(1));
-            heading.addView(cell(thai ? "ต่างกัน" : "Difference", Gravity.END), weight(1));
+            heading.addView(cell(language.choose("Measured", "วัดได้", "Medido"), Gravity.END), weight(1));
+            heading.addView(cell(language.choose("BYD table", "ตาราง BYD", "Tabla BYD"), Gravity.END), weight(1));
+            heading.addView(cell(language.choose("Difference", "ต่างกัน", "Diferencia"), Gravity.END), weight(1));
             bandTable.addView(heading);
-            rows[0] = row(bandTable, thai ? "ทุกความเร็ว" : "All speeds", "");
+            rows[0] = row(bandTable, language.choose("All speeds", "ทุกความเร็ว", "Todas las velocidades"), "");
             long mixed = Math.round(u.of(60)), highway = Math.round(u.of(80));
-            rows[1] = row(bandTable, thai ? "ในเมือง" : "City", (thai ? "ต่ำกว่า " : "below ") + mixed + " " + u.speed);
-            rows[2] = row(bandTable, thai ? "ปานกลาง" : "Mixed", mixed + "–" + highway + " " + u.speed);
-            rows[3] = row(bandTable, thai ? "ทางหลวง" : "Highway", highway + " " + u.speed + (thai ? " ขึ้นไป" : " and above"));
-            rows[4] = row(bandTable, thai ? "แบตมากกว่า 90%" : "Battery above 90%",
-                    thai ? "ทุกความเร็ว แยกจากแถวบน" : "any speed, kept out of the rows above");
+            rows[1] = row(bandTable, language.choose("City", "ในเมือง", "Ciudad"),
+                    language.choose("below ", "ต่ำกว่า ", "menos de ") + mixed + " " + u.speed);
+            rows[2] = row(bandTable, language.choose("Mixed", "ปานกลาง", "Mixta"), mixed + "–" + highway + " " + u.speed);
+            rows[3] = row(bandTable, language.choose("Highway", "ทางหลวง", "Autovía"),
+                    highway + " " + u.speed + language.choose(" and above", " ขึ้นไป", " o más"));
+            rows[4] = row(bandTable, language.choose("Battery above 90%", "แบตมากกว่า 90%", "Batería por encima del 90%"),
+                    language.choose("any speed, kept out of the rows above", "ทุกความเร็ว แยกจากแถวบน",
+                            "cualquier velocidad, fuera de las filas anteriores"));
             usage.addView(bandTable);
             // Distance and energy per 1% of the battery, the user's own measure.
             levelTable = vertical();
             levelTable.setPadding(0, px(12), 0, 0);
             LinearLayout levelHeading = horizontal();
-            levelHeading.addView(cell(thai ? "ต่อแบต 1%" : "Per 1% of battery", Gravity.START), weight(NAME_WEIGHT));
+            levelHeading.addView(cell(language.choose("Per 1% of battery", "ต่อแบต 1%", "Por 1% de batería"), Gravity.START), weight(NAME_WEIGHT));
             levelHeading.addView(cell(u.distance, Gravity.END), weight(1));
             levelHeading.addView(cell("kWh", Gravity.END), weight(1));
-            levelHeading.addView(cell(thai ? "วัดแล้ว" : "Measured", Gravity.END), weight(1));
+            levelHeading.addView(cell(language.choose("Measured", "วัดแล้ว", "Medido"), Gravity.END), weight(1));
             levelTable.addView(levelHeading);
-            levelRows[0] = row(levelTable, thai ? "แบตมากกว่า 90%" : "Above 90%", null);
-            levelRows[1] = row(levelTable, thai ? "แบต 90% ลงมา" : "90% and below", null);
-            levelRows[2] = row(levelTable, thai ? "เฉลี่ยทั้งแบต" : "Whole battery",
-                    thai ? "90% ลงมา 9 ส่วน เกิน 90% 1 ส่วน" : "nine parts at 90% and below, one above");
+            levelRows[0] = row(levelTable, language.choose("Above 90%", "แบตมากกว่า 90%", "Por encima del 90%"), null);
+            levelRows[1] = row(levelTable, language.choose("90% and below", "แบต 90% ลงมา", "90% o menos"), null);
+            levelRows[2] = row(levelTable, language.choose("Whole battery", "เฉลี่ยทั้งแบต", "Batería completa"),
+                    language.choose("nine parts at 90% and below, one above", "90% ลงมา 9 ส่วน เกิน 90% 1 ส่วน",
+                            "nueve partes al 90% o menos, una por encima"));
             usage.addView(levelTable);
             LinearLayout footer = horizontal();
             footer.setGravity(Gravity.CENTER_VERTICAL);
             usageCaption = text(13, secondary, false);
             footer.addView(usageCaption, weight(1));
-            Button reset = M3.button(themed, colors, thai ? "ล้างค่า" : "Reset", M3.OUTLINED);
+            Button reset = M3.button(themed, colors, language.choose("Reset", "ล้างค่า", "Restablecer"), M3.OUTLINED);
             reset.setOnClickListener(view -> confirmResetLearning(host, this::update));
             footer.addView(reset, after());
             usage.addView(footer);
 
             // Details: the car and its battery.
-            carSection = section(thai ? "รถและแบต" : "Car and battery");
+            carSection = section(language.choose("Car and battery", "รถและแบต", "Coche y batería"));
             details = text(14, primary, false);
             details.setLineSpacing(0, 1.2f);
             carSection.addView(details);
@@ -2749,15 +2784,19 @@ public final class BydBatteryPatch {
         // A hybrid (BydHybrid): the two levels, and why there is nothing else.
         private void showLevels() {
             int batteryNow = BydHybrid.percent(), fuelNow = BydHybrid.fuel();
-            status.setText(deniedNow ? (thai ? "เปิด · ระบบรถไม่ให้อ่านแบต" : "On · the car refuses battery reads")
-                    : batteryNow < 0 && fuelNow < 0 ? (thai ? "เปิด · รออ่านระดับจากรถ" : "On · waiting for the car's levels")
-                    : (thai ? "เปิด · รถไฮบริด แสดงเฉพาะระดับ" : "On · hybrid, levels only"));
-            intro.setText(thai ? "แสดงเฉพาะระดับแบตและน้ำมัน Maps คำนวณแบตตอนถึงปลายทางให้รถที่ใช้น้ำมันด้วยไม่ได้"
-                    : "Shows the battery and fuel level only. Maps can't calculate the battery on arrival for a car that also uses fuel.");
+            status.setText(deniedNow ? language.choose("On · the car refuses battery reads", "เปิด · ระบบรถไม่ให้อ่านแบต",
+                            "Activado · el coche no permite leer la batería")
+                    : batteryNow < 0 && fuelNow < 0 ? language.choose("On · waiting for the car's levels", "เปิด · รออ่านระดับจากรถ",
+                    "Activado · esperando los niveles del coche")
+                    : language.choose("On · hybrid, levels only", "เปิด · รถไฮบริด แสดงเฉพาะระดับ", "Activado · híbrido, solo niveles"));
+            intro.setText(language.choose(
+                    "Shows the battery and fuel level only. Maps can't calculate the battery on arrival for a car that also uses fuel.",
+                    "แสดงเฉพาะระดับแบตและน้ำมัน Maps คำนวณแบตตอนถึงปลายทางให้รถที่ใช้น้ำมันด้วยไม่ได้",
+                    "Muestra solo el nivel de batería y combustible. Maps no puede calcular la batería al llegar para un coche que también usa combustible."));
             show(intro, true);
             showOnly(batteryDivider, battery);
             setLevel(percent, levelBar, batteryNow);
-            energy.setText(thai ? "แบตเตอรี่" : "Battery");
+            energy.setText(language.choose("Battery", "แบตเตอรี่", "Batería"));
             setLevel(fuelPercent, fuelBar, fuelNow);
             for (View view : new View[]{batteryNote, badges, range}) show(view, false);
         }
@@ -2772,8 +2811,9 @@ public final class BydBatteryPatch {
             boolean enabled = isEnabled(host);
             if (toggle.isChecked() != enabled) toggle.setChecked(enabled);
             boolean hybrid = BydHybrid.on() || knownHybrid(host);
-            switchTitle.setText(hybrid ? thai ? "แสดงระดับแบตและน้ำมัน" : "Show the battery and fuel level"
-                    : thai ? "ใช้แบตเตอรี่รถใน Maps" : "Use the car's battery in Maps");
+            switchTitle.setText(hybrid ? language.choose("Show the battery and fuel level", "แสดงระดับแบตและน้ำมัน",
+                            "Mostrar el nivel de batería y combustible")
+                    : language.choose("Use the car's battery in Maps", "ใช้แบตเตอรี่รถใน Maps", "Usar la batería del coche en Maps"));
             show(fuel, BydHybrid.on());
             if (enabled && BydHybrid.on()) {
                 showLevels();
@@ -2782,36 +2822,52 @@ public final class BydBatteryPatch {
             if (!enabled || !active) {
                 boolean refused = !enabled && isByd() && hasBydSdk() && denied(host);
                 boolean untested = !enabled && !refused && untestedByd(host), far = untested && mismatch(host);
-                status.setText(!enabled ? (refused ? (thai ? "ปิด · ระบบรถไม่ให้อ่านแบต" : "Off · the car refuses battery reads")
-                        : far ? (thai ? "ปิด · ข้อมูลรถไม่เข้ากัน" : "Off · the car's data does not fit")
-                        : untested ? (thai ? "ปิด · ยังไม่ได้ทดสอบกับรถรุ่นนี้" : "Off · not tested on this car model")
-                        : (thai ? "ปิด" : "Off"))
-                        : (thai ? "เปิด · ไม่พบระบบรถ BYD (BYD SDK)" : "On · no BYD vehicle system (BYD SDK) found"));
+                status.setText(!enabled ? (refused ? language.choose("Off · the car refuses battery reads", "ปิด · ระบบรถไม่ให้อ่านแบต",
+                                "Desactivado · el coche no permite leer la batería")
+                        : far ? language.choose("Off · the car's data does not fit", "ปิด · ข้อมูลรถไม่เข้ากัน",
+                        "Desactivado · los datos del coche no encajan")
+                        : untested ? language.choose("Off · not tested on this car model", "ปิด · ยังไม่ได้ทดสอบกับรถรุ่นนี้",
+                        "Desactivado · no probado en este modelo de coche")
+                        : language.choose("Off", "ปิด", "Desactivado"))
+                        : language.choose("On · no BYD vehicle system (BYD SDK) found", "เปิด · ไม่พบระบบรถ BYD (BYD SDK)",
+                        "Activado · no se encontró el sistema del vehículo BYD (SDK BYD)"));
                 intro.setText(!enabled
-                        ? (hybrid ? thai ? "เปิดเพื่อดูระดับแบตและน้ำมันบนแผนที่ เปลี่ยนแล้วแอปจะเริ่มใหม่"
-                        : "Turn on to see the battery and fuel level on the map. The app restarts after a change."
-                        : thai ? "เปิดเพื่อให้ Maps รู้ระดับแบต แสดงแบตเมื่อถึงปลายทาง และวางจุดแวะชาร์จ"
-                        + " เปลี่ยนแล้วแอปจะเริ่มใหม่"
-                        : "Turn on so Maps knows the battery level, shows the battery on arrival and plans charging stops."
-                        + " The app restarts after a change.")
-                        + (!refused ? "" : thai
-                        ? "\n\nระบบของรถคันนี้ไม่ให้แอปอ่านแบต จึงปิดไว้ เปิดเพื่อลองอ่านอีกครั้งได้"
-                        : "\n\nThis car's system did not let apps read the battery, so this starts off. Turn it on to check again.")
-                        + (!far ? "" : thai
-                        ? "\n\nข้อมูลที่วัดจากรถคันนี้ไม่เข้ากับ BYD battery (" + mismatchShown(host, true)
-                        + ") จึงปิดไว้ เปิดเองได้ แต่แบตเมื่อถึงปลายทางอาจคลาดเคลื่อนมาก"
-                        : "\n\nThis car's own data does not fit BYD battery (" + mismatchShown(host, false)
-                        + "), so this starts off. You can turn it on, but the battery on arrival may be far off.")
-                        + (!untested || far ? "" : thai
-                        ? "\n\nรถรุ่นนี้ (" + modelText(host, true) + ") ยังไม่มีผลทดสอบ จึงปิดไว้ก่อน เปิดเองได้"
-                        + " แต่แบตเมื่อถึงปลายทางอาจคลาดเคลื่อน " + (hasBydSdk() ? "รถปลั๊กอินไฮบริด (DM-i) จะเห็นเฉพาะระดับแบตและน้ำมัน"
-                        : "ไม่รองรับปลั๊กอินไฮบริด (DM-i)")
-                        : "\n\nThis car model (" + modelText(host, false) + ") has no test results yet, so this starts off."
+                        ? (hybrid ? language.choose("Turn on to see the battery and fuel level on the map. The app restarts after a change.",
+                        "เปิดเพื่อดูระดับแบตและน้ำมันบนแผนที่ เปลี่ยนแล้วแอปจะเริ่มใหม่",
+                        "Actívalo para ver el nivel de batería y combustible en el mapa. La app se reinicia tras un cambio.")
+                        : language.choose("Turn on so Maps knows the battery level, shows the battery on arrival and plans charging stops."
+                        + " The app restarts after a change.",
+                        "เปิดเพื่อให้ Maps รู้ระดับแบต แสดงแบตเมื่อถึงปลายทาง และวางจุดแวะชาร์จ"
+                        + " เปลี่ยนแล้วแอปจะเริ่มใหม่",
+                        "Actívalo para que Maps conozca el nivel de batería, muestre la batería al llegar y planifique"
+                        + " paradas de carga. La app se reinicia tras un cambio."))
+                        + (!refused ? "" : language.choose(
+                        "\n\nThis car's system did not let apps read the battery, so this starts off. Turn it on to check again.",
+                        "\n\nระบบของรถคันนี้ไม่ให้แอปอ่านแบต จึงปิดไว้ เปิดเพื่อลองอ่านอีกครั้งได้",
+                        "\n\nEl sistema de este coche no permitió a las apps leer la batería, así que empieza desactivado."
+                        + " Actívalo para volver a comprobarlo."))
+                        + (!far ? "" : language.choose(
+                        "\n\nThis car's own data does not fit BYD battery (" + mismatchShown(host, language)
+                        + "), so this starts off. You can turn it on, but the battery on arrival may be far off.",
+                        "\n\nข้อมูลที่วัดจากรถคันนี้ไม่เข้ากับ BYD battery (" + mismatchShown(host, language)
+                        + ") จึงปิดไว้ เปิดเองได้ แต่แบตเมื่อถึงปลายทางอาจคลาดเคลื่อนมาก",
+                        "\n\nLos datos medidos de este coche no encajan con Batería BYD (" + mismatchShown(host, language)
+                        + "), así que empieza desactivado. Puedes activarlo, pero la batería al llegar puede diferir mucho."))
+                        + (!untested || far ? "" : language.choose(
+                        "\n\nThis car model (" + modelText(host, language) + ") has no test results yet, so this starts off."
                         + " You can turn it on, but the battery on arrival may be less accurate."
                         + (hasBydSdk() ? " A plug-in hybrid (DM-i) shows its battery and fuel level only."
-                        : " Plug-in hybrids (DM-i) are not supported."))
-                        : (thai ? "ไม่พบระบบรถ BYD จึงไม่ได้ส่งข้อมูลแบตให้ Maps ปิดได้ถ้าไม่ใช่รถ BYD"
-                        : "No BYD vehicle system found, so Maps gets no battery data. Turn this off on other cars."));
+                        : " Plug-in hybrids (DM-i) are not supported."),
+                        "\n\nรถรุ่นนี้ (" + modelText(host, language) + ") ยังไม่มีผลทดสอบ จึงปิดไว้ก่อน เปิดเองได้"
+                        + " แต่แบตเมื่อถึงปลายทางอาจคลาดเคลื่อน " + (hasBydSdk() ? "รถปลั๊กอินไฮบริด (DM-i) จะเห็นเฉพาะระดับแบตและน้ำมัน"
+                        : "ไม่รองรับปลั๊กอินไฮบริด (DM-i)"),
+                        "\n\nEste modelo de coche (" + modelText(host, language) + ") aún no tiene resultados de prueba, así que"
+                        + " empieza desactivado. Puedes activarlo, pero la batería al llegar puede ser menos precisa."
+                        + (hasBydSdk() ? " Un híbrido enchufable (DM-i) solo muestra el nivel de batería y combustible."
+                        : " No se admiten híbridos enchufables (DM-i).")))
+                        : language.choose("No BYD vehicle system found, so Maps gets no battery data. Turn this off on other cars.",
+                        "ไม่พบระบบรถ BYD จึงไม่ได้ส่งข้อมูลแบตให้ Maps ปิดได้ถ้าไม่ใช่รถ BYD",
+                        "No se encontró el sistema del vehículo BYD, así que Maps no recibe datos de batería. Desactívalo en otros coches."));
                 show(intro, true);
                 showOnly();
                 return;
@@ -2821,11 +2877,15 @@ public final class BydBatteryPatch {
             boolean fresh = energyModel != null;
             long sampledAt = lastSampleAt, readAt = lastMapsReadAt;
             status.setText(fresh
-                    ? readAt == 0 ? (thai ? "เปิด · รอ Maps อ่านข้อมูล" : "On · waiting for Maps to read")
-                    : (thai ? "เปิด · ส่งให้ Maps แล้ว" : "On · sent to Maps")
-                    : deniedNow ? (thai ? "เปิด · ระบบรถไม่ให้อ่านแบต" : "On · the car refuses battery reads")
-                    : sampledAt == 0 ? (thai ? "เปิด · รออ่านแบตเตอรี่จากรถ" : "On · waiting for the car's battery")
-                    : (thai ? "เปิด · ไม่มีข้อมูลล่าสุด ถอนข้อมูลจาก Maps แล้ว" : "On · no recent reading, withdrawn from Maps"));
+                    ? readAt == 0 ? language.choose("On · waiting for Maps to read", "เปิด · รอ Maps อ่านข้อมูล",
+                    "Activado · esperando que Maps lea")
+                    : language.choose("On · sent to Maps", "เปิด · ส่งให้ Maps แล้ว", "Activado · enviado a Maps")
+                    : deniedNow ? language.choose("On · the car refuses battery reads", "เปิด · ระบบรถไม่ให้อ่านแบต",
+                    "Activado · el coche no permite leer la batería")
+                    : sampledAt == 0 ? language.choose("On · waiting for the car's battery", "เปิด · รออ่านแบตเตอรี่จากรถ",
+                    "Activado · esperando la batería del coche")
+                    : language.choose("On · no recent reading, withdrawn from Maps", "เปิด · ไม่มีข้อมูลล่าสุด ถอนข้อมูลจาก Maps แล้ว",
+                    "Activado · sin lectura reciente, retirado de Maps"));
             BydVehicleModel.Status model = BydVehicleModel.status();
             BydVehicleEnergyFile file = energyFile;
 
@@ -2835,7 +2895,7 @@ public final class BydBatteryPatch {
                 percent.setText("–");
                 percent.setTextColor(secondary);
                 levelBar.setLevel(Float.NaN, colors);
-                energy.setText(thai ? "รออ่านแบตเตอรี่จากรถ" : "Waiting for the car's battery");
+                energy.setText(language.choose("Waiting for the car's battery", "รออ่านแบตเตอรี่จากรถ", "Esperando la batería del coche"));
                 show(batteryNote, false);
                 show(kmBadge.box, false);
                 show(outsideBadge.box, false);
@@ -2843,14 +2903,14 @@ public final class BydBatteryPatch {
                 percent.setText(String.format(Locale.ROOT, "%.0f%%", sampleSoc));
                 percent.setTextColor(fresh ? primary : secondary);
                 levelBar.setLevel((float) (sampleSoc / 100), colors);
-                energy.setText(BydCapacityText.energyLine(sampleEnergyWh, sampleCapacityWh, sampleCapacityFrom, thai));
+                energy.setText(BydCapacityText.energyLine(sampleEnergyWh, sampleCapacityWh, sampleCapacityFrom, language));
                 // How old the reading is once Maps no longer has it; every badge is gray then.
-                if (!fresh) batteryNote.setText((thai ? "อ่านเมื่อ " : "read ") + ago(now - sampledAt, thai));
+                if (!fresh) batteryNote.setText(language.choose("read ", "อ่านเมื่อ ", "leído ") + ago(now - sampledAt, language));
                 show(batteryNote, !fresh);
                 // The distance per 1%, the user's own rule of thumb: measured on this car (kmPerPercent), "learning" before.
                 double km = kmPerPercent(sampleSoc, sampleEnergyWh, model);
                 if (Double.isNaN(km)) {
-                    setBadge(kmBadge, thai ? "กำลังเรียนรู้" : "learning", null, BydBadge.NONE);
+                    setBadge(kmBadge, language.choose("learning", "กำลังเรียนรู้", "aprendiendo"), null, BydBadge.NONE);
                 } else {
                     // One rounding for the text and its level (in miles the level's own, still in km).
                     double shown = Math.round(km * 10) / 10.0;
@@ -2876,12 +2936,14 @@ public final class BydBatteryPatch {
 
             show(load, file != null);
             if (file != null) {
-                disclosureText(loadToggle, thai ? "ผู้โดยสารและสัมภาระ" : "People and luggage", loadName(loadKg, thai), loadOpen);
+                disclosureText(loadToggle, language.choose("People and luggage", "ผู้โดยสารและสัมภาระ", "Pasajeros y equipaje"),
+                        loadName(loadKg, language), loadOpen);
                 show(loadChoices, loadOpen);
                 if (loadOpen && paintedLoad != loadKg) paintChips();
-                String kg = thai ? NBSP + "กก." : NBSP + "kg";
-                loadCaption.setText((thai ? "Maps คิดน้ำหนักรถ " : "Maps plans with ") + grouped(massKg(file)) + kg
-                        + (loadKg == 0 ? (thai ? " (รวมคนขับ)" : " (driver included)")
+                String kg = language.choose(NBSP + "kg", NBSP + "กก.", NBSP + "kg");
+                loadCaption.setText(language.choose("Maps plans with ", "Maps คิดน้ำหนักรถ ", "Maps calcula con ")
+                        + grouped(massKg(file)) + kg
+                        + (loadKg == 0 ? language.choose(" (driver included)", " (รวมคนขับ)", " (conductor incluido)")
                         : " (" + grouped(file.fileMassKg) + " + " + loadKg + ")"));
             }
 
@@ -2894,14 +2956,16 @@ public final class BydBatteryPatch {
                 BydVehicleModel.Curve curve = fallbackCurve;
                 BydCalibration.Status s = fallbackAdjusted && c != null && curve != null ? c.status() : null;
                 fallbackUsage.setText(s != null && s.tractionWh > 0
-                        ? String.format(Locale.ROOT, thai
-                        ? "อัตรากินไฟที่ Maps ใช้ %.1f" + NBSP + u.per100 + " ×%.2f จากค่าทำนายของ Maps %d เส้นทาง"
-                        : "Consumption Maps uses: %.1f" + NBSP + u.per100 + " ×%.2f from Maps' forecasts, %d routes",
+                        ? String.format(Locale.ROOT, language.choose(
+                        "Consumption Maps uses: %.1f" + NBSP + u.per100 + " ×%.2f from Maps' forecasts, %d routes",
+                        "อัตรากินไฟที่ Maps ใช้ %.1f" + NBSP + u.per100 + " ×%.2f จากค่าทำนายของ Maps %d เส้นทาง",
+                        "Consumo que usa Maps: %.1f" + NBSP + u.per100 + " ×%.2f de las previsiones de Maps, %d rutas"),
                         u.consumption(curve.consumption), s.factor, s.routes)
-                        : String.format(Locale.ROOT, (thai ? "อัตรากินไฟที่ Maps ใช้ " : "Consumption Maps uses: ")
-                        + "%.1f" + NBSP + u.per100 + " · %s", u.consumption(model.consumption), sourceText(model, thai)));
+                        : String.format(Locale.ROOT, language.choose("Consumption Maps uses: ", "อัตรากินไฟที่ Maps ใช้ ",
+                        "Consumo que usa Maps: ") + "%.1f" + NBSP + u.per100 + " · %s",
+                        u.consumption(model.consumption), sourceText(model, language)));
             }
-            String notice = file != null ? modelNotice(thai) : null;
+            String notice = file != null ? modelNotice(language) : null;
             modelNotice.setText(notice);
             show(modelNotice, notice != null);
 
@@ -2916,7 +2980,7 @@ public final class BydBatteryPatch {
                 paintedDestination = destination;
                 paintChoices(destinationChips, ArrivalBattery.DESTINATION_CHOICES, destination);
             }
-            arrivalCaption.setText(arrivalCaption(thai));
+            arrivalCaption.setText(arrivalCaption(language));
             int stops = ChargingStops.added(host) ? 0 : 1;
             if (paintedStops != stops) {
                 paintedStops = stops;
@@ -2929,31 +2993,31 @@ public final class BydBatteryPatch {
                     for (int i = 0; i < dcChips.length; i++) M3.chip(dcChips[i], colors, BydDcCharging.CHOICES_KW[i] == dc);
                 }
                 DcSent sent = dcSent;
-                dcCaption.setText(BydDcCharging.caption(thai, sent != null ? sent.plan : null, dcNone));
+                dcCaption.setText(BydDcCharging.caption(language, sent != null ? sent.plan : null, dcNone));
             }
 
             show(phone, true);
             boolean phoneOn = PhoneBattery.isOn(host);
             if (phoneToggle.isChecked() != phoneOn) phoneToggle.setChecked(phoneOn);
-            phoneStatus.setText(PhoneBattery.status(host, thai));
+            phoneStatus.setText(PhoneBattery.status(host, language));
             // What the phone gets, in the details: the switch and its state are enough on the main view.
             show(phoneDetails, detailsOpen);
 
             show(lastSection, detailsOpen);
-            lastText.setText(lastDriveText(thai));
+            lastText.setText(lastDriveText(language));
 
             show(detailsDivider, true);
             show(detailsToggle, true);
-            detailsToggle.setText(thai ? "รายละเอียด" : "Details");
+            detailsToggle.setText(language.choose("Details", "รายละเอียด", "Detalles"));
             detailsToggle.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null,
                     new M3.Chevron(px(24), secondary, detailsOpen), null);
 
             show(guidedSection, detailsOpen);
-            guidedText.setText(earlierDrivesText(thai));
+            guidedText.setText(earlierDrivesText(language));
             guidedCaption.setText(exportStatus != null ? exportStatus : "");
 
             show(modelSection, detailsOpen && file != null);
-            if (detailsOpen && file != null) modelCaption.setText(modelDetails(file, thai));
+            if (detailsOpen && file != null) modelCaption.setText(modelDetails(file, language));
 
             // After Android's Allow for the storage permission, read the log once.
             if (tripLogPermissionAsked && !tripLogReading && BydTripLogReader.permitted(host)) {
@@ -2963,18 +3027,19 @@ public final class BydBatteryPatch {
             boolean card = tripLogCardWanted(host);
             show(tripLogCard, card);
             if (card) {
-                tripLogCardText.setText(tripLogCardText(thai));
+                tripLogCardText.setText(tripLogCardText(language));
                 show(tripLogButtons, !tripLogReading);
             }
             show(tripLogSection, detailsOpen && file != null);
-            if (detailsOpen) tripLogCaption.setText(tripLogText(thai, u));
+            if (detailsOpen) tripLogCaption.setText(tripLogText(language, u));
 
             show(usage, detailsOpen && energyFileChecked);
             if (file != null) {
-                usageHeader.setText(thai ? "อัตรากินไฟที่วัดได้ (ใช้เทียบ ไม่ได้ส่งให้ Maps)"
-                        : "Measured consumption (for comparison, not sent to Maps)");
+                usageHeader.setText(language.choose("Measured consumption (for comparison, not sent to Maps)",
+                        "อัตรากินไฟที่วัดได้ (ใช้เทียบ ไม่ได้ส่งให้ Maps)",
+                        "Consumo medido (para comparar, no se envía a Maps)"));
                 show(bandTable, true);
-                rows[0].sub.setText(sourceText(model, thai));
+                rows[0].sub.setText(sourceText(model, language));
                 values(rows[0], number(u.consumption(model.consumption)), "", "");
                 BydSpeedBands.Status[] bands = BydSpeedBands.status();
                 for (int i = 0; i < bands.length; i++) {
@@ -2985,22 +3050,26 @@ public final class BydBatteryPatch {
                                 : String.format(Locale.ROOT, "%+.0f%%", (ratio - 1) * 100));
                     } else {
                         pending(rows[i + 1], band.poolKm > 0
-                                ? String.format(Locale.ROOT, thai ? "สะสม %.1f / %s" + NBSP + u.distance : "%.1f of %s" + NBSP + u.distance,
+                                ? String.format(Locale.ROOT, language.choose("%.1f of %s" + NBSP + u.distance,
+                                "สะสม %.1f / %s" + NBSP + u.distance, "%.1f de %s" + NBSP + u.distance),
                                 u.of(band.poolKm), tenKm())
-                                : (thai ? "ยังไม่มีข้อมูล" : "no data yet"));
+                                : language.choose("no data yet", "ยังไม่มีข้อมูล", "aún no hay datos"));
                     }
                 }
                 usageCaption.setText("");
             } else {
                 // The value itself is on the main view; here how it is learned, and the reset.
-                usageHeader.setText(thai ? "อัตรากินไฟที่ Maps ใช้" : "Consumption Maps uses");
+                usageHeader.setText(language.choose("Consumption Maps uses", "อัตรากินไฟที่ Maps ใช้", "Consumo que usa Maps"));
                 show(bandTable, false);
                 // No-break spaces keep "5% per segment" on one line.
-                usageCaption.setText(thai
-                        ? "ปรับอัตโนมัติจากการขับต่อเนื่องช่วงละ " + tenKm() + " " + u.distance + " และ 5 นาทีขึ้นไป ไม่เกิน" + NBSP + "5%" + NBSP + "ต่อช่วง"
-                        + " หรือ 25% เมื่อสองช่วงติดกันต่างไปทางเดียวกันเกิน 15%"
-                        : "Adjusted from continuous driving segments of " + tenKm() + " " + u.distance + " and 5 minutes or more, at most 5%" + NBSP + "per" + NBSP
-                        + "segment, or 25% when two segments in a row differ by more than 15% the same way.");
+                usageCaption.setText(language.choose(
+                        "Adjusted from continuous driving segments of " + tenKm() + " " + u.distance + " and 5 minutes or more, at most 5%" + NBSP + "per" + NBSP
+                        + "segment, or 25% when two segments in a row differ by more than 15% the same way.",
+                        "ปรับอัตโนมัติจากการขับต่อเนื่องช่วงละ " + tenKm() + " " + u.distance + " และ 5 นาทีขึ้นไป ไม่เกิน" + NBSP + "5%" + NBSP + "ต่อช่วง"
+                        + " หรือ 25% เมื่อสองช่วงติดกันต่างไปทางเดียวกันเกิน 15%",
+                        "Ajustado con tramos de conducción continua de " + tenKm() + " " + u.distance + " y 5 minutos o más, como"
+                        + " máximo 5%" + NBSP + "por" + NBSP + "tramo, o 25% cuando dos tramos seguidos difieren más del 15%"
+                        + " en el mismo sentido."));
             }
             // The whole percents need no table (DiLink 5 too).
             show(levelTable, true);
@@ -3010,46 +3079,48 @@ public final class BydBatteryPatch {
                 if (level.count > 0) {
                     values(levelRows[i], String.format(Locale.ROOT, "%.1f", u.of(level.kmPerPercent)),
                             String.format(Locale.ROOT, "%.2f", level.kwhPerPercent),
-                            thai ? level.count + " ครั้ง" : level.count + "×");
+                            language.choose(level.count + "×", level.count + " ครั้ง", level.count + "×"));
                 } else {
-                    pending(levelRows[i], thai ? "ยังไม่มีข้อมูล" : "no data yet");
+                    pending(levelRows[i], language.choose("no data yet", "ยังไม่มีข้อมูล", "aún no hay datos"));
                 }
             }
             // The whole battery: the main view's value (the two ranges weighted 1 to 9), so the two always agree.
             double wholeKm = kmPerPercent(sampleSoc, sampleEnergyWh, model), wholeKwh = kwhPerPercent();
             long counted = levels[0].count + levels[1].count;
             if (Double.isNaN(wholeKm)) {
-                pending(levelRows[2], thai ? "ยังไม่มีข้อมูล" : "no data yet");
+                pending(levelRows[2], language.choose("no data yet", "ยังไม่มีข้อมูล", "aún no hay datos"));
             } else {
                 values(levelRows[2], String.format(Locale.ROOT, "%.1f", u.of(wholeKm)),
                         Double.isNaN(wholeKwh) ? "–" : String.format(Locale.ROOT, "%.2f", wholeKwh),
-                        thai ? counted + " ครั้ง" : counted + "×");
+                        language.choose(counted + "×", counted + " ครั้ง", counted + "×"));
             }
 
             show(carSection, detailsOpen);
-            if (detailsOpen) details.setText(detailsText(file, model, sampledAt, thai));
+            if (detailsOpen) details.setText(detailsText(file, model, sampledAt, language));
         }
 
         /** The main view: the newest guided drive in two short lines, or why there is none. */
-        private String lastDriveText(boolean thai) {
+        private String lastDriveText(AppLanguage.Language language) {
             List<BydForecast.Guided> drives = guided.recent(1);
             if (drives.isEmpty() && Boolean.FALSE.equals(forecastProvider) && !forecastStandIn) {
-                return thai ? "Maps ไม่ทำนายแบตบนรถคันนี้ (ระบบรถไม่มี google_maps_energy)"
-                        : "Maps makes no battery forecast on this car (no system google_maps_energy provider).";
+                return language.choose("Maps makes no battery forecast on this car (no system google_maps_energy provider).",
+                        "Maps ไม่ทำนายแบตบนรถคันนี้ (ระบบรถไม่มี google_maps_energy)",
+                        "Maps no hace previsión de batería en este coche (el sistema no tiene proveedor google_maps_energy).");
             }
-            if (drives.isEmpty()) return thai ? "ยังไม่มี · ผลจะขึ้นเมื่อจบการนำทาง" : "None yet · shows when guidance ends";
-            return driveText(drives.get(0), thai, true);
+            if (drives.isEmpty()) return language.choose("None yet · shows when guidance ends", "ยังไม่มี · ผลจะขึ้นเมื่อจบการนำทาง",
+                    "Aún no hay · aparece al terminar la navegación");
+            return driveText(drives.get(0), language, true);
         }
 
         /** The details: the guided trips before the newest (up to 9), newest first, with the energies. */
-        private String earlierDrivesText(boolean thai) {
+        private String earlierDrivesText(AppLanguage.Language language) {
             List<BydForecast.Guided> drives = guided.recent(10);
             StringBuilder out = new StringBuilder();
             for (int i = 1; i < drives.size(); i++) {
                 if (out.length() > 0) out.append("\n\n");
-                out.append(driveText(drives.get(i), thai, false));
+                out.append(driveText(drives.get(i), language, false));
             }
-            return out.length() > 0 ? out.toString() : thai ? "ยังไม่มี" : "None yet";
+            return out.length() > 0 ? out.toString() : language.choose("None yet", "ยังไม่มี", "Aún no hay");
         }
 
         /**
@@ -3057,35 +3128,42 @@ public final class BydBatteryPatch {
          * on arrival at the start and 2 min later against the battery on arrival (or, while guiding, Maps' latest), and the
          * route preview before it. Brief: percentages and the difference only.
          */
-        private String driveText(BydForecast.Guided drive, boolean thai, boolean brief) {
+        private String driveText(BydForecast.Guided drive, AppLanguage.Language language, boolean brief) {
             StringBuilder out = new StringBuilder();
             boolean open = "open".equals(drive.endReason), paused = drive.pausedWall != 0;
-            out.append(dayClock(drive.startWall)).append(open ? (thai ? " · กำลังนำทาง" : " · guiding")
-                    : paused ? " – " + clock(drive.endWall) + (thai ? " · หยุดนำทางชั่วคราว" : " · guidance paused")
-                    : " – " + clock(drive.endWall) + " · " + endReasonText(drive.endReason, thai));
+            out.append(dayClock(drive.startWall)).append(open ? language.choose(" · guiding", " · กำลังนำทาง", " · navegando")
+                    : paused ? " – " + clock(drive.endWall) + language.choose(" · guidance paused", " · หยุดนำทางชั่วคราว", " · navegación en pausa")
+                    : " – " + clock(drive.endWall) + " · " + endReasonText(drive.endReason, language));
             double km = drive.km();
             if (km > 0) out.append(String.format(Locale.ROOT, " · %.0f" + NBSP + u.distance, u.of(km)));
             int waypoints = drive.waypoints();
             if (waypoints > 0) {
-                out.append(thai ? " · แวะ " + waypoints + NBSP + "จุด" : " · " + waypoints + NBSP + (waypoints == 1 ? "stop" : "stops"));
+                out.append(language.choose(" · " + waypoints + NBSP + (waypoints == 1 ? "stop" : "stops"),
+                        " · แวะ " + waypoints + NBSP + "จุด",
+                        " · " + waypoints + NBSP + (waypoints == 1 ? "parada" : "paradas")));
             }
-            if (drive.chargeStop) out.append(thai ? " · มีจุดชาร์จในเส้นทาง" : " · charging stop on the route");
-            else if (drive.charged) out.append(thai ? " · ชาร์จระหว่างทาง" : " · charged on the way");
+            if (drive.chargeStop) out.append(language.choose(" · charging stop on the route", " · มีจุดชาร์จในเส้นทาง",
+                    " · parada de carga en la ruta"));
+            else if (drive.charged) out.append(language.choose(" · charged on the way", " · ชาร์จระหว่างทาง", " · carga durante el trayecto"));
             if (!brief && drive.resumes > 0) {
-                out.append(String.format(Locale.ROOT, thai ? " · นำทางต่อ %d ครั้ง" : " · guidance restarted %d×", drive.resumes));
+                out.append(String.format(Locale.ROOT, language.choose(" · guidance restarted %d×", " · นำทางต่อ %d ครั้ง",
+                        " · navegación reiniciada %d×"), drive.resumes));
             }
             String first = levelText(drive.firstArrivalWh, drive.firstShownPercent, drive.capacityWh, brief);
-            out.append('\n').append(brief ? (thai ? "Maps ทำนาย " : "Maps forecast ") : (thai ? "Maps ทำนายตอนออก " : "Maps at the start "))
+            out.append('\n').append(brief ? language.choose("Maps forecast ", "Maps ทำนาย ", "Maps previó ")
+                            : language.choose("Maps at the start ", "Maps ทำนายตอนออก ", "Maps al salir "))
                     .append(first);
             // Maps' figure 2 min later, where a long route's start factor shows (brief: only when it reads otherwise).
             if (drive.twoMinWall != 0 && drive.twoMinArrivalWh != BydForecast.NO_ENERGY) {
                 String later = levelText(drive.twoMinArrivalWh, drive.twoMinShownPercent, drive.capacityWh, brief);
-                if (!brief || !later.equals(first)) out.append(thai ? " · 2 นาทีต่อมา " : " · 2 min later ").append(later);
+                if (!brief || !later.equals(first)) out.append(language.choose(" · 2 min later ", " · 2 นาทีต่อมา ", " · 2 min después "))
+                        .append(later);
             }
             if (open) {
-                out.append(thai ? " · ล่าสุด " : " · latest ")
+                out.append(language.choose(" · latest ", " · ล่าสุด ", " · última "))
                         .append(levelText(drive.lastArrivalWh, drive.lastShownPercent, drive.capacityWh, brief));
-                if (!brief) out.append(String.format(Locale.ROOT, thai ? " · อัปเดต %d ครั้ง" : " · %d updates", drive.updates));
+                if (!brief) out.append(String.format(Locale.ROOT, language.choose(" · %d updates", " · อัปเดต %d ครั้ง",
+                        " · %d actualizaciones"), drive.updates));
             } else if (drive.endBatteryWh >= 0) {
                 boolean arrived = BydForecast.ARRIVED.equals(drive.endReason);
                 // The dashboard's whole percent when known, else the energy floored as Maps shows it.
@@ -3093,7 +3171,8 @@ public final class BydBatteryPatch {
                         ? brief ? String.format(Locale.ROOT, "%.0f%%", Math.floor(drive.endSoc))
                         : String.format(Locale.ROOT, "%.0f%% (%.1f" + NBSP + "kWh)", Math.floor(drive.endSoc), drive.endBatteryWh / 1000.0)
                         : levelText(drive.endBatteryWh, -1, drive.capacityWh, brief);
-                out.append(arrived ? (thai ? " · ถึงจริง " : " · arrived with ") : (thai ? " · แบตตอนจบ " : " · battery at the end "))
+                out.append(arrived ? language.choose(" · arrived with ", " · ถึงจริง ", " · llegó con ")
+                                : language.choose(" · battery at the end ", " · แบตตอนจบ ", " · batería al final "))
                         .append(end);
                 int error = drive.errorWh();
                 if (arrived && error != BydForecast.NO_ENERGY) {
@@ -3103,8 +3182,9 @@ public final class BydBatteryPatch {
                 }
             }
             if (drive.previewWall != 0 && drive.previewArrivalWh != BydForecast.NO_ENERGY) {
-                out.append('\n').append(thai ? "ตอนดูเส้นทาง " : "Route preview ").append(clock(drive.previewWall))
-                        .append(thai ? " ทำนาย " : ": ")
+                out.append('\n').append(language.choose("Route preview ", "ตอนดูเส้นทาง ", "Vista previa de ruta "))
+                        .append(clock(drive.previewWall))
+                        .append(language.choose(": ", " ทำนาย ", ": "))
                         .append(levelText(drive.previewArrivalWh, drive.previewShownPercent, drive.capacityWh, brief));
             }
             return out.toString();
@@ -3121,28 +3201,29 @@ public final class BydBatteryPatch {
             return String.format(Locale.ROOT, "%.0f%%", Math.floor(wattHours * 100.0 / capacityWh));
         }
 
-        private String endReasonText(String reason, boolean thai) {
+        private String endReasonText(String reason, AppLanguage.Language language) {
             switch (reason == null ? "" : reason) {
-                case "arrived": return thai ? "ถึงปลายทาง" : "arrived";
-                case "changed": return thai ? "เปลี่ยนปลายทาง" : "destination changed";
-                case "no_forecast": return thai ? "ไม่มีค่าทำนายต่อ" : "forecast stopped";
-                case "restarted": return thai ? "Maps เริ่มใหม่ระหว่างนำทาง" : "Maps restarted during guidance";
-                default: return thai ? "หยุดนำทางก่อนถึง" : "guidance stopped early";
+                case "arrived": return language.choose("arrived", "ถึงปลายทาง", "llegada");
+                case "changed": return language.choose("destination changed", "เปลี่ยนปลายทาง", "destino cambiado");
+                case "no_forecast": return language.choose("forecast stopped", "ไม่มีค่าทำนายต่อ", "previsión detenida");
+                case "restarted": return language.choose("Maps restarted during guidance", "Maps เริ่มใหม่ระหว่างนำทาง",
+                        "Maps se reinició durante la navegación");
+                default: return language.choose("guidance stopped early", "หยุดนำทางก่อนถึง", "navegación detenida antes de llegar");
             }
         }
 
         private void exportRecords() {
             Handler main = new Handler(Looper.getMainLooper());
             Context application = host.getApplicationContext();
-            exportStatus = thai ? "กำลังส่งออก…" : "Exporting…";
+            exportStatus = language.choose("Exporting…", "กำลังส่งออก…", "Exportando…");
             update();
             Runnable job = () -> {
                 String result;
                 try {
-                    result = (thai ? "ส่งออกแล้วที่ " : "Exported to ") + BydDriveLog.export(application);
+                    result = language.choose("Exported to ", "ส่งออกแล้วที่ ", "Exportado en ") + BydDriveLog.export(application);
                 } catch (Throwable error) {
                     ReportLog.w(TAG, "drive records export failed: " + BydEnergyReader.describe(error));
-                    result = (thai ? "ส่งออกไม่ได้: " : "Export failed: ") + BydEnergyReader.describe(error);
+                    result = language.choose("Export failed: ", "ส่งออกไม่ได้: ", "Error al exportar: ") + BydEnergyReader.describe(error);
                 }
                 ReportLog.i(TAG, "drive records export: " + result);
                 String text = result;
@@ -3172,7 +3253,8 @@ public final class BydBatteryPatch {
             line.append(value);
             line.setSpan(new ForegroundColorSpan(secondary), start, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             row.setText(line);
-            row.setContentDescription(line + (open ? (thai ? " พับ" : ", collapse") : (thai ? " ขยาย" : ", expand")));
+            row.setContentDescription(line + (open ? language.choose(", collapse", " พับ", ", contraer")
+                    : language.choose(", expand", " ขยาย", ", ampliar")));
             row.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, new M3.Chevron(px(24), secondary, open), null);
         }
 
@@ -3182,7 +3264,7 @@ public final class BydBatteryPatch {
             LinearLayout menu = vertical();
             menu.setPadding(px(12), px(10), px(12), px(12));
             TextView label = text(16, primary, true);
-            label.setText(thai ? "ให้แบตเหลือ" : "Battery to keep");
+            label.setText(language.choose("Battery to keep", "ให้แบตเหลือ", "Batería a conservar"));
             label.setPadding(0, 0, 0, px(8));
             menu.addView(label);
             LinearLayout choices = horizontal();
@@ -3266,11 +3348,13 @@ public final class BydBatteryPatch {
         private void updateRange(BydVehicleEnergyFile file, long now) {
             long soc = Math.round(sampleSoc);
             rangeToggle.setContentDescription(rangeToggle.getText()
-                    + (rangeOpen ? (thai ? " พับ" : ", collapse") : (thai ? " ขยาย" : ", expand")));
+                    + (rangeOpen ? language.choose(", collapse", " พับ", ", contraer")
+                    : language.choose(", expand", " ขยาย", ", ampliar")));
             rangeToggle.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, new M3.Chevron(px(22), accent, rangeOpen), null);
             rangeStart.setText(soc + "% →");
             rangeTarget.setText(targetPercent + "%");
-            rangeTarget.setContentDescription((thai ? "ให้แบตเหลือ " : "Battery to keep: ") + targetPercent + "%");
+            rangeTarget.setContentDescription(language.choose("Battery to keep: ", "ให้แบตเหลือ ", "Batería a conservar: ")
+                    + targetPercent + "%");
             targetArrow(rangeMenu != null);
             int energyWh = sampleEnergyWh, capacityWh = sampleCapacityWh;
             int availableWh = BydSpeedRange.availableWh(energyWh, capacityWh, soc, targetPercent);
@@ -3282,8 +3366,10 @@ public final class BydBatteryPatch {
             }
             if (availableWh == 0) {
                 rangeNote.setText(soc < targetPercent
-                        ? (thai ? "แบตต่ำกว่าระดับที่เลือกแล้ว" : "Battery is below the selected level")
-                        : (thai ? "แบตถึงระดับที่เลือกแล้ว" : "Battery has reached the selected level"));
+                        ? language.choose("Battery is below the selected level", "แบตต่ำกว่าระดับที่เลือกแล้ว",
+                        "La batería está por debajo del nivel elegido")
+                        : language.choose("Battery has reached the selected level", "แบตถึงระดับที่เลือกแล้ว",
+                        "La batería ha alcanzado el nivel elegido"));
                 return;
             }
             // Reuse a recent read across dialog opens. The two-second refresh only reprices the current energy.
@@ -3300,7 +3386,7 @@ public final class BydBatteryPatch {
                     value.setText("–");
                     value.setContentDescription(null);
                 }
-                rangeNote.setText(thai ? "กำลังอ่านข้อมูลทริป…" : "Reading trips…");
+                rangeNote.setText(language.choose("Reading trips…", "กำลังอ่านข้อมูลทริป…", "Leyendo trayectos…"));
                 return;
             }
             int outsideC = bydTemperature(file, sampleOutsideC);
@@ -3321,17 +3407,20 @@ public final class BydBatteryPatch {
                 String value = distance < 0 ? "–" : String.valueOf(distance);
                 distances[i].setText(model && distance >= 0 ? value + "*" : value);
                 distances[i].setContentDescription(BydSpeedRange.shownSpeed(i, u.miles) + " " + u.speed + " "
-                        + (distance < 0 ? (thai ? "ไม่มีข้อมูล" : "unavailable") : value + " " + u.distance
-                        + (model ? (thai ? " จากแบบจำลอง BYD" : " from the BYD model") : "")));
+                        + (distance < 0 ? language.choose("unavailable", "ไม่มีข้อมูล", "no disponible")
+                        : value + " " + u.distance + (model ? language.choose(" from the BYD model", " จากแบบจำลอง BYD",
+                        " del modelo BYD") : "")));
             }
             if (tripCount == 0 && modelCount == 0) {
-                rangeNote.setText(thai ? "ยังไม่มีข้อมูลระยะทาง" : "Range unavailable");
+                rangeNote.setText(language.choose("Range unavailable", "ยังไม่มีข้อมูลระยะทาง", "Autonomía no disponible"));
             } else if (tripCount == 0) {
-                rangeNote.setText(thai ? "* ประมาณจากแบบจำลอง BYD" : "* Estimated from the BYD model");
+                rangeNote.setText(language.choose("* Estimated from the BYD model", "* ประมาณจากแบบจำลอง BYD",
+                        "* Estimado del modelo BYD"));
             } else if (modelCount == 0) {
-                rangeNote.setText(thai ? "ประมาณจากทริปจริง" : "Estimated from your trips");
+                rangeNote.setText(language.choose("Estimated from your trips", "ประมาณจากทริปจริง", "Estimado de tus trayectos"));
             } else {
-                rangeNote.setText(thai ? "ประมาณจากทริปจริง · * จากแบบจำลอง BYD" : "Estimated from your trips · * BYD model");
+                rangeNote.setText(language.choose("Estimated from your trips · * BYD model", "ประมาณจากทริปจริง · * จากแบบจำลอง BYD",
+                        "Estimado de tus trayectos · * modelo BYD"));
             }
         }
 
@@ -3351,13 +3440,17 @@ public final class BydBatteryPatch {
         }
 
         // The main view, only while Maps does not get the adjusted model: its values are not ready, or building it failed.
-        private String modelNotice(boolean thai) {
+        private String modelNotice(AppLanguage.Language language) {
             if (calibration == null) {
-                return thai ? "ค่าที่วัดจากรถคันนี้ยังไม่พร้อม Maps ได้ตาราง BYD" : "The values measured on this car are not ready yet; Maps gets BYD's table.";
+                return language.choose("The values measured on this car are not ready yet; Maps gets BYD's table.",
+                        "ค่าที่วัดจากรถคันนี้ยังไม่พร้อม Maps ได้ตาราง BYD",
+                        "Los valores medidos en este coche aún no están listos; Maps usa la tabla de BYD.");
             }
             // Only a real failure: right after the calibration starts, the last reading may still have sent the table.
             if (adjustedFailed && !adjustedSent && energyModel != null) {
-                return thai ? "Maps ได้ตาราง BYD เพราะสร้างโมเดลที่ปรับไม่ได้" : "Maps gets BYD's table because the adjusted model failed.";
+                return language.choose("Maps gets BYD's table because the adjusted model failed.",
+                        "Maps ได้ตาราง BYD เพราะสร้างโมเดลที่ปรับไม่ได้",
+                        "Maps usa la tabla de BYD porque falló el modelo ajustado.");
             }
             return null;
         }
@@ -3365,8 +3458,8 @@ public final class BydBatteryPatch {
         // The details, what Maps gets: the auxiliary power measured while standing (estimated from the measured
         // temperatures where this one is not measured yet), the traction factor from Maps' forecasts, and from when new
         // values apply.
-        private CharSequence modelDetails(BydVehicleEnergyFile file, boolean thai) {
-            String notice = modelNotice(thai);
+        private CharSequence modelDetails(BydVehicleEnergyFile file, AppLanguage.Language language) {
+            String notice = modelNotice(language);
             BydCalibration c = calibration;
             if (c == null) return notice;
             SpannableStringBuilder text = new SpannableStringBuilder();
@@ -3393,29 +3486,42 @@ public final class BydBatteryPatch {
             boolean measured = off || measuredShare >= 0.5, anyMeasured = false;
             for (boolean learned : s.auxLearned) anyMeasured |= learned;
             if (off) minutes = s.auxOffMinutes;
-            line(text, thai ? "แอร์และอุปกรณ์" : "A/C and electronics", String.format(Locale.ROOT,
-                    thai ? "%d" + NBSP + "W ที่ %d" + NBSP + "°C" : "%d" + NBSP + "W at %d" + NBSP + "°C", Math.round(c.auxWatts(temp, acOn)), temp)
-                    + (off ? (thai ? " แอร์ปิด" : ", A/C off") : "")
-                    + (measured ? String.format(Locale.ROOT, thai ? " (วัดตอนจอด %.0f" + NBSP + "นาที)" : " (measured standing, %.0f" + NBSP + "min)", minutes)
-                    : anyMeasured ? (thai ? " (ประมาณจากที่วัดได้ที่อุณหภูมิอื่น)" : " (estimated from the measured temperatures)")
-                    : (thai ? " (ค่าตาราง BYD ยังไม่ได้วัด)" : " (BYD's value, not measured yet)"))
-                    + (off || !(tooHigh > 0) ? "" : String.format(Locale.ROOT, thai ? " · วัดได้ %d" + NBSP + "W เกินเกณฑ์ %d" + NBSP + "W ไม่นำมาใช้"
-                    : " · measured %d" + NBSP + "W, above the %d" + NBSP + "W limit, not used", Math.round(tooHigh),
+            line(text, language.choose("A/C and electronics", "แอร์และอุปกรณ์", "A/A y electrónica"), String.format(Locale.ROOT,
+                    language.choose("%d" + NBSP + "W at %d" + NBSP + "°C", "%d" + NBSP + "W ที่ %d" + NBSP + "°C",
+                            "%d" + NBSP + "W a %d" + NBSP + "°C"), Math.round(c.auxWatts(temp, acOn)), temp)
+                    + (off ? language.choose(", A/C off", " แอร์ปิด", ", A/A apagado") : "")
+                    + (measured ? String.format(Locale.ROOT, language.choose(" (measured standing, %.0f" + NBSP + "min)",
+                    " (วัดตอนจอด %.0f" + NBSP + "นาที)", " (medido parado, %.0f" + NBSP + "min)"), minutes)
+                    : anyMeasured ? language.choose(" (estimated from the measured temperatures)",
+                    " (ประมาณจากที่วัดได้ที่อุณหภูมิอื่น)", " (estimado a partir de las temperaturas medidas)")
+                    : language.choose(" (BYD's value, not measured yet)", " (ค่าตาราง BYD ยังไม่ได้วัด)",
+                    " (valor de BYD, aún sin medir)"))
+                    + (off || !(tooHigh > 0) ? "" : String.format(Locale.ROOT, language.choose(
+                    " · measured %d" + NBSP + "W, above the %d" + NBSP + "W limit, not used",
+                    " · วัดได้ %d" + NBSP + "W เกินเกณฑ์ %d" + NBSP + "W ไม่นำมาใช้",
+                    " · medido %d" + NBSP + "W, por encima del límite de %d" + NBSP + "W, no usado"), Math.round(tooHigh),
                     Math.round(BydCalibration.PLAUSIBLE_AUX_W))));
-            line(text, thai ? "แรงต้านและการสูญเสีย" : "Road load and losses", (s.tractionWh > 0
-                    ? String.format(Locale.ROOT, thai ? "×%.2f จากค่าทำนายของ Maps %.0f" + NBSP + u.distance + " %d เส้นทาง"
-                    : "×%.2f from Maps' forecasts over %.0f" + NBSP + u.distance + ", %d routes", s.factor, u.of(s.km), s.routes)
-                    : s.center != 1 ? String.format(Locale.ROOT, thai ? "×%.2f จากบันทึกทริปของ BYD (ยังไม่มีค่าทำนายของ Maps ให้เทียบ)"
-                    : "×%.2f from BYD's trip log (no Maps forecast to compare yet)", s.factor)
-                    : (thai ? "×1.00 (ยังไม่มีค่าทำนายของ Maps ให้เทียบ)" : "×1.00 (no Maps forecast to compare yet)"))
+            line(text, language.choose("Road load and losses", "แรงต้านและการสูญเสีย", "Resistencia y pérdidas"), (s.tractionWh > 0
+                    ? String.format(Locale.ROOT, language.choose(
+                    "×%.2f from Maps' forecasts over %.0f" + NBSP + u.distance + ", %d routes",
+                    "×%.2f จากค่าทำนายของ Maps %.0f" + NBSP + u.distance + " %d เส้นทาง",
+                    "×%.2f de las previsiones de Maps en %.0f" + NBSP + u.distance + ", %d rutas"),
+                    s.factor, u.of(s.km), s.routes)
+                    : s.center != 1 ? String.format(Locale.ROOT, language.choose(
+                    "×%.2f from BYD's trip log (no Maps forecast to compare yet)",
+                    "×%.2f จากบันทึกทริปของ BYD (ยังไม่มีค่าทำนายของ Maps ให้เทียบ)",
+                    "×%.2f del registro de viajes de BYD (aún no hay previsión de Maps para comparar)"), s.factor)
+                    : language.choose("×1.00 (no Maps forecast to compare yet)",
+                    "×1.00 (ยังไม่มีค่าทำนายของ Maps ให้เทียบ)", "×1.00 (aún no hay previsión de Maps para comparar)"))
                     // With routes the factor moves from its centre, which BYD's trip log may have set.
-                    + (s.tractionWh > 0 && s.center != 1 ? String.format(Locale.ROOT, thai ? " · เริ่มที่ ×%.2f จากบันทึกทริปของ BYD"
-                    : " · started at ×%.2f from BYD's trip log", s.center) : "")
-                    + (s.learning ? (thai ? " · ยังเรียนรู้" : " · still learning") : "")
-                    + wideText(s.wideBy, thai));
+                    + (s.tractionWh > 0 && s.center != 1 ? String.format(Locale.ROOT, language.choose(
+                    " · started at ×%.2f from BYD's trip log", " · เริ่มที่ ×%.2f จากบันทึกทริปของ BYD",
+                    " · empezó en ×%.2f del registro de viajes de BYD"), s.center) : "")
+                    + (s.learning ? language.choose(" · still learning", " · ยังเรียนรู้", " · aún aprendiendo") : "")
+                    + wideText(s.wideBy, language));
             // The speed relation (BydCalibration.RELATION_*): the factor a long open-road route starts with at Maps' base road load
             // per km (at factor 1).
-            line(text, thai ? "ทางไกลถนนโล่ง" : "Long open roads", relationText(s, thai));
+            line(text, language.choose("Long open roads", "ทางไกลถนนโล่ง", "Carreteras abiertas largas"), relationText(s, language));
             // After a failure Maps has the table, so nothing "applies" yet. During a route: its start's factor (on a long
             // open-road route the speed relation's), then the one it may follow from TRIP_FROM_KM (one stop, the odometer
             // known, Maps taking it); Maps gets either times SAFE_MARGIN.
@@ -3424,26 +3530,42 @@ public final class BydBatteryPatch {
                 double back = !Double.isNaN(s.tripFactor) ? s.tripFactor : start;
                 // The route is on the speed relation's factor (Maps took it, no later change yet).
                 boolean onSpeed = "follows".equals(s.speedStart) && s.tripFactor == s.routeSpeedFactor;
-                text.append(!s.route ? (thai ? "ค่าใหม่ใช้ตั้งแต่เส้นทางถัดไป" : "New values apply from the next route")
-                        : "ignores".equals(s.tripMaps) ? String.format(Locale.ROOT, thai
-                        ? "Maps ไม่รับค่าที่ปรับ เส้นทางนี้กลับไปใช้ ×%.2f" : "Maps did not take a change; this route is back on ×%.2f", back)
-                        : "pending".equals(s.speedStart) ? String.format(Locale.ROOT, thai
-                        ? "เส้นทางนี้กำลังลอง ×%.2f ตามแรงต้านพื้นฐานของ Maps %.1f" + NBSP + u.per100 + " รอดูว่า Maps รับไหม"
-                        : "This route is trying ×%.2f for Maps' base road load of %.1f" + NBSP + u.per100
-                        + " and checking that Maps takes it", s.routeSpeedFactor, u.consumption(s.routeWhKm / 10))
-                        : onSpeed ? String.format(Locale.ROOT, thai
-                        ? "เส้นทางนี้เริ่มที่ ×%.2f ตามแรงต้านพื้นฐานของ Maps %.1f" + NBSP + u.per100 + " อาจปรับตามที่ใช้จริงหลัง %.0f" + NBSP + u.distance
-                        : "This route starts with ×%.2f for Maps' base road load of %.1f" + NBSP + u.per100
-                        + " and may follow its own use after %.0f" + NBSP + u.distance, s.routeSpeedFactor, u.consumption(s.routeWhKm / 10),
-                        u.of(BydCalibration.TRIP_FROM_KM))
-                        : "pending".equals(s.tripMaps) && !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, thai
-                        ? "เส้นทางนี้กำลังลองค่าใหม่ (×%.2f) รอดูว่า Maps รับไหม" : "This route is trying ×%.2f and checking that Maps takes it", s.tripFactor)
-                        : !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, thai
-                        ? "เส้นทางนี้ปรับตามที่ใช้จริงแล้ว (×%.2f)" : "This route now follows its own use (×%.2f)", s.tripFactor)
-                        : String.format(Locale.ROOT, thai ? "เส้นทางนี้ใช้ค่าตอนเริ่ม (×%.2f) อาจปรับตามที่ใช้จริงหลัง %.0f" + NBSP + u.distance
-                        : "This route starts with ×%.2f and may follow its own use after %.0f" + NBSP + u.distance, start,
-                        u.of(BydCalibration.TRIP_FROM_KM)))
-                        .append(String.format(Locale.ROOT, thai ? " · Maps ได้ค่าที่เผื่อไว้อีก %d%%" : " · Maps gets it with %d%% to spare",
+                text.append(!s.route ? language.choose("New values apply from the next route",
+                                "ค่าใหม่ใช้ตั้งแต่เส้นทางถัดไป", "Los valores nuevos se aplican desde la próxima ruta")
+                        : "ignores".equals(s.tripMaps) ? String.format(Locale.ROOT, language.choose(
+                        "Maps did not take a change; this route is back on ×%.2f",
+                        "Maps ไม่รับค่าที่ปรับ เส้นทางนี้กลับไปใช้ ×%.2f",
+                        "Maps no aceptó un cambio; esta ruta vuelve a ×%.2f"), back)
+                        : "pending".equals(s.speedStart) ? String.format(Locale.ROOT, language.choose(
+                        "This route is trying ×%.2f for Maps' base road load of %.1f" + NBSP + u.per100
+                        + " and checking that Maps takes it",
+                        "เส้นทางนี้กำลังลอง ×%.2f ตามแรงต้านพื้นฐานของ Maps %.1f" + NBSP + u.per100 + " รอดูว่า Maps รับไหม",
+                        "Esta ruta prueba ×%.2f para la resistencia base de Maps de %.1f" + NBSP + u.per100
+                        + " y comprueba que Maps lo acepte"), s.routeSpeedFactor, u.consumption(s.routeWhKm / 10))
+                        : onSpeed ? String.format(Locale.ROOT, language.choose(
+                        "This route starts with ×%.2f for Maps' base road load of %.1f" + NBSP + u.per100
+                        + " and may follow its own use after %.0f" + NBSP + u.distance,
+                        "เส้นทางนี้เริ่มที่ ×%.2f ตามแรงต้านพื้นฐานของ Maps %.1f" + NBSP + u.per100 + " อาจปรับตามที่ใช้จริงหลัง %.0f" + NBSP + u.distance,
+                        "Esta ruta empieza con ×%.2f para la resistencia base de Maps de %.1f" + NBSP + u.per100
+                        + " y puede seguir su uso real tras %.0f" + NBSP + u.distance),
+                        s.routeSpeedFactor, u.consumption(s.routeWhKm / 10), u.of(BydCalibration.TRIP_FROM_KM))
+                        : "pending".equals(s.tripMaps) && !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, language.choose(
+                        "This route is trying ×%.2f and checking that Maps takes it",
+                        "เส้นทางนี้กำลังลองค่าใหม่ (×%.2f) รอดูว่า Maps รับไหม",
+                        "Esta ruta prueba ×%.2f y comprueba que Maps lo acepte"), s.tripFactor)
+                        : !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, language.choose(
+                        "This route now follows its own use (×%.2f)",
+                        "เส้นทางนี้ปรับตามที่ใช้จริงแล้ว (×%.2f)",
+                        "Esta ruta ya sigue su uso real (×%.2f)"), s.tripFactor)
+                        : String.format(Locale.ROOT, language.choose(
+                        "This route starts with ×%.2f and may follow its own use after %.0f" + NBSP + u.distance,
+                        "เส้นทางนี้ใช้ค่าตอนเริ่ม (×%.2f) อาจปรับตามที่ใช้จริงหลัง %.0f" + NBSP + u.distance,
+                        "Esta ruta empieza con ×%.2f y puede seguir su uso real tras %.0f" + NBSP + u.distance),
+                        start, u.of(BydCalibration.TRIP_FROM_KM)))
+                        .append(String.format(Locale.ROOT, language.choose(
+                                " · Maps gets it with %d%% to spare",
+                                " · Maps ได้ค่าที่เผื่อไว้อีก %d%%",
+                                " · Maps lo recibe con un %d%% de margen"),
                                 Math.round((BydCalibration.SAFE_MARGIN - 1) * 100)));
             } else if (text.length() > 0 && text.charAt(text.length() - 1) == '\n') {
                 text.delete(text.length() - 1, text.length());
@@ -3497,7 +3619,7 @@ public final class BydBatteryPatch {
                 chip.setGravity(Gravity.CENTER);
                 chip.setMinHeight(px(48));
                 chip.setPadding(px(6), px(4), px(6), px(4));
-                chip.setText(choice == ArrivalBattery.AUTO ? (thai ? "อัตโนมัติ" : "Auto") : choice + "%");
+                chip.setText(choice == ArrivalBattery.AUTO ? language.choose("Auto", "อัตโนมัติ", "Automático") : choice + "%");
                 chip.setOnClickListener(view -> selectArrival(level, choice));
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT,
                         choice == ArrivalBattery.AUTO ? 1.6f : 1);
@@ -3511,11 +3633,12 @@ public final class BydBatteryPatch {
         // Charging stops Maps adds by itself: two chips; a change restarts Maps (it builds its EV features at its start).
         private void stopsRow() {
             TextView caption = text(14, secondary, false);
-            caption.setText(thai ? "จุดชาร์จระหว่างทาง" : "Charging stops on the way");
+            caption.setText(language.choose("Charging stops on the way", "จุดชาร์จระหว่างทาง", "Paradas de carga en la ruta"));
             caption.setPadding(0, px(8), 0, 0);
             arrival.addView(caption);
             LinearLayout chipRow = horizontal();
-            String[] labels = thai ? new String[]{"ให้ Maps เพิ่มเอง", "ไม่ต้องเพิ่ม"} : new String[]{"Maps adds them", "Don't add"};
+            String[] labels = language.choose(new String[]{"Maps adds them", "Don't add"},
+                    new String[]{"ให้ Maps เพิ่มเอง", "ไม่ต้องเพิ่ม"}, new String[]{"Maps las añade", "No añadir"});
             for (int i = 0; i < stopsChips.length; i++) {
                 boolean add = i == 0;
                 TextView chip = text(15, primary, false);
@@ -3533,15 +3656,18 @@ public final class BydBatteryPatch {
             }
             arrival.addView(chipRow);
             stopsCaption = text(14, secondary, false);
-            stopsCaption.setText(thai ? "ไม่ต้องเพิ่ม: Maps วางเส้นทางโดยไม่เพิ่มจุดชาร์จเอง ยังค้นหาสถานีชาร์จแล้วเพิ่มเป็นจุดแวะได้"
-                    : "Don't add: Maps plans the route without adding charging stops. You can still add a charger by search.");
+            stopsCaption.setText(language.choose(
+                    "Don't add: Maps plans the route without adding charging stops. You can still add a charger by search.",
+                    "ไม่ต้องเพิ่ม: Maps วางเส้นทางโดยไม่เพิ่มจุดชาร์จเอง ยังค้นหาสถานีชาร์จแล้วเพิ่มเป็นจุดแวะได้",
+                    "No añadir: Maps planifica la ruta sin añadir paradas de carga. Aún puedes añadir un cargador buscándolo."));
             arrival.addView(stopsCaption);
         }
 
         // The car's fastest DC charging: Auto (learned from its DC charges), then the peak in kW; the next reading sends it.
         private void dcRow() {
             TextView caption = text(14, secondary, false);
-            caption.setText(thai ? "ชาร์จเร็ว (DC) สูงสุดของรถ, kW" : "The car's fastest DC charging, kW");
+            caption.setText(language.choose("The car's fastest DC charging, kW", "ชาร์จเร็ว (DC) สูงสุดของรถ, kW",
+                    "Carga rápida (DC) máxima del coche, kW"));
             caption.setPadding(0, px(8), 0, 0);
             arrival.addView(caption);
             LinearLayout chipRow = horizontal();
@@ -3552,7 +3678,7 @@ public final class BydBatteryPatch {
                 chip.setGravity(Gravity.CENTER);
                 chip.setMinHeight(px(48));
                 chip.setPadding(px(6), px(4), px(6), px(4));
-                chip.setText(choice == BydDcCharging.AUTO ? (thai ? "อัตโนมัติ" : "Auto") : String.valueOf(choice));
+                chip.setText(choice == BydDcCharging.AUTO ? language.choose("Auto", "อัตโนมัติ", "Automático") : String.valueOf(choice));
                 chip.setOnClickListener(view -> {
                     BydDcCharging.choose(host, choice);
                     update();
@@ -3580,13 +3706,15 @@ public final class BydBatteryPatch {
         }
 
         // What Auto is, and Google's levels once Maps used them (the labels above the chips say what the choices do).
-        private String arrivalCaption(boolean thai) {
+        private String arrivalCaption(AppLanguage.Language language) {
             int chargingStop = ArrivalBattery.googleDefault(ArrivalBattery.CHARGING_STOP);
             int destination = ArrivalBattery.googleDefault(ArrivalBattery.DESTINATION);
             String google = chargingStop < 0 && destination < 0 ? ""
-                    : (thai ? " (จุดชาร์จ " : " (charging stops ") + (chargingStop < 0 ? "–" : chargingStop + "%")
-                    + (thai ? " · ปลายทาง " : ", destination ") + (destination < 0 ? "–" : destination + "%") + ")";
-            return (thai ? "อัตโนมัติ = ค่าของ Google" : "Auto = Google's level") + google;
+                    : language.choose(" (charging stops ", " (จุดชาร์จ ", " (paradas de carga ")
+                    + (chargingStop < 0 ? "–" : chargingStop + "%")
+                    + language.choose(", destination ", " · ปลายทาง ", ", destino ")
+                    + (destination < 0 ? "–" : destination + "%") + ")";
+            return language.choose("Auto = Google's level", "อัตโนมัติ = ค่าของ Google", "Automático = nivel de Google") + google;
         }
 
         // The battery temperature badge: the average, else the lowest to the highest (its level by the highest); hidden
@@ -3708,29 +3836,35 @@ public final class BydBatteryPatch {
             return one || two;
         }
 
-        private String healthDetails(boolean thai) {
-            if (health == null || !health.ready()) return thai ? "ไม่มีข้อมูลบนรถคันนี้" : "not available on this car";
-            if (healthReadAt == 0) return thai ? "ยังไม่ได้อ่าน" : "not read yet";
+        private String healthDetails(AppLanguage.Language language) {
+            if (health == null || !health.ready()) return language.choose("not available on this car",
+                    "ไม่มีข้อมูลบนรถคันนี้", "no disponible en este coche");
+            if (healthReadAt == 0) return language.choose("not read yet", "ยังไม่ได้อ่าน", "aún no leído");
             int raw = sampleHealthRaw, soh = BydBatteryHealth.healthPercent(raw);
-            String age = ago(SystemClock.elapsedRealtime() - healthReadAt, thai);
+            String age = ago(SystemClock.elapsedRealtime() - healthReadAt, language);
             if (soh != BydBatteryHealth.UNAVAILABLE) {
-                return soh + "% · " + (thai ? "จาก BMS ของรถ · อ่านเมื่อ " : "from the car's BMS · read ") + age;
+                return soh + "% · " + language.choose("from the car's BMS · read ", "จาก BMS ของรถ · อ่านเมื่อ ",
+                        "del BMS del coche · leído ") + age;
             }
-            return (thai ? "รถไม่ได้ส่งค่า" : "not reported by the car")
-                    + (raw == BydBatteryHealth.UNAVAILABLE ? "" : (thai ? " (ค่าดิบ " : " (raw ") + raw + ")");
+            return language.choose("not reported by the car", "รถไม่ได้ส่งค่า", "no lo indica el coche")
+                    + (raw == BydBatteryHealth.UNAVAILABLE ? "" : language.choose(" (raw ", " (ค่าดิบ ", " (valor bruto ") + raw + ")");
         }
 
-        private String temperatureDetails(boolean thai) {
-            if (health == null || !health.ready()) return thai ? "ไม่มีข้อมูลบนรถคันนี้" : "not available on this car";
+        private String temperatureDetails(AppLanguage.Language language) {
+            if (health == null || !health.ready()) return language.choose("not available on this car",
+                    "ไม่มีข้อมูลบนรถคันนี้", "no disponible en este coche");
             BydBatteryHealth.Raw raw = sampleTemperatures;
-            if (raw == null) return thai ? "ยังไม่ได้อ่าน" : "not read yet";
+            if (raw == null) return language.choose("not read yet", "ยังไม่ได้อ่าน", "aún no leído");
             int average = BydBatteryHealth.celsius(raw.average), highest = BydBatteryHealth.celsius(raw.highest),
                     lowest = BydBatteryHealth.celsius(raw.lowest);
             if (average == BydBatteryHealth.UNAVAILABLE && highest == BydBatteryHealth.UNAVAILABLE
                     && lowest == BydBatteryHealth.UNAVAILABLE) {
-                return thai ? "รถไม่ได้ส่งค่า" : "not reported by the car";
+                return language.choose("not reported by the car", "รถไม่ได้ส่งค่า", "no lo indica el coche");
             }
-            return String.format(Locale.ROOT, thai ? "เฉลี่ย %s · สูงสุด %s · ต่ำสุด %s" + NBSP + "°C" : "average %s, highest %s, lowest %s" + NBSP + "°C",
+            return String.format(Locale.ROOT, language.choose(
+                            "average %s, highest %s, lowest %s" + NBSP + "°C",
+                            "เฉลี่ย %s · สูงสุด %s · ต่ำสุด %s" + NBSP + "°C",
+                            "media %s, máx. %s, mín. %s" + NBSP + "°C"),
                     celsiusText(average), celsiusText(highest), celsiusText(lowest));
         }
 
@@ -3740,29 +3874,37 @@ public final class BydBatteryPatch {
 
         // The car's values, one labelled line each. With BYD's table the learner's own lines are left to the report: the
         // consumption table above shows what it measured.
-        private CharSequence detailsText(BydVehicleEnergyFile file, BydVehicleModel.Status model, long sampledAt, boolean thai) {
+        private CharSequence detailsText(BydVehicleEnergyFile file, BydVehicleModel.Status model, long sampledAt, AppLanguage.Language language) {
             SpannableStringBuilder text = new SpannableStringBuilder();
             String support = modelSupport(modelId(host));
-            line(text, thai ? "รุ่นรถ BYD" : "BYD model", modelText(host, thai) + ("tested".equals(support)
-                    ? (thai ? " · ทดสอบแล้ว (Dolphin)" : " · tested (Dolphin)") : "reported".equals(support)
-                    ? (thai ? " · มีรายงานว่าใช้ได้" : " · reported working") : (thai ? " · ยังไม่ได้ทดสอบ" : " · untested")));
+            line(text, language.choose("BYD model", "รุ่นรถ BYD", "Modelo BYD"), modelText(host, language) + ("tested".equals(support)
+                    ? language.choose(" · tested (Dolphin)", " · ทดสอบแล้ว (Dolphin)", " · probado (Dolphin)")
+                    : "reported".equals(support) ? language.choose(" · reported working", " · มีรายงานว่าใช้ได้", " · funciona según usuarios")
+                    : language.choose(" · untested", " · ยังไม่ได้ทดสอบ", " · sin probar")));
             if (sampledAt != 0) {
                 // The capacity Maps gets. The measured one shows here only while it is used (below 10% SOC); the report
                 // always has it.
                 int from = sampleCapacityFrom;
-                line(text, BydCapacityText.label(from, thai), BydCapacityText.usable(sampleCapacityWh, from, thai));
+                line(text, BydCapacityText.label(from, language), BydCapacityText.usable(sampleCapacityWh, from, language));
             }
             if (energyFileChecked) {
-                line(text, thai ? "แบบจำลองที่ Maps ใช้" : "Model Maps uses", file != null
-                        ? String.format(Locale.ROOT, thai ? "ตาราง BYD %s (DiCarServer) · เลือกจากความจุ %.1f" + NBSP + "kWh"
-                        : "BYD %s tables (DiCarServer) · chosen for %.1f" + NBSP + "kWh", file.table(), energyFileCapacityWh / 1000.0)
-                        + (!file.lossesReordered ? "" : thai ? " · เรียงค่าตารางที่สลับกลับแล้ว" : " · transposed values put back")
-                        + (file.borrowedDcTable() == null ? "" : (thai ? " · โค้งชาร์จ DC จากตาราง " : " · DC charging curve from ")
-                        + file.borrowedDcTable())
-                        + (!sendsDolphinPower(file) ? "" : String.format(Locale.ROOT, thai
-                        ? " · มอเตอร์ %d" + NBSP + "kW · ชาร์จ DC %d" + NBSP + "kW"
-                        : " · motor %d" + NBSP + "kW · DC charging %d" + NBSP + "kW", PEAK_MOTOR_POWER_W / 1000, MAX_CHARGING_RATE_W / 1000))
-                        : (thai ? "แบบสำรอง (ใช้ตาราง BYD ไม่ได้)" : "fallback (BYD's tables unavailable)"));
+                line(text, language.choose("Model Maps uses", "แบบจำลองที่ Maps ใช้", "Modelo que usa Maps"), file != null
+                        ? String.format(Locale.ROOT, language.choose(
+                        "BYD %s tables (DiCarServer) · chosen for %.1f" + NBSP + "kWh",
+                        "ตาราง BYD %s (DiCarServer) · เลือกจากความจุ %.1f" + NBSP + "kWh",
+                        "Tablas BYD %s (DiCarServer) · elegida para %.1f" + NBSP + "kWh"),
+                        file.table(), energyFileCapacityWh / 1000.0)
+                        + (!file.lossesReordered ? "" : language.choose(" · transposed values put back",
+                        " · เรียงค่าตารางที่สลับกลับแล้ว", " · valores transpuestos restaurados"))
+                        + (file.borrowedDcTable() == null ? "" : language.choose(" · DC charging curve from ",
+                        " · โค้งชาร์จ DC จากตาราง ", " · curva de carga DC de la tabla ") + file.borrowedDcTable())
+                        + (!sendsDolphinPower(file) ? "" : String.format(Locale.ROOT, language.choose(
+                        " · motor %d" + NBSP + "kW · DC charging %d" + NBSP + "kW",
+                        " · มอเตอร์ %d" + NBSP + "kW · ชาร์จ DC %d" + NBSP + "kW",
+                        " · motor %d" + NBSP + "kW · carga DC %d" + NBSP + "kW"),
+                        PEAK_MOTOR_POWER_W / 1000, MAX_CHARGING_RATE_W / 1000))
+                        : language.choose("fallback (BYD's tables unavailable)", "แบบสำรอง (ใช้ตาราง BYD ไม่ได้)",
+                        "respaldo (tablas de BYD no disponibles)"));
             }
             if (file != null && sampledAt != 0) {
                 int outsideC = sampleOutsideC;
@@ -3772,35 +3914,47 @@ public final class BydBatteryPatch {
                 if (drain != null) {
                     int at = drain.indexOf('@');
                     tables = at < 0
-                            ? String.format(Locale.ROOT, thai ? " · ใช้ตารางชุด %s" + NBSP + "°C" : " · %s" + NBSP + "°C tables", drain)
-                            : String.format(Locale.ROOT, thai ? " · ไฟแอร์ระหว่างชุด %s" + NBSP + "°C (%.0f%%)"
-                            : " · A/C drain between the %s" + NBSP + "°C sets (%.0f%%)",
+                            ? String.format(Locale.ROOT, language.choose(" · %s" + NBSP + "°C tables",
+                            " · ใช้ตารางชุด %s" + NBSP + "°C", " · tablas de %s" + NBSP + "°C"), drain)
+                            : String.format(Locale.ROOT, language.choose(" · A/C drain between the %s" + NBSP + "°C sets (%.0f%%)",
+                            " · ไฟแอร์ระหว่างชุด %s" + NBSP + "°C (%.0f%%)",
+                            " · consumo del A/A entre los conjuntos de %s" + NBSP + "°C (%.0f%%)"),
                             drain.substring(0, at).replace('/', '–'), Double.parseDouble(drain.substring(at + 1)) * 100);
                 }
-                line(text, thai ? "อุณหภูมินอกรถ" : "Outside temperature", outsideC != BydOutsideTemperature.UNAVAILABLE
+                line(text, language.choose("Outside temperature", "อุณหภูมินอกรถ", "Temperatura exterior"),
+                        outsideC != BydOutsideTemperature.UNAVAILABLE
                         ? String.format(Locale.ROOT, "%d" + NBSP + "°C%s", outsideC, tables)
-                        : String.format(Locale.ROOT, thai ? "อ่านไม่ได้ · ใช้ %d" + NBSP + "°C ของตาราง%s"
-                        : "unavailable · the tables' %d" + NBSP + "°C%s", Math.round(file.fileExternalTemp), tables));
+                        : String.format(Locale.ROOT, language.choose("unavailable · the tables' %d" + NBSP + "°C%s",
+                        "อ่านไม่ได้ · ใช้ %d" + NBSP + "°C ของตาราง%s",
+                        "no disponible · %d" + NBSP + "°C de las tablas%s"), Math.round(file.fileExternalTemp), tables));
             }
-            line(text, thai ? "สุขภาพแบต (SOH)" : "Battery health (SOH)", healthDetails(thai));
-            line(text, thai ? "อุณหภูมิแบต" : "Battery temperature", temperatureDetails(thai));
-            line(text, thai ? "ค่าเฉลี่ยจากรถ" : "Car's average", Double.isNaN(model.carTotal) && Double.isNaN(model.carRecent)
-                    ? (thai ? "ไม่มีข้อมูล" : "unavailable")
-                    : String.format(Locale.ROOT, (thai ? "%s สะสม · %s ล่าสุด (" : "%s total · %s recent (") + u.per100Plain + ")",
+            line(text, language.choose("Battery health (SOH)", "สุขภาพแบต (SOH)", "Salud de batería (SOH)"),
+                    healthDetails(language));
+            line(text, language.choose("Battery temperature", "อุณหภูมิแบต", "Temperatura de batería"),
+                    temperatureDetails(language));
+            line(text, language.choose("Car's average", "ค่าเฉลี่ยจากรถ", "Media del coche"),
+                    Double.isNaN(model.carTotal) && Double.isNaN(model.carRecent)
+                    ? language.choose("unavailable", "ไม่มีข้อมูล", "no disponible")
+                    : String.format(Locale.ROOT, language.choose("%s total · %s recent (", "%s สะสม · %s ล่าสุด (",
+                    "%s total · %s reciente (") + u.per100Plain + ")",
                     number(u.consumption(model.carTotal)), number(u.consumption(model.carRecent))));
             long readAt = lastMapsReadAt;
-            line(text, thai ? "Maps อ่านล่าสุด" : "Maps last read", readAt == 0 ? (thai ? "ยังไม่ได้อ่าน" : "not read yet")
-                    : ago(SystemClock.elapsedRealtime() - readAt, thai));
+            line(text, language.choose("Maps last read", "Maps อ่านล่าสุด", "Maps leyó por última vez"),
+                    readAt == 0 ? language.choose("not read yet", "ยังไม่ได้อ่าน", "aún no leído")
+                    : ago(SystemClock.elapsedRealtime() - readAt, language));
             if (file == null) {
                 // The fallback model is this learner, so its state stays in view.
-                line(text, thai ? "การเรียนรู้" : "Learning", learningText(model.learning, thai));
-                line(text, thai ? "ช่วงล่าสุดที่วัดได้" : "Last measured segment", Double.isNaN(model.lastWindow)
-                        ? (thai ? "ยังไม่มี" : "none yet")
+                line(text, language.choose("Learning", "การเรียนรู้", "Aprendizaje"),
+                        learningText(model.learning, language));
+                line(text, language.choose("Last measured segment", "ช่วงล่าสุดที่วัดได้", "Último tramo medido"),
+                        Double.isNaN(model.lastWindow)
+                        ? language.choose("none yet", "ยังไม่มี", "ninguno aún")
                         : String.format(Locale.ROOT, "%.1f " + u.per100Plain + " · %.1f" + NBSP + u.distance + " · %s",
                         u.consumption(model.lastWindow), u.of(model.lastWindowMetres / 1000.0), model.lastWindowAccepted
-                                ? (thai ? "นำมาเรียนรู้แล้ว" : "learned")
-                                : (thai ? "ไม่ผ่านการตรวจ ไม่นำมาใช้" : "failed the checks, not used")));
-                fallbackDetails(text, thai);
+                                ? language.choose("learned", "นำมาเรียนรู้แล้ว", "aprendido")
+                                : language.choose("failed the checks, not used", "ไม่ผ่านการตรวจ ไม่นำมาใช้",
+                                "no superó las comprobaciones, no usado")));
+                fallbackDetails(text, language);
             }
             if (text.length() > 0 && text.charAt(text.length() - 1) == '\n') text.delete(text.length() - 1, text.length());
             return text;
@@ -3808,25 +3962,31 @@ public final class BydBatteryPatch {
 
         // The fallback model's calibration: the factor from Maps' forecasts and the curve it multiplies, the current route's
         // factor, and the speed relation once it is used.
-        private void fallbackDetails(SpannableStringBuilder text, boolean thai) {
+        private void fallbackDetails(SpannableStringBuilder text, AppLanguage.Language language) {
             BydCalibration c = fallbackCalibration;
             BydVehicleModel.Curve curve = fallbackCurve;
             if (c == null || curve == null) {
-                line(text, thai ? "เทียบกับค่าทำนายของ Maps" : "Against Maps' forecasts", thai ? "ยังไม่เริ่ม" : "not started");
+                line(text, language.choose("Against Maps' forecasts", "เทียบกับค่าทำนายของ Maps", "Frente a las previsiones de Maps"),
+                        language.choose("not started", "ยังไม่เริ่ม", "no iniciado"));
                 return;
             }
             BydCalibration.Status s = c.status();
-            line(text, thai ? "เทียบกับค่าทำนายของ Maps" : "Against Maps' forecasts", (s.tractionWh > 0
-                    ? String.format(Locale.ROOT, thai
-                    ? "×%.2f จาก %.0f" + NBSP + u.distance + " %d เส้นทาง · ใช้กับ %.1f" + NBSP + u.per100 + " ที่ตรึงไว้ตั้งแต่เส้นทางแรก"
-                    : "×%.2f over %.0f" + NBSP + u.distance + ", %d routes · on %.1f" + NBSP + u.per100 + ", kept since the first route",
+            line(text, language.choose("Against Maps' forecasts", "เทียบกับค่าทำนายของ Maps", "Frente a las previsiones de Maps"),
+                    (s.tractionWh > 0
+                    ? String.format(Locale.ROOT, language.choose(
+                    "×%.2f over %.0f" + NBSP + u.distance + ", %d routes · on %.1f" + NBSP + u.per100 + ", kept since the first route",
+                    "×%.2f จาก %.0f" + NBSP + u.distance + " %d เส้นทาง · ใช้กับ %.1f" + NBSP + u.per100 + " ที่ตรึงไว้ตั้งแต่เส้นทางแรก",
+                    "×%.2f en %.0f" + NBSP + u.distance + ", %d rutas · en %.1f" + NBSP + u.per100 + ", mantenido desde la primera ruta"),
                     s.factor, u.of(s.km), s.routes, u.consumption(curve.consumption))
-                    : (thai ? "×1.00 (ยังไม่มีค่าทำนายของ Maps ให้เทียบ)" : "×1.00 (no Maps forecast to compare yet)"))
-                    + (s.tractionWh > 0 && s.learning ? (thai ? " · ยังเรียนรู้" : " · still learning") : "")
-                    + wideText(s.wideBy, thai)
-                    + (s.route && !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, thai
-                    ? " · เส้นทางนี้ ×%.2f ตามที่ใช้จริง" : " · this route ×%.2f from its own use", s.tripFactor) : ""));
-            if (!Double.isNaN(s.relationAtMean)) line(text, thai ? "ทางไกลถนนโล่ง" : "Long open roads", relationText(s, thai));
+                    : language.choose("×1.00 (no Maps forecast to compare yet)", "×1.00 (ยังไม่มีค่าทำนายของ Maps ให้เทียบ)",
+                    "×1.00 (aún no hay previsión de Maps para comparar)"))
+                    + (s.tractionWh > 0 && s.learning ? language.choose(" · still learning", " · ยังเรียนรู้", " · aún aprendiendo") : "")
+                    + wideText(s.wideBy, language)
+                    + (s.route && !Double.isNaN(s.tripFactor) ? String.format(Locale.ROOT, language.choose(
+                    " · this route ×%.2f from its own use", " · เส้นทางนี้ ×%.2f ตามที่ใช้จริง",
+                    " · esta ruta ×%.2f según su propio uso"), s.tripFactor) : ""));
+            if (!Double.isNaN(s.relationAtMean)) line(text, language.choose("Long open roads", "ทางไกลถนนโล่ง",
+                    "Carreteras abiertas largas"), relationText(s, language));
         }
 
         // The learning segment's length.
@@ -3837,14 +3997,18 @@ public final class BydBatteryPatch {
         // The speed relation's line (BydCalibration.RELATION_*): the factor a long open-road route starts with when Maps'
         // base road load (at factor 1) is the learned routes' mean and RELATION_SHOWN_SPREAD either side, or how many long
         // drives it still needs.
-        private String relationText(BydCalibration.Status s, boolean thai) {
+        private String relationText(BydCalibration.Status s, AppLanguage.Language language) {
             double mean = u.consumption(s.relationMeanWhKm / 10), spread = BydCalibration.RELATION_SHOWN_SPREAD;
-            return !Double.isNaN(s.relationAtMean) ? String.format(Locale.ROOT, thai
-                    ? "×%.2f เมื่อแรงต้านพื้นฐานของ Maps %.1f" + NBSP + u.per100 + " · ×%.2f ที่ %.1f · ×%.2f ที่ %.1f (จากการขับไกล %d ครั้ง)"
-                    : "×%.2f when Maps' base road load is %.1f" + NBSP + u.per100 + " · ×%.2f at %.1f · ×%.2f at %.1f (from %d long drives)",
+            return !Double.isNaN(s.relationAtMean) ? String.format(Locale.ROOT, language.choose(
+                    "×%.2f when Maps' base road load is %.1f" + NBSP + u.per100 + " · ×%.2f at %.1f · ×%.2f at %.1f (from %d long drives)",
+                    "×%.2f เมื่อแรงต้านพื้นฐานของ Maps %.1f" + NBSP + u.per100 + " · ×%.2f ที่ %.1f · ×%.2f ที่ %.1f (จากการขับไกล %d ครั้ง)",
+                    "×%.2f cuando la resistencia base de Maps es %.1f" + NBSP + u.per100 + " · ×%.2f a %.1f · ×%.2f a %.1f (de %d trayectos largos)"),
                     s.relationAtLow, mean * (1 - spread), s.relationAtMean, mean, s.relationAtHigh, mean * (1 + spread), s.relationRoutes)
-                    : String.format(Locale.ROOT, thai ? "ใช้ค่าเดียวจนกว่าจะได้การขับไกล %d ครั้ง (ตอนนี้ %d)"
-                    : "One factor until %d long drives are learned (%d so far)", BydCalibration.RELATION_MIN_ROUTES, s.relationRoutes);
+                    : String.format(Locale.ROOT, language.choose(
+                    "One factor until %d long drives are learned (%d so far)",
+                    "ใช้ค่าเดียวจนกว่าจะได้การขับไกล %d ครั้ง (ตอนนี้ %d)",
+                    "Un factor hasta aprender %d trayectos largos (%d hasta ahora)"),
+                    BydCalibration.RELATION_MIN_ROUTES, s.relationRoutes);
         }
 
         // A row of the given table; without a sub line when sub is null.
@@ -3970,18 +4134,26 @@ public final class BydBatteryPatch {
         }
     }
 
-    private static String loadName(int load, boolean thai) {
+    private static String loadName(int load, AppLanguage.Language language) {
         switch (load) {
-            case 0: return thai ? "คนขับคนเดียว" : "Driver only";
-            case 75: return thai ? "2 คน" : "2 people";
-            case 125: return thai ? "2 คน + ของ" : "2 people + luggage";
-            default: return thai ? "4–5 คน + ของ" : "4–5 people + luggage";
+            case 0: return language.choose("Driver only", "คนขับคนเดียว", "Solo conductor");
+            case 75: return language.choose("2 people", "2 คน", "2 personas");
+            case 125: return language.choose("2 people + luggage", "2 คน + ของ", "2 personas + equipaje");
+            default: return language.choose("4–5 people + luggage", "4–5 คน + ของ", "4–5 personas + equipaje");
         }
     }
 
     /** The preset's short name for its chip. */
-    private static String chipName(int load, boolean thai) {
-        if (thai) return loadName(load, true);
+    private static String chipName(int load, AppLanguage.Language language) {
+        if (language.isThai()) return loadName(load, language);
+        if (language.isSpanish()) {
+            switch (load) {
+                case 0: return "Conductor";
+                case 75: return "2 personas";
+                case 125: return "2 + equipaje";
+                default: return "4–5 + equipaje";
+            }
+        }
         switch (load) {
             case 0: return "Driver";
             case 75: return "2 people";
@@ -3991,12 +4163,16 @@ public final class BydBatteryPatch {
     }
 
     // Where the consumption comes from: learned segments, else the car's own average or the start value.
-    private static String sourceText(BydVehicleModel.Status status, boolean thai) {
+    private static String sourceText(BydVehicleModel.Status status, AppLanguage.Language language) {
         return status.windows > 0
-                ? (thai ? "เรียนรู้จากการขับ " + status.windows + " ช่วง" : "learned from " + status.windows + " segments")
-                : "car_recent".equals(status.seedSource) ? (thai ? "ค่าเฉลี่ยล่าสุดของรถ" : "the car's recent average")
-                : "car_total".equals(status.seedSource) ? (thai ? "ค่าเฉลี่ยสะสมของรถ" : "the car's total average")
-                : (thai ? "ค่าตั้งต้น (ยังไม่มีค่าเฉลี่ยจากรถ)" : "starting value (no car average yet)");
+                ? language.choose("learned from " + status.windows + " segments", "เรียนรู้จากการขับ " + status.windows + " ช่วง",
+                "aprendido de " + status.windows + (status.windows == 1 ? " tramo" : " tramos"))
+                : "car_recent".equals(status.seedSource) ? language.choose("the car's recent average", "ค่าเฉลี่ยล่าสุดของรถ",
+                "la media reciente del coche")
+                : "car_total".equals(status.seedSource) ? language.choose("the car's total average", "ค่าเฉลี่ยสะสมของรถ",
+                "la media total del coche")
+                : language.choose("starting value (no car average yet)", "ค่าตั้งต้น (ยังไม่มีค่าเฉลี่ยจากรถ)",
+                "valor inicial (aún sin media del coche)");
     }
 
     /** Thousands separators in both languages ("1,650"). */
@@ -4034,17 +4210,23 @@ public final class BydBatteryPatch {
 
     /** "41% (20.1 kWh)", or kWh alone without a capacity. */
     // Why the factor's wider range applies: what agreed with the routes (BydCalibration.Status.wideBy); "" when it does not.
-    private static String wideText(String by, boolean thai) {
+    private static String wideText(String by, AppLanguage.Language language) {
         if (by == null) return "";
         switch (by) {
             case "speed_bands":
-                return thai ? " · ขยายช่วงแล้ว (เส้นทางกับช่วงความเร็วตรงกัน)" : " · wider range (routes and speed records agree)";
+                return language.choose(" · wider range (routes and speed records agree)",
+                        " · ขยายช่วงแล้ว (เส้นทางกับช่วงความเร็วตรงกัน)",
+                        " · rango más amplio (rutas y registros de velocidad coinciden)");
             case "trip_log":
-                return thai ? " · ขยายช่วงแล้ว (เส้นทางกับบันทึกทริปของ BYD ตรงกัน)" : " · wider range (routes and BYD's trip log agree)";
+                return language.choose(" · wider range (routes and BYD's trip log agree)",
+                        " · ขยายช่วงแล้ว (เส้นทางกับบันทึกทริปของ BYD ตรงกัน)",
+                        " · rango más amplio (rutas y registro de viajes de BYD coinciden)");
             default:
                 // BydCalibration.WIDE_ALONE_WH: no speed records or trip log to compare, enough routes alone.
                 String kwh = String.format(Locale.ROOT, "%.0f", BydCalibration.WIDE_ALONE_WH / 1000);
-                return thai ? " · ขยายช่วงแล้ว (เส้นทางรวม " + kwh + NBSP + "kWh)" : " · wider range (" + kwh + NBSP + "kWh of routes)";
+                return language.choose(" · wider range (" + kwh + NBSP + "kWh of routes)",
+                        " · ขยายช่วงแล้ว (เส้นทางรวม " + kwh + NBSP + "kWh)",
+                        " · rango más amplio (" + kwh + NBSP + "kWh de rutas)");
         }
     }
 
@@ -4054,10 +4236,10 @@ public final class BydBatteryPatch {
         return capacityWh > 0 ? String.format(Locale.ROOT, "%.0f%% (%s)", Math.floor(wattHours * 100.0 / capacityWh), kwh) : kwh;
     }
 
-    private static String ago(long millis, boolean thai) {
+    private static String ago(long millis, AppLanguage.Language language) {
         long seconds = Math.max(0, millis / 1000);
-        if (seconds < 120) return thai ? seconds + " วินาทีก่อน" : seconds + " s ago";
-        return thai ? seconds / 60 + " นาทีก่อน" : seconds / 60 + " min ago";
+        if (seconds < 120) return language.choose(seconds + " s ago", seconds + " วินาทีก่อน", "hace " + seconds + " s");
+        return language.choose(seconds / 60 + " min ago", seconds / 60 + " นาทีก่อน", "hace " + seconds / 60 + " min");
     }
 
     private static String number(double value) {
@@ -4065,38 +4247,46 @@ public final class BydBatteryPatch {
     }
 
     // BydVehicleModel keeps the phone's English states.
-    private static String learningText(String state, boolean thai) {
-        if (!thai || state == null) return state;
+    private static String learningText(String state, AppLanguage.Language language) {
+        if (language == AppLanguage.Language.ENGLISH || state == null) return state;
         switch (state) {
-            case "Waiting for trip data": return "รอข้อมูลการขับ";
-            case "Waiting for the car's distance unit": return "รอหน่วยระยะทางจากรถ";
-            case "Waiting for continuous data": return "รอข้อมูลต่อเนื่อง (หยุดระหว่างชาร์จหรือเมื่อข้อมูลขาด)";
-            case "Waiting for a new trip segment": return "รอเริ่มช่วงการขับใหม่";
-            case "Kept current value, waiting for more data": return "คงค่าเดิม รอข้อมูลเพิ่ม";
-            case "Updated from measured energy and distance": return "อัปเดตจากพลังงานและระยะทางที่วัดได้";
-            case "Started from the car's average; learning from trips": return "ตั้งต้นจากค่าเฉลี่ยของรถ กำลังเรียนรู้จากการขับ";
+            case "Waiting for trip data": return language.choose("", "รอข้อมูลการขับ", "Esperando datos de viaje");
+            case "Waiting for the car's distance unit": return language.choose("", "รอหน่วยระยะทางจากรถ",
+                    "Esperando la unidad de distancia del coche");
+            case "Waiting for continuous data": return language.choose("", "รอข้อมูลต่อเนื่อง (หยุดระหว่างชาร์จหรือเมื่อข้อมูลขาด)",
+                    "Esperando datos continuos (se detiene al cargar o si faltan datos)");
+            case "Waiting for a new trip segment": return language.choose("", "รอเริ่มช่วงการขับใหม่",
+                    "Esperando un nuevo tramo de viaje");
+            case "Kept current value, waiting for more data": return language.choose("", "คงค่าเดิม รอข้อมูลเพิ่ม",
+                    "Se mantiene el valor actual; esperando más datos");
+            case "Updated from measured energy and distance": return language.choose("", "อัปเดตจากพลังงานและระยะทางที่วัดได้",
+                    "Actualizado con energía y distancia medidas");
+            case "Started from the car's average; learning from trips": return language.choose("",
+                    "ตั้งต้นจากค่าเฉลี่ยของรถ กำลังเรียนรู้จากการขับ", "Empezó con la media del coche; aprendiendo de los trayectos");
             default: return state;
         }
     }
 
     private static void confirmResetLearning(Activity activity, Runnable done) {
-        boolean thai = UiDensityPatch.isThai(activity);
+        AppLanguage.Language language = UiDensityPatch.language(activity);
         boolean comparison = energyFile != null;
         new M3.Builder(activity)
                 .setDestructive()
-                .setTitle(comparison ? (thai ? "ล้างค่าที่วัดได้?" : "Reset the measured values?")
-                        : (thai ? "ล้างค่าที่เรียนรู้?" : "Reset learning?"))
+                .setTitle(comparison ? language.choose("Reset the measured values?", "ล้างค่าที่วัดได้?", "¿Restablecer los valores medidos?")
+                        : language.choose("Reset learning?", "ล้างค่าที่เรียนรู้?", "¿Restablecer el aprendizaje?"))
                 .setMessage(comparison
-                        ? (thai
-                        ? "ค่าที่วัดจากรถคันนี้ทั้งหมด (อัตรากินไฟ แอร์และอุปกรณ์ ตัวคูณ) จะเริ่มวัดใหม่ ความจุที่ใช้ได้ไม่เปลี่ยน"
-                        : "Everything measured on this car (consumption, A/C and electronics, the factor) starts again."
-                        + " The usable capacity is not affected.")
-                        : thai
-                        ? "อัตรากินไฟที่เรียนรู้จะเริ่มใหม่จากค่าเฉลี่ยของรถ และตัวคูณที่เทียบกับ Maps ก็เริ่มใหม่ ความจุที่ใช้ได้ไม่เปลี่ยน"
-                        + " Maps จะได้ค่าใหม่ในการอ่านแบตครั้งถัดไป"
-                        : "The learned consumption starts again from the car's average, and so does the factor from Maps' forecasts."
-                        + " The usable capacity is not affected. Maps gets the new value with the next battery reading.")
-                .setPositiveButton(thai ? "ล้างค่า" : "Reset", (dialog, which) -> {
+                        ? language.choose("Everything measured on this car (consumption, A/C and electronics, the factor) starts again."
+                        + " The usable capacity is not affected.",
+                        "ค่าที่วัดจากรถคันนี้ทั้งหมด (อัตรากินไฟ แอร์และอุปกรณ์ ตัวคูณ) จะเริ่มวัดใหม่ ความจุที่ใช้ได้ไม่เปลี่ยน",
+                        "Todo lo medido en este coche (consumo, A/A y electrónica, el factor) vuelve a empezar."
+                        + " La capacidad utilizable no cambia.")
+                        : language.choose("The learned consumption starts again from the car's average, and so does the factor from Maps' forecasts."
+                        + " The usable capacity is not affected. Maps gets the new value with the next battery reading.",
+                        "อัตรากินไฟที่เรียนรู้จะเริ่มใหม่จากค่าเฉลี่ยของรถ และตัวคูณที่เทียบกับ Maps ก็เริ่มใหม่ ความจุที่ใช้ได้ไม่เปลี่ยน"
+                        + " Maps จะได้ค่าใหม่ในการอ่านแบตครั้งถัดไป",
+                        "El consumo aprendido vuelve a empezar desde la media del coche, y el factor de las previsiones de Maps"
+                        + " también. La capacidad utilizable no cambia. Maps recibe el nuevo valor en la próxima lectura de batería."))
+                .setPositiveButton(language.choose("Reset", "ล้างค่า", "Restablecer"), (dialog, which) -> {
                     try {
                         BydVehicleModel.resetLearning();
                         BydSpeedBands.reset();
@@ -4113,7 +4303,7 @@ public final class BydBatteryPatch {
                     }
                     done.run();
                 })
-                .setNegativeButton(thai ? "ยกเลิก" : "Cancel", null)
+                .setNegativeButton(language.choose("Cancel", "ยกเลิก", "Cancelar"), null)
                 .show();
     }
 
@@ -4123,33 +4313,43 @@ public final class BydBatteryPatch {
 
     // Maps builds its EV features at its start, so a new charging stops choice restarts the app. Cancel changes nothing.
     private static void confirmChargingStops(Activity activity, boolean add) {
-        boolean thai = UiDensityPatch.isThai(activity);
+        AppLanguage.Language language = UiDensityPatch.language(activity);
         new M3.Builder(activity)
-                .setTitle(add ? (thai ? "ให้ Maps เพิ่มจุดชาร์จเอง?" : "Let Maps add charging stops?")
-                        : (thai ? "ไม่ให้ Maps เพิ่มจุดชาร์จเอง?" : "Stop Maps from adding charging stops?"))
-                .setMessage(thai ? "Maps จะเริ่มใหม่ การนำทางที่กำลังทำงานจะหยุด" : "Maps restarts. Active navigation stops.")
-                .setPositiveButton(thai ? "เปลี่ยนและเริ่มใหม่" : "Change and restart", (dialog, which) -> {
+                .setTitle(add ? language.choose("Let Maps add charging stops?", "ให้ Maps เพิ่มจุดชาร์จเอง?",
+                                "¿Dejar que Maps añada paradas de carga?")
+                        : language.choose("Stop Maps from adding charging stops?", "ไม่ให้ Maps เพิ่มจุดชาร์จเอง?",
+                        "¿Impedir que Maps añada paradas de carga?"))
+                .setMessage(language.choose("Maps restarts. Active navigation stops.",
+                        "Maps จะเริ่มใหม่ การนำทางที่กำลังทำงานจะหยุด", "Maps se reinicia. La navegación activa se detiene."))
+                .setPositiveButton(language.choose("Change and restart", "เปลี่ยนและเริ่มใหม่", "Cambiar y reiniciar"), (dialog, which) -> {
                     if (ChargingStops.choose(activity, add)) Utils.restartApp(activity);
                 })
-                .setNegativeButton(thai ? "ยกเลิก" : "Cancel", null)
+                .setNegativeButton(language.choose("Cancel", "ยกเลิก", "Cancelar"), null)
                 .show();
     }
 
     // Maps reads the vehicle type and creates its listeners at start, so the app restarts. The battery
     // dialog stays open behind this one, so Cancel returns to it unchanged.
     private static void confirmRestart(Activity activity, boolean enable) {
-        boolean thai = UiDensityPatch.isThai(activity), hybrid = BydHybrid.on() || knownHybrid(activity);
+        AppLanguage.Language language = UiDensityPatch.language(activity);
+        boolean hybrid = BydHybrid.on() || knownHybrid(activity);
         new M3.Builder(activity)
-                .setTitle(hybrid ? enable ? (thai ? "แสดงระดับแบตและน้ำมัน?" : "Show the battery and fuel level?")
-                        : (thai ? "เลิกแสดงระดับแบตและน้ำมัน?" : "Stop showing the battery and fuel level?")
-                        : enable ? (thai ? "เปิดใช้แบตเตอรี่รถใน Maps?" : "Use the car's battery in Maps?")
-                        : (thai ? "เลิกใช้แบตเตอรี่รถใน Maps?" : "Stop using the car's battery in Maps?"))
-                .setMessage(thai
-                        ? "Maps จะเริ่มใหม่ การนำทางที่กำลังทำงานจะหยุด" + (enable || hybrid ? "" : " หลังจากนี้ Maps จะไม่รู้ระดับแบตของรถ")
-                        : "Maps restarts. Active navigation stops."
-                        + (enable || hybrid ? "" : " Maps will no longer know the car's battery level."))
-                .setPositiveButton(thai ? (enable ? "เปิดและเริ่มใหม่" : "ปิดและเริ่มใหม่")
-                        : (enable ? "Turn on and restart" : "Turn off and restart"), (dialog, which) -> {
+                .setTitle(hybrid ? enable ? language.choose("Show the battery and fuel level?", "แสดงระดับแบตและน้ำมัน?",
+                                "¿Mostrar el nivel de batería y combustible?")
+                        : language.choose("Stop showing the battery and fuel level?", "เลิกแสดงระดับแบตและน้ำมัน?",
+                        "¿Dejar de mostrar el nivel de batería y combustible?")
+                        : enable ? language.choose("Use the car's battery in Maps?", "เปิดใช้แบตเตอรี่รถใน Maps?",
+                        "¿Usar la batería del coche en Maps?")
+                        : language.choose("Stop using the car's battery in Maps?", "เลิกใช้แบตเตอรี่รถใน Maps?",
+                        "¿Dejar de usar la batería del coche en Maps?"))
+                .setMessage(language.choose("Maps restarts. Active navigation stops."
+                                + (enable || hybrid ? "" : " Maps will no longer know the car's battery level."),
+                        "Maps จะเริ่มใหม่ การนำทางที่กำลังทำงานจะหยุด"
+                                + (enable || hybrid ? "" : " หลังจากนี้ Maps จะไม่รู้ระดับแบตของรถ"),
+                        "Maps se reinicia. La navegación activa se detiene."
+                                + (enable || hybrid ? "" : " Maps ya no conocerá el nivel de batería del coche.")))
+                .setPositiveButton(enable ? language.choose("Turn on and restart", "เปิดและเริ่มใหม่", "Activar y reiniciar")
+                        : language.choose("Turn off and restart", "ปิดและเริ่มใหม่", "Desactivar y reiniciar"), (dialog, which) -> {
                     // Off before a hybrid-size battery was stored: on again must show the levels, not feed Maps.
                     if (!enable && BydHybrid.on() && smallBatteryWh > 0 && BydHybrid.stored(activity).isEmpty()) {
                         BydHybrid.store(activity, BydHybrid.sizeVerdict(smallBatteryWh), "turned off by the owner");
@@ -4163,7 +4363,7 @@ public final class BydBatteryPatch {
                     ReportLog.i(TAG, "BYD battery " + (enable ? "on" : "off") + " (saved " + saved + "), restarting");
                     Utils.restartApp(activity);
                 })
-                .setNegativeButton(thai ? "ยกเลิก" : "Cancel", null)
+                .setNegativeButton(language.choose("Cancel", "ยกเลิก", "Cancelar"), null)
                 .show();
     }
 
@@ -4427,21 +4627,24 @@ public final class BydBatteryPatch {
     }
 
     /** The verdict for the notice: "speed records ×2.31 the table" ("ช่วงความเร็ว ×2.31 ของตาราง"). */
-    private static String mismatchShown(Context context, boolean thai) {
+    private static String mismatchShown(Context context, AppLanguage.Language language) {
         String text = mismatchText(context);
         int at = text.indexOf(' ');
         if (at < 0) return text;
         String source = text.substring(0, at), value = text.substring(at + 1);
         boolean log = source.equals("trip_log");
-        return thai ? (log ? "บันทึกทริปของ BYD " : "ช่วงความเร็ว ") + value + " ของตาราง"
-                : (log ? "BYD's trip log " : "speed records ") + value + " the table";
+        return language.choose((log ? "BYD's trip log " : "speed records ") + value + " the table",
+                (log ? "บันทึกทริปของ BYD " : "ช่วงความเร็ว ") + value + " ของตาราง",
+                (log ? "El registro de viajes de BYD marca " : "Los registros de velocidad marcan ") + value
+                        + " frente a la tabla");
     }
 
     /** "รหัสรุ่น 123" for the untested notices, or that the id could not be read. */
-    private static String modelText(Context context, boolean thai) {
+    private static String modelText(Context context, AppLanguage.Language language) {
         int id = modelId(context);
-        if (id == MODEL_UNKNOWN) return thai ? "อ่านรหัสรุ่นไม่ได้" : "model id unreadable";
-        return (thai ? "รหัสรุ่น " : "model id ") + id;
+        if (id == MODEL_UNKNOWN) return language.choose("model id unreadable", "อ่านรหัสรุ่นไม่ได้",
+                "no se pudo leer el id de modelo");
+        return language.choose("model id ", "รหัสรุ่น ", "id de modelo ") + id;
     }
 
     // Problem report (ReportBuilder): the state as it is, without reading the car again.

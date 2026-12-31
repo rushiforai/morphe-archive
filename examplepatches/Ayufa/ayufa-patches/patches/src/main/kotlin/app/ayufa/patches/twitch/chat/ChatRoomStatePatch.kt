@@ -9,6 +9,7 @@ import app.ayufa.patches.twitch.shared.registerName
 import app.ayufa.patches.twitch.shared.thisParam
 import app.ayufa.patches.twitch.shared.thisRegister
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -18,6 +19,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -41,6 +43,16 @@ internal object ChatRestrictionLabelRoomStateFingerprint : Fingerprint(
     ),
 )
 
+internal object ChatInputRestrictionStateFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(
+        resourceLiteral(ResourceType.STRING, "chat_input_label_warn"),
+        resourceLiteral(ResourceType.STRING, "chat_input_label_timeout"),
+        resourceLiteral(ResourceType.STRING, "chat_input_label_slow"),
+    ),
+)
+
 internal object IrcEventComponentsRoomStateFingerprint : Fingerprint(
     name = "toString",
     returnType = "Ljava/lang/String;",
@@ -57,7 +69,7 @@ internal object IrcEventParserRoomStateFingerprint : Fingerprint(
 @Suppress("unused")
 val chatRoomStatePatch = bytecodePatch(
     name = "Chat restriction notices",
-    description = "Shows a chat-native notice above the chat input with the active channel restrictions (followers-only, subscribers-only, emote-only, unique chat, slow mode), an info button with setting details, and longer display before auto-hiding.",
+    description = "Shows a chat-native notice above the chat input with active channel restrictions (followers-only, subscribers-only, emote-only, unique chat, slow mode) and an info button with setting details. Twitch's native chat restriction labels are hidden because this notice replaces them.",
     default = true,
 ) {
     category("Twitch")
@@ -67,6 +79,8 @@ val chatRoomStatePatch = bytecodePatch(
     execute {
         // Show chat room-state notice (unique chat / 重複コメント禁止, slow mode, followers-only, etc.)
         // briefly on stream open, attached above the chat input bar, with a tappable info button.
+        // Twitch's own restriction labels (slow mode, followers-only, etc.) are captured and
+        // hidden to avoid duplicate display next to the notice rendered below.
         val chatDelegateInit = ChatViewDelegateRoomStateFingerprint.method
         val chatRootParam = chatDelegateInit.argumentParam(1)
         chatDelegateInit.addCheckedInstructions(
@@ -74,25 +88,65 @@ val chatRoomStatePatch = bytecodePatch(
             "invoke-static/range { $chatRootParam .. $chatRootParam }, $TWITCH_CHAT_ROOM_STATE->attach(Landroid/view/View;)V",
         )
 
+        // The renderer overwrites its own "this" register while building the label text, so capture
+        // the host at method entry and consume it on every return via TwitchChatRoomState's ThreadLocal.
         val restrictionMethod = ChatRestrictionLabelRoomStateFingerprint.method
-        val restrictionSelfReg = restrictionMethod.thisRegister()
         val restrictionSelf = restrictionMethod.thisParam()
         val restrictionInsts = restrictionMethod.implementation!!.instructions.toList()
-        val restrictionThisOverwritten = restrictionInsts.any { inst ->
-            inst !is FiveRegisterInstruction &&
-                inst !is RegisterRangeInstruction &&
-                (inst as? OneRegisterInstruction)?.registerA == restrictionSelfReg
+        restrictionMethod.addCheckedInstructions(
+            0,
+            "invoke-static/range { $restrictionSelf .. $restrictionSelf }, " +
+                "$TWITCH_CHAT_ROOM_STATE->beginRestriction(Ljava/lang/Object;)V",
+        )
+        restrictionInsts.indices.filter { restrictionInsts[it].opcode == Opcode.RETURN_VOID }
+            .sortedDescending()
+            .forEach { retIndex ->
+                restrictionMethod.addCheckedInstructions(
+                    retIndex,
+                    "invoke-static {}, $TWITCH_CHAT_ROOM_STATE->endRestriction()V",
+                )
+            }
+
+        // Modern chat input (Compose) keeps the native restriction label text ("Slow Mode",
+        // "Followers Only", etc.) and the restriction-info icon flag in a UI state object.
+        // Clear both constructor arguments so no native label or info icon is rendered.
+        val chatInputStateMethod = ChatInputRestrictionStateFingerprint.method
+        val chatInputInsts = chatInputStateMethod.implementation!!.instructions.toList()
+        val stateCtorCalls = chatInputInsts.mapIndexedNotNull { index, inst ->
+            if (inst.opcode != Opcode.INVOKE_DIRECT && inst.opcode != Opcode.INVOKE_DIRECT_RANGE) {
+                return@mapIndexedNotNull null
+            }
+            val ref = (inst as? ReferenceInstruction)?.reference as? MethodReference
+                ?: return@mapIndexedNotNull null
+            if (ref.name != "<init>") return@mapIndexedNotNull null
+            val params = ref.parameterTypes.map { it.toString() }
+            if (params.size != 15 ||
+                params[5] != "Z" ||
+                params[8] != "Ltv/twitch/android/core/strings/StringResource;" ||
+                params[11] != "Ltv/twitch/android/core/strings/StringResource;"
+            ) {
+                return@mapIndexedNotNull null
+            }
+            val start = when (inst) {
+                is RegisterRangeInstruction -> inst.startRegister
+                is FiveRegisterInstruction -> inst.registerC
+                else -> return@mapIndexedNotNull null
+            }
+            index to start
         }
-        if (!restrictionThisOverwritten) {
-            restrictionInsts.indices.filter { restrictionInsts[it].opcode == Opcode.RETURN_VOID }
-                .sortedDescending()
-                .forEach { retIndex ->
-                    restrictionMethod.addCheckedInstructions(
-                        retIndex,
-                        "invoke-static/range { $restrictionSelf .. $restrictionSelf }, " +
-                            "$TWITCH_CHAT_ROOM_STATE->onRestrictionRendered(Ljava/lang/Object;)V",
-                    )
-                }
+        if (stateCtorCalls.isEmpty()) {
+            throw PatchException("Twitch: could not locate chat input restriction state constructor")
+        }
+        stateCtorCalls.sortedByDescending { it.first }.forEach { (index, start) ->
+            val iconFlagReg = start + 1 + 5
+            val restrictionTextReg = start + 1 + 8
+            chatInputStateMethod.addInstructions(
+                index,
+                """
+                    const/4 v$iconFlagReg, 0
+                    const/4 v$restrictionTextReg, 0
+                """.trimIndent(),
+            )
         }
 
         // Hook parsed IRC components (IrcEventComponents) so ROOMSTATE (@r9k=1;slow=...;followers-only=...)

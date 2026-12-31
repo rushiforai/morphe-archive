@@ -22,6 +22,11 @@ public class OneEngineTest {
         assertEquals(4, BestMix.planned(plan("blend", "muffle")), 0);
         assertEquals(12, BestMix.planned(plan("blend", "echo")), 0);
         assertEquals(12, BestMix.planned(plan("filter", null)), 0);
+        Planner.Plan p = plan("crossfade", null);
+        p.handoff = true;
+        assertEquals(20, BestMix.planned(p), 0);
+        p.segue = true;   // a change as radio does it
+        assertEquals(12, BestMix.planned(p), 0);
     }
 
     private static Planner.Plan fallback() {

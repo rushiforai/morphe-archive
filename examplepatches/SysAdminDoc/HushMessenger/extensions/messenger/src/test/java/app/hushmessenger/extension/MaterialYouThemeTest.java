@@ -192,6 +192,37 @@ public class MaterialYouThemeTest {
         assertNotEquals(0xFF000000, MaterialYouTheme.DARK_080809);
     }
 
+    /** #224: Pure black menus and bars turns the dark gray surfaces black too, only with Pure black dark mode on. */
+    @Test public void blackMenusAndBarsTakeTheGraySurfacesOnlyWithPureBlack() {
+        int sheet = 0xFF252728, search = 0xFF333334, card = 0xFF242526, bubble = 0xFF303030, divider = 0xFF3E4042;
+        Settings.preferences.edit().putBoolean(MaterialYouTheme.BLACK_SURFACES_KEY, true).commit();
+        MaterialYouTheme.use(TonePalette.fallback());
+        assertNotEquals("without pure black the switch does nothing", 0xFF000000, MaterialYouTheme.mig(sheet));
+        assertNotEquals(0xFF000000, MaterialYouTheme.DARK_1C1C1D);
+        Settings.preferences.edit().putBoolean(MaterialYouTheme.BLACK_KEY, true).commit();
+        MaterialYouTheme.use(TonePalette.fallback());
+        for (int surface : new int[] {sheet, search, card, 0xFF1C1C1D}) {
+            assertEquals(Integer.toHexString(surface), 0xFF000000, MaterialYouTheme.mig(surface));
+            assertEquals(Integer.toHexString(surface), 0xFF000000, MaterialYouTheme.fds(surface));
+        }
+        assertEquals(0xFF000000, MaterialYouTheme.parseColor("#333334"));
+        for (int stays : new int[] {bubble, divider, 0xFF404040, 0x80252728}) {
+            assertNotEquals(Integer.toHexString(stays), 0xFF000000, MaterialYouTheme.mig(stays));
+        }
+        assertEquals(0xFF000000, MaterialYouTheme.DARK_080809);
+        assertEquals(0xFF000000, MaterialYouTheme.DARK_1C1C1D);
+        assertEquals(0xFF000000, MaterialYouTheme.DARK_252728);
+        assertEquals(0xFF000000, MaterialYouTheme.DARK_333334);
+        assertEquals(0xFF000000, MaterialYouTheme.DARK_323339);
+        MaterialYouTheme.darkModeAnswer(false);
+        assertEquals(sheet, MaterialYouTheme.mig(sheet));
+        assertEquals(0xFF252728, MaterialYouTheme.DARK_252728);
+        MaterialYouTheme.darkModeAnswer(true);
+        Settings.preferences.edit().remove(MaterialYouTheme.BLACK_SURFACES_KEY).remove(MaterialYouTheme.BLACK_KEY).commit();
+        MaterialYouTheme.use(TonePalette.fallback());
+        assertNotEquals(0xFF000000, MaterialYouTheme.DARK_333334);
+    }
+
     @Test public void migLeavesColoursAloneInLightMode() {
         MaterialYouTheme.darkModeAnswer(false);
         int grey = 0xFF404040;

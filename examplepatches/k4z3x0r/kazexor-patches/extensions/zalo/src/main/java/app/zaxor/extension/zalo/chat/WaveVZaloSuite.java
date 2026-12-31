@@ -181,6 +181,7 @@ public final class WaveVZaloSuite {
                 : (context.getApplicationContext() instanceof Application
                     ? (Application) context.getApplicationContext() : null);
         if (app == null) return;
+        ZaloEnv.rememberAppContext(app);
         synchronized (INSTALL_LOCK) {
             if (installed) return;
             installed = true;

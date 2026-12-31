@@ -417,6 +417,7 @@ public final class SettingsBackup {
             Settings.SKIP_STILL_WATCHING,
             Settings.FILL_REELS,
             Settings.FILL_EVERY_REEL,
+            Settings.REEL_AMBIENT,
             Settings.PINCH_HIDE_REEL_DETAILS,
             Settings.PLAY_FEED_REELS_WHOLE,
             Settings.UNCROPPED_FEED_REELS,
@@ -473,6 +474,7 @@ public final class SettingsBackup {
             Settings.HIDE_2X_LOCK_HINT,
             Settings.HIDE_2X_POPUPS,
             Settings.DEFAULT_COMMENT_ORDER,
+            Settings.COMMENT_ORDER_IN_POST_MENU,
             Settings.HIDE_META_AI_SUMMARIES,
             Settings.LIKE_ONLY,
             Settings.VIEW_ONLY_COMMENTS,
@@ -506,6 +508,7 @@ public final class SettingsBackup {
             Settings.COMMENT_BLOCK_BUTTON,
             Settings.REACTOR_BLOCK_BUTTON,
             Settings.HOLD_REACTOR_PICTURE,
+            Settings.TAP_REACTOR_PICTURE,
             Settings.POST_MENU_BLOCK,
             Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS,
             Settings.HIDE_SHOP_LINK_COMMENTS,
@@ -3534,6 +3537,9 @@ public final class SettingsBackup {
                 // A file's switches go in without their rows, whose change listener is what starts
                 // or ends the break count while the screen under the settings stays resumed.
                 BreakTimer.switched();
+                // And what turns Hide seen posts off forgets the list, as its row going off does. Only
+                // a hook finding it off did that, so turning it back on first kept the old list.
+                if (Boolean.FALSE.equals(changes.get(Settings.HIDE_SEEN_POSTS))) SeenPosts.clear();
                 return changes.size();
             } catch (Setting.BatchFailed failed) {
                 throw new ApplyFailed(failed.restored, failed);

@@ -196,9 +196,14 @@ public class UnsendPickingTest {
     /** An activity showing a chat list with [rows], and the Delete bar over it. */
     private Activity showing(Object... rows) {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
-        FrameLayout frame = new FrameLayout(activity);
         ChatList list = new ChatList(activity);
         list.rows.addAll(Arrays.asList(rows));
+        return showingList(activity, list);
+    }
+
+    /** [activity] showing [list], and the Delete bar over it. */
+    private Activity showingList(Activity activity, View list) {
+        FrameLayout frame = new FrameLayout(activity);
         frame.addView(list);
         activity.setContentView(frame);
         bar = new Bar(frame);
@@ -272,6 +277,22 @@ public class UnsendPickingTest {
         on();
         Activity activity = showing(new Holder(a), new Divider(), new Holder(b), new Holder(c));
         messengerPicks(b, true);
+        TextView chip = chip(activity);
+        chip.performClick();
+        assertEquals(Arrays.asList("a+", "b+", "c+"), calls);
+        says("Unselect all", chip);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /**
+     * 591 keeps the rows in the list's adapter's binder, past what the list search read of the view, and each row's
+     * message behind its render info, past what the row search read of the holder's component tree (#429).
+     */
+    @Test public void selectAllReadsTheRowsFrom591sAdapterAndBinder() {
+        on();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        showingList(activity, Chat591.list(activity, Chat591.text(a), Chat591.date(), Chat591.photo(b), Chat591.text(c)));
+        messengerPicks(c, true);
         TextView chip = chip(activity);
         chip.performClick();
         assertEquals(Arrays.asList("a+", "b+", "c+"), calls);

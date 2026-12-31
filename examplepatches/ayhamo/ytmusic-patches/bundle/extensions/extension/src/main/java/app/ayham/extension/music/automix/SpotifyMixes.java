@@ -477,8 +477,8 @@ final class SpotifyMixes {
             lanes.put("fx", d);
         }
         // no bars: a lane still named is drawn over the mix's own length, else that length is lost and the
-        // mix plays the default seconds (spotify-mixes.md rule 4; bearsjourney's 5 s How Deep Is Your Love >
-        // Shake It Off played over 12 s, 2026-12-11)
+        // mix plays the default seconds (spotify-mixes.md rule 4; a 5 s Spotify mix
+        // played over 12 s, 2026-12-11)
         if (bars == 0) for (String k : new String[]{"volume", "eq", "effect"}) {
             Object v = lanes.get(k);
             if (!(v instanceof String) || "none".equals(v)) continue;

@@ -16,10 +16,13 @@ export type Feature =
   | 'unsafetyBadge'
   | 'thumbnailPreview'
   | 'swipeTabs'
+  | 'hideKujiRequest'
   | 'newWorksTab'
   | 'dailyAttendance'
   | 'modelStatus'
+  | 'hideDefaultChatSets'
   | 'hideChatSets'
+  // The query parameter editor. Stored under this name since it took only SVG images.
   | 'svgParams'
   | 'composerGuard'
   | 'scrolledPress'
@@ -29,6 +32,7 @@ const OFF_AT_FIRST: ReadonlySet<Feature> = new Set<Feature>([
   'newWorksTab',
   'dailyAttendance',
   'hideChatSets',
+  'hideKujiRequest',
 ]);
 
 /** What the user turned on or off, also features this version does not know. */

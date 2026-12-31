@@ -326,6 +326,8 @@ Only reels from accounts I follow	只看我追蹤的帳號的 Reels
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Reels 分頁只顯示你追蹤的人和粉絲專頁的 Reels，從 Facebook 載入的下一批開始。分頁可能需要更久才會填滿。預設停用。
 Filters ran out of reels, so these aren't filtered.	篩選器已無可用 Reels，這些未經篩選。
 Home ends here. Suggested posts past it are hidden.	首頁到此為止。之後的推薦貼文已隱藏。
+Home ends here. Posts past it are ones you've seen.	首頁到此為止。之後的貼文你都看過了。
+Home ends here. Suggested and seen posts past it are hidden.	首頁到此為止。之後的推薦貼文和看過的貼文已隱藏。
 Download quality	下載畫質
 Choose quality on each save	每次儲存時選擇畫質
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Reels 的下載按鈕和影片的「下載到手機」會先列出畫質，儲存你選的那一個。下載畫質設定保持不變。
@@ -502,6 +504,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	預設留言排序
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	使用下方的排序方式。在貼文中另選的排序會保留至重新啟動為止。留言連結仍使用 Facebook 原有排序。
+Comment order in post menus	貼文選單中的留言排序
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	在貼文的三點選單中加入留言排序，適用於留言沒有排序可選的帳號。在那裡選擇的排序會用來開啟該貼文的留言，直到重新啟動為止。
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	隱藏 Meta AI 留言摘要
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row
@@ -2814,6 +2818,8 @@ Block button on reaction lists	心情列表上的封鎖按鈕
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	在對貼文表達心情的人員清單中，每一列的按鈕（例如加朋友或傳送訊息）會變成封鎖。點一下就會開啟 Facebook 自己的封鎖畫面。
 Hold a profile picture to see it bigger	長按大頭貼查看大圖
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	在對貼文表達心情的人員清單中，長按某人的大頭貼即可查看大圖。點一下或按返回即可關閉，一般點按仍會開啟對方的個人檔案。開啟後，清單會載入更大的大頭貼。
+Open the picture with a tap	點一下即可開啟大頭貼
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	啟用「長按大頭貼查看大圖」後，點一下某人的大頭貼也會開啟大圖。點一下名字或這一列的其他位置仍會開啟對方的個人檔案。
 Couldn't open Block for this person.	無法為這個人開啟封鎖。
 this person	這個人
 Most viewed on profile Reels	個人檔案 Reels 依觀看次數排序
@@ -4146,3 +4152,14 @@ Reaction face size	心情圖示大小
 How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	貼文下方、留言頂端和留言上的心情圖示大小，以 Facebook 大小的百分比表示，範圍 %1$s 到 %2$s。留空則使用 %3$s。變更會在之後顯示的貼文上生效.
 Reaction faces show at %1$s percent of Facebook's size.	心情圖示以 Facebook 大小的百分之 %1$s 顯示.
 Full-screen videos and reels lose the count under their Like icon too.	全螢幕影片與 Reels 的「讚」圖示下方的數字也會消失。
+Mark as read	標為已讀
+Marked as read. Home won't show it again.	已標為已讀。首頁不會再顯示它。
+Show seen posts until Facebook restarts	在 Facebook 重新啟動前顯示看過的貼文
+Seen posts are hidden again.	看過的貼文已重新隱藏。
+Seen posts show on Home until Facebook restarts. Pull Home down to load them.	在 Facebook 重新啟動前，看過的貼文會顯示在首頁上。下拉首頁即可載入。
+Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	暫時讓看過的貼文回到首頁。開關和清單維持不變。
+Push notifications need %1$s	推播通知需要 %1$s
+This phone doesn't have it. Install it, then restart Facebook.	這支手機沒有安裝。請安裝，然後重新啟動 Facebook。
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	這支手機裝的是 %1$s。請安裝上面提到的那個，或在 %2$s 中選擇 %1$s 後重新修補 Facebook。
+Ambient mode behind reels	Reels 背後的氛圍模式
+The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Reels 或全螢幕影片沒有填滿螢幕時，周圍的黑邊會改為顯示它顏色的柔和暗化版本。整個畫面保持完整。

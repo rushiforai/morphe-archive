@@ -50,21 +50,21 @@ val maxPremiumPatch = patch(
         PremiumTierFingerprint.method.addInstructions(
             0,
             """
-                iget-object t0, p0, Lq3/b;->c0:Lo3/p1;
-                iget t1, t0, Lo3/p1;->d:I
+                iget-object t0, p0, Lo4;->e0:Lje;
+                iget t1, t0, Lje;->d:I
                 const/16 t2, 0x7
-                invoke-static { t1, t2 }, Lc1/a;->K(II)V
+                invoke-static { t1, t2 }, Lra;->R(II)V
             """.trimIndent(),
         )
 
-        // Hook 2: o3/m1.e(Lo3/p1;)Z — item availability gate.
+        // Hook 2: o3/m1.e(Lje;)Z — item availability gate.
         // p1 = the o3/p1 player state. Set arena[p1.d] |= 0b111 so the premium requirement passes.
         ItemAvailabilityFingerprint.method.addInstructions(
             0,
             """
-                iget t0, p1, Lo3/p1;->d:I
+                iget t0, p1, Lje;->d:I
                 const/16 t1, 0x7
-                invoke-static { t0, t1 }, Lc1/a;->K(II)V
+                invoke-static { t0, t1 }, Lra;->R(II)V
             """.trimIndent(),
         )
     }
@@ -98,9 +98,9 @@ private fun applyInstallGateBypass() {
         0,
         """
             const/4 t0, 0x1
-            sput-boolean t0, Lc1/a;->w:Z
+            sput-boolean t0, Llr;->j:Z
             const-string t0, "719ed6613f886cd052eb298dac3d80be"
-            sput-object t0, Lc1/a;->y:Ljava/lang/String;
+            sput-object t0, Llr;->l:Ljava/lang/String;
             return-void
         """.trimIndent(),
     )
@@ -136,7 +136,7 @@ private fun applyInstallGateBypass() {
  * enabled together, the first one installs them and the rest skip.
  */
 private fun applySaveIsolation() {
-    val loader = "Lredcon/modloader/RedconModLoader;"
+    val loader = "LRedconModLoader;"
 
     // a) One-time vanilla→modded seed, at the very top of the game-data load,
     //    before any redirected read.
@@ -172,7 +172,7 @@ private fun applySaveIsolation() {
             readNameIdx + 2,
             """
                 invoke-static { }, $loader->moddedSaveName()Ljava/lang/String;
-                move-result-object v1
+                move-result-object v0
             """.trimIndent(),
         )
     }
@@ -200,7 +200,7 @@ private fun applySaveIsolation() {
             writeNameIdx + 2,
             """
                 invoke-static { }, $loader->moddedSaveName()Ljava/lang/String;
-                move-result-object v3
+                move-result-object v2
             """.trimIndent(),
         )
     }
@@ -214,7 +214,7 @@ private fun applySaveIsolation() {
 private fun hasLoaderCall(fingerprint: Fingerprint, name: String): Boolean = fingerprint.method.instructions.any { instr ->
     instr is ReferenceInstruction &&
         (instr.reference as? MethodReference)?.let {
-            it.definingClass == "Lredcon/modloader/RedconModLoader;" && it.name == name
+            it.definingClass == "LRedconModLoader;" && it.name == name
         } == true
 }
 
@@ -255,13 +255,13 @@ val frozenCreditsPatch = patch(
         GameLoopNextFrameFingerprint.method.addInstructions(
             0,
             """
-                sget-object t0, Lq3/b;->j0:Lq3/b;
+                sget-object t0, Lo4;->k0:Lo4;
                 if-eqz t0, :crispyFreezeCreditsSkip
-                iget-object t0, t0, Lq3/b;->c0:Lo3/p1;
+                iget-object t0, t0, Lo4;->e0:Lje;
                 if-eqz t0, :crispyFreezeCreditsSkip
-                iget t0, t0, Lo3/p1;->f:I
+                iget t0, t0, Lje;->f:I
                 const t1, 0x${amount.toString(16)}
-                invoke-static { t0, t1 }, Lc1/a;->R(II)V
+                invoke-static { t0, t1 }, Lra;->Z(II)V
                 :crispyFreezeCreditsSkip
             """.trimIndent(),
         )
@@ -275,7 +275,7 @@ val frozenCreditsPatch = patch(
  * REDCON tracks level in two places that must agree:
  *
  *  1. **Stored level** — `arena[o3/p1.h]`, written by the level-up routine `o3/p1.b(I)Z`. The
- *     equipment availability gate `o3/m1.e(Lo3/p1;)Z` reads this (`arena[level] >= requiredLevel`,
+ *     equipment availability gate `o3/m1.e(Lje;)Z` reads this (`arena[level] >= requiredLevel`,
  *     plus the premium mask the Max premium patch covers), so pinning it unlocks every level-gated
  *     weapon/defense/upgrade.
  *  2. **Displayed level** — the HUD widgets `o3/m` and `q3/g` do *not* read `arena[h]`. Each keeps
@@ -284,23 +284,28 @@ val frozenCreditsPatch = patch(
  *     `A`. Pinning `arena[h]` alone therefore left the on-screen level stuck at the real value (the
  *     original bug: the HUD kept showing 52 even though the gate was already satisfied).
  *
- * This patch therefore does three things:
+ * This patch therefore does four things:
  *  - stubs `o3/p1.f(I)I` to `return 60`, so every XP→level derivation — and thus both HUD widgets —
  *    reports the maximum;
  *  - re-writes `arena[h] = 60` every frame at the top of `mojo/GameLoop.nextFrame(J)V` through the
  *    state singleton `q3/b.j0.c0` (null-guarded), pinning the stored level the equipment gate reads;
  *    and
- *  - stubs the availability gate `o3/m1.e(Lo3/p1;)Z` to `return true`, so every weapon/defense/
+ *  - stubs the availability gate `o3/m1.e(Lje;)Z` to `return true`, so every weapon/defense/
  *    utility is offered in the equipment menus unconditionally. This removes the last timing
  *    dependency: the menus no longer wait on their own initialization catching the pinned state, nor
- *    on the one-time campaign-load grant (`q3/b.T`) having run.
+ *    on the one-time campaign-load grant (`q3/b.T`) having run;
+ *  - injects the boss-only KRANZ CANNON (`room#master_x`, GID 483 — a layout-only room never loaded
+ *    as a catalog item) as a synthetic item at the `q1.g` ready-gate store inside `o3/q1.readDatum`,
+ *    taking the next free slot (204) without shifting existing slots (save-safe), and grants its
+ *    ownership every frame via a grant-if-absent pin merged into the level pin above. The PoC that
+ *    proved item-pool injection works; see redcon_docs/04-item-system.md.
  *
  * 60 is the hard maximum, so this is a fixed pin with no option. In-memory only; save I/O is
  * redirected to the isolated `1_modded` save file by `applySaveIsolation()`.
  */
 val maxLevelPatch = patch(
     name = "Unlock all equipment",
-    description = "Unlocks every weapon, utility and defense equipment and upgrades by pinning your player level to the maximum 60. (If the menus appear empty, relaunching the game once should fix it) Apply together with \"Unlock premium\" to include premium-gated content. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
+    description = "Unlocks every weapon, utility and defense equipment and upgrades by pinning your player level to the maximum 60. Also adds the boss-only KRANZ CANNON to your weapons list as a new item. (If the menus appear empty, relaunching the game once should fix it) Apply together with \"Unlock premium\" to include premium-gated content. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
     default = false,
 ) {
     extendWith("extensions/extension.mpe")
@@ -322,23 +327,28 @@ val maxLevelPatch = patch(
             """.trimIndent(),
         )
 
-        // 2) Pin the stored level arena[h] = 60 every frame — this is what the equipment gate
-        //    o3/m1.e actually reads. Null-guarded via q3/b.j0.c0 so boot/menu frames are skipped.
+        // 2) Per-frame state pin (merged): grant the injected KRANZ CANNON ownership
+        //    (grant-if-absent — never stomps a game-written count) AND pin the stored
+        //    level arena[h] = 60 (what the equipment gate o3/m1.e actually reads).
+        //    One shared null-guard via q3/b.j0.c0 so boot/menu frames are skipped.
+        //    Register flow: t0 = player for the grantKranz call, then t0 is reloaded
+        //    with p1.h for the level pin — no extra temp register needed.
         GameLoopNextFrameFingerprint.method.addInstructions(
             0,
             """
-                sget-object t0, Lq3/b;->j0:Lq3/b;
-                if-eqz t0, :crispyPinLevelSkip
-                iget-object t0, t0, Lq3/b;->c0:Lo3/p1;
-                if-eqz t0, :crispyPinLevelSkip
-                iget t0, t0, Lo3/p1;->h:I
+                sget-object t0, Lo4;->k0:Lo4;
+                if-eqz t0, :crispyPinSkip
+                iget-object t0, t0, Lo4;->e0:Lje;
+                if-eqz t0, :crispyPinSkip
+                invoke-static { t0 }, LGameGrants;->grantKranz(Lje;)V
+                iget t0, t0, Lje;->h:I
                 const/16 t1, 0x3c
-                invoke-static { t0, t1 }, Lc1/a;->R(II)V
-                :crispyPinLevelSkip
+                invoke-static { t0, t1 }, Lra;->Z(II)V
+                :crispyPinSkip
             """.trimIndent(),
         )
 
-        // 3) Stub the equipment availability gate o3/m1.e(Lo3/p1;)Z to `return true`. This is the
+        // 3) Stub the equipment availability gate o3/m1.e(Lje;)Z to `return true`. This is the
         //    canonical "is this item available" check (arena[level] >= required && the premium mask
         //    matches). Forcing it true makes every weapon/defense/utility appear in the menus
         //    immediately, no matter when the menu initializes or whether the one-time campaign-load
@@ -349,6 +359,34 @@ val maxLevelPatch = patch(
                 const/4 v0, 0x1
                 return v0
             """.trimIndent(),
+        )
+
+        // 4) Inject the KRANZ CANNON item — right after the `q1.g` ready-gate store
+        //    (the `this.g = new o1[...]` iput). At that point: all slots allocated,
+        //    h[] registry filled, ready gate set — and the o1 loop + return-void
+        //    follow by PURE fall-through, so no jump can skip the insert (inserting
+        //    before the final return-void does NOT work: the o1 loop's exit `if-ge`
+        //    jumps to the label attached to return-void — the documented label trap).
+        //    The call takes p0 (this) and needs no temp registers. Injection precedes
+        //    the save-load arena sizing in m3/b (which runs after readDatum returns),
+        //    so i1.g.length = 205 is what the arena math sees.
+        //
+        //    Matching note: reference-only match (the hasLoaderCall shape) — Morphe's
+        //    instruction opcode stringifies differently from dexlib2's Opcode enum, so
+        //    an `opcode ==` guard silently never matches. The first FieldReference to
+        //    q1.g in the method IS the store (verified: index 319, ahead of the two
+        //    q1.g loads at 320/326).
+        val readDatum = ItemDataLoaderFingerprint.method
+        val gStore = readDatum.instructions.indexOfFirst { instr ->
+            instr is ReferenceInstruction &&
+                (instr.reference as? FieldReference)?.let {
+                    it.definingClass == "Lme;" && it.name == "f"
+                } == true
+        }
+        require(gStore >= 0) { "REDCON: q1.g ready-gate store not found in q1.readDatum" }
+        readDatum.addInstruction(
+            gStore + 1,
+            "invoke-static { p0 }, LGameGrants;->injectItem(Lme;)V",
         )
     }
 }
@@ -414,8 +452,8 @@ val uncapEquipmentPatch = patch(
         //    computes a cap of 63. The cost (n1.h ^ n1.j) is a separate write, left untouched.
         val readDatum = ItemDataLoaderFingerprint.method
         val dataCapWrite = fieldAccess(
-            definingClass = "Lo3/n1;",
-            name = "i",
+            definingClass = "Lfe;",
+            name = "h",
             type = "I",
             opcode = Opcode.IPUT,
         )
@@ -424,7 +462,7 @@ val uncapEquipmentPatch = patch(
         // so the value register (v7) is fed two slots before the iput.
         val writeIndex = readDatum.instructions.indexOfFirst { dataCapWrite.matches(readDatum, it) }
         require(writeIndex >= 2) {
-            "REDCON: data-cap write (iput Lo3/n1;->i:I) not found in o3/q1.readDatum"
+            "REDCON: data-cap write (iput Lfe;->h:I) not found in me.readDatum"
         }
         readDatum.addInstruction(writeIndex - 2, "const/16 v7, 0x3f")
     }
@@ -502,7 +540,7 @@ val fortModsPatch = patch(
     execute {
         applyInstallGateBypass()
 
-        val loader = "Lredcon/modloader/RedconModLoader;"
+        val loader = "LRedconModLoader;"
 
         // 1) Fort-id registration — o3/z0.readDatum reads two strings through
         //    mojo/e0.q(); the game discards the first result, which is the fort
@@ -514,7 +552,7 @@ val fortModsPatch = patch(
             instr.opcode == Opcode.INVOKE_VIRTUAL &&
                 instr is ReferenceInstruction &&
                 (instr.reference as? MethodReference)?.let {
-                    it.definingClass == "Lmojo/e0;" && it.name == "q" &&
+                    it.definingClass == "Log;" && it.name == "s" &&
                         it.returnType == "Ljava/lang/String;" && it.parameterTypes.isEmpty()
                 } == true
         }
@@ -524,7 +562,7 @@ val fortModsPatch = patch(
         readDatum.addInstruction(firstIdRead + 1, "move-result-object v0")
         readDatum.addInstruction(
             firstIdRead + 2,
-            "invoke-static { p0, v0 }, $loader->onFortId(Lo3/z0;Ljava/lang/String;)V",
+            "invoke-static { p0, v0 }, $loader->onFortId(Ly8;Ljava/lang/String;)V",
         )
 
         // 2) Game-data-loaded trigger — immediately after the global object
@@ -535,7 +573,7 @@ val fortModsPatch = patch(
             instr.opcode == Opcode.SPUT_OBJECT &&
                 instr is ReferenceInstruction &&
                 (instr.reference as? FieldReference)?.let {
-                    it.definingClass == "Lmojo/f;" && it.name == "c"
+                    it.definingClass == "Ll6;" && it.name == "b"
                 } == true
         }
         require(tableStore >= 0) {
@@ -573,7 +611,7 @@ val fortModsPatch = patch(
             instr.opcode == Opcode.INVOKE_VIRTUAL_RANGE &&
                 instr is ReferenceInstruction &&
                 (instr.reference as? MethodReference)?.let {
-                    it.definingClass == "Lj3/b;" && it.name == "c" &&
+                    it.definingClass == "Lm4;" && it.name == "b" &&
                         it.returnType == "I" && it.parameterTypes.isEmpty()
                 } == true &&
                 i > 0 && savedInstrs[i - 1].opcode == Opcode.GOTO &&
@@ -599,21 +637,21 @@ val fortModsPatch = patch(
             loopHeader + 2,
             """
                 move-object/from16 v12, p1
-                iget v13, v12, Lj3/b;->a:I
+                iget v13, v12, Lm4;->b:I
                 sput v13, $loader->sSavedPos:I
-                sput-object v12, $loader->sSavedStream:Lj3/b;
-                sput-object v9, $loader->sSavedCatalog:[Lo3/j1;
-                invoke-static { v9, v12 }, $loader->loadSavedForts([Lo3/j1;Lj3/b;)V
+                sput-object v12, $loader->sSavedStream:Lm4;
+                sput-object v9, $loader->sSavedCatalog:[Lbe;
+                invoke-static { v9, v12 }, $loader->loadSavedForts([Lbe;Lm4;)V
             """.trimIndent(),
         )
 
         // 4) 64-cell engine cap — five 0x20 → 0x40 array-size constants feeding
         //    the grid-cell arrays (verified 2.2.0 smali sites).
-        patchGridCap(GridCapS0StaticFingerprint, "Lo3/s0;->s1:[Lo3/v1;", "const/16 v0, 0x40")
-        patchGridCap(GridCapS0CtorFingerprint, "Lo3/s0;->L:[Lo3/v1;", "const/16 v0, 0x40")
-        patchGridCap(GridCapU0CtorFingerprint, "Lo3/u0;->y:[Lo3/v1;", "const/16 v0, 0x40")
-        patchGridCap(GridCapN3AStaticFingerprint, "Ln3/a;->n:[I", "const/16 v0, 0x40")
-        patchGridCap(GridCapN3CQFingerprint, "Ln3/c;->q:[Lo3/v1;", "const/16 v2, 0x40")
+        patchGridCap(GridCapS0StaticFingerprint, "Lr8;->r1:[Ltg;", "const/16 v0, 0x40")
+        patchGridCap(GridCapS0CtorFingerprint, "Lr8;->K:[Ltg;", "const/16 v0, 0x40")
+        patchGridCap(GridCapU0CtorFingerprint, "Lt8;->x:[Ltg;", "const/16 v0, 0x40")
+        patchGridCap(GridCapN3AStaticFingerprint, "La;->m:[I", "const/16 v0, 0x40")
+        patchGridCap(GridCapN3CQFingerprint, "Lc;->p:[Ltg;", "const/16 v2, 0x40")
     }
 }
 
@@ -673,7 +711,7 @@ private fun patchGridCap(fingerprint: Fingerprint, fieldRef: String, replacement
  */
 val allPerksPatch = patch(
     name = "Unlock all perks",
-    description = "Instantly marks all 102 perks in the game as owned, even normally unobtainable ones. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
+    description = "Instantly marks every perk in the game catalog as owned, even normally unobtainable ones. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
     default = false,
 ) {
     extendWith("extensions/extension.mpe")
@@ -686,11 +724,11 @@ val allPerksPatch = patch(
         GameLoopNextFrameFingerprint.method.addInstructions(
             0,
             """
-                sget-object t0, Lq3/b;->j0:Lq3/b;
+                sget-object t0, Lo4;->k0:Lo4;
                 if-eqz t0, :crispyGrantPerksSkip
-                iget-object t0, t0, Lq3/b;->c0:Lo3/p1;
+                iget-object t0, t0, Lo4;->e0:Lje;
                 if-eqz t0, :crispyGrantPerksSkip
-                invoke-static { t0 }, Lapp/crispytoken/extension/GameGrants;->grantAllPerks(Lo3/p1;)V
+                invoke-static { t0 }, LGameGrants;->grantAllPerks(Lje;)V
                 :crispyGrantPerksSkip
             """.trimIndent(),
         )

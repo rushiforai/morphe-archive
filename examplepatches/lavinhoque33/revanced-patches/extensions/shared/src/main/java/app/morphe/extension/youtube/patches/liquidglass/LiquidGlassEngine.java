@@ -583,6 +583,16 @@ public final class LiquidGlassEngine {
         private FloatBuffer values = FloatBuffer.allocate(UNIFORM_VALUES);
         private float shownFrost = Float.NaN;
 
+        /** Only for immutable menu captures. The outer node already holds the finished shader output. */
+        @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+        boolean replay(Canvas canvas, float alpha) {
+            if (nodes == null || !nodes.layer.hasDisplayList() || !nodes.glass.hasDisplayList()) return false;
+
+            nodes.layer.setAlpha(alpha);
+            canvas.drawRenderNode(nodes.layer);
+            return true;
+        }
+
         /**
          * Draws the glass.
          *
@@ -639,6 +649,7 @@ public final class LiquidGlassEngine {
             }
 
             RenderNode layer = nodes.layer;
+            layer.setAlpha(1f);
             layer.setPosition(area);
             RecordingCanvas layerCanvas = layer.beginRecording();
             try {

@@ -38,10 +38,13 @@ public final class MessageMenu {
     static final String MARK = "violatv.message_menu";
     /** Room Twitch adds under its menu's measured height. */
     static final int ROOM = 20;
+    static final int MAX_USER_ID_DIGITS = 20;
 
     /** What a live message says and who sent it, as ViolaTV keeps it: strings only, no object of Twitch's. */
     static final class Seen {
         final String id;
+        /** The sender's numeric Twitch ID, separate from the message ID. */
+        String userId;
         final String login;
         final String name;
         /** The whole text, as it reads ("" for none), and the words alone, which are translated. */
@@ -401,8 +404,20 @@ public final class MessageMenu {
         Object room = tags == null ? null : tags.get("room-id");
         Seen seen = new Seen(idOf(message), login == null ? "" : login, name, ChatText.of(tokens), ChatText.words(tokens),
                 room == null ? null : String.valueOf(room), sent);
+        seen.userId = userId(tags == null ? null : tags.get("user-id"));
         seen.color = colorOf(tags == null ? null : tags.get("color"));
         return seen;
+    }
+
+    static String userId(Object raw) {
+        if (!(raw instanceof String)) return null;
+        String id = (String) raw;
+        if (id.isEmpty() || id.length() > MAX_USER_ID_DIGITS || id.charAt(0) == '0') return null;
+        for (int i = 0; i < id.length(); i++) {
+            char c = id.charAt(i);
+            if (c < '0' || c > '9') return null;
+        }
+        return id;
     }
 
     /** Lets ViolaTV's action-sheet rows measure their real text width and wrap up to two lines on narrow screens. */

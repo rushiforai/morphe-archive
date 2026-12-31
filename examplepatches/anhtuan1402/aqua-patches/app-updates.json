@@ -1,26 +1,26 @@
 {
-  "updated_at": "2026-12-28T02:13:20",
-  "bundle_version": "1.26.1",
+  "updated_at": "2026-12-31T02:50:27",
+  "bundle_version": "1.26.2",
   "apps": {
     "zalo": {
       "package": "com.zing.zalo",
-      "version": "1.26.1",
-      "notes": "* feat: support Morphe MicroG 8 and legacy microG for Zalo Drive and add Locket filter off buttons (9ad8f41)"
+      "version": "1.26.2",
+      "notes": "* fix: hide Facebook viewer dock and story/video ads, support Messenger 593 and fix Locket profile composer (8500e43)\n* fix(zalo): route Drive auth through Morphe MicroG 8 service and confirm native backup start (f540c83)\n* fix(zalo): restore native backup target validation and add manual Drive sync with progress and bounded retry on 26.12.02.r1 (fa4fabd)\n* fix(zalo): include Drive account views in backup diagnostics and fit the pending action (6d0f0d5)\n* fix(zalo): add microG diagnostics to the native pending Drive photo count (4ce5f19)\n* fix(zalo): select microG for Drive, refresh provider availability and report offline retries (6fef305)"
     },
     "facebook": {
       "package": "com.facebook.katana",
-      "version": "1.25.3",
-      "notes": "* fix(facebook): target 591 arm64 APKM 708120120 and correct variant guidance (b6f3509)\n* fix(facebook): preserve sponsored edge metadata, expand feed ad detection and decouple Reels pool discovery (590a406)"
+      "version": "1.26.2",
+      "notes": "* fix(facebook): filter cached Story ad buckets and dedicated Watch and Shorts promotion pools (e71d953)\n* fix: hide Facebook viewer dock and story/video ads, support Messenger 593 and fix Locket profile composer (8500e43)"
     },
     "messenger": {
       "package": "com.facebook.orca",
-      "version": "1.25.1",
-      "notes": "* fix(messenger,facebook): add support for Messenger 591.1.0.72.94 and Facebook 591.1.0.61.56 (da5ac9c)"
+      "version": "1.26.2",
+      "notes": "* fix: hide Facebook viewer dock and story/video ads, support Messenger 593 and fix Locket profile composer (8500e43)"
     },
     "locket": {
       "package": "com.locket.Locket",
-      "version": "1.26.1",
-      "notes": "* feat: support Morphe MicroG 8 and legacy microG for Zalo Drive and add Locket filter off buttons (9ad8f41)"
+      "version": "1.26.2",
+      "notes": "* feat(locket): add Caption Studio notes, palettes, countdown, battery and native music option (269fae5)\n* feat(locket): add 30 Vietnamese captions to the native photo picker on 2.6.2 (ffdde2b)\n* fix: hide Facebook viewer dock and story/video ads, support Messenger 593 and fix Locket profile composer (8500e43)"
     },
     "blockblast": {
       "package": "com.block.juggle",
@@ -29,8 +29,8 @@
     },
     "gboard": {
       "package": "com.google.android.inputmethod.latin",
-      "version": "1.26.1",
-      "notes": "* feat(gboard): apply Aqua Settings changes to the live keyboard in realtime (2390108)"
+      "version": "1.26.2",
+      "notes": "* fix(gboard): keep Clipboard Edit icon distinct from Back and enable full clipboard defaults (9fcf7f4)"
     },
     "mihome": {
       "package": "com.xiaomi.smarthome",

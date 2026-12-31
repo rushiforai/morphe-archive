@@ -54,6 +54,19 @@
     },
     {
       "paths": [
+        "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/diagnostics/ExitTraces.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "bd552484f4ed0e56c952af09ff272f54379797e0",
+      "via": [
+        "https://github.com/SysAdminDoc/hushfeed"
+      ],
+      "license": "GPL-3.0-only",
+      "changes": "The reader of the stack Android keeps with an ANR or a native crash, copied from the Instagram sibling unchanged but for package app.hushtelegram.extension.shared.diagnostics. The diagnostics report's Last exits section shows it."
+    },
+    {
+      "paths": [
         "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/settings/preference/ReopenSettingsAfterRestart.java",
         "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/settings/preference/ReportProblem.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/settings/ReportProblemForm.java"
@@ -239,9 +252,11 @@
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/VoicePlaylist.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/LockedVoice.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/VoiceChanger.java",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ProfileMusic.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/RegistrationDate.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/JoinDates.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ForwardDates.java",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ForwardCounts.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/MediaSizes.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/LocalNames.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/settings/RenamePrompt.java",
@@ -521,6 +536,9 @@
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/theme/PlainRepliesSupport.kt",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ChatListBanner.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/holiday/ChatListBannerSupport.kt",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/CenteredTitle.java",
+        "patches/src/main/kotlin/app/morphe/patches/telegram/misc/holiday/CenteredTitleSupport.kt",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/SystemEmoji.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/Bookmarks.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/settings/BookmarksPage.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/messagemenu/BookmarksSupport.kt",
@@ -580,9 +598,13 @@
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/volume/VideoSeekSupport.kt",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/VideoFiles.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/volume/VideoFilesSupport.kt",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/VideoDownloads.java",
+        "patches/src/main/kotlin/app/morphe/patches/telegram/misc/volume/VideoDownloadsSupport.kt",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/folders/HiddenAccountsSupport.kt",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/settings/PasscodePrompt.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/folders/AppPasscodeSupport.kt",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ChatLock.java",
+        "patches/src/main/kotlin/app/morphe/patches/telegram/misc/folders/ChatLockSupport.kt",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/SideMenu.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/SideMenuPanel.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ReactionAlerts.java",
@@ -646,6 +668,7 @@
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/DeleteAccount.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/DecoyAccounts.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/DuressWipe.java",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/SecretPrefs.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/analytics/DecoyAccountsSupport.kt",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/analytics/DuressWipeSupport.kt",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/messagemenu/HideForMeSupport.kt",

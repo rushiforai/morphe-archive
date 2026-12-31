@@ -5,6 +5,7 @@ import android.content.Context;
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.shared.ZaloEnv;
 
 /** Options that hide entries from the Messages tab list. */
 public final class MessagesTab {
@@ -20,6 +21,12 @@ public final class MessagesTab {
 
     public static boolean isMessageAdsHidden(Context context) {
         return NezumiPrefs.bool(context, NezumiPrefs.HIDE_MESSAGE_ADS, false);
+    }
+
+    /** Whether the Messages list gets its friend suggestions; {@code enabled} is Zalo's own switch. */
+    public static boolean showFriendSuggestions(boolean enabled) {
+        return enabled && !NezumiPrefs.bool(ZaloEnv.appContext(Patch.HIDE_FRIEND_SUGGESTIONS_IN_MESSAGES),
+            NezumiPrefs.HIDE_FRIEND_SUGGESTIONS, false);
     }
 
     /**

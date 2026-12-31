@@ -54,6 +54,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -377,7 +378,8 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
     public View onCreateView(LayoutInflater inflater, ViewGroup parent, Bundle savedInstanceState) {
         Context context = themed(getContext());
         View view = super.onCreateView(inflater.cloneInContext(context), parent, savedInstanceState);
-        view.setLayoutDirection(context.getResources().getConfiguration().getLayoutDirection());
+        // From the language: Telegram leaves the activity's configuration left to right in Arabic.
+        view.setLayoutDirection(Utils.languageLayoutDirection());
         return view;
     }
 
@@ -582,6 +584,9 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
         if (font != null) font.setSummary(fontFileSummary(getContext()));
         Preference code = findPreference(CODE_FONT_ROW);
         if (code != null) code.setSummary(codeFontSummary());
+        // Their passcode switches lock these lists, and a row naming the chats must say so at once.
+        refreshHiddenChatsRow();
+        refreshHiddenAccountsRow();
         refreshClearUrlsRows();
     }
 
@@ -806,6 +811,27 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                         return true;
                     });
                     folderTabs.addPreference(passcode);
+                }
+                if (PatchFamily.Capability.CHAT_LOCK.installed()) {
+                    SwitchPreference chatLock = toggle(context, Settings.CHAT_LOCK, L10n.t("Lock picked chats"),
+                            L10n.t("Chats you lock from the chat list's long press menu ask for your Telegram passcode before "
+                                    + "they open, from the chat list, search, a notification or a link alike. If Telegram "
+                                    + "unlocks with your fingerprint, so do locked chats. A chat stays unlocked until you leave "
+                                    + "Telegram. Turning this off asks for the passcode, and so does pausing HushTelegram while "
+                                    + "it's on. Names and message previews still show in the chat list and in notifications."));
+                    chatLock.setOnPreferenceChangeListener((row, value) -> {
+                        if (Boolean.TRUE.equals(value) && !AppPasscode.isSet()) {
+                            Utils.showToastLong(L10n.t("Set a Telegram passcode first."));
+                            return false;
+                        }
+                        if (Boolean.FALSE.equals(value) && chatLockOn()) {
+                            // Off, every locked chat opens freely, so it takes the passcode they ask for.
+                            askPasscode(() -> ((SwitchPreference) row).setChecked(false));
+                            return false;
+                        }
+                        return true;
+                    });
+                    folderTabs.addPreference(chatLock);
                 }
             }
             if (PatchFamily.Capability.ADMIN_CHATS.installed()) {
@@ -1572,15 +1598,43 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                         L10n.t("Keep view-once and timed media"), L10n.t("View-once and timed photos, videos and voice messages"
                                 + " someone sends you stay in the chat after you open them, with no timer. The sender doesn't"
                                 + " see them opened. Secret chats work as usual.")));
+                // Off by default: it lets the sender see kept media opened (#82). Its title names the
+                // media, since search results show it away from the switch above.
+                on(pages, PatchFamily.KEEP_DELETED_MESSAGES).addPreference(toggle(context, Settings.KEEP_TIMED_OPENED,
+                        L10n.t("Mark kept media opened with your read receipts"), L10n.t("Opening kept media tells the sender it was"
+                                + " opened whenever your read receipts go out, so it's gone for them as usual. Your copy stays."
+                                + " Mark as opened also sends that message's read receipt when Ghost mode holds it back.")));
             }
             if (PatchFamily.Capability.SECRET_TIMED.installed()) {
                 String secretSummary = L10n.t("Messages, photos and videos in secret chats"
                         + " stay on this phone when their self-destruct timer runs out. The other person's copy still"
                         + " disappears on their own timer, and they aren't told.");
-                // The other person's deletes in a secret chat are held only where the patch found them (#120).
-                if (PatchFamily.Capability.SECRET_DELETES.installed()) {
-                    secretSummary += " " + L10n.t("With Keep deleted messages on, a message the other person deletes in a"
-                            + " secret chat stays too, marked deleted.");
+                if (PatchFamily.Capability.SECRET_DELETES.installed() && PatchFamily.Capability.SECRET_HISTORY.installed()
+                        && PatchFamily.Capability.SECRET_CLEARED.installed()) {
+                    // With all three below kept, one pair of sentences names the page once instead of four that each
+                    // open with it (device pass, 2026-12-30). A build missing one keeps the sentences it has.
+                    secretSummary += " " + L10n.t("With Keep deleted messages on, a message whose timer ran out is marked"
+                            + " deleted, and one the other person deletes stays too, marked deleted. A secret chat they"
+                            + " delete stays in your chats with its messages, and if they clear its history for both of you,"
+                            + " its messages stay, marked deleted.");
+                } else {
+                    secretSummary += " " + L10n.t("With Keep deleted messages on, a message whose timer ran out is marked"
+                            + " deleted.");
+                    // The other person's deletes in a secret chat are held only where the patch found them (#120).
+                    if (PatchFamily.Capability.SECRET_DELETES.installed()) {
+                        secretSummary += " " + L10n.t("With Keep deleted messages on, a message the other person deletes"
+                                + " in a secret chat stays too, marked deleted.");
+                    }
+                    // So is a whole secret chat they delete for both of you, where the patch found it (#82).
+                    if (PatchFamily.Capability.SECRET_HISTORY.installed()) {
+                        secretSummary += " " + L10n.t("With Keep deleted messages on, a secret chat the other person"
+                                + " deletes stays in your chats with its messages.");
+                    }
+                    // And a secret chat's history they clear for both of you, where the patch found it (#82).
+                    if (PatchFamily.Capability.SECRET_CLEARED.installed()) {
+                        secretSummary += " " + L10n.t("With Keep deleted messages on, a secret chat's messages stay,"
+                                + " marked deleted, when the other person clears its history for both of you.");
+                    }
                 }
                 on(pages, PatchFamily.KEEP_DELETED_MESSAGES).addPreference(toggle(context, Settings.KEEP_SECRET_TIMED,
                         L10n.t("Keep self-destructing secret chat messages"), secretSummary));
@@ -1739,6 +1793,12 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                                 + " in a chat, pauses when you switch apps or lock your phone, and stays paused until you"
                                 + " tap it. Voice messages and music keep playing.")));
             }
+            if (PatchFamily.Capability.STOP_VIDEO_DOWNLOADS.installed()) {
+                on(pages, PatchFamily.KEEP_VIDEOS_MUTED).addPreference(toggle(context, Settings.STOP_VIDEO_DOWNLOADS,
+                        L10n.t("Stop a video's download when you close it"), L10n.t("A video you only watched stops"
+                                + " downloading when you close it or swipe to the next one. A download you started with"
+                                + " its arrow, or one Telegram started on its own, keeps going.")));
+            }
         }
         if (build.contains(PatchFamily.VOICE_ONE_AT_A_TIME)) {
             on(pages, PatchFamily.VOICE_ONE_AT_A_TIME).addPreference(toggle(context, Settings.VOICE_ONE_AT_A_TIME, L10n.t("Play voice messages one at a time"),
@@ -1749,6 +1809,12 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                         L10n.t("While your phone is locked, voice and round video messages don't start, resume or skip to the next one, "
                                 + "whether from headphones, a car, the notification or the lock screen. One that's already playing "
                                 + "finishes. Music and other videos play as usual.")));
+            }
+            if (PatchFamily.Capability.PROFILE_MUSIC.installed()) {
+                on(pages, PatchFamily.VOICE_ONE_AT_A_TIME).addPreference(toggle(context, Settings.PROFILE_MUSIC_KEEPS_PLAYING,
+                        L10n.t("Keep my music playing when I tap a profile's track"),
+                        L10n.t("A tap on the music on someone's profile opens the player without stopping what's playing. "
+                                + "With nothing playing, their track starts as usual.")));
             }
             if (PatchFamily.Capability.VOICE_CHANGER.installed()) {
                 on(pages, PatchFamily.VOICE_ONE_AT_A_TIME).addPreference(voiceChangerRow(context));
@@ -2172,6 +2238,11 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                         L10n.t("A forwarded message's header also shows the date and time it was first sent, after Forwarded from. "
                                 + "The date comes with the message, so nothing more is asked of Telegram.")));
             }
+            if (PatchFamily.Capability.FORWARD_COUNTS.installed()) {
+                on(pages, PatchFamily.SHOW_LOCAL_IDS).addPreference(toggle(context, Settings.FORWARD_COUNTS, L10n.t("Show how often posts were forwarded"),
+                        L10n.t("A channel post shows how many times it was forwarded, after its view count. "
+                                + "The number comes with the post, so nothing more is asked of Telegram.")));
+            }
             if (PatchFamily.Capability.MEDIA_SIZES.installed()) {
                 on(pages, PatchFamily.SHOW_LOCAL_IDS).addPreference(toggle(context, Settings.MEDIA_SIZES, L10n.t("Show file sizes on media"),
                         L10n.t("Photos, videos and GIFs show their file size in the top corner, every item of an album included. "
@@ -2244,6 +2315,12 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                         L10n.t("Banner picture zoom"), Settings.CHAT_LIST_BANNER_ZOOM, ChatListBanner.ZOOMS,
                         HushTelegramPreferenceFragment::bannerZoomSummary));
             }
+            if (PatchFamily.Capability.CENTERED_TITLES.installed()) {
+                on(pages, PatchFamily.HOLIDAY_LOOK).addPreference(toggle(context, Settings.CENTERED_TITLES, L10n.t("Centered titles"),
+                        L10n.t("Puts each screen's title in the middle of the top bar, with its subtitle under it. A title too long "
+                                + "to sit in the middle without running under the back arrow or the buttons stays where Telegram puts "
+                                + "it. Restart Telegram to see the change.")));
+            }
         }
         if (build.contains(PatchFamily.USE_SYSTEM_FONT)) {
             on(pages, PatchFamily.USE_SYSTEM_FONT).addPreference(toggle(context, Settings.USE_SYSTEM_FONT, L10n.t("Use system font"),
@@ -2254,6 +2331,12 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
             }
             if (PatchFamily.Capability.CODE_FONT.installed()) {
                 on(pages, PatchFamily.USE_SYSTEM_FONT).addPreference(codeFontRow(context));
+            }
+            if (PatchFamily.Capability.SYSTEM_EMOJI.installed()) {
+                on(pages, PatchFamily.USE_SYSTEM_FONT).addPreference(toggle(context, Settings.USE_SYSTEM_EMOJI, L10n.t("Use system emoji"),
+                        L10n.t("Emoji in chats, the chat list, the message box and the emoji keyboard are drawn in your phone's style "
+                                + "instead of Telegram's. Animated and custom emoji stay as they are, and so does any emoji your phone "
+                                + "can't draw. Restart Telegram to see the change.")));
             }
         }
         if (build.contains(PatchFamily.AMOLED_BLACK)) {
@@ -2799,9 +2882,18 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
     /** Pause, what it can't reach in this build, and the settings lock, which holds Pause too. */
     private void addPausePage(Context context, PreferenceScreen screen, Set<PatchFamily> build) {
         PreferenceCategory pause = category(screen, L10n.t("Pause"));
-        pause.addPreference(mark(toggle(context, BaseSettings.PAUSED, L10n.t("Pause HushTelegram"),
+        SwitchPreference paused = toggle(context, BaseSettings.PAUSED, L10n.t("Pause HushTelegram"),
                 L10n.t("After Telegram restarts, every switch except Debug logging acts as if it were off. Your "
-                        + "choices stay saved. Edits made when you patched stay in.")), SettingsIcons.PATCHED));
+                        + "choices stay saved. Edits made when you patched stay in."));
+        paused.setOnPreferenceChangeListener((row, value) -> {
+            if (Boolean.TRUE.equals(value) && pauseOpensALock()) {
+                // Paused, locked chats open and hidden chats and accounts show after the restart, so pausing takes the passcode they ask for.
+                askPasscode(() -> ((SwitchPreference) row).setChecked(true));
+                return false;
+            }
+            return true;
+        });
+        pause.addPreference(mark(paused, SettingsIcons.PATCHED));
         String stays = PatchFamily.staysWhilePausedSummary(build);
         if (stays != null) pause.addPreference(mark(info(context, L10n.t(STAYS_WHILE_PAUSED), stays), SettingsIcons.ABOUT));
         pause.addPreference(mark(new LockRow(context), SettingsIcons.PRIVACY));
@@ -3049,14 +3141,52 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
      * @return whether the save started; false when it was held back for an import or one is already on its way
      */
     static boolean save(AlertDialog dialog, BooleanSupplier write, Consumer<Boolean> then) {
+        return startSave(dialog, write, saved -> {
+            reach(dialog, true);
+            then.accept(saved);
+        });
+    }
+
+    /**
+     * {@link #save} for a dialog that closes once its pick is saved, written so the frame that takes
+     * it away has little else to draw (a sticker size pick took 62 to 74 ms to close against Cancel's
+     * 22). Once saved, the dialog goes first, with its controls left as they are since it's going.
+     * On the next turn of the main thread [row] shows [line] by drawing itself again rather than the
+     * whole page, then [done] runs. A save that didn't land puts the controls back in reach and runs
+     * [kept].
+     *
+     * <p>The line is read on that turn rather than with the write on the worker: it's a few words,
+     * and read there a pick saved right after this one would leave the row showing this one.
+     *
+     * @return whether the save started, as {@link #save} says
+     */
+    static boolean saveThenClose(AlertDialog dialog, BooleanSupplier write, Supplier<? extends CharSequence> line,
+                                 Preference row, Runnable done, Runnable kept) {
+        return startSave(dialog, write, saved -> {
+            if (!saved) {
+                reach(dialog, true);
+                kept.run();
+                return;
+            }
+            dialog.dismiss();
+            Utils.runOnMainThread(() -> {
+                CharSequence text = line.get();
+                if (row instanceof Row) ((Row) row).showLine(text);
+                else row.setSummary(text);
+                done.run();
+            });
+        });
+    }
+
+    /** The save behind {@link #save} and {@link #saveThenClose}, handing [finish] whether it was saved. */
+    private static boolean startSave(AlertDialog dialog, BooleanSupplier write, Consumer<Boolean> finish) {
         if (heldForImport()) return false;
         if (!SAVING.add(dialog)) return false;
         reach(dialog, false);
-        Consumer<Boolean> finish = saved -> {
+        Consumer<Boolean> landed = saved -> {
             SAVING.remove(dialog);
             if (!dialog.isShowing()) return;
-            reach(dialog, true);
-            then.accept(saved);
+            finish.accept(saved);
         };
         boolean queued = Utils.runInOrderOnBackgroundThread(() -> {
             boolean saved = false;
@@ -3064,10 +3194,10 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                 saved = write.getAsBoolean();
             } finally {
                 boolean result = saved;
-                Utils.runOnMainThread(() -> finish.accept(result));
+                Utils.runOnMainThread(() -> landed.accept(result));
             }
         });
-        if (!queued) finish.accept(false);
+        if (!queued) landed.accept(false);
         return true;
     }
 
@@ -3851,15 +3981,11 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
         show(new AlertDialog.Builder(context)
                 .setTitle(L10n.t("Sticker size"))
                 .setSingleChoiceItems(labels, savedStickerChoice(), (dialog, which) -> {
-                    boolean started = save((AlertDialog) dialog,
-                            () -> Settings.STICKER_SIZE.saveCommitted(StickerSize.CHOICES[which]), landed -> {
-                                if (landed) {
-                                    row.setSummary(stickerSizeSummary());
-                                    dialog.dismiss();
-                                } else {
-                                    checkSavedStickerSize((AlertDialog) dialog);
-                                    Utils.showToastLong(L10n.t("Couldn't save the size. Try again in a moment."));
-                                }
+                    boolean started = saveThenClose((AlertDialog) dialog,
+                            () -> Settings.STICKER_SIZE.saveCommitted(StickerSize.CHOICES[which]),
+                            HushTelegramPreferenceFragment::stickerSizeSummary, row, () -> { }, () -> {
+                                checkSavedStickerSize((AlertDialog) dialog);
+                                Utils.showToastLong(L10n.t("Couldn't save the size. Try again in a moment."));
                             });
                     if (!started) checkSavedStickerSize((AlertDialog) dialog);
                 })
@@ -4517,8 +4643,13 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
     }
 
     static String galleryFolderSummary() {
+        String label = galleryFolderLabel(Settings.GALLERY_FOLDER.savedValue());
+        if (PatchFamily.Capability.GALLERY_SCAN.installed()) {
+            return L10n.f("Photos and videos you save to the gallery go to %1$s. A folder you pick also gets a copy of"
+                    + " camera photos and automatic saves.", label);
+        }
         return L10n.f("Photos and videos you save to the gallery go to %1$s. Camera photos and automatic saving keep"
-                + " Telegram's folders.", galleryFolderLabel(Settings.GALLERY_FOLDER.savedValue()));
+                + " Telegram's folders.", label);
     }
 
     /** The folder names as a choice list, each with its icon in the chosen pack beside it, or plain names with none chosen. */
@@ -4865,7 +4996,7 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
     }
 
     /** Whether the hidden accounts are behind Telegram's passcode: the switch is on and there is a passcode to ask for. */
-    private static boolean accountsLockOn() {
+    static boolean accountsLockOn() {
         return Settings.HIDDEN_ACCOUNTS_LOCK.savedValue() && AppPasscode.isSet();
     }
 
@@ -4929,12 +5060,30 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
     }
 
     /** Whether the hidden chats are behind Telegram's passcode: the switch is on and there is a passcode to ask for. */
-    private static boolean passcodeOn() {
+    static boolean passcodeOn() {
         return Settings.HIDDEN_CHATS_PASSCODE.savedValue() && AppPasscode.isSet();
     }
 
+    /**
+     * Whether locked chats ask for Telegram's passcode: the lock is in this build, its switch is on and
+     * there is a passcode to ask for. Saved, not paused, since a pause would let them open freely.
+     */
+    static boolean chatLockOn() {
+        return PatchFamily.Capability.CHAT_LOCK.installed() && Settings.CHAT_LOCK.savedValue() && AppPasscode.isSet();
+    }
+
+    /**
+     * Whether pausing would open something Telegram's passcode guards: locked chats, or hidden chats or
+     * accounts behind their passcode switch. Paused from the switch, those all act as off after the restart.
+     */
+    static boolean pauseOpensALock() {
+        return chatLockOn()
+                || passcodeOn() && Settings.HIDDEN_CHATS.savedValue()
+                || accountsLockOn() && Settings.HIDE_ACCOUNTS.savedValue();
+    }
+
     /** Asks for Telegram's passcode over the page, then runs [granted]. */
-    private void askPasscode(Runnable granted) {
+    void askPasscode(Runnable granted) {
         Activity activity = getActivity();
         if (getView() == null || activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         Dialog prompt = PasscodePrompt.ask(activity, L10n.t("Passcode needed"), granted);
@@ -7042,6 +7191,10 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
          * review). A line put there later shows as before.
          */
         @Nullable CharSequence explained;
+        /** The line {@link #showLine} put in place of the summary, until the next setSummary. */
+        @Nullable private CharSequence shownLine;
+        /** The view this row was last drawn into, which the list may have handed to another row since. */
+        @Nullable private WeakReference<View> drawnInto;
 
         Row(Context context) {
             super(context);
@@ -7053,12 +7206,50 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
         }
 
         @Override
+        public CharSequence getSummary() {
+            return shownLine != null ? shownLine : super.getSummary();
+        }
+
+        @Override
+        public void setSummary(CharSequence summary) {
+            if (shownLine == null) {
+                super.setSummary(summary);
+                return;
+            }
+            shownLine = null;
+            CharSequence stored = super.getSummary();
+            super.setSummary(summary);
+            // The row shows the line, not the stored summary this may equal, so it's drawn again anyway.
+            if (TextUtils.equals(stored, summary)) notifyChanged();
+        }
+
+        /**
+         * Shows [line] as the summary by drawing only this row again, in the view it's on. A
+         * setSummary has the list build every row on show again, which a dialog closing over the
+         * page then waits for. A row that's off screen, or whose view now shows another row, takes
+         * the line the usual way.
+         */
+        void showLine(CharSequence line) {
+            View view = drawnInto == null ? null : drawnInto.get();
+            ListView list = view != null && view.getParent() instanceof ListView ? (ListView) view.getParent() : null;
+            int position = list == null ? AdapterView.INVALID_POSITION : list.getPositionForView(view);
+            if (position == AdapterView.INVALID_POSITION || list.getItemAtPosition(position) != this) {
+                setSummary(line);
+                return;
+            }
+            shownLine = line;
+            getView(view, list);
+        }
+
+        @Override
         protected void onBindView(View view) {
             super.onBindView(view);
+            drawnInto = new WeakReference<>(view);
             showAllText(view);
             ScreenColors.row(view, this);
             boolean behind = explained != null && TextUtils.equals(explained, getSummary());
             if (behind) DescriptionInfo.bind(view, this, ScreenColors.DEFAULT);
+            else DescriptionInfo.clear(view);
             view.setAccessibilityDelegate(!isSelectable() ? null
                     : behind ? new DescribedSemantics(this, Button.class) : new RowSemantics(this, Button.class));
         }
@@ -7130,6 +7321,7 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
             ScreenColors.row(view, this);
             boolean behind = DescriptionInfo.behindInfo(this);
             if (behind) DescriptionInfo.bind(view, this, ScreenColors.DEFAULT);
+            else DescriptionInfo.clear(view);
             // With the description behind the ?, a marked switch keeps only its red line in sight.
             TelegramSees.paint(view, this, ScreenColors.DEFAULT, behind && isEnabled()
                     && !DescriptionInfo.descriptionsShown(view.getContext()));
@@ -7282,6 +7474,7 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
             ScreenColors.row(view, this);
             boolean behind = isEnabled() && TextUtils.equals(restingSummary(), getSummary());
             if (behind) DescriptionInfo.bind(view, this, ScreenColors.DEFAULT);
+            else DescriptionInfo.clear(view);
             view.setAccessibilityDelegate(behind ? new DescribedSemantics(this, Button.class)
                     : new RowSemantics(this, Button.class));
         }

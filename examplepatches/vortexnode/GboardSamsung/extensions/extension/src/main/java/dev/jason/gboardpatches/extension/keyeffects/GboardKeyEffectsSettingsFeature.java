@@ -92,6 +92,26 @@ public final class GboardKeyEffectsSettingsFeature
                             h.refresh();
                         })));
 
+        GboardPatchesSettingsContract.ActionRow resetRow = new GboardPatchesSettingsContract.ActionRow(
+                text(ctx, R.string.gboard_patches_reset_section_title),
+                text(ctx, R.string.gboard_patches_reset_section_summary),
+                true,
+                false,
+                () -> dev.jason.gboardpatches.extension.settings.GboardPatchesResetManager
+                        .showResetConfirmDialog(
+                                host,
+                                text(ctx, R.string.gboard_patches_reset_section_confirm_title),
+                                text(ctx, R.string.gboard_patches_reset_section_confirm_message),
+                                text(ctx, R.string.gboard_patches_reset_confirm_action),
+                                text(ctx, R.string.gboard_patches_reset_cancel_action),
+                                () -> {
+                                    dev.jason.gboardpatches.extension.settings
+                                            .GboardPatchesResetManager.resetKeyEffects(ctx);
+                                    GboardPatchesSettingsContract.refresh(host);
+                                    GboardPatchesSettingsContract.showMessage(
+                                            host, text(ctx, R.string.gboard_patches_reset_section_done));
+                                }));
+
         return new GboardPatchesSettingsContract.Screen(
                 text(ctx, R.string.gboard_patches_key_effects_title),
                 text(ctx, R.string.gboard_patches_header_badge),
@@ -104,7 +124,7 @@ public final class GboardKeyEffectsSettingsFeature
                                 Collections.singletonList(masterRow)),
                         new GboardPatchesSettingsContract.Section(
                                 text(ctx, R.string.gboard_patches_key_effects_section_visual),
-                                Arrays.asList(studioRow, intensityRow))));
+                                Arrays.asList(studioRow, intensityRow, resetRow))));
     }
 
     private static String text(Context context, int resId) {

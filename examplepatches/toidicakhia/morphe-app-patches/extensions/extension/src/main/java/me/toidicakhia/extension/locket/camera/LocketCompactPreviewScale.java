@@ -13,6 +13,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.ui.LocketUiDensity;
 
 /**
  * Shrinks every dp-sized control (dock pill, Friends pill, avatars,
@@ -216,7 +217,10 @@ public final class LocketCompactPreviewScale {
                 || !LocketSettings.COMPACT_PREVIEW.isApplied()) {
             return;
         }
-        activityRef = new WeakReference<>(activity);
+        if (activityRef.get() != activity) {
+            activityRef = new WeakReference<>(activity);
+            densityApplied = false;
+        }
         applyDensity(activity);
         if (!callbacksRegistered) {
             Application application = activity.getApplication();
@@ -265,6 +269,10 @@ public final class LocketCompactPreviewScale {
         coverLayout = compactEligible;
         if (prevCoverLayout != coverLayout) {
             LocketCoverRail.onCoverLayoutChanged(activity);
+        }
+        // An explicit activity DPI takes precedence over automatic cover scaling.
+        if (LocketUiDensity.hasActivityOverride(activity)) {
+            return;
         }
         if (LocketSettings.isPaused() || !shouldApplyCompactDensity(widthPx, heightPx, systemDensityDpi)) {
             if (densityApplied) {

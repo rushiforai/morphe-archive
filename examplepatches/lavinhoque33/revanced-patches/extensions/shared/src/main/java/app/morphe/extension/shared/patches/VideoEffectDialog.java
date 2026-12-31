@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  */
 
@@ -22,7 +23,6 @@ import androidx.annotation.Nullable;
 import java.util.function.Consumer;
 
 import app.morphe.extension.shared.patches.VideoEffectsPatch.CustomEffect;
-import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.settings.preference.CustomDialogListPreference;
 import app.morphe.extension.shared.settings.preference.CustomDialogListPreference.ListPreferenceArrayAdapter;
 import app.morphe.extension.shared.settings.preference.VideoEffectEditor;
@@ -54,6 +54,7 @@ public final class VideoEffectDialog {
     public static SheetBottomDialog.SlideDialog create(Context context,
                                                        @Nullable @ColorInt Integer backgroundColor,
                                                        int animationDuration,
+                                                       Consumer<String> selectEffect,
                                                        Consumer<SheetBottomDialog.SlideDialog> onVideoNeedsReload) {
         SheetBottomDialog.DraggableLinearLayout mainLayout =
                 SheetBottomDialog.createMainLayout(context, backgroundColor);
@@ -79,7 +80,7 @@ public final class VideoEffectDialog {
             try {
                 ListPreferenceArrayAdapter adapter = (ListPreferenceArrayAdapter) parent.getAdapter();
                 String value = adapter.getEntryValue(position).toString();
-                SharedYouTubeSettings.VIDEO_EFFECT.save(value);
+                selectEffect.accept(value);
                 adapter.setSelectedValue(value);
                 adapter.notifyDataSetChanged();
 
@@ -123,6 +124,6 @@ public final class VideoEffectDialog {
                 CustomDialogListPreference.LAYOUT_REVANCED_CUSTOM_LIST_ITEM_CHECKED,
                 VideoEffectsPatch.getEffectEntries(),
                 VideoEffectsPatch.getEffectEntryValues(),
-                SharedYouTubeSettings.VIDEO_EFFECT.get());
+                VideoEffectsPatch.activeEffect());
     }
 }

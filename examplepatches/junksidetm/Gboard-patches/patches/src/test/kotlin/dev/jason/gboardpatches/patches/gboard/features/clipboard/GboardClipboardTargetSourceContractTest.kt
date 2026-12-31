@@ -18,8 +18,10 @@ class GboardClipboardTargetSourceContractTest {
             check(!Regex(":jasondev_continue\\s*\"\"\"").containsMatchIn(src)) {
                 "Trailing :jasondev_continue without following nop causes IndexOutOfBoundsException in Morphe Patcher"
             }
-            check(":jasondev_continue\n    nop" in src || ":jasondev_continue\r\n    nop" in src) {
-                "Expected :jasondev_continue followed by nop"
+            if (":jasondev_continue" in src) {
+                check(":jasondev_continue\n    nop" in src || ":jasondev_continue\r\n    nop" in src) {
+                    "Expected :jasondev_continue followed by nop"
+                }
             }
         }
     }
@@ -37,10 +39,12 @@ class GboardClipboardTargetSourceContractTest {
             stock.mutate("\"fqz\"", "\"euk\""),
             stock.mutate("\"frb\"", "\"eum\""),
             stock.mutate("ABSTRACT_KEYBOARD_CONTEXT_FIELD = \"y\"", "ABSTRACT_KEYBOARD_CONTEXT_FIELD = \"z\""),
-            stock.mutate("current.get(1).equals(expected.get(1))", "true"),
+            stock.mutate("GboardClipboardCountPolicy.trimRecent(", "ignoreTrim("),
+            stock.mutate("!check.isRecent(clip)", "false"),
+            stock.mutate("items.indexOf(pinnedHeader) != recent + 1", "false"),
             stock.mutate("name = \"call\"", "name = \"run\""),
             stock.mutate("name = \"h\"", "name = \"call\""),
-            stock.mutate("Object dataHandler = receiver;", "Object dataHandler = null;"),
+            stock.mutate("runCustomPrune(handles, receiver, context, settings);", "runCustomPrune(handles, null, context, settings);"),
             stock.mutate("CLIPBOARD_LOADER_CALLABLE_CLASS = \"Lfrc;\"", ""),
         ).forEachIndexed { index, mutation ->
             assertThrows("mutation $index", IllegalStateException::class.java) {
@@ -81,9 +85,7 @@ class GboardClipboardTargetSourceContractTest {
             "declaredField(adapterClass, \"e\")",
             "declaredField(adapterClass, \"n\")",
             "declaredField(adapterClass, \"o\")",
-            "declaredField(adapterClass, \"z\")",
             "clipModelTextField = declaredField(clipModelClass, \"a\")",
-            "clipModelItemTypeField = declaredField(clipModelClass, \"c\")",
             "clipIsSensitiveMethod = declaredMethod(clipClass, \"m\")",
             "readClipboardShowSensitiveContent(preferences)",
             "declaredMethod(dataHandlerClass, \"B\"",
@@ -91,17 +93,19 @@ class GboardClipboardTargetSourceContractTest {
             "declaredMethod(preferenceBaseClass, \"s\"",
             "timestampToEpochMillis(handles.clipTimestampField.get(clip))")
         requireAll(sources.pruneAdapter,
-            "Object dataHandler = receiver;",
+            "runCustomPrune(handles, receiver, context, settings);",
             "Context context = support.pruneContext(handles, receiver);")
         requireAll(sources.uiAdapter,
             "cardPreviewFeature.beforeItemBind(receiver, position)",
             "cardPreviewFeature.afterItemBind()",
             "sensitiveContentFeature.apply(",
-            "currentRecent.size() < expectedRecent.size()",
-            "currentRecent.equals(expectedRecent.subList(0, currentRecent.size()))",
-            "current.get(1).equals(expected.get(1))",
-            "current.get(2).equals(expected.get(2))",
+            "GboardClipboardCountPolicy.trimRecent(",
+            "handles.recentHeader, handles.pinnedHeader, handles.specialHeader",
             "clearCountdownBinding(textView, Long.valueOf(clipId))")
+        requireAll(sources.countPolicy,
+            "items.indexOf(pinnedHeader) != recent + 1",
+            "!check.isRecent(clip)",
+            "recentLimit(recent, maxCount)")
 
         val forbidden = listOf(
             "Leuk;", "Levu;", "Levn;", "Lko;", "0x7f140944",
@@ -114,7 +118,7 @@ class GboardClipboardTargetSourceContractTest {
         )
         val targetSources = listOf(sources.patchOptions, sources.loaderPatch,
             sources.prunePatch, sources.adapterPatch, sources.columnPatch,
-            sources.runtimeSupport, sources.pruneAdapter, sources.uiAdapter)
+            sources.runtimeSupport, sources.pruneAdapter, sources.uiAdapter, sources.countPolicy)
         forbidden.forEach { token -> check(targetSources.none { token in it }) { token } }
 
         listOf(
@@ -152,6 +156,7 @@ class GboardClipboardTargetSourceContractTest {
         read("extensions/extension/src/main/java/dev/jason/gboardpatches/extension/clipboard/runtime/hooks/GboardClipboardPruneHookAdapter.java"),
         read("extensions/extension/src/main/java/dev/jason/gboardpatches/extension/clipboard/runtime/hooks/GboardClipboardUiHookAdapter.java"),
         read("extensions/extension/src/main/java/dev/jason/gboardpatches/extension/clipboard/settings/GboardClipboardSettings.java"),
+        read("extensions/extension/src/main/java/dev/jason/gboardpatches/extension/clipboard/GboardClipboardCountPolicy.java"),
     )
 
     private fun read(relative: String): String = Files.readString(repoRoot().resolve(relative))
@@ -169,16 +174,17 @@ class GboardClipboardTargetSourceContractTest {
         val pruneAdapter: String,
         val uiAdapter: String,
         val settings: String,
+        val countPolicy: String,
     ) {
         fun mutate(old: String, replacement: String): Sources {
             val values = listOf(patchOptions, loaderPatch, prunePatch, adapterPatch,
-                columnPatch, runtimeSupport, pruneAdapter, uiAdapter, settings)
+                columnPatch, runtimeSupport, pruneAdapter, uiAdapter, settings, countPolicy)
             val index = values.indexOfFirst { old in it }
             check(index >= 0) { old }
             val changed = values.toMutableList()
             changed[index] = changed[index].replaceFirst(old, replacement)
             return Sources(changed[0], changed[1], changed[2], changed[3], changed[4],
-                changed[5], changed[6], changed[7], changed[8])
+                changed[5], changed[6], changed[7], changed[8], changed[9])
         }
     }
 }

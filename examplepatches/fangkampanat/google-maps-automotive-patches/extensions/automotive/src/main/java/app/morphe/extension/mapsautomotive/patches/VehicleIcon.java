@@ -91,13 +91,13 @@ public final class VehicleIcon {
             return new Choice(own.id, own, VehicleModels.OWN[first == stays ? 0 : 1]);
         }
 
-        String label(boolean thai) {
-            if (own != null) return own.label(thai);
+        String label(AppLanguage.Language language) {
+            if (own != null) return own.label(language);
             switch (icon) {
-                case CAR: return thai ? "รถเก๋ง" : "Car";
+                case CAR: return language.choose("Car", "รถเก๋ง", "Coche");
                 case SUV: return "SUV";
-                case TRUCK: return thai ? "รถกระบะ" : "Truck";
-                default: return thai ? "ลูกศร" : "Arrow";
+                case TRUCK: return language.choose("Truck", "รถกระบะ", "Camioneta");
+                default: return language.choose("Arrow", "ลูกศร", "Flecha");
             }
         }
 
@@ -283,16 +283,17 @@ public final class VehicleIcon {
 
     /** Injection point: the row title. */
     public static String getSettingsTitle(Context context) {
-        return UiDensityPatch.isThai(context) ? "ไอคอนรถ" : "Vehicle icon";
+        return UiDensityPatch.language(context).choose("Vehicle icon", "ไอคอนรถ", "Icono de vehículo");
     }
 
     /** Injection point: the row subtitle, the current choice. */
     public static String getSettingsSummary(Context context) {
-        boolean thai = UiDensityPatch.isThai(context);
+        AppLanguage.Language language = UiDensityPatch.language(context);
         if (!SafeMode.on(context, SafeMode.VEHICLE_ICON)) {
-            return (thai ? "ลูกศรชั่วคราว (เปิดคืนใน " : "Arrow for now (back on in ") + ReportPatch.reportPlace(context, thai) + ")";
+            return language.choose("Arrow for now (back on in ", "ลูกศรชั่วคราว (เปิดคืนใน ", "Flecha por ahora (se reactiva en ")
+                    + ReportPatch.reportPlace(context, language) + ")";
         }
-        return choice(context).label(thai);
+        return choice(context).label(language);
     }
 
     /** Injection point: the row's click action. */
@@ -353,21 +354,27 @@ public final class VehicleIcon {
 
     /** [asking]: the server's cars are not known yet (true) or could not be asked for (false); null: nothing to say. */
     private static Dialog chooser(Activity host, View container, String[] subtitle, Boolean asking) {
-        boolean thai = UiDensityPatch.isThai(host);
+        AppLanguage.Language language = UiDensityPatch.language(host);
         List<Choice> choices = choices(host);
         String[] labels = new String[choices.size()];
-        for (int i = 0; i < labels.length; i++) labels[i] = choices.get(i).label(thai);
+        for (int i = 0; i < labels.length; i++) labels[i] = choices.get(i).label(language);
         int selected = index(choices, choice(host));
         String message = !VehicleModels.hasServer()
-                ? (thai ? "ไอคอนโหลดจาก Google ครั้งเดียว (ไม่เกิน 0.3 MB)" : "An icon is downloaded from Google once (up to 0.3 MB).")
-                : (thai ? "ไอคอนที่เลือกโหลดครั้งเดียว (ไม่เกิน 0.3 MB) รถเก๋ง SUV และรถกระบะมาจาก Google รถรุ่นอื่นมาจากเซิร์ฟเวอร์ของ Maps Car"
-                : "The icon you choose is downloaded once (up to 0.3 MB). Car, SUV and Truck come from Google, other cars from the Maps Car server.");
-        message += thai ? " ระหว่างโหลดจะเห็นไอคอนเดิมก่อน ถ้าแสดงไอคอนไม่ได้จะเห็นลูกศร"
-                : " Until then you see the one you have now. If an icon can't be shown, you see the arrow.";
-        if (Boolean.TRUE.equals(asking)) message += thai ? "\n\nกำลังหารถรุ่นอื่น…" : "\n\nLooking for other cars…";
+                ? language.choose("An icon is downloaded from Google once (up to 0.3 MB).",
+                "ไอคอนโหลดจาก Google ครั้งเดียว (ไม่เกิน 0.3 MB)",
+                "El icono se descarga de Google una vez (hasta 0,3 MB).")
+                : language.choose("The icon you choose is downloaded once (up to 0.3 MB). Car, SUV and Truck come from Google, other cars from the Maps Car server.",
+                "ไอคอนที่เลือกโหลดครั้งเดียว (ไม่เกิน 0.3 MB) รถเก๋ง SUV และรถกระบะมาจาก Google รถรุ่นอื่นมาจากเซิร์ฟเวอร์ของ Maps Car",
+                "El icono que elijas se descarga una vez (hasta 0,3 MB). Coche, SUV y Camioneta vienen de Google; los demás coches, del servidor de Maps Car.");
+        message += language.choose(" Until then you see the one you have now. If an icon can't be shown, you see the arrow.",
+                " ระหว่างโหลดจะเห็นไอคอนเดิมก่อน ถ้าแสดงไอคอนไม่ได้จะเห็นลูกศร",
+                " Hasta entonces ves el actual. Si un icono no se puede mostrar, ves la flecha.");
+        if (Boolean.TRUE.equals(asking)) message += language.choose("\n\nLooking for other cars…", "\n\nกำลังหารถรุ่นอื่น…",
+                "\n\nBuscando otros coches…");
         if (Boolean.FALSE.equals(asking)) {
-            message += thai ? "\n\nยังโหลดรายชื่อรถรุ่นอื่นไม่ได้ เช็กอินเทอร์เน็ตแล้วเปิดหน้านี้ใหม่"
-                    : "\n\nOther cars can't be listed now. Check the internet, then open this again.";
+            message += language.choose("\n\nOther cars can't be listed now. Check the internet, then open this again.",
+                    "\n\nยังโหลดรายชื่อรถรุ่นอื่นไม่ได้ เช็กอินเทอร์เน็ตแล้วเปิดหน้านี้ใหม่",
+                    "\n\nNo se pueden listar otros coches ahora. Revisa internet y vuelve a abrir esto.");
         }
         return new M3.Builder(host)
                 .setTitle(getSettingsTitle(host))
@@ -376,7 +383,7 @@ public final class VehicleIcon {
                     dialog.dismiss();
                     if (which != selected) choose(host, choices.get(which), container, subtitle);
                 })
-                .setNegativeButton(thai ? "ยกเลิก" : "Cancel", null)
+                .setNegativeButton(language.choose("Cancel", "ยกเลิก", "Cancelar"), null)
                 .show();
     }
 

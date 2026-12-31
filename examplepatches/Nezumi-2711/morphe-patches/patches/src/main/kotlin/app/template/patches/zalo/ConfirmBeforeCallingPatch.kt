@@ -98,6 +98,8 @@ val confirmBeforeCallingPatch = patch(
     description = "Asks for confirmation before starting a voice, video or group call, so a mis-tap does not ring anyone.",
     default = true,
 ) {
+    category("Calls")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

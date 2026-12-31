@@ -98,7 +98,7 @@ def inspect(blobs,cache,work,owners):
     if remaining:raise ValueError('missing real wiring '+str(remaining))
     return lambda n:(folder/'e/e/a'/(n+'.smali')).read_text()
 
-def wiring(blobs,cache,work):
+def wiring(blobs,cache,work,summary_no_period=False):
     owners=['Review181','SettingsDisplay216','FpsChoice261','ScrollingComments267$State','ScrollingComments267',
             'ScrollingTimeline267$Entry','NicoliveCommentsView','CommentMotion','CommentFrames','SettingsBackupData','t','u']
     read=inspect(blobs,cache,work,owners)
@@ -111,7 +111,8 @@ def wiring(blobs,cache,work):
     need('const-string p0, "60"' in choice and '->getEntryValues()' in choice and '->getEntries()' in choice,
         'dynamic slider and default 60')
     desc='コメントの描画フレームレートを選択します。無制限の場合は、ディスプレイのリフレッシュレートに合わせて描画します。'.encode('unicode_escape').decode()
-    need(desc in review and desc in read('SettingsDisplay216'),'exact requested Japanese text')
+    if summary_no_period:desc=desc.removesuffix(r'\u3002')
+    need(desc+'"' in review and desc+'"' in read('SettingsDisplay216'),'exact requested Japanese text')
     state=read('ScrollingComments267$State');scroll=read('ScrollingComments267');live=read('NicoliveCommentsView')
     need('0x81' in state and '0x83' in live,'fill and outline flags retained')
     need('ScrollingComments267$State;->visual(' in scroll and
@@ -143,6 +144,7 @@ def wiring(blobs,cache,work):
 def main():
     p=argparse.ArgumentParser()
     for n in ('base','candidate','cache'):p.add_argument(n,type=Path)
+    p.add_argument('--summary-no-period',action='store_true',help='v2.6.8 or later approved description punctuation')
     p.add_argument('--helper',action='append',type=Path,default=[])
     p.add_argument('--native',action='append',type=Path,default=[])
     a=p.parse_args()
@@ -183,7 +185,7 @@ def main():
             *map(str,sorted((REPO/'porting/revisions/v2.6.4-dev.6/qa/backup-host/stubs').rglob('*.java')))],check=True)
         subprocess.run(['java','-Xverify:all','-cp',os.pathsep.join(map(str,(backup,tests,new,framework))),
             'e.e.a.BackupFpsCases'],check=True)
-        wiring(hblobs+nblobs+[material],a.cache,work)
+        wiring(hblobs+nblobs+[material],a.cache,work,a.summary_no_period)
     print('PASS actual current comment regressions; no physical device rendering claim')
 
 if __name__=='__main__':main()

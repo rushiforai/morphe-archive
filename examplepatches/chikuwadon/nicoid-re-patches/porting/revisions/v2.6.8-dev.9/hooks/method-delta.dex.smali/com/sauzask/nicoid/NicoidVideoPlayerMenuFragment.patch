@@ -1,0 +1,11 @@
+--- com/sauzask/nicoid/NicoidVideoPlayerMenuFragment.smali
++++ com/sauzask/nicoid/NicoidVideoPlayerMenuFragment.smali
+@@ -434,6 +434,8 @@
+ 
+     invoke-static {p1, v4}, Le/e/a/PlayerPanel310;->bind(Landroid/view/View;Ljava/lang/Object;)V
+ 
++    invoke-static {p1, v4}, Le/e/a/PlayerSave269;->ensure(Landroid/view/View;Ljava/lang/Object;)V
++
+     return-object p1
+ .end method
+ 

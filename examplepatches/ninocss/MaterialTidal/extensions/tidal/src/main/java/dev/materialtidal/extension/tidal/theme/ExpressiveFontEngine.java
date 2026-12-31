@@ -1,13 +1,19 @@
 package dev.materialtidal.extension.tidal.theme;
 
+import android.content.Context;
+import android.content.res.AssetManager;
 import android.content.res.Resources;
 import android.graphics.Typeface;
+import android.graphics.fonts.Font;
+import android.graphics.fonts.FontFamily;
+import android.graphics.fonts.FontStyle;
 import android.os.Build;
 import android.util.SparseArray;
 import android.widget.TextView;
 
 import java.io.File;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -17,8 +23,8 @@ import java.util.Map;
  *
  * <p>Intercepts Jetpack Compose {@code FontFamilyResolverImpl}, AndroidX
  * {@code ResourcesCompat.loadFont}, and {@code AppCompatTextHelper.updateTypefaceAndStyle}
- * to swap TIDAL's bundled Nationale typography for the system font, Roboto sans-serif,
- * serif, monospace, or a user-provided {@code .ttf}/{@code .otf} font file.
+ * to swap TIDAL's bundled Nationale typography for the bundled Google Sans Rounded variable font,
+ * the system font, Roboto sans-serif, serif, monospace, or a user-provided {@code .ttf}/{@code .otf} file.
  *
  * <p>The {@code native*} methods below are replaced with Compose bytecode in
  * {@code CustomFontPatch.kt} so zero Compose/AndroidX classes leak into {@code tidal.mpe}.
@@ -26,14 +32,18 @@ import java.util.Map;
 @SuppressWarnings("unused")
 public final class ExpressiveFontEngine {
 
+    public static final String BUNDLED_ROUNDED_ASSET_PATH = "fonts/google_sans_rounded.ttf";
+
     private static final int TAG_APPLIED_FONT_KEY = 0x7A4D54F1;
 
     private static final Object LOCK = new Object();
     private static final SparseArray<String> RES_NAME_CACHE = new SparseArray<>();
     private static final Map<String, Typeface> TYPEFACE_CACHE = new HashMap<>();
     private static final Map<String, Object> COMPOSE_CUSTOM_FAMILY_CACHE = new HashMap<>();
+    private static final SparseArray<Object> COMPOSE_ROUNDED_FAMILY_CACHE = new SparseArray<>();
     private static final Map<String, Typeface> CUSTOM_BASE_CACHE = new HashMap<>();
 
+    private static volatile AssetManager cachedAssets;
     private static volatile Field helperViewField;
     private static volatile Field helperTypefaceField;
     private static volatile Field helperWeightField;
@@ -62,6 +72,114 @@ public final class ExpressiveFontEngine {
     }
 
     private static Object nativeCreateComposeFontFamily(Typeface typeface) {
+        return null;
+    }
+
+    private static int nativeGetComposeFontWeight(Object fontWeight) {
+        return 400;
+    }
+
+    // ---- Asset Resolution ----
+
+    private static void captureAssets(Resources res) {
+        if (cachedAssets != null || res == null) {
+            return;
+        }
+        try {
+            AssetManager am = res.getAssets();
+            if (am != null) {
+                cachedAssets = am;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void captureAssets(Context ctx) {
+        if (cachedAssets != null || ctx == null) {
+            return;
+        }
+        try {
+            AssetManager am = ctx.getAssets();
+            if (am != null) {
+                cachedAssets = am;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static AssetManager resolveAssets() {
+        AssetManager am = cachedAssets;
+        if (am != null) {
+            return am;
+        }
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Method currentApp = at.getDeclaredMethod("currentApplication");
+            Object app = currentApp.invoke(null);
+            if (app instanceof Context) {
+                am = ((Context) app).getAssets();
+                if (am != null) {
+                    cachedAssets = am;
+                    return am;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static Typeface loadBundledRoundedTypeface(int clampedWeight, boolean italic) {
+        AssetManager am = resolveAssets();
+        if (am == null) {
+            return null;
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                String variation = italic
+                        ? ("'wght' " + clampedWeight + ", 'slnt' -10")
+                        : ("'wght' " + clampedWeight);
+                Font font = new Font.Builder(am, BUNDLED_ROUNDED_ASSET_PATH)
+                        .setWeight(clampedWeight)
+                        .setSlant(italic ? FontStyle.FONT_SLANT_ITALIC : FontStyle.FONT_SLANT_UPRIGHT)
+                        .setFontVariationSettings(variation)
+                        .build();
+                FontFamily family = new FontFamily.Builder(font).build();
+                Typeface tf = new Typeface.CustomFallbackBuilder(family)
+                        .setSystemFallback("sans-serif")
+                        .build();
+                if (tf != null) {
+                    return tf;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                String variation = italic
+                        ? ("'wght' " + clampedWeight + ", 'slnt' -10")
+                        : ("'wght' " + clampedWeight);
+                Typeface tf = new Typeface.Builder(am, BUNDLED_ROUNDED_ASSET_PATH)
+                        .setWeight(clampedWeight)
+                        .setItalic(italic)
+                        .setFontVariationSettings(variation)
+                        .build();
+                if (tf != null) {
+                    return tf;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        try {
+            Typeface base = Typeface.createFromAsset(am, BUNDLED_ROUNDED_ASSET_PATH);
+            if (base != null) {
+                if (Build.VERSION.SDK_INT >= 28) {
+                    return Typeface.create(base, clampedWeight, italic);
+                }
+                int style = (clampedWeight >= 600 ? Typeface.BOLD : Typeface.NORMAL) | (italic ? Typeface.ITALIC : 0);
+                return Typeface.create(base, style);
+            }
+        } catch (Throwable ignored) {
+        }
         return null;
     }
 
@@ -120,6 +238,7 @@ public final class ExpressiveFontEngine {
         synchronized (LOCK) {
             TYPEFACE_CACHE.clear();
             COMPOSE_CUSTOM_FAMILY_CACHE.clear();
+            COMPOSE_ROUNDED_FAMILY_CACHE.clear();
             CUSTOM_BASE_CACHE.clear();
         }
     }
@@ -145,16 +264,21 @@ public final class ExpressiveFontEngine {
             }
         }
 
-        Typeface base = resolveBaseTypeface(mode, path);
-        Typeface created;
-        if (Build.VERSION.SDK_INT >= 28) {
-            created = Typeface.create(base, clampedWeight, italic);
-        } else {
-            int style = (clampedWeight >= 600 ? Typeface.BOLD : Typeface.NORMAL) | (italic ? Typeface.ITALIC : 0);
-            created = Typeface.create(base, style);
+        Typeface created = null;
+        if (mode == MaterialYouConfig.FONT_GOOGLE_SANS_ROUNDED) {
+            created = loadBundledRoundedTypeface(clampedWeight, italic);
         }
         if (created == null) {
-            created = base;
+            Typeface base = resolveBaseTypeface(mode, path);
+            if (Build.VERSION.SDK_INT >= 28) {
+                created = Typeface.create(base, clampedWeight, italic);
+            } else {
+                int style = (clampedWeight >= 600 ? Typeface.BOLD : Typeface.NORMAL) | (italic ? Typeface.ITALIC : 0);
+                created = Typeface.create(base, style);
+            }
+            if (created == null) {
+                created = base;
+            }
         }
         synchronized (LOCK) {
             TYPEFACE_CACHE.put(key, created);
@@ -164,6 +288,9 @@ public final class ExpressiveFontEngine {
 
     private static Typeface resolveBaseTypeface(int mode, String customPath) {
         switch (mode) {
+            case MaterialYouConfig.FONT_GOOGLE_SANS_ROUNDED:
+            case MaterialYouConfig.FONT_SYSTEM:
+                return Typeface.DEFAULT;
             case MaterialYouConfig.FONT_SANS_SERIF:
                 return Typeface.SANS_SERIF;
             case MaterialYouConfig.FONT_SERIF:
@@ -174,7 +301,6 @@ public final class ExpressiveFontEngine {
                 Typeface custom = loadCustomBaseTypeface(customPath);
                 return custom != null ? custom : Typeface.DEFAULT;
             }
-            case MaterialYouConfig.FONT_SYSTEM:
             default:
                 return Typeface.DEFAULT;
         }
@@ -183,6 +309,10 @@ public final class ExpressiveFontEngine {
     // ---- Hook 1: Jetpack Compose FontFamilyResolverImpl.resolve-DPcqOEQ ----
 
     public static Object interceptComposeFontFamily(Object fontFamily) {
+        return interceptComposeFontFamily(fontFamily, null, 0);
+    }
+
+    public static Object interceptComposeFontFamily(Object fontFamily, Object fontWeight, int fontStyle) {
         if (!isOverrideActive()) {
             return fontFamily;
         }
@@ -199,6 +329,30 @@ public final class ExpressiveFontEngine {
 
             Object replacement = null;
             switch (mode) {
+                case MaterialYouConfig.FONT_GOOGLE_SANS_ROUNDED: {
+                    int rawWeight = (fontWeight != null) ? nativeGetComposeFontWeight(fontWeight) : 400;
+                    int clampedWeight = Math.max(100, Math.min(900, ((rawWeight + 50) / 100) * 100));
+                    boolean italic = fontStyle != 0;
+                    int cacheKey = clampedWeight + (italic ? 1000 : 0);
+                    synchronized (LOCK) {
+                        replacement = COMPOSE_ROUNDED_FAMILY_CACHE.get(cacheKey);
+                    }
+                    if (replacement == null) {
+                        Typeface tf = loadBundledRoundedTypeface(clampedWeight, italic);
+                        if (tf != null) {
+                            replacement = nativeCreateComposeFontFamily(tf);
+                            if (replacement != null) {
+                                synchronized (LOCK) {
+                                    COMPOSE_ROUNDED_FAMILY_CACHE.put(cacheKey, replacement);
+                                }
+                            }
+                        }
+                    }
+                    if (replacement == null) {
+                        replacement = nativeGetComposeDefault();
+                    }
+                    break;
+                }
                 case MaterialYouConfig.FONT_SYSTEM:
                     replacement = nativeGetComposeDefault();
                     break;
@@ -247,6 +401,7 @@ public final class ExpressiveFontEngine {
     // ---- Hook 2: AndroidX ResourcesCompat.loadFont ----
 
     public static Typeface interceptResourceFont(Resources res, int id, int style) {
+        captureAssets(res);
         if (!isOverrideActive() || res == null || id == 0) {
             return null;
         }
@@ -341,6 +496,7 @@ public final class ExpressiveFontEngine {
                 return;
             }
             TextView tv = (TextView) viewObj;
+            captureAssets(tv.getContext());
             Typeface curTf = (helperTypefaceField != null)
                     ? (Typeface) helperTypefaceField.get(helper)
                     : tv.getTypeface();
@@ -403,7 +559,11 @@ public final class ExpressiveFontEngine {
     // ---- Hook 4: Direct TextView Helper (called by extension stylers) ----
 
     public static void applyToTextView(TextView tv) {
-        if (tv == null || !isOverrideActive()) {
+        if (tv == null) {
+            return;
+        }
+        captureAssets(tv.getContext());
+        if (!isOverrideActive()) {
             return;
         }
         try {

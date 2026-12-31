@@ -3,9 +3,55 @@ package app.ayham.extension.music.features;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 public class AudioStreamTest {
+    @Rule
+    public TemporaryFolder tmp = new TemporaryFolder();
+
+    private android.content.Context context() {
+        return new android.content.ContextWrapper(null) {
+            @Override
+            public File getCacheDir() {
+                return tmp.getRoot();
+            }
+        };
+    }
+
+    private void save(double loudnessDb, double kbps) {
+        AudioStream.Pick p = new AudioStream.Pick(251, "u", "audio/webm", 1);
+        p.loudnessDb = loudnessDb;
+        p.kbps = kbps;
+        AudioStream.saveLoudness(new File(tmp.getRoot(), "automix/dl"), "song", p);
+    }
+
+    private String saved() throws Exception {
+        return new String(Files.readAllBytes(new File(tmp.getRoot(), "automix/loudness/song").toPath()), StandardCharsets.UTF_8);
+    }
+
+    @Test
+    public void aSongWithoutALoudnessIsKeptWithItsBitrate() throws Exception {
+        save(Double.NaN, 128);
+        assertEquals("NaN 128.0", saved());
+        // read from the file: there is no player to ask here
+        assertEquals(128, AudioStream.kbps(context(), "song"), 0);
+        assertEquals(Double.NaN, AudioStream.loudnessDb(context(), "song"), 0);
+    }
+
+    @Test
+    public void anAnswerWithoutALoudnessKeepsTheKnownOne() throws Exception {
+        save(6.5, 128);
+        save(Double.NaN, 130);
+        assertEquals("6.5 130.0", saved());
+        assertEquals(6.5, AudioStream.loudnessDb(context(), "song"), 0);
+    }
+
     private static ProtoWire format(int itag, String mime, String url, long bitrate, long length) {
         ProtoWire f = new ProtoWire().setVarint(1, itag).setString(5, mime).setVarint(6, bitrate);
         if (url != null) f.setString(2, url);

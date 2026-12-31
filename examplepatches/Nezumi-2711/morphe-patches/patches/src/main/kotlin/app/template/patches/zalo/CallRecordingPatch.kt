@@ -292,6 +292,8 @@ val callRecordingPatch = patch(
     description = "Adds a record button to 1-1 and group calls, with optional auto-recording of voice and video calls and auto-sending of 1-1 recordings. Each chat's info lists its recordings, and a call's message has a play button for them.",
     default = true,
 ) {
+    category("Calls")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

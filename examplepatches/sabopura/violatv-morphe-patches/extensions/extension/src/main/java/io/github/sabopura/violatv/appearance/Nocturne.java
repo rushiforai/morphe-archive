@@ -39,6 +39,7 @@ public final class Nocturne {
 
     /** The night scale: the screen, the surfaces above it, the thin line, three texts, the accent and its text. */
     public static final int BG = 0xFF0C0B11;
+    public static final int CHAT_VEIL = 0xD9000000 | BG & 0xFFFFFF;
     public static final int S1 = 0xFF17161D;
     public static final int S2 = 0xFF222028;
     public static final int LINE = 0xFF2A2930;
@@ -57,6 +58,12 @@ public final class Nocturne {
     static final int DEEP = 0xFF7D68C5;
     /** A message picked in chat: the accent 10% over the screen. */
     static final int SELECTED = 0xFF1D1A28;
+
+    /** Background of the current destination, shared by the actual tabs and their settings preview. */
+    public static final int TAB = 0xFF2E2842;
+    public static final int DAY_TAB = 0xFFE5DEFC;
+    public static final int TAB_EDGE = 0xFF484164;
+    public static final int DAY_TAB_EDGE = 0xFFC8B8F4;
 
     /** The day scale. */
     public static final int DAY_BG = 0xFFF4F4F7;
@@ -80,7 +87,7 @@ public final class Nocturne {
         {"background_alt2", S2, DAY_S2},
         {"background_float", S2, DAY_S1},
         // The chat lies on this veil over background_base (85% black at night, 95% white by day): the screen's colour at the same strength.
-        {"transparent_background", 0xD9000000 | BG & 0xFFFFFF, 0xF2000000 | DAY_S1 & 0xFFFFFF},
+        {"transparent_background", CHAT_VEIL, 0xF2000000 | DAY_S1 & 0xFFFFFF},
         {"message_input_view_bg_color", S1, DAY_S2},
         {"text_base", TX1, DAY_TX1},
         {"text_alt", TX2, DAY_TX2},

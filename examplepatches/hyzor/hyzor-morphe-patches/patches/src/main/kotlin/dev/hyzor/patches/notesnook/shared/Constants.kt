@@ -20,7 +20,7 @@ object Constants {
     const val MATERIAL_YOU_THEME = "Ldev/hyzor/extension/notesnook/theme/MaterialYouTheme;"
 
     /**
-     * The tested artifact is the 3.4.18 APKM (base.apk + four ABI splits); the patched code
+     * The tested artifact is the 3.4.19 APKM (base.apk + four ABI splits); the patched code
      * lives in the base APK. Notesnook is a React Native app: the hooks sit in the RN
      * networking module's OkHttp callback (premium) and the `react-native-mmkv-storage`
      * module (theme), both in unobfuscated third-party code, not in Notesnook's own Kotlin.
@@ -33,7 +33,7 @@ object Constants {
 
         targets = listOf(
             // The APK declares minSdkVersion 24 and Morphe needs the target to say so.
-            AppTarget(version = "3.4.18", versionCode = 4197428, minSdk = 24),
+            AppTarget(version = "3.4.19", versionCode = 4197429, minSdk = 24),
         ),
     )
 }

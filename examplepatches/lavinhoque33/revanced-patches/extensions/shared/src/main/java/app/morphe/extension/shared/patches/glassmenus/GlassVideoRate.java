@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-30.
  */
 
@@ -14,7 +15,7 @@ package app.morphe.extension.shared.patches.glassmenus;
  */
 public enum GlassVideoRate {
     /**
-     * A new snapshot is taken as soon as the last one has landed, for as long as the video changes. A video that
+     * A new snapshot follows the last at video cadence for as long as the video changes. A video that
      * stands still is looked at every {@link #refreshMs}. The snapshots are smaller and sampled more coarsely to
      * keep each one cheap, they replace each other without a crossfade, and the tint follows along a short line.
      */
@@ -41,6 +42,18 @@ public enum GlassVideoRate {
         this.copyEdge = copyEdge;
         this.sampleGrid = sampleGrid;
         this.tintGlideMs = tintGlideMs;
+    }
+
+    /**
+     * Keep up with every changing frame. A high refresh display can sample the same 24/30 fps picture twice;
+     * allow one video frame from that copy's start before deciding that playback stopped.
+     */
+    long followDelayMs(boolean moving, boolean wasMoving, long startedAt, long now) {
+        if (!followsEveryFrame()) return -1;
+        if (moving) return 0;
+        if (!wasMoving) return -1;
+
+        return Math.max(0, 42 - (now - startedAt));
     }
 
     /** True when a snapshot of a changing video is followed by the next one without waiting for the timer. */

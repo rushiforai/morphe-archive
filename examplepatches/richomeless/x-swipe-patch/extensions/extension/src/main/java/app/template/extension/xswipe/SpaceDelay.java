@@ -14,7 +14,8 @@ import java.util.regex.Pattern;
 
 /**
  * Listeners hear a Space several seconds late, but mic events arrive at once. This holds
- * mic events back by the delay of the audio stream. Names are for X 12.53.0-prod.01.
+ * mic events back by the delay of the audio stream. Event and chat class
+ * names are the same in X 12.53.0-prod.01 and 12.54.3-prod.01.
  */
 public final class SpaceDelay {
     private static final String TAG = "XSpaceDelay";
@@ -82,7 +83,13 @@ public final class SpaceDelay {
             synchronized (RELEASED) {
                 RELEASED.add(event);
             }
-            bus.getClass().getMethod("c", Object.class).invoke(bus, event);
+            // Non-suspending bus send: c(Object) in 12.53, d(Object) in
+            // 12.54.3. Neither exists in the other version.
+            try {
+                bus.getClass().getMethod("c", Object.class).invoke(bus, event);
+            } catch (NoSuchMethodException e) {
+                bus.getClass().getMethod("d", Object.class).invoke(bus, event);
+            }
         } catch (Throwable t) {
             Log.e(TAG, "send", t);
         }

@@ -3,6 +3,9 @@ package io.github.sabopura.violatv.ads;
 import java.io.IOException;
 import java.util.Locale;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
@@ -68,6 +71,19 @@ public final class AdServer {
 
     /** Whether [url] is the player's ad request for a live stream of a channel the viewer supports (A8). */
     static boolean supported(String url) {
+        if (url.startsWith("https://" + HOST + "/2018-01-01/ads?") && Support.on()) {
+            String params = parameter(url, "pj");
+            if (params != null) {
+                if (params.length() > 16 * 1024) return false;
+                try {
+                    JSONObject ad = new JSONObject(params);
+                    return "live".equals(ad.opt("vod_type")) && "android_csai".equals(ad.opt("adunit"))
+                            && ad.opt("chan") instanceof String && Support.watches(ad.optString("chan"));
+                } catch (JSONException invalid) {
+                    return false;
+                }
+            }
+        }
         return "live".equals(parameter(url, "vtype")) && Support.watches(parameter(url, "chan"));
     }
 

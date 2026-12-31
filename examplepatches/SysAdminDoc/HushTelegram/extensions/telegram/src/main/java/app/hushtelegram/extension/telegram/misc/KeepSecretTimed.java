@@ -21,7 +21,8 @@ import java.util.Map;
  * of it goes to the other person, whose copy goes on their own timer. With the switch on, the patch
  * hands each chat's due messages over first, and a secret chat's come back as an empty list, which
  * Telegram's deleting and emptying both skip. The task's own list is left whole, so storage still
- * clears it and it doesn't run again. Ordinary chats stay stock; their timed media has Keep
+ * clears it and it doesn't run again. With Keep deleted messages on too, the kept messages go on its
+ * kept list and show its deleted label. Ordinary chats stay stock; their timed media has Keep
  * view-once and timed media.
  *
  * <p>The other person deleting messages in a secret chat comes in as their random IDs, which
@@ -30,6 +31,15 @@ import java.util.Map;
  * first, and {@link #deletes} takes the IDs off it, so Telegram's own run finds nothing to do. Each
  * chat's messages then go through Keep deleted messages' own decision, so what it keeps stays,
  * marked deleted, and the rest goes through Telegram's deletion of a pushed delete (#120).
+ *
+ * <p>The other person deleting the whole secret chat for both of you ends it with its history marked
+ * deleted, and Telegram deletes the chat from this phone. With Keep deleted messages on too,
+ * {@link #historyDeleted} says it wasn't, so the ended chat stays (#82).
+ *
+ * <p>The other person clearing a secret chat's history for both of you comes in as one service
+ * message, and Telegram empties the whole chat on this phone, open or not. With Keep deleted messages
+ * on too, {@link #historyCleared} skips that and hands each message the chat holds to Keep deleted
+ * messages' own decision, so theirs stay, marked deleted (#82).
  */
 public final class KeepSecretTimed {
     private KeepSecretTimed() {}
@@ -49,6 +59,9 @@ public final class KeepSecretTimed {
 
         /** The message IDs Telegram has for [randoms], by chat, read on the storage queue. */
         Map<Long, ArrayList<Integer>> byRandom(List<Long> randoms) throws Exception;
+
+        /** Every message ID Telegram has stored in [dialogId], read on the storage queue. */
+        ArrayList<Integer> inDialog(long dialogId) throws Exception;
 
         /** Keep deleted messages' side of the same account. */
         KeepDeleted.Source source();
@@ -72,10 +85,37 @@ public final class KeepSecretTimed {
         try {
             if (messages == null || messages.isEmpty() || !on() || !telegram.secretDialog(dialogId)) return messages;
             HookStatus.counted(FamilyNames.KEEP_DELETED_MESSAGES, "self-destructing secret chat messages kept");
+            if (KeepDeleted.on()) label(messages, dialogId);
             return new ArrayList();
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "secret chat timer", failure);
             return messages;
+        }
+    }
+
+    /**
+     * With Keep deleted messages on too, messages whose timer ran out get its deleted label (#82).
+     * The task names no account, so each signed-in one looks for them on its own storage queue, and
+     * only the one that has them puts them on its kept list. A label that fails leaves the messages
+     * kept without it.
+     */
+    @SuppressWarnings("rawtypes")
+    private static void label(ArrayList messages, long dialogId) {
+        List<KeepDeleted.Source> accounts;
+        ArrayList<Integer> ids = new ArrayList<>(messages.size());
+        try {
+            for (Object id : messages) ids.add(((Number) id).intValue());
+            accounts = KeepDeleted.accounts.signedIn();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "secret chat timer label", failure);
+            return;
+        }
+        for (KeepDeleted.Source source : accounts) {
+            try {
+                source.post(() -> KeepDeleted.markTimedOut(source, dialogId, ids));
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "secret chat timer label", failure);
+            }
         }
     }
 
@@ -100,6 +140,59 @@ public final class KeepSecretTimed {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "secret chat deletion", failure);
         }
+    }
+
+    /**
+     * Called with the flag a secret chat the other person ended carries when they deleted it for you
+     * too, right after processUpdateEncryption reads it; Telegram deletes the whole chat from this
+     * phone when it's set (#82). With this switch and Keep deleted messages both on the answer is
+     * no, so the ended chat stays with its messages, and a new secret chat they start comes in as a
+     * chat of its own. Anything else, or a failure, answers what Telegram read.
+     */
+    public static boolean historyDeleted(int deleted) {
+        HookStatus.invoked(FamilyNames.KEEP_DELETED_MESSAGES);
+        if (deleted == 0) return false;
+        try {
+            if (!on() || !KeepDeleted.on()) return true;
+            HookStatus.counted(FamilyNames.KEEP_DELETED_MESSAGES, "secret chats the other person deleted kept");
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "deleted secret chat", failure);
+            return true;
+        }
+    }
+
+    /**
+     * Called with the secret chat whose history the other person cleared for both of you, right where
+     * processDecryptedObject is about to post Telegram's emptying of it to the main thread (#82). With
+     * this switch and Keep deleted messages both on, the chat's messages go through Keep deleted
+     * messages' decision on the storage queue instead, and the answer yes skips Telegram's emptying.
+     * Otherwise, or when the queue won't take it, the answer is no and Telegram empties the chat.
+     */
+    public static boolean historyCleared(Object helper, long dialogId) {
+        HookStatus.invoked(FamilyNames.KEEP_DELETED_MESSAGES);
+        try {
+            if (!on() || !KeepDeleted.on()) return false;
+            Deletes account = helpers.of(helper);
+            account.post(() -> clear(account, dialogId));
+            HookStatus.counted(FamilyNames.KEEP_DELETED_MESSAGES, "secret chat histories the other person cleared kept");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "cleared secret chat", failure);
+            return false;
+        }
+    }
+
+    /** On the storage queue: every message the cleared chat holds goes through Keep deleted messages' decision. */
+    static void clear(Deletes account, long dialogId) {
+        ArrayList<Integer> ids;
+        try {
+            ids = account.inDialog(dialogId);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "cleared secret chat lookup", failure);
+            return;
+        }
+        if (!ids.isEmpty()) KeepDeleted.decide(account.source(), dialogId, ids, 0, true);
     }
 
     /** On the storage queue: each chat's messages go through Keep deleted messages' decision. */

@@ -3,7 +3,7 @@ package app.mapsvoice.patches.maps.byd
 import app.mapsvoice.patches.maps.fieldRef
 import app.mapsvoice.patches.maps.methodRef
 import app.mapsvoice.patches.maps.stringRef
-import app.mapsvoice.patches.maps.isMapsCode
+import app.mapsvoice.patches.maps.forEachMapsClass
 import app.mapsvoice.patches.maps.mutable
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -51,8 +51,7 @@ private val logger = Logger.getLogger("app.mapsvoice.patches.maps.byd.AlertTextH
 internal fun passAlertTexts(hybrid: String) {
     val id = resourceId(ResourceType.STRING, BUTTON).toInt()
     val found = mutableListOf<ClassDef>()
-    classDefForEach { classDef ->
-        if (!isMapsCode(classDef.type)) return@classDefForEach
+    forEachMapsClass { classDef ->
         val ctor = classDef.methods.filter { it.name == "<init>" }
         if (ctor.any { m -> m.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == id } == true }) {
             found += classDef
@@ -141,8 +140,7 @@ private fun speakFuel(prompt: ClassDef, message: String, hybrid: String) {
 private fun searchFuel(prompt: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>, hybrid: String) {
     val id = resourceId(ResourceType.STRING, CHARGING_STATION).toInt()
     val searches = mutableListOf<Method>()
-    classDefForEach { c ->
-        if (!isMapsCode(c.type)) return@classDefForEach
+    forEachMapsClass { c ->
         c.methods.filter { m ->
             m.parameterTypes.size == 2 && m.parameterTypes[0].toString() == "Ljava/lang/Integer;" && m.returnType.startsWith("L") &&
                 m.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == id }

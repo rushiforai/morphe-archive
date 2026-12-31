@@ -10,6 +10,7 @@ import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -17,8 +18,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -32,9 +31,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import org.ungoogled.patches.maps.saved.mapMarkersPatch
 import org.ungoogled.patches.maps.ui.activityContextHookPatch
+import org.ungoogled.patches.maps.ui.mapsId
 import org.ungoogled.patches.maps.ui.markPatched
 import org.ungoogled.patches.maps.ui.navzoom.navigationCameraHookPatch
 import org.ungoogled.patches.maps.ui.sharedExtensionPatch
@@ -43,15 +42,13 @@ import org.ungoogled.patches.shared.addInstructionsAtLabel
 import org.w3c.dom.Element
 
 private const val MOBILE_CAMERAS = "Lorg/ungoogled/ui/MobileSpeedCameras;"
-private const val CAMERA_POSITION = "Lbjow;"
-private const val CAMERA_READER_DEFAULT = "Lblyw;"
-private const val BOUNDS_CONVERTER = "Laoqa;"
-private const val BOUNDS_TYPE = "Lbjax;"
-private const val POINT_TYPE = "Lbjbd;"
-private const val LAT_LNG_TYPE = "Lbjaw;"
+private const val BLITZER_CAR_OVERLAY = "Lorg/ungoogled/ui/BlitzerCarOverlay;"
 
-private const val HEART_ICON = 0x7f080824
-private const val SUITCASE_ICON = 0x7f080879
+private val HEART_ICON get() = mapsId(ResourceType.DRAWABLE, "ic_qu_placelist_heart")
+private val SUITCASE_ICON get() = mapsId(ResourceType.DRAWABLE, "ic_suitcase")
+
+private fun smaliTypeToDotName(desc: String): String =
+    if (desc.startsWith("L") && desc.endsWith(";")) desc.substring(1, desc.length - 1).replace('/', '.') else ""
 
 private fun MutableMethod.parameterRegister(index: Int): Int {
     val receiver = if (AccessFlags.STATIC.isSet(accessFlags)) emptyList() else listOf(1)
@@ -147,25 +144,34 @@ private fun hookReturnValue(
     }
 }
 
-private object SharedCameraCallerFingerprint : Fingerprint(
+private object NavCameraUpdateFingerprint : Fingerprint(
     returnType = "Lj\$/util/Optional;",
-    filters = listOf(
-        string("NavigationCameraControllerImpl.updateSharedCameraMode"),
-        methodCall(
-            opcode = Opcode.INVOKE_VIRTUAL,
-            returnType = "Lj\$/util/Optional;",
-            parameters = listOf("Lcfoq;", "Lblti;", "Z"),
-        ),
-        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
-    ),
+    filters = listOf(string("NavigationCameraControllerImpl.updateSharedCameraMode")),
+)
+
+private fun MethodReference.isSharedCameraRetarget() =
+    returnType == "Lj\$/util/Optional;" && parameterTypes.size == 3 && parameterTypes.last() == "Z"
+
+private object LatLngToStringFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    filters = listOf(string("lat/lng: (")),
+)
+
+private object LatLngBoundsToStringFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    filters = listOf(string("southwest"), string("northeast")),
 )
 
 private object SaveButtonIconFingerprint : Fingerprint(
     returnType = "I",
     parameters = emptyList(),
     filters = listOf(
-        literal(SUITCASE_ICON),
-        literal(HEART_ICON),
+        literal({ SUITCASE_ICON.toLong() }),
+        literal({ HEART_ICON.toLong() }),
     ),
 )
 
@@ -296,8 +302,130 @@ val mobileSpeedCamerasPatch = bytecodePatch(
     execute {
         markPatched("mobileSpeedCamerasPatched")
 
-        // 1. Publish SharedCameraControllerImpl (Lblyz;) after its fields (including x: Lblyw;) are initialized.
-        val retargetInsn = SharedCameraCallerFingerprint.instructionMatches[1].instruction as ReferenceInstruction
+        // 0. Dynamically resolve LatLng, LatLngBounds, CameraPosition, and BoundsConverter classes
+        //    so every Maps version works with zero hardcoded obfuscated type names.
+        val latLngType = LatLngToStringFingerprint.method.definingClass
+        val latLngClass = classDefByOrNull(latLngType)
+        val latLngDoubleFields = latLngClass?.fields
+            ?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "D" }
+            ?.map { it.name }
+            .orEmpty()
+        val llLatField = latLngDoubleFields.getOrNull(0) ?: "a"
+        val llLngField = latLngDoubleFields.getOrNull(1) ?: "b"
+
+        var boundsType = LatLngBoundsToStringFingerprint.methodOrNull?.definingClass ?: ""
+        if (boundsType.isEmpty()) {
+            classDefForEach { cd ->
+                if (boundsType.isNotEmpty()) return@classDefForEach
+                val llFields = cd.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == latLngType }
+                if (llFields < 2) return@classDefForEach
+                val hasSwNe = cd.methods.any { m ->
+                    m.name == "toString" &&
+                        m.implementation?.instructions?.any { insn ->
+                            insn.opcode == Opcode.CONST_STRING &&
+                                ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string
+                                    ?.contains("southwest", ignoreCase = true) == true
+                        } == true
+                }
+                if (hasSwNe) boundsType = cd.type
+            }
+        }
+        val boundsClass = if (boundsType.isNotEmpty()) classDefByOrNull(boundsType) else null
+        var boundsSwField = "a"
+        var boundsNeField = "b"
+        if (boundsClass != null) {
+            val llFields = boundsClass.fields
+                .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == latLngType }
+                .map { it.name }
+            if (llFields.size >= 2) {
+                boundsSwField = llFields[0]
+                boundsNeField = llFields[1]
+            }
+            val toStr = boundsClass.methods.firstOrNull {
+                !AccessFlags.STATIC.isSet(it.accessFlags) && it.name == "toString" && it.implementation != null
+            }
+            if (toStr != null) {
+                val insns = toStr.implementation!!.instructions.toList()
+                fun resolveBoundsFieldNear(label: String): String? {
+                    for (idx in insns.indices) {
+                        val s = ((insns[idx] as? ReferenceInstruction)?.reference as? StringReference)?.string ?: continue
+                        if (!s.contains(label, ignoreCase = true)) continue
+                        for (off in 1..8) {
+                            val k = idx + off
+                            if (k >= insns.size) break
+                            val fRef = (insns[k] as? ReferenceInstruction)?.reference as? FieldReference
+                            if (fRef != null && fRef.definingClass == boundsType && fRef.type == latLngType) {
+                                return fRef.name
+                            }
+                        }
+                    }
+                    return null
+                }
+                resolveBoundsFieldNear("southwest")?.let { boundsSwField = it }
+                resolveBoundsFieldNear("northeast")?.let { boundsNeField = it }
+            }
+        }
+
+        var camPosType = ""
+        classDefForEach { cd ->
+            if (camPosType.isNotEmpty()) return@classDefForEach
+            val floatCount = cd.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "F" }
+            if (floatCount < 3) return@classDefForEach
+            val toStr = cd.methods.firstOrNull {
+                !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.name == "toString" &&
+                    it.parameterTypes.isEmpty() &&
+                    it.returnType == "Ljava/lang/String;" &&
+                    it.implementation != null
+            } ?: return@classDefForEach
+            val strings = toStr.implementation!!.instructions
+                .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string?.lowercase() }
+            if (strings.any { "target" in it } && strings.any { "zoom" in it } &&
+                (strings.any { "tilt" in it } || strings.any { "bearing" in it })
+            ) {
+                camPosType = cd.type
+            }
+        }
+        if (camPosType.isEmpty()) {
+            throw PatchException("CameraPosition class not found dynamically")
+        }
+
+        var boundsConvType = ""
+        if (boundsType.isNotEmpty()) {
+            var fallbackConv = ""
+            classDefForEach { cd ->
+                val hasRectMethod = cd.methods.any { m ->
+                    !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                        m.parameterTypes.size == 2 &&
+                        m.parameterTypes[0].toString().startsWith("L") &&
+                        m.parameterTypes[1].toString() == "Landroid/graphics/RectF;" &&
+                        m.returnType == boundsType
+                }
+                if (!hasRectMethod) return@classDefForEach
+                val hasLongCap = cd.fields.any { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "J" }
+                if (hasLongCap && boundsConvType.isEmpty()) {
+                    boundsConvType = cd.type
+                } else if (fallbackConv.isEmpty()) {
+                    fallbackConv = cd.type
+                }
+            }
+            if (boundsConvType.isEmpty()) boundsConvType = fallbackConv
+        }
+
+        // 1. Publish SharedCameraControllerImpl after its fields (including camReader) are initialized.
+        val navCamUpdate = NavCameraUpdateFingerprint.method
+        val updateInsns = navCamUpdate.implementation!!.instructions.toList()
+        val retargetInsn = updateInsns.indices
+            .asSequence()
+            .filter { i ->
+                val insn = updateInsns[i]
+                insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                    ((insn as ReferenceInstruction).reference as MethodReference).isSharedCameraRetarget() &&
+                    updateInsns.getOrNull(i + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+            }
+            .map { updateInsns[it] as ReferenceInstruction }
+            .singleOrNull()
+            ?: throw PatchException("SharedCameraControllerImpl re-target call not found in updateSharedCameraMode")
         val sharedCamType = (retargetInsn.reference as MethodReference).definingClass
         val sharedCamClass = mutableClassDefBy(sharedCamType)
         val hookedCtors = hookConstructorsAfterInit(sharedCamClass, "onSharedCamera")
@@ -305,150 +433,196 @@ val mobileSpeedCamerasPatch = bytecodePatch(
             throw PatchException("SharedCameraControllerImpl ($sharedCamType) constructor super-call not found")
         }
 
-        // 2. Hook the live camera-position reader (Lblyw;, held in blyz.x) both on construction and
-        //    immediately after every write to its Optional<bjow> field (refreshed from nativeGetCameraAnimatedPosition).
-        val camReaderFieldObj = sharedCamClass.fields.firstOrNull {
-            !AccessFlags.STATIC.isSet(it.accessFlags) && it.name == "x" && it.type.startsWith("L")
+        // 2. Hook the live camera-position reader both on construction and immediately after every
+        //    write to its Optional<CameraPosition> field (refreshed from nativeGetCameraAnimatedPosition).
+        val readerCandidates = sharedCamClass.fields.filter { f ->
+            if (AccessFlags.STATIC.isSet(f.accessFlags) || !f.type.startsWith("L")) return@filter false
+            val rc = classDefByOrNull(f.type) ?: return@filter false
+            rc.fields.any { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "Lj\$/util/Optional;" }
         }
+        val camReaderFieldObj = readerCandidates.firstOrNull { f ->
+            val rc = classDefByOrNull(f.type)
+            rc?.methods?.any { m ->
+                m.implementation?.instructions?.any { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference
+                    (ref is MethodReference && (ref.definingClass == camPosType || ref.returnType == camPosType)) ||
+                        (ref is FieldReference && ref.type == camPosType) ||
+                        (ref is TypeReference && ref.type == camPosType)
+                } == true
+            } == true
+        } ?: readerCandidates.firstOrNull { it.name == "x" } ?: readerCandidates.firstOrNull()
         val sharedReaderFieldName = camReaderFieldObj?.name ?: "x"
-        val camReaderType = camReaderFieldObj?.type ?: CAMERA_READER_DEFAULT
+        val camReaderType = camReaderFieldObj?.type ?: ""
         var readerOptionalFieldName = "d"
 
-        runCatching {
-            val readerClass = mutableClassDefBy(camReaderType)
-            readerOptionalFieldName = readerClass.fields.firstOrNull {
-                !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "Lj\$/util/Optional;"
-            }?.name ?: "d"
-            hookConstructorsAfterInit(readerClass, "onCameraReader")
-            for (method in readerClass.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }) {
-                val insns = method.implementation!!.instructions.toList()
-                val putIndices = mutableListOf<Pair<Int, Int>>()
-                for (i in insns.indices) {
-                    val insn = insns[i]
-                    if (insn.opcode != Opcode.IPUT_OBJECT || insn !is TwoRegisterInstruction) continue
-                    val fRef = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
-                    if (fRef.definingClass == camReaderType && fRef.type == "Lj\$/util/Optional;") {
-                        readerOptionalFieldName = fRef.name
-                        putIndices.add(i to insn.registerB)
+        if (camReaderType.isNotEmpty()) {
+            runCatching {
+                val readerClass = mutableClassDefBy(camReaderType)
+                readerOptionalFieldName = readerClass.fields.firstOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "Lj\$/util/Optional;"
+                }?.name ?: "d"
+                hookConstructorsAfterInit(readerClass, "onCameraReader")
+                for (method in readerClass.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }) {
+                    val insns = method.implementation!!.instructions.toList()
+                    val putIndices = mutableListOf<Pair<Int, Int>>()
+                    for (i in insns.indices) {
+                        val insn = insns[i]
+                        if (insn.opcode != Opcode.IPUT_OBJECT || insn !is TwoRegisterInstruction) continue
+                        val fRef = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+                        if (fRef.definingClass == camReaderType && fRef.type == "Lj\$/util/Optional;") {
+                            readerOptionalFieldName = fRef.name
+                            putIndices.add(i to insn.registerB)
+                        }
                     }
-                }
-                for ((putIdx, objReg) in putIndices.asReversed()) {
-                    method.addInstruction(
-                        putIdx + 1,
-                        "invoke-static/range { v$objReg .. v$objReg }, $MOBILE_CAMERAS->onCameraReader(Ljava/lang/Object;)V",
-                    )
+                    for ((putIdx, objReg) in putIndices.asReversed()) {
+                        method.addInstruction(
+                            putIdx + 1,
+                            "invoke-static/range { v$objReg .. v$objReg }, $MOBILE_CAMERAS->onCameraReader(Ljava/lang/Object;)V",
+                        )
+                    }
                 }
             }
         }
 
-        // 3. Hook Google Maps' screen RectF -> LatLngBounds converter (Laoqa;) and the live main-map camera
+        // 3. Hook Google Maps' screen RectF -> LatLngBounds converter and the live main-map camera
         //    interface/implementation it queries so screen coordinates match Maps' native pin projection.
         val mapCamGetters = linkedSetOf<String>()
         var gtsSpec = ""
         var stgSpec = ""
         var aoqaFieldsSpec = ""
-        runCatching {
-            val convClass = mutableClassDefBy(BOUNDS_CONVERTER)
-            hookConstructorsAfterInit(convClass, "onBoundsConverter")
-            aoqaFieldsSpec = convClass.fields
-                .filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
-                .joinToString(",") { "${it.name}:${it.type}" }
+        var convLongField = "b"
+        var pointType = ""
+        var ptLatMethod = "b"
+        var ptLngMethod = "d"
 
-            val rectMethod = convClass.methods.firstOrNull {
-                !AccessFlags.STATIC.isSet(it.accessFlags) &&
-                    it.parameterTypes.size == 2 &&
-                    it.parameterTypes[1].toString() == "Landroid/graphics/RectF;"
+        fun isTwoDoublePointType(typeDesc: String): Boolean {
+            if (!typeDesc.startsWith("L") || typeDesc.startsWith("Ljava/") || typeDesc == latLngType) return false
+            val cd = classDefByOrNull(typeDesc) ?: return false
+            val doubleGetters = cd.methods.count {
+                !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "D"
             }
-            val camParamType = rectMethod?.parameterTypes?.get(0)?.toString() ?: ""
+            val doubleFields = cd.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "D" }
+            return doubleGetters >= 2 || doubleFields >= 2
+        }
 
-            // Hook rectMethod entry so any native Maps call to Laoqa refreshes both boundsConverterRef and mapCameraRef.
-            if (rectMethod?.implementation != null) {
-                val thisReg = rectMethod.parameterRegister(0)
-                val camReg = rectMethod.parameterRegister(1)
-                rectMethod.addInstructions(
-                    0,
-                    """
-                        invoke-static/range { v$thisReg .. v$thisReg }, $MOBILE_CAMERAS->onBoundsConverter(Ljava/lang/Object;)V
-                        invoke-static/range { v$camReg .. v$camReg }, $MOBILE_CAMERAS->onAoqaCamera(Ljava/lang/Object;)V
-                    """,
-                )
-            }
+        if (boundsConvType.isNotEmpty()) {
+            runCatching {
+                val convClass = mutableClassDefBy(boundsConvType)
+                hookConstructorsAfterInit(convClass, "onBoundsConverter")
+                aoqaFieldsSpec = convClass.fields
+                    .filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+                    .joinToString(",") { "${it.name}:${it.type}" }
+                convLongField = convClass.fields
+                    .firstOrNull { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "J" }
+                    ?.name ?: "b"
 
-            if (camParamType.startsWith("L")) {
-                val firstHop = linkedSetOf<String>()
-                classDefForEach { cd ->
-                    if (cd.type == camParamType || cd.superclass == camParamType || cd.interfaces.contains(camParamType)) {
-                        firstHop.add(cd.type)
-                    }
+                val rectMethod = convClass.methods.firstOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        it.parameterTypes.size == 2 &&
+                        it.parameterTypes[1].toString() == "Landroid/graphics/RectF;" &&
+                        it.returnType == boundsType
+                } ?: convClass.methods.firstOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        it.parameterTypes.size == 2 &&
+                        it.parameterTypes[1].toString() == "Landroid/graphics/RectF;"
                 }
-                val targetClasses = linkedSetOf<String>()
-                targetClasses.addAll(firstHop)
-                classDefForEach { cd ->
-                    if (cd.superclass in firstHop || cd.interfaces.any { it in firstHop }) {
-                        targetClasses.add(cd.type)
-                    }
-                }
+                val camParamType = rectMethod?.parameterTypes?.get(0)?.toString() ?: ""
 
-                // Inspect rectMethod for any screen->geo method called on camParamType or a helper
-                rectMethod?.implementation?.instructions?.forEach { insn ->
-                    val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@forEach
-                    if (stgSpec.isEmpty() &&
-                        (mr.returnType == LAT_LNG_TYPE || mr.returnType == POINT_TYPE) &&
-                        (
-                            mr.parameterTypes.map { it.toString() } == listOf("Landroid/graphics/PointF;") ||
-                                mr.parameterTypes.map { it.toString() } == listOf("Landroid/graphics/Point;") ||
-                                mr.parameterTypes.map { it.toString() } == listOf("F", "F") ||
-                                mr.parameterTypes.map { it.toString() } == listOf("F", "F", "Z") ||
-                                mr.parameterTypes.map { it.toString() } == listOf("I", "I")
-                        ) &&
-                        (mr.definingClass == camParamType || mr.definingClass in targetClasses)
-                    ) {
-                        stgSpec = "${mr.definingClass}:${mr.name}:${mr.parameterTypes.joinToString(",")}:${mr.returnType}"
-                    }
+                // Hook rectMethod entry so any native Maps call to BoundsConverter refreshes both refs.
+                if (rectMethod?.implementation != null) {
+                    val thisReg = rectMethod.parameterRegister(0)
+                    val camReg = rectMethod.parameterRegister(1)
+                    rectMethod.addInstructions(
+                        0,
+                        """
+                            invoke-static/range { v$thisReg .. v$thisReg }, $MOBILE_CAMERAS->onBoundsConverter(Ljava/lang/Object;)V
+                            invoke-static/range { v$camReg .. v$camReg }, $MOBILE_CAMERAS->onAoqaCamera(Ljava/lang/Object;)V
+                        """,
+                    )
                 }
 
-                for (tType in targetClasses) {
-                    runCatching {
-                        val mc = mutableClassDefBy(tType)
-                        hookConstructorsAfterInit(mc, "onMapCamera")
-                        for (m in mc.methods) {
-                            if (AccessFlags.STATIC.isSet(m.accessFlags)) continue
-                            val pts = m.parameterTypes.map { it.toString() }
-                            if (pts.isEmpty() && m.returnType == CAMERA_POSITION) {
-                                mapCamGetters.add(m.name)
-                                if (m.implementation != null) {
+                if (camParamType.startsWith("L")) {
+                    val firstHop = linkedSetOf<String>()
+                    classDefForEach { cd ->
+                        if (cd.type == camParamType || cd.superclass == camParamType || cd.interfaces.contains(camParamType)) {
+                            firstHop.add(cd.type)
+                        }
+                    }
+                    val targetClasses = linkedSetOf<String>()
+                    targetClasses.addAll(firstHop)
+                    classDefForEach { cd ->
+                        if (cd.superclass in firstHop || cd.interfaces.any { it in firstHop }) {
+                            targetClasses.add(cd.type)
+                        }
+                    }
+
+                    // Inspect rectMethod for any screen->geo method called on camParamType or a helper
+                    rectMethod?.implementation?.instructions?.forEach { insn ->
+                        val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@forEach
+                        val ptList = mr.parameterTypes.map { it.toString() }
+                        val isStgParams = ptList == listOf("Landroid/graphics/PointF;") ||
+                            ptList == listOf("Landroid/graphics/Point;") ||
+                            ptList == listOf("F", "F") ||
+                            ptList == listOf("F", "F", "Z") ||
+                            ptList == listOf("I", "I")
+                        if (isStgParams &&
+                            (mr.definingClass == camParamType || mr.definingClass in targetClasses) &&
+                            (mr.returnType == latLngType || isTwoDoublePointType(mr.returnType))
+                        ) {
+                            if (mr.returnType != latLngType && pointType.isEmpty()) {
+                                pointType = mr.returnType
+                            }
+                            if (stgSpec.isEmpty()) {
+                                stgSpec = "${mr.definingClass}:${mr.name}:${mr.parameterTypes.joinToString(",")}:${mr.returnType}"
+                            }
+                        }
+                    }
+
+                    for (tType in targetClasses) {
+                        runCatching {
+                            val mc = mutableClassDefBy(tType)
+                            hookConstructorsAfterInit(mc, "onMapCamera")
+                            for (m in mc.methods) {
+                                if (AccessFlags.STATIC.isSet(m.accessFlags)) continue
+                                val pts = m.parameterTypes.map { it.toString() }
+                                if (pts.isEmpty() && m.returnType == camPosType) {
+                                    mapCamGetters.add(m.name)
+                                    if (m.implementation != null) {
+                                        val thisReg = m.parameterRegister(0)
+                                        m.addInstruction(
+                                            0,
+                                            "invoke-static/range { v$thisReg .. v$thisReg }, $MOBILE_CAMERAS->onMapCamera(Ljava/lang/Object;)V",
+                                        )
+                                    }
+                                } else if (pts.isEmpty() && m.returnType == boundsType && m.implementation != null) {
                                     val thisReg = m.parameterRegister(0)
                                     m.addInstruction(
                                         0,
                                         "invoke-static/range { v$thisReg .. v$thisReg }, $MOBILE_CAMERAS->onMapCamera(Ljava/lang/Object;)V",
                                     )
+                                } else if (
+                                    (pts == listOf(latLngType) || (pts.size == 1 && (pts[0] == pointType || isTwoDoublePointType(pts[0])))) &&
+                                    (
+                                        m.returnType == "Landroid/graphics/PointF;" ||
+                                            m.returnType == "Landroid/graphics/Point;" ||
+                                            m.returnType == "[F"
+                                    )
+                                ) {
+                                    if (pts[0] != latLngType && pointType.isEmpty()) pointType = pts[0]
+                                    if (gtsSpec.isEmpty()) gtsSpec = "$tType:${m.name}:${pts[0]}:${m.returnType}"
+                                } else if (
+                                    pts.size == 2 &&
+                                    (pts[0] == latLngType || pts[0] == pointType || isTwoDoublePointType(pts[0])) &&
+                                    (
+                                        pts[1] == "Landroid/graphics/PointF;" ||
+                                            pts[1] == "Landroid/graphics/Point;" ||
+                                            pts[1] == "[F"
+                                    ) &&
+                                    (m.returnType == "Z" || m.returnType == "V")
+                                ) {
+                                    if (pts[0] != latLngType && pointType.isEmpty()) pointType = pts[0]
+                                    if (gtsSpec.isEmpty()) gtsSpec = "$tType:${m.name}:${pts[0]}:${pts[1]}"
                                 }
-                            } else if (pts.isEmpty() && m.returnType == BOUNDS_TYPE && m.implementation != null) {
-                                val thisReg = m.parameterRegister(0)
-                                m.addInstruction(
-                                    0,
-                                    "invoke-static/range { v$thisReg .. v$thisReg }, $MOBILE_CAMERAS->onMapCamera(Ljava/lang/Object;)V",
-                                )
-                            } else if (gtsSpec.isEmpty() &&
-                                (pts == listOf(LAT_LNG_TYPE) || pts == listOf(POINT_TYPE)) &&
-                                (
-                                    m.returnType == "Landroid/graphics/PointF;" ||
-                                        m.returnType == "Landroid/graphics/Point;" ||
-                                        m.returnType == "[F"
-                                )
-                            ) {
-                                gtsSpec = "$tType:${m.name}:${pts[0]}:${m.returnType}"
-                            } else if (gtsSpec.isEmpty() &&
-                                pts.size == 2 &&
-                                (pts[0] == LAT_LNG_TYPE || pts[0] == POINT_TYPE) &&
-                                (
-                                    pts[1] == "Landroid/graphics/PointF;" ||
-                                        pts[1] == "Landroid/graphics/Point;" ||
-                                        pts[1] == "[F"
-                                ) &&
-                                (m.returnType == "Z" || m.returnType == "V")
-                            ) {
-                                gtsSpec = "$tType:${m.name}:${pts[0]}:${pts[1]}"
                             }
                         }
                     }
@@ -456,6 +630,18 @@ val mobileSpeedCamerasPatch = bytecodePatch(
             }
         }
         val mapCamGetter = mapCamGetters.joinToString(",")
+
+        if (pointType.isNotEmpty()) {
+            classDefByOrNull(pointType)?.let { ptCls ->
+                val dGetters = ptCls.methods
+                    .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "D" }
+                    .map { it.name }
+                if (dGetters.size >= 2 && ("b" !in dGetters || "d" !in dGetters)) {
+                    ptLatMethod = dGetters[0]
+                    ptLngMethod = dGetters[1]
+                }
+            }
+        }
 
         // 4. Hook SaveButtonIconFingerprint stateClass.<init> (at entry with live place param),
         //    plus $placeType's exact name/category getters and PlacemarkPlaceSummaryViewModel's categoryHelper
@@ -486,7 +672,7 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                     .filter { it.definingClass == placeType && it.parameterTypes.isEmpty() }
 
                 val positionGetter = placeCalls.firstOrNull { printsLatLng(it.returnType) }
-                    ?: placeCalls.firstOrNull { it.returnType == LAT_LNG_TYPE }
+                    ?: placeCalls.firstOrNull { it.returnType == latLngType || (pointType.isNotEmpty() && it.returnType == pointType) }
                 val featureIdGetter = placeCalls.firstOrNull {
                     it != positionGetter && it.returnType.startsWith("L") && !it.returnType.startsWith("Ljava/")
                 }
@@ -592,10 +778,10 @@ val mobileSpeedCamerasPatch = bytecodePatch(
             }
         }
 
-        // 5. Hook CameraPosition (bjow) constructors AFTER all fields (q, target, bearing, tilt) are initialized,
-        //    and build cameraSpec() with exact field/method names discovered via toString(), writeToParcel(), and ctor bytecode.
+        // 5. Hook CameraPosition constructors AFTER all fields (zoom, target, bearing, tilt) are initialized,
+        //    and build cameraSpec() with exact class/field/method names discovered dynamically.
         runCatching {
-            val camPos = mutableClassDefBy(CAMERA_POSITION)
+            val camPos = mutableClassDefBy(camPosType)
             hookConstructorsAfterInit(camPos, "onCameraPosition")
 
             val allFloatFields = camPos.fields
@@ -603,13 +789,13 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                 .map { it.name }
 
             fun resolveDirectGetterField(mRef: MethodReference): String? {
-                if (mRef.definingClass != CAMERA_POSITION || mRef.parameterTypes.isNotEmpty()) return null
+                if (mRef.definingClass != camPosType || mRef.parameterTypes.isNotEmpty()) return null
                 val gm = camPos.methods.firstOrNull {
                     it.name == mRef.name && it.parameterTypes.isEmpty() && it.implementation != null
                 } ?: return null
                 return gm.implementation!!.instructions
                     .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
-                    .firstOrNull { it.definingClass == CAMERA_POSITION }?.name
+                    .firstOrNull { it.definingClass == camPosType }?.name
             }
 
             var zoomField = ""
@@ -639,7 +825,7 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                         "bearing" in rawLabel -> "bearing"
                         else -> continue
                     }
-                    // Look nearby (-10 .. +10) for IGET / IGET_OBJECT or getter on CAMERA_POSITION
+                    // Look nearby (-10 .. +10) for IGET / IGET_OBJECT or getter on camPosType
                     var foundField = ""
                     val lo = maxOf(0, i - 10)
                     val hi = minOf(insns.size - 1, i + 10)
@@ -648,15 +834,15 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                             if (idx < lo || idx > hi) continue
                             val nearby = insns[idx]
                             val ref = (nearby as? ReferenceInstruction)?.reference
-                            if (ref is FieldReference && ref.definingClass == CAMERA_POSITION) {
-                                if (key == "target" && (ref.type == LAT_LNG_TYPE || ref.type == POINT_TYPE || ref.type.startsWith("L"))) {
+                            if (ref is FieldReference && ref.definingClass == camPosType) {
+                                if (key == "target" && (ref.type == latLngType || (pointType.isNotEmpty() && ref.type == pointType) || ref.type.startsWith("L"))) {
                                     foundField = ref.name
                                     break
                                 } else if (key != "target" && ref.type == "F") {
                                     foundField = ref.name
                                     break
                                 }
-                            } else if (ref is MethodReference && ref.definingClass == CAMERA_POSITION) {
+                            } else if (ref is MethodReference && ref.definingClass == camPosType) {
                                 val gf = resolveDirectGetterField(ref)
                                 if (gf != null) {
                                     foundField = gf
@@ -690,10 +876,10 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                 var parcelTarget = ""
                 for (insn in pInsns) {
                     val fRef = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
-                    if (fRef.definingClass != CAMERA_POSITION) continue
+                    if (fRef.definingClass != camPosType) continue
                     if (fRef.type == "F" && fRef.name !in parcelFloats) {
                         parcelFloats.add(fRef.name)
-                    } else if ((fRef.type == LAT_LNG_TYPE || fRef.type == POINT_TYPE) && parcelTarget.isEmpty()) {
+                    } else if ((fRef.type == latLngType || (pointType.isNotEmpty() && fRef.type == pointType)) && parcelTarget.isEmpty()) {
                         parcelTarget = fRef.name
                     }
                 }
@@ -719,7 +905,7 @@ val mobileSpeedCamerasPatch = bytecodePatch(
             // Pass C: Constructor target/bearing/tilt heuristics as additional confirmation/fallback
             if (targetField.isEmpty()) {
                 targetField = camPos.fields.firstOrNull {
-                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == LAT_LNG_TYPE
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == latLngType
                 }?.name ?: ""
             }
             if (targetField.isEmpty()) {
@@ -728,14 +914,16 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                     val writesZoom = code.any { insn ->
                         insn.opcode == Opcode.IPUT &&
                             ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.let {
-                                it.definingClass == CAMERA_POSITION && it.name == zoomField
+                                it.definingClass == camPosType && it.name == zoomField
                             } == true
                     }
                     if (!writesZoom) continue
                     for (insn in code) {
                         if (insn.opcode != Opcode.IPUT_OBJECT) continue
                         val fRef = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
-                        if (fRef.definingClass == CAMERA_POSITION && (fRef.type == LAT_LNG_TYPE || fRef.type == POINT_TYPE)) {
+                        if (fRef.definingClass == camPosType &&
+                            (fRef.type == latLngType || (pointType.isNotEmpty() && fRef.type == pointType))
+                        ) {
                             targetField = fRef.name
                             break
                         }
@@ -745,18 +933,20 @@ val mobileSpeedCamerasPatch = bytecodePatch(
             }
             if (targetField.isEmpty()) {
                 targetField = camPos.fields.firstOrNull {
-                    !AccessFlags.STATIC.isSet(it.accessFlags) && (it.type == POINT_TYPE || it.type == LAT_LNG_TYPE)
+                    !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        ((pointType.isNotEmpty() && it.type == pointType) || it.type == latLngType)
                 }?.name ?: ""
             }
 
             val targetMethod = camPos.methods.firstOrNull {
                 !AccessFlags.STATIC.isSet(it.accessFlags) &&
                     it.parameterTypes.isEmpty() &&
-                    it.returnType == LAT_LNG_TYPE
+                    it.returnType == latLngType
             }?.name ?: camPos.methods.firstOrNull {
                 !AccessFlags.STATIC.isSet(it.accessFlags) &&
                     it.parameterTypes.isEmpty() &&
-                    it.returnType == POINT_TYPE
+                    pointType.isNotEmpty() &&
+                    it.returnType == pointType
             }?.name ?: ""
 
             if (bearingField.isEmpty()) {
@@ -766,7 +956,7 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                         val insn = code[i]
                         if (insn.opcode != Opcode.IPUT) continue
                         val fRef = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
-                        if (fRef.definingClass != CAMERA_POSITION || fRef.type != "F" || fRef.name == zoomField) continue
+                        if (fRef.definingClass != camPosType || fRef.type != "F" || fRef.name == zoomField) continue
                         val windowStart = maxOf(0, i - 28)
                         val has360 = (windowStart until i).any { k ->
                             val prev = code[k]
@@ -789,7 +979,7 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                         val insn = code[i]
                         if (insn.opcode != Opcode.IPUT) continue
                         val fRef = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
-                        if (fRef.definingClass != CAMERA_POSITION || fRef.type != "F" || fRef.name == zoomField || fRef.name == bearingField) continue
+                        if (fRef.definingClass != camPosType || fRef.type != "F" || fRef.name == zoomField || fRef.name == bearingField) continue
                         val windowStart = maxOf(0, i - 28)
                         val hasTiltLimit = (windowStart until i).any { k ->
                             val prev = code[k]
@@ -828,10 +1018,18 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                 }
                 .joinToString(",") { "${it.name}:${it.returnType}" }
 
+            val bcDot = smaliTypeToDotName(boundsConvType)
+            val bdsDot = smaliTypeToDotName(boundsType)
+            val llDot = smaliTypeToDotName(latLngType)
+            val ptDot = smaliTypeToDotName(pointType)
+            val cpDot = smaliTypeToDotName(camPosType)
+
             val spec = "zf=$zoomField;tf=$targetField;tm=$targetMethod;bf=$bearingField;tlf=$tiltField;" +
                 "crx=$sharedReaderFieldName;crd=$readerOptionalFieldName;cm=$mapCamGetter;" +
                 "pm=$placePosMethod;fm=$placeFidMethod;nm=$placeNameMethod;cmg=$placeCatMethod;" +
                 "gts=$gtsSpec;stg=$stgSpec;aoqaf=$aoqaFieldsSpec;ff=${allFloatFields.joinToString(",")};" +
+                "bc=$bcDot;bcf=$convLongField;bds=$bdsDot;bdssf=$boundsSwField;bdsnf=$boundsNeField;" +
+                "ll=$llDot;llaf=$llLatField;llbf=$llLngField;pt=$ptDot;ptm=$ptLatMethod,$ptLngMethod;cp=$cpDot;" +
                 "bsrc=$bjowSrc;of=$objFields;om=$objMethods"
             val extClass = mutableClassDefBy(MOBILE_CAMERAS)
             extClass.methods.remove(extClass.methods.single { it.name == "cameraSpec" })
@@ -1261,7 +1459,7 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                 }
             }
 
-            // Hook any TravelMode setter on Directions session ($sessionType = Lwkn;) as well.
+            // Hook any TravelMode setter on Directions session as well.
             if (sessionType.startsWith("L") && modeTypes.isNotEmpty()) {
                 runCatching {
                     val sessClass = mutableClassDefBy(sessionType)
@@ -1277,6 +1475,37 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                                 "$steerType->onModeUpdated(Ljava/lang/Object;Ljava/lang/Object;)V",
                             )?.let { insn -> m.addInstruction(0, insn) }
                         }
+                    }
+                }
+            }
+        }
+
+        // 8. Bridge Android Auto FrameRelay surface rendering into BlitzerCarOverlay so active speed-trap
+        //    warnings render directly onto the car display inside uncovered (safe) bounds.
+        mutableClassDefByOrNull("Lorg/ungoogled/car/FrameRelay;")?.let { frameRelay ->
+            hookConstructorsAfterInit(frameRelay, "onFrameRelay", BLITZER_CAR_OVERLAY)
+            val drawMethod = frameRelay.methods.firstOrNull {
+                !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.name == "draw" &&
+                    it.parameterTypes.isEmpty() &&
+                    it.implementation != null
+            }
+            if (drawMethod != null) {
+                val insns = drawMethod.implementation!!.instructions.toList()
+                val drawBitmapIdx = insns.indexOfFirst { insn ->
+                    val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                        mr?.definingClass == "Landroid/graphics/Canvas;" &&
+                        mr.name == "drawBitmap"
+                }
+                if (drawBitmapIdx >= 0) {
+                    val insn = insns[drawBitmapIdx] as? Instruction35c
+                    val thisReg = drawMethod.parameterRegister(0)
+                    if (insn != null && thisReg <= 15 && insn.registerC <= 15 && insn.registerF <= 15) {
+                        drawMethod.addInstruction(
+                            drawBitmapIdx + 1,
+                            "invoke-static { v$thisReg, v${insn.registerC}, v${insn.registerF} }, $BLITZER_CAR_OVERLAY->drawFrame(Ljava/lang/Object;Landroid/graphics/Canvas;Landroid/graphics/Rect;)V",
+                        )
                     }
                 }
             }

@@ -23,7 +23,7 @@ import org.w3c.dom.Element
  * Firebase and Google Analytics initialisation flags. Keys ending in `_deactivated` use
  * inverted semantics (true = off); the rest are direct (false = off).
  *
- * Trakt ships none of these keys in 3.34.2, so the pattern is "set the ones a future build
+ * Trakt ships none of these keys in 3.34.3, so the pattern is "set the ones a future build
  * might add, insert the rest". Without them Firebase Analytics still reports `first_open`,
  * `session_start`, `user_engagement` and screen views by itself, whatever the app code logs.
  *

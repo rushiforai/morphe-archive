@@ -8,11 +8,13 @@ import type { RoomView } from '../store/view.ts';
 import type { ChatMemories } from '../../../lib/crack-chat.ts';
 import { errorMessage } from '../../../lib/util.ts';
 
-/** Crack's chat, as far as this plugin reads it. Both reject when Crack's API fails. */
+/** Crack's chat, as far as this plugin reads it. `recent` and `memory` reject when Crack's API fails. */
 export interface ChatReader {
   /** The chat's newest messages, oldest first. */
   recent(chatId: string, count: number): Promise<Array<Turn>>;
   memory(chatId: string): Promise<ChatMemories>;
+  /** The name of the character the player plays in the chat, or null when there is none or it cannot be read. */
+  personaName(chatId: string): Promise<string | null>;
 }
 
 export interface Sessions {
@@ -52,6 +54,8 @@ interface Session {
   view?: RoomView;
   recent: ReadonlyArray<Turn> | null;
   memory: ChatMemories | null;
+  /** Read along with `memory`. */
+  persona: string | null;
   /**
    * What is being read now, so it is not read twice at once: `outdated` when the part changed since
    * the read started, so what it reads is dropped, and `again` when it should also be read again then.
@@ -138,8 +142,11 @@ export function createSessions(deps: SessionDeps): Sessions {
       read(
         chatId,
         'memory',
-        () => reader.memory(chatId),
-        (session, memory) => void (session.memory = memory),
+        () => Promise.all([reader.memory(chatId), reader.personaName(chatId)]),
+        (session, read) => {
+          session.memory = read?.[0] ?? null;
+          session.persona = read?.[1] ?? null;
+        },
       );
     }
   }
@@ -148,12 +155,17 @@ export function createSessions(deps: SessionDeps): Sessions {
     view: (chatId) => sessions.get(chatId)?.view,
     context(chatId) {
       const session = sessions.get(chatId);
-      return { recent: session?.recent ?? null, memory: session?.memory ?? null };
+      return {
+        recent: session?.recent ?? null,
+        memory: session?.memory ?? null,
+        persona: session?.persona ?? null,
+      };
     },
     open(chatId) {
       const session: Session = sessions.get(chatId) ?? {
         recent: null,
         memory: null,
+        persona: null,
         reading: new Map(),
       };
       sessions.set(chatId, session);

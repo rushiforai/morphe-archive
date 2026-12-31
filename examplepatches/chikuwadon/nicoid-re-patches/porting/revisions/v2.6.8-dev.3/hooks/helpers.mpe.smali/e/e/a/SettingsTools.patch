@@ -1,0 +1,20 @@
+--- a/e/e/a/SettingsTools.smali
++++ b/e/e/a/SettingsTools.smali
+@@ -369,6 +369,8 @@
+     move-result-object v0
+ 
+     :goto_14
++    invoke-static {p0, v0}, Le/e/a/WatchStats268;->install(Landroid/preference/PreferenceActivity;Landroid/preference/PreferenceGroup;)V
++
+     invoke-static {p0, v0}, Le/e/a/SettingsTools;->visibilityEntry(Landroid/preference/PreferenceActivity;Landroid/preference/PreferenceGroup;)V
+ 
+     invoke-static {p0, v0}, Le/e/a/PlayerVisibility192;->settings(Landroid/preference/PreferenceActivity;Landroid/preference/PreferenceGroup;)V
+@@ -481,6 +483,8 @@
+     invoke-static {p0, v1}, Le/e/a/HistoryLimit120;->settings(Landroid/app/Activity;Landroid/preference/PreferenceGroup;)V
+ 
+     invoke-static {p0, v1}, Le/e/a/NicoliveEntry;->settings(Landroid/preference/PreferenceActivity;Landroid/preference/PreferenceGroup;)V
++
++    invoke-static {p0, v1}, Le/e/a/WatchStatsRoute269;->settings(Landroid/preference/PreferenceActivity;Landroid/preference/PreferenceGroup;)V
+ 
+     invoke-static {p0}, Le/e/a/SettingsSummary217;->install(Landroid/preference/PreferenceActivity;)V
+ 

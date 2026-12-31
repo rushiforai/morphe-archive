@@ -45,7 +45,7 @@ class ConstantsParsingTest(unittest.TestCase):
     def test_parse_constants_ignores_commented_targets(self):
         app = cu.parse_constants(ROOT / "patches/src/main/kotlin/dev/hyzor/patches/sleep/shared/Constants.kt")
         self.assertEqual(app.package, "com.urbandroid.sleep")
-        self.assertEqual(app.targets, ("20261206",))
+        self.assertEqual(app.targets, ("20261226",))
 
 
 class DownloadHelpersTest(unittest.TestCase):

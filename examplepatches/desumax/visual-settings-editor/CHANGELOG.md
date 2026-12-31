@@ -1,3 +1,49 @@
+## [0.1.59](https://github.com/desumax/visual-settings-editor/compare/v0.1.58...v0.1.59) (2026-12-30)
+
+### ✨ New Features
+
+* A tap lights up softly from the finger ([062e318](https://github.com/desumax/visual-settings-editor/commit/062e3186b818d7382395a6f96c1d87c9868633eb))
+
+## [0.1.58](https://github.com/desumax/visual-settings-editor/compare/v0.1.57...v0.1.58) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* Another try at the jump as the editor opens: the room of the system bars is held (tried on an emulator only) ([182f09e](https://github.com/desumax/visual-settings-editor/commit/182f09e1d62806d7916be52d53ee1be9d1b0df94))
+* The menu is there at once in more openings of the editor ([90ec369](https://github.com/desumax/visual-settings-editor/commit/90ec369ea8369d52139d2aaecd1063b94ccb1073))
+
+## [0.1.57](https://github.com/desumax/visual-settings-editor/compare/v0.1.56...v0.1.57) (2026-12-30)
+
+### 🔧 Improvements
+
+* Customize captions wears one glass from opening to closing ([d82c65d](https://github.com/desumax/visual-settings-editor/commit/d82c65d0dcc955df79033da30aaa4664f7d9398b))
+* Menu cards open faster soon after a setting is changed ([23ee71b](https://github.com/desumax/visual-settings-editor/commit/23ee71b0395c24131da6ac923730358f6f20675a))
+* pop-ups open smoothly the first time ([1aef6ad](https://github.com/desumax/visual-settings-editor/commit/1aef6adee020471caa8359bd955da11dd688c2a0))
+* The first opening after an update is smooth ([f8cae4e](https://github.com/desumax/visual-settings-editor/commit/f8cae4ed518fc4b6814058da096f0ede17260f60))
+
+### 🐛 Bug Fixes
+
+* A tab's held main switch slides away evenly also when the phone is busy ([5b9dd97](https://github.com/desumax/visual-settings-editor/commit/5b9dd978038b84f3318632b040ade200b16c4a67))
+* The editor no longer jumps up and down as it opens ([325309d](https://github.com/desumax/visual-settings-editor/commit/325309df99fa9836971af423ca0eb78d7ce70a0c))
+
+## [0.1.56](https://github.com/desumax/visual-settings-editor/compare/v0.1.55...v0.1.56) (2026-12-30)
+
+### ✨ New Features
+
+* a slider's pill pops up as glass, bends the bar and makes it glow while you use it ([c4ff3e5](https://github.com/desumax/visual-settings-editor/commit/c4ff3e5b0325b3366e67606a2eb65e2674daa631))
+* The editor's menu is there at once when it opens ([14030f5](https://github.com/desumax/visual-settings-editor/commit/14030f5d49c5edf4d00ef9e813ac03952cedc59e))
+
+### 🔧 Improvements
+
+* The editor opens sooner from YouTube's settings ([656dcee](https://github.com/desumax/visual-settings-editor/commit/656dceefc49ab50ca095f3a83c06daedac849d69))
+* The editor opens sooner with a language chosen in Morphe too ([b519074](https://github.com/desumax/visual-settings-editor/commit/b5190746ff2f15a6ddbd7c617e89a17fceae0cf0))
+
+### 🐛 Bug Fixes
+
+* scrolling Customize captions from a slider keeps its value in every design ([84a9016](https://github.com/desumax/visual-settings-editor/commit/84a901648c9d0cbc60255e6d9dc2104d128d61a4))
+* scrolling Customize captions from a slider no longer changes its value, and the pill no longer jumps on a press ([94f49c2](https://github.com/desumax/visual-settings-editor/commit/94f49c21717e1b883b82a9f9de7dd32e0266cd2c))
+* The editor keeps its size when YouTube runs on another display ([6f235f7](https://github.com/desumax/visual-settings-editor/commit/6f235f797cb609704df4a942579c24b7c2ebfbd2))
+* the slider's pill is the same glass at rest, and the bar glows only beside the finger ([2d0cf7b](https://github.com/desumax/visual-settings-editor/commit/2d0cf7bfd5acfba4a605681bd4fdda7d9ab4c1a0))
+
 ## [0.1.55](https://github.com/desumax/visual-settings-editor/compare/v0.1.54...v0.1.55) (2026-12-29)
 
 ### 🐛 Bug Fixes

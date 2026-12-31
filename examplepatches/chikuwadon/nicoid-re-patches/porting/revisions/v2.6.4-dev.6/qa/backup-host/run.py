@@ -49,8 +49,15 @@ with tempfile.TemporaryDirectory() as folder:
       if n.endswith('.dex'): yield sdk.read(n), False
   requested=set(sys.argv[9].split(',')) if mode=='current' else set()
   disassembled=set()
+  # Current feature transport uses a shared actual lock/type router even for
+  # pre-existing playlist/FPS settings. Detect the dependency in the emitted
+  # definitions, not a version number; legacy non-current fixtures are unchanged.
+  current_features=False
   for dex,overlay in dex_assets():
    classes=DexFile(dex).classes
+   if mode=='current' and not overlay and any(decode(c.name)=='e/e/a/FeatureBackup272' for c in classes):
+    current_features=True
+    roots.update(('FeatureBackup272','SeriesProgress268'))
    if requested:
     hits={decode(c.name) for c in classes}&requested
     if overlay:
@@ -71,6 +78,12 @@ with tempfile.TemporaryDirectory() as folder:
      if mode=='current' and name=='e/e/a/UploaderMenu277':
       c.parseData()
       c.data.methods=[m for m in c.data.methods if m.id.name in (b'placeInOrder',b'placeAfter')]
+     if current_features and name.startswith('e/e/a/SeriesProgress268'):
+      # The real restored() runs for successful old settings imports too.
+      # Keep that actual state invalidation and its real static initialization,
+      # not unrelated fetch/playback endpoints (validated in the feature suite).
+      c.parseData()
+      c.data.methods=[m for m in c.data.methods if m.id.name in (b'<clinit>',b'restored',b'<init>')]
      if mode=='current':
       select_support_methods(name[6:], c)
       select_methods(name[6:], c)
@@ -82,7 +95,28 @@ with tempfile.TemporaryDirectory() as folder:
  print('Actual projected types:',sorted(found),flush=True)
  cp=':'.join(map(str,(out,jsonjar,androidjar)))
  java=['java','-XX:-UsePerfData']
- subprocess.run(java+['-jar',str(ecj),'-8','-nowarn','-proc:none','-cp',cp,'-d',str(out),str(here/'SortBackupIndependent.java'),*(str(f) for f in sorted((here/'stubs').rglob('*.java')))],check=True)
+ dependencies=[]
+ if mode=='current' and current_features:
+  # These new feature branches are deliberately outside this legacy fixture.
+  # Fail closed if a bookmark or local NG payload reaches them rather than
+  # silently accepting an untested feature. Their exact validators and full
+  # transport are separately covered by the current feature model/API tests.
+  for name,source in {
+   'Bookmarks268':'''package e.e.a;
+    final class Bookmarks268 {
+      static boolean isBackupKey(String key){throw new AssertionError("bookmark key outside generic backup fixture");}
+      static void validateBackup(String key,Object v){throw new AssertionError("bookmark data outside generic backup fixture");}
+    }''',
+   'LocalNgStore268':'''package e.e.a;
+    final class LocalNgStore268 {
+      static void validateBackup(String key,Object value){
+        if ("nicoid_local_ng_rules_268".equals(key))
+          throw new AssertionError("local NG data outside generic backup fixture");
+      }
+    }'''
+  }.items():
+   f=p/(name+'.java');f.write_text(source,encoding='utf8');dependencies.append(str(f))
+ subprocess.run(java+['-jar',str(ecj),'-8','-nowarn','-proc:none','-cp',cp,'-d',str(out),str(here/'SortBackupIndependent.java'),*(str(f) for f in sorted((here/'stubs').rglob('*.java'))),*dependencies],check=True)
  subprocess.run(java+['-Xverify:all','-cp',cp,'e.e.a.SortBackupIndependent',mode],check=True)
  if mode == 'current':
   rev=here.parents[2]

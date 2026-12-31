@@ -28,6 +28,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
 
 /**
@@ -212,7 +215,7 @@ public final class KeepDeleted {
      */
     private static final Map<Long, Map<String, Long>> KEPT_AT = new ConcurrentHashMap<>();
     /** When the next bubble drawn looks for kept messages past their time. */
-    private static volatile long nextSweep;
+    private static final AtomicLong nextSweep = new AtomicLong();
     /** Of those, the ones given to Telegram in this run and not finished yet. A restart empties it. */
     private static final Map<Long, LinkedHashSet<String>> DISPATCHED = new HashMap<>();
     /** Whether the saved lists come from a newer HushTelegram, which this one only reads. Null until read. */
@@ -229,6 +232,16 @@ public final class KeepDeleted {
     static Keys keys = KeepDeletedBridge::keyOf;
     static Accounts accounts = KeepDeletedBridge::signedIn;
     static LongSupplier clock = System::currentTimeMillis;
+
+    /**
+     * Where the hourly look for kept messages past their time runs: it reads the saved lists, so
+     * not on the thread drawing the bubble that started it. Tests swap in a direct one.
+     */
+    static Executor work = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "HushTelegram KeepDeleted");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     /**
      * Asked in place of a "messages deleted" update for chats that aren't channels.
@@ -310,6 +323,8 @@ public final class KeepDeleted {
      * width stay the same. Anything else comes back as it was.
      */
     public static CharSequence painted(CharSequence text) {
+        // The measuring ends here, so its message isn't held, or read by a time formatted outside a bubble.
+        MEASURING.remove();
         Label label = LABELLED.get();
         if (label == null) return text;
         LABELLED.remove();
@@ -500,6 +515,32 @@ public final class KeepDeleted {
         return true;
     }
 
+    /**
+     * A secret chat's messages whose self-destruct timer ran out while Keep self-destructing secret
+     * chat messages kept them (#82). The ones [source]'s account has go on its kept list, so they
+     * show the deleted label like any kept message; nothing goes to Telegram's deletion, except what
+     * the cap pushes off the list.
+     */
+    static void markTimedOut(Source source, long dialogId, List<Integer> ids) {
+        ArrayList<long[]> kept = new ArrayList<>();
+        long self;
+        try {
+            self = source.self();
+            if (self <= 0) return;
+            for (Row row : source.rows(dialogId, ids)) kept.add(new long[] {row.dialog, row.id});
+            if (kept.isEmpty()) return;
+            List<String> dropped = remember(self, kept);
+            if (dropped == null) throw new IllegalStateException("the kept messages weren't saved");
+            HookStatus.counted(FamilyNames.KEEP_DELETED_MESSAGES, "self-destructed secret chat messages labelled");
+            if (!dropped.isEmpty()) HookStatus.counted(FamilyNames.KEEP_DELETED_MESSAGES, "oldest kept messages handed back");
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "secret chat timer label", failure);
+            return;
+        }
+        handBackWaiting(source, self, false);
+        redraw(source, self, kept);
+    }
+
     /** Takes [messages] off [owner]'s kept list again, after a Delete for them that couldn't go out. */
     static synchronized void forget(long owner, List<long[]> messages) {
         LinkedHashSet<String> kept = new LinkedHashSet<>(load(owner));
@@ -655,13 +696,26 @@ public final class KeepDeleted {
         return due;
     }
 
-    /** Bubbles are drawn all day, so the first one drawn each hour starts a {@link #sweep()}. */
+    /**
+     * Bubbles are drawn all day, so the first one drawn each hour starts a {@link #sweep()}, on
+     * {@link #work}. A clock set back past the last look starts the hour over from now, so a clock
+     * that ran ahead doesn't hold the looks back until it's caught up.
+     */
     private static void sweepWhenDue() {
         try {
             long now = clock.getAsLong();
-            if (now < nextSweep) return;
-            nextSweep = now + SWEEP_EVERY;
-            if (keepDays() > 0) sweep();
+            long next = nextSweep.get();
+            if (now < next && now >= next - SWEEP_EVERY) return;
+            // One bubble starts each look, whichever thread draws it.
+            if (!nextSweep.compareAndSet(next, now + SWEEP_EVERY)) return;
+            if (keepDays() <= 0) return;
+            work.execute(() -> {
+                try {
+                    sweep();
+                } catch (Throwable failure) {
+                    HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "removing kept messages past their time", failure);
+                }
+            });
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.KEEP_DELETED_MESSAGES, "removing kept messages past their time", failure);
         }
@@ -994,21 +1048,34 @@ public final class KeepDeleted {
         return newer;
     }
 
-    /** What a duress passcode forgets in memory once it has cleared [PREFS] (#79). */
+    /**
+     * What a duress passcode clears (#79): the saved lists, then what's in memory. Under the class
+     * lock, the one every save takes, so a decision on a storage queue can't write the lists it
+     * read before the wipe back over the cleared file.
+     */
     static synchronized void forgetAll() {
+        boolean cleared = Utils.getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        forgetInMemory();
+        if (!cleared) throw new IllegalStateException("Couldn't clear " + PREFS);
+    }
+
+    private static synchronized void forgetInMemory() {
         KEPT.clear();
         HANDING.clear();
         KEPT_AT.clear();
         DISPATCHED.clear();
         newer = null;
-        nextSweep = 0;
+        nextSweep.set(0);
         synchronized (SHOWN) {
             SHOWN.clear();
         }
+        // A bubble being measured on this thread right now: its message and label go too.
+        MEASURING.remove();
+        LABELLED.remove();
     }
 
     static synchronized void forgetAllForTests() {
-        forgetAll();
+        forgetInMemory();
     }
 
     private static LinkedHashSet<String> load(long owner) {

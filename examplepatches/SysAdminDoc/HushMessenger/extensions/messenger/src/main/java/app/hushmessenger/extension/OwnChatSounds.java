@@ -25,7 +25,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * #224: Your own chat sounds. Messenger plays its send, sent, in-app message, seen and typing sounds through one method
+ * #224: Your own chat sounds. Messenger plays its send, sent, in-app message, seen, typing and keyboard sounds through one method
  * of its sound player, which opens the sound's raw resource as a file descriptor and hands that to a MediaPlayer. The
  * patch sends the open here. A sound picked in settings answers with a descriptor of its copy in Messenger's files, and
  * every other sound gets Messenger's own open, so the player and everything that decides when a sound plays stay
@@ -37,8 +37,9 @@ import java.util.function.Predicate;
  *
  * <p>The patch also hands this class the stream each sound plays on, which Messenger always passes as the system
  * stream, so the page's volume choice moves every sound it lists, Messenger's own included, to the notification or media
- * volume. Delivered is the one sound Messenger doesn't have: the open chat's delivery receipt calls {@link #delivered()},
- * which plays the file picked for it and nothing when there's none.
+ * volume, and the volume Messenger sets its player to, so the page's level plays them at a share of it ({@link #level}).
+ * Delivered is the one sound Messenger doesn't have: the open chat's delivery receipt calls {@link #delivered()}, which
+ * plays the file picked for it and nothing when there's none.
  */
 public final class OwnChatSounds {
     static final String KEY = "own_chat_sounds";
@@ -46,9 +47,10 @@ public final class OwnChatSounds {
      * The sounds the settings page offers: out, through, one coming in, then the two Messenger plays in the open chat,
      * your message seen and the other person typing, then the new-message notification (#393), which rings through a
      * channel of HushMessenger's rather than this player ([MessageSound]), then Delivered (#224), which Messenger doesn't
-     * have. New ones go at the end, since a sound's place is how it's known.
+     * have, then Keyboard, the pop a chat's message box plays when it opens the keyboard (#224). New ones go at the end,
+     * since a sound's place is how it's known.
      */
-    static final String[] SOUNDS = {"send", "sent", "in_app", "seen", "typing", MessageSound.SOUND, "delivered"};
+    static final String[] SOUNDS = {"send", "sent", "in_app", "seen", "typing", MessageSound.SOUND, "delivered", "keyboard"};
     /** The sound Messenger has none of, so nothing plays for it until one is picked. */
     static final String DELIVERED = "delivered";
     /** Which of the phone's volumes the sounds follow, by the stream they play on. */
@@ -56,6 +58,13 @@ public final class OwnChatSounds {
     static final String[] VOLUMES = {"system", "notification", "media"};
     private static final int[] STREAMS = {AudioManager.STREAM_SYSTEM, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_MUSIC};
     static final String DEFAULT_VOLUME = "system";
+    /**
+     * How loud the sounds play, in percent of the volume Messenger plays them at (#224): Full, three quarters, half or a
+     * quarter, the way HushPinterest offers its save sound.
+     */
+    static final String LEVEL = "own_chat_sounds_level";
+    static final String[] LEVELS = {"100", "75", "50", "25"};
+    static final String DEFAULT_LEVEL = "100";
     /** Messenger's resources, for a sound's name. Tests put their own in. */
     static Function<Context, Resources> resources = Context::getResources;
     /** Plays a picked file on a stream. Tests put their own in, since Robolectric's MediaPlayer plays nothing. */
@@ -67,11 +76,18 @@ public final class OwnChatSounds {
     interface Player {
         void play(File file, int stream) throws IOException;
     }
-    /** Messenger's raw resources these sounds are, Seen's two being the one-to-one and the group chat one. */
-    private static final String[] RESOURCES = {"sound_send", "sound_sent", "in_app_notification", "sound_seen", "group_read", "sound_typing"};
+    /**
+     * Messenger's raw resources these sounds are, Seen's two being the one-to-one and the group chat one. The keyboard's
+     * is the composer's tab sound, which the message box plays through the same player when tapping it opens the keyboard.
+     */
+    private static final String[] RESOURCES = {"sound_send", "sound_sent", "in_app_notification", "sound_seen", "group_read", "sound_typing",
+        "orca_composer_tab_selected"};
     /** Which of {@link #SOUNDS} each of {@link #RESOURCES} is. */
-    private static final int[] RESOURCE_SOUND = {0, 1, 2, 3, 3, 4};
-    /** Each stock sound file's SHA-256, in the order of {@link #RESOURCES}, read from Messenger 588. Tests put their own in. */
+    private static final int[] RESOURCE_SOUND = {0, 1, 2, 3, 3, 4, 7};
+    /**
+     * Each stock sound file's SHA-256, in the order of {@link #RESOURCES}, read from Messenger 588, the keyboard's from
+     * 591 (the same file on every 591 build). Tests put their own in.
+     */
     static String[] stockHashes = {
         "f4751c0839ad07327aec9c097221e4a3fcbdd461bc6b303a2522051366498c9c",
         "e765cf8d429db8aa6e24cfea5ecb7a147b940ebf837523ca0161df63365524f7",
@@ -79,6 +95,7 @@ public final class OwnChatSounds {
         "41935f4db4d82631fd172e38caa427418d698b4da7e152a55552636546a11af0",
         "fa8b2c9f98d45cba8c106772a21d21c591b01eb8ceead16f0ac87fabbf6082c2",
         "238b366b969d692493de1dccbf968eec86b77572bb2e05161bc4dd65ff410e64",
+        "f44e04bbb16350a45a92ed3e3b7729202d341a24a0afd578e194f9b6b610ff46",
     };
     /** No sound: a tenth of a second of quiet as a mono 16-bit .wav at 8 kHz, a file every Android player takes. */
     private static final byte[] SILENCE = wave(8000, 800);
@@ -151,6 +168,43 @@ public final class OwnChatSounds {
         return DEFAULT_VOLUME;
     }
 
+    /**
+     * The volume Messenger sets its player to for the raw sound [id]: [volume], the one Messenger picked, times the level
+     * picked for a sound the page lists, and [volume] as it came for every other sound, at Full, and whenever the switch
+     * isn't in effect. Public, since the call comes from Messenger's sound code.
+     */
+    public static float level(float volume, int id) {
+        try {
+            if (!Settings.wouldUse(KEY)) return volume;
+            String level = levelPicked(Settings.preferences);
+            Context context = Settings.appContext;
+            if (DEFAULT_LEVEL.equals(level) || context == null || soundOf(resources.apply(context), id) < 0) return volume;
+            Settings.enabled(KEY);
+            return volume * share(level);
+        } catch (Throwable error) {
+            Settings.hookFailedPrivately(KEY, "Can't set how loud your chat sounds play", error);
+            return volume;
+        }
+    }
+
+    /** The picked level, one of {@link #LEVELS}. One this build doesn't offer, or none, reads as Full. */
+    static String levelPicked(SharedPreferences prefs) {
+        Object saved;
+        try {
+            saved = prefs == null ? null : prefs.getString(LEVEL, null);
+        } catch (ClassCastException damaged) {
+            saved = null;
+        }
+        for (String level : LEVELS) if (level.equals(saved)) return level;
+        return DEFAULT_LEVEL;
+    }
+
+    /** [level] as a share of the volume, 1 for Full. */
+    static float share(String level) {
+        for (String offered : LEVELS) if (offered.equals(level)) return Integer.parseInt(level) / 100f;
+        return 1f;
+    }
+
     /** The stream [volume] plays on. */
     static int streamOf(String volume) {
         for (int i = 0; i < VOLUMES.length; i++) if (VOLUMES[i].equals(volume)) return STREAMS[i];
@@ -176,11 +230,16 @@ public final class OwnChatSounds {
         }
     }
 
-    /** Plays [file] once on [stream], getting it ready off the caller's thread, and lets the player go when it's done. */
+    /**
+     * Plays [file] once on [stream] at the picked level, getting it ready off the caller's thread, and lets the player go
+     * when it's done.
+     */
     private static void play(File file, int stream) throws IOException {
         MediaPlayer media = new MediaPlayer();
         try {
             media.setAudioAttributes(new AudioAttributes.Builder().setLegacyStreamType(stream).build());
+            float share = share(levelPicked(Settings.preferences));
+            media.setVolume(share, share);
             media.setDataSource(file.getPath());
             media.setOnPreparedListener(MediaPlayer::start);
             media.setOnCompletionListener(OwnChatSounds::done);

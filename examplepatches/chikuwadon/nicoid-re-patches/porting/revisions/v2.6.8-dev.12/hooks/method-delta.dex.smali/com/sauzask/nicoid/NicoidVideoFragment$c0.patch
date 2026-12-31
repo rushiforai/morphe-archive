@@ -1,0 +1,36 @@
+--- a/com/sauzask/nicoid/NicoidVideoFragment$c0.smali
++++ b/com/sauzask/nicoid/NicoidVideoFragment$c0.smali
+@@ -83,6 +83,8 @@
+ 
+     iget-object v3, p0, Lcom/sauzask/nicoid/NicoidVideoFragment$c0;->a:Ljava/lang/String;
+ 
++    invoke-static {v1}, Le/e/a/BookPage268;->changed(Ljava/lang/Object;)V
++
+     invoke-static {v2, v1, v3, v0}, Le/e/a/VideoTabInlineController248;->onTitle248(Landroid/app/Activity;Ljava/lang/Object;Ljava/lang/String;Landroid/os/Bundle;)V
+ 
+     .line 5
+@@ -292,6 +294,24 @@
+     invoke-virtual {v2, v3, v4, v0}, Le/e/a/k3;->a(Ljava/lang/Class;Landroid/os/Bundle;Ljava/lang/String;)V
+ 
+     iget-object v0, p0, Lcom/sauzask/nicoid/NicoidVideoFragment$c0;->c:Lcom/sauzask/nicoid/NicoidVideoFragment;
++
++    iget-object v3, v0, Lcom/sauzask/nicoid/NicoidVideoFragment;->F1:Lcom/astuetz/PagerSlidingTabStrip;
++
++    const/4 v4, 0x0
++
++    invoke-virtual {v3, v4}, Lcom/astuetz/PagerSlidingTabStrip;->setShouldExpand(Z)V
++
++    const-class v3, Le/e/a/BookPage268;
++
++    const/4 v4, 0x0
++
++    iget-object v5, v2, Le/e/a/k3;->g:Landroid/content/Context;
++
++    invoke-static {v5}, Le/e/a/BookmarkUi268;->title(Landroid/content/Context;)Ljava/lang/String;
++
++    move-result-object v5
++
++    invoke-virtual {v2, v3, v4, v5}, Le/e/a/k3;->a(Ljava/lang/Class;Landroid/os/Bundle;Ljava/lang/String;)V
+ 
+     invoke-virtual {v0}, Lcom/sauzask/nicoid/NicoidVideoFragment;->c()V
+ 

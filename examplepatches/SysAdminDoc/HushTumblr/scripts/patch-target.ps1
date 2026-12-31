@@ -115,6 +115,26 @@ function Get-PatchTarget {
     }
 }
 
+function Get-DeclaredPatchTargets {
+    <#
+    .SYNOPSIS
+        Every declared app with its builds and the patches that name it, the shape the shared Hush
+        release driver walks. HushTumblr patches Tumblr alone, so it's Get-PatchTarget's one target
+        with every patch.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)][object]$PatchList)
+
+    $target = Get-PatchTarget -PatchList $PatchList
+    [pscustomobject]@{
+        PackageName = $target.PackageName
+        PackageVersion = $target.PackageVersion
+        PackageVersions = $target.PackageVersions
+        PackageVersionCodes = $target.PackageVersionCodes
+        PatchNames = [string[]]@($PatchList.patches | ForEach-Object { [string]$_.name })
+    }
+}
+
 function Test-DeclaredBuild {
     <#
     .SYNOPSIS

@@ -123,6 +123,17 @@ public final class GboardRamblerBanglaNormalizerRepairTest {
                     GboardRamblerScriptFix.processVoice("Phone-এর কি সমস্সয়া মানে কি ঠিক করতে হবে?"));
         } finally { setMode(null, null, 0); }
         assertEquals("সমস্যা", GboardRamblerBanglaLexicon.correctWord("সমস্সয়া"));
+        assertNormPairs(new String[][]{
+                {"সমস্সযা", "সমস্যা"}, {"সমস্সা", "সমস্যা"}, {"সমশ্শয়া", "সমস্যা"}, {"সমশ্সয়া", "সমস্যা"},
+                {"সমসয়া", "সমস্যা"}, {"অবশ্শ", "অবশ্য"}, {"অবশ্শয়", "অবশ্য"}, {"অবস্সয়", "অবশ্য"},
+                {"অবশ্শই", "অবশ্যই"}, {"উদ্দেশ্শ", "উদ্দেশ্য"}, {"উদ্দেস্সয়", "উদ্দেশ্য"},
+                {"ভবিস্সৎ", "ভবিষ্যৎ"}, {"ভবিস্সত", "ভবিষ্যৎ"}, {"বক্তব্ব", "বক্তব্য"},
+                {"সাহাজ্জ", "সাহায্য"}, {"বিশ্শাস", "বিশ্বাস"}, {"বিস্সাস", "বিশ্বাস"},
+                {"আত্তীয়", "আত্মীয়"}, {"আত্তবিশ্বাস", "আত্মবিশ্বাস"}, {"সত্ত", "সত্য"},
+                {"সত্তি", "সত্যি"}, {"যোগ্গ", "যোগ্য"}, {"অভ্ভাস", "অভ্যাস"},
+                {"কল্ল্যাণ", "কল্যাণ"}, {"সাব্বস্ত", "সাব্যস্ত"}, {"বন্না", "বন্যা"}
+        });
+        assertNormGuards("Valid word must remain untouched: ", "কন্না");
         try {
             GboardRamblerBanglaNormalizer.setUserDictionaryWords(Collections.singletonList("সমস্সয়া"));
             assertEquals("সমস্সয়া", GboardRamblerBanglaNormalizer.normalize("সমস্সয়া", true));

@@ -1,0 +1,89 @@
+--- TabChrome228.smali
++++ TabChrome228.smali
+@@ -280,13 +280,17 @@
+     :try_start_34
+     iget-object v2, p1, Le/e/a/SavedTabs227$Tab;->label:Ljava/lang/String;
+ 
++    iget v4, p1, Le/e/a/SavedTabs227$Tab;->type:I
++
++    invoke-static {v0, v4, v2}, Le/e/a/TabChrome228;->historyTitle(Landroid/content/Context;ILjava/lang/CharSequence;)Ljava/lang/CharSequence;
++
++    move-result-object v2
++
+     invoke-virtual {v0, v2}, Landroid/app/Activity;->setTitle(Ljava/lang/CharSequence;)V
+ 
+     const-string v0, "b"
+ 
+-    iget-object p1, p1, Le/e/a/SavedTabs227$Tab;->label:Ljava/lang/String;
+-
+-    invoke-static {v1, v0, p1}, Le/e/a/TabChrome228;->bar(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/CharSequence;)V
++    invoke-static {v1, v0, v2}, Le/e/a/TabChrome228;->bar(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/CharSequence;)V
+ 
+     const-string p1, "a"
+ 
+@@ -379,6 +383,24 @@
+ .method public static title(Ljava/lang/Object;Ljava/lang/CharSequence;Ljava/lang/Object;)V
+     .registers 7
+ 
++    instance-of v0, p2, Lcom/sauzask/nicoid/NicoidVideoListFragment;
++
++    if-eqz v0, :history_title_done
++
++    move-object v0, p2
++
++    check-cast v0, Lcom/sauzask/nicoid/NicoidVideoListFragment;
++
++    iget v1, v0, Lcom/sauzask/nicoid/NicoidVideoListFragment;->g0:I
++
++    iget-object v0, v0, Lcom/sauzask/nicoid/NicoidVideoListFragment;->o0:Landroid/app/Activity;
++
++    invoke-static {v0, v1, p1}, Le/e/a/TabChrome228;->historyTitle(Landroid/content/Context;ILjava/lang/CharSequence;)Ljava/lang/CharSequence;
++
++    move-result-object p1
++
++    :history_title_done
++
+     .line 9
+     sget-object v0, Le/e/a/TabChrome228;->CHROME:Ljava/util/WeakHashMap;
+ 
+@@ -436,3 +458,40 @@
+     :cond_31
+     return-void
+ .end method
++
++.method static historyTitle(Landroid/content/Context;ILjava/lang/CharSequence;)Ljava/lang/CharSequence;
++    .registers 6
++
++    if-eqz p0, :keep
++
++    const/16 v0, 0x8
++
++    if-ne p1, v0, :account
++
++    const-string/jumbo v0, "\u672c\u4f53\u306e\u8996\u8074\u5c65\u6b74"
++
++    const-string v1, "Local watch history"
++
++    const-string/jumbo v2, "\u672c\u6a5f\u89c0\u770b\u7d00\u9304"
++
++    goto :localize
++
++    :account
++    const/4 v0, 0x4
++
++    if-ne p1, v0, :keep
++
++    const-string/jumbo v0, "\u30a2\u30ab\u30a6\u30f3\u30c8\u306e\u8996\u8074\u5c65\u6b74"
++
++    const-string v1, "Account watch history"
++
++    const-string/jumbo v2, "\u5e33\u865f\u89c0\u770b\u7d00\u9304"
++
++    :localize
++    invoke-static {p0, v0, v1, v2}, Le/e/a/PanelUi;->tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object p2
++
++    :keep
++    return-object p2
++.end method

@@ -32,7 +32,7 @@ import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
-import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /** The delay after the live viewer count: read every second, kept after each new count, gone while off. */
 public class LatencyTest {
@@ -52,7 +52,7 @@ public class LatencyTest {
         Arrays.fill((boolean[]) failed.get(null), false);
         boolean[] values = Features.DEFAULT_ON.clone();
         values[Features.PLAYBACK_LATENCY] = true;
-        switches(values);
+        Switches.replace(values);
         Field live = Latency.class.getDeclaredField("live");
         live.setAccessible(true);
         live.set(null, new java.lang.ref.WeakReference<>(null));
@@ -72,12 +72,6 @@ public class LatencyTest {
     @After
     public void restoreLocale() {
         Locale.setDefault(locale);
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
     }
 
     /** One tick of [follow] with the live player [delay] ms behind. */
@@ -146,9 +140,7 @@ public class LatencyTest {
         assertTrue(written.isEmpty());
         Latency.metadata(player);
         tick(follow, 1500);
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.PLAYBACK_LATENCY] = false;
-        switches(values);
+        Switches.defaultsWithOff(Features.PLAYBACK_LATENCY);
         attached = false;
         tick(follow, 1500);
         assertEquals(Arrays.asList("1.2K  1.5s delay", "1.2K"), written);
@@ -160,14 +152,12 @@ public class LatencyTest {
 
     @Test
     public void offTheViewIsLeftAloneAndAFailureStopsTheFeature() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.PLAYBACK_LATENCY] = false;
-        switches(values);
+        Switches.defaultsWithOff(Features.PLAYBACK_LATENCY);
         assertSame(view, Latency.stats(view));
         verify(view, never()).addTextChangedListener(any());
         View other = mock(View.class);
         assertSame(other, Latency.stats(other));
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.PLAYBACK_LATENCY));
+        Switches.truncateAt(Features.PLAYBACK_LATENCY);
         assertFalse(Latency.metadata(new Object()));
         assertTrue(Guard.failed(Features.PLAYBACK_LATENCY));
     }

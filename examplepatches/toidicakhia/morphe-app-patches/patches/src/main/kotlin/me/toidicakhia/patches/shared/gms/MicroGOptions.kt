@@ -23,7 +23,9 @@ import app.morphe.patcher.patch.*
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchBuilder
 import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
 import me.toidicakhia.patches.shared.gms.GmsConstants.GMS_CORE_VENDOR_GROUP_ID
+import me.toidicakhia.patches.shared.gms.GmsConstants.MORPHE_GMS_CORE_VENDOR_GROUP_ID
 import me.toidicakhia.patches.shared.option.certSha1Option
 import me.toidicakhia.patches.shared.option.textOption
 
@@ -37,20 +39,36 @@ class MicroGOptions(
     val spoofedSignatureSha1: ReadWriteProperty<Any?, String?>,
 )
 
-fun PatchBuilder<*>.microGVendorOption(): ReadWriteProperty<Any?, String> = textOption(
-    key = "gmsCoreVendorGroupId",
-    default = GMS_CORE_VENDOR_GROUP_ID,
-    values = mapOf(
-        "MicroG-RE (app.revanced)" to "app.revanced",
-        "Vanced microG (com.mgoogle)" to "com.mgoogle",
-        "Upstream microG (org.microg)" to "org.microg",
-    ),
-    title = "GmsCore vendor group ID",
-    description = "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
-    fallback = GMS_CORE_VENDOR_GROUP_ID,
-    required = true,
-    validator = { isValidVendorGroupId(it) },
-)
+fun PatchBuilder<*>.microGVendorOption(): ReadWriteProperty<Any?, String> {
+    val option = textOption(
+        key = "gmsCoreVendorGroupId",
+        default = GMS_CORE_VENDOR_GROUP_ID,
+        values = mapOf(
+            "Morphe MicroG 8 (app.morphe)" to MORPHE_GMS_CORE_VENDOR_GROUP_ID,
+            "MicroG-RE (app.revanced)" to GMS_CORE_VENDOR_GROUP_ID,
+            "Vanced microG (com.mgoogle)" to "com.mgoogle",
+            "Upstream microG (org.microg)" to "org.microg",
+        ),
+        title = "GmsCore vendor group ID",
+        description = "Vendor group ID of the installed GmsCore / MicroG provider: app.morphe for Morphe MicroG 8 " +
+            "(app.morphe.android.gms) or app.revanced for MicroG-RE (app.revanced.android.gms). " +
+            "The full GmsCore package name (e.g. app.morphe.android.gms) is also accepted.",
+        fallback = GMS_CORE_VENDOR_GROUP_ID,
+        required = true,
+        validator = { isValidVendorGroupId(it) },
+    )
+    // Accept a full GmsCore package name typed or pasted into the option
+    // (for example app.morphe.android.gms) and read it back as the vendor
+    // group ID the bytecode and manifest rewrites expect.
+    return object : ReadWriteProperty<Any?, String> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>): String =
+            normalizeVendorGroupId(option.getValue(thisRef, property))
+
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: String) {
+            option.setValue(thisRef, property, value)
+        }
+    }
+}
 
 fun PatchBuilder<*>.microGAvailability() {
     availability { installer, _ ->

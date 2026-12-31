@@ -10,6 +10,9 @@ private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 
 private val KEPT_EXPORTED_COMPONENTS = setOf("com.lantern.launcher.ui.MainActivity")
 
+// Held only by Play Services, which delivers push messages through the receiver it protects.
+private const val PUSH_SENDER_PERMISSION = "com.google.android.c2dm.permission.SEND"
+
 @Suppress("unused")
 val wifiKeyHardenExportedComponentsPatch = patch(
     name = "Harden exported components",
@@ -33,6 +36,7 @@ val wifiKeyHardenExportedComponentsPatch = patch(
                 if (child.getAttribute("android:exported") != "true") continue
                 val name = child.getAttribute("android:name")
                 if (name in KEPT_EXPORTED_COMPONENTS) continue
+                if (child.getAttribute("android:permission") == PUSH_SENDER_PERMISSION) continue
                 child.setAttribute("android:exported", "false")
                 updated++
             }

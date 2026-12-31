@@ -1,0 +1,254 @@
+name: Build
+
+# Two channels, as Morphe Manager knows them (the "Pre-release" switch of a source):
+#   stable  branch main  the Forsigh version that has proved itself (see lufop/pick.py)
+#   dev     branch dev   Forsigh's newest, as soon as it is out; only a pointer and a changelog live there
+# Every 6 hours, and after each change in lufop/ (exceptions.txt included): take Forsigh, add Lufop and Blitzer.de
+# (lufop/apply.py), build, test (lufop/test), publish a release and point the channel's patches-bundle.json at it.
+# All or nothing: if one change no longer fits, or one test fails, nothing is published and everyone stays on the
+# last good version. The run stays green (no daily failure e-mail); one issue per channel says why, and closes by itself.
+# On a pull request: build and tests only, on both Forsigh versions. Only GITHUB_TOKEN is needed.
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Rebuild even if nothing has changed'
+        type: boolean
+        default: false
+      now:
+        description: "Urgent: give stable Forsigh's newest version at once (Waze broken, fix out)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - 'lufop/**'
+      - '.github/workflows/build.yml'
+  pull_request:
+    paths:
+      - 'lufop/**'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: write
+  packages: read
+  issues: write
+  actions: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: build-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.channel }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        channel: [stable, dev]
+    env:
+      CHANNEL: ${{ matrix.channel }}
+      BRANCH: ${{ matrix.channel == 'stable' && 'main' || 'dev' }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: This repo
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+          fetch-depth: 0
+          path: self
+
+      # GitHub stops the schedule of a repo without commits for 60 days; this starts the count again.
+      - name: Keep the schedule alive
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        run: gh workflow enable build.yml -R "$GITHUB_REPOSITORY"
+
+      - name: Forsigh, with its history
+        uses: actions/checkout@v7
+        with:
+          repository: Forsigh/waze-patches
+          ref: dev
+          fetch-depth: 0
+          path: upstream
+
+      - name: Blitzer.de address and headers, from the project this follows
+        id: blitzer
+        run: |
+          SRC=extensions/extension/src/main/java/org/ungoogled/ui/MobileSpeedCameras.java
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/v1rtu0s/morphe-googlemaps-blitzer/main/$SRC" -o blitzer.java || true
+          python3 self/lufop/blitzer.py blitzer.java > blitzer.log 2>&1 || true
+          cat blitzer.log
+          if grep -qx "format changed" blitzer.log; then echo "format=changed" >> "$GITHUB_OUTPUT"; fi
+
+      - name: What this channel needs
+        id: plan
+        run: |
+          git -C self config user.name "github-actions[bot]"
+          git -C self config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$CHANNEL" = stable ]; then ln -s self channel
+          elif git -C self fetch -q origin dev; then git -C self worktree add -q -B dev ../channel origin/dev
+          else git -C self worktree add -q --orphan -b dev ../channel; fi
+          field() { python3 -c "import json,os,sys;p=sys.argv[1]+'/patches-bundle.json';print(json.load(open(p)).get(sys.argv[2],'') if os.path.exists(p) else '')" "$1" "$2"; }
+          # an open issue with the label "blocker" keeps stable on the Forsigh version it has
+          MODE=
+          if [ "${{ inputs.now }}" = true ]; then MODE=now
+          elif [ "$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=blocker" --jq length)" != 0 ]; then MODE=hold; echo "Held back by an open blocker"; fi
+          python3 self/lufop/pick.py upstream "$(field self forsigh)" $MODE | tee picked
+          read -r _ COMMIT FORSIGH < <(grep "^$CHANNEL " picked)
+          # only what ends up in the bundle: the other scripts can change without a new release
+          OURS=$(find self/lufop -maxdepth 1 \( -name '*.java' -o -name '*.kt' -o -name '*.txt' -o -name apply.py \) | LC_ALL=C sort | xargs cat | sha1sum | cut -c1-7)
+          if [ "$CHANNEL" = stable ]; then VERSION="1.0.$GITHUB_RUN_NUMBER"; else VERSION="1.0.$((GITHUB_RUN_NUMBER + 1))-dev"; fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "${{ inputs.force }}" = true ]; then DO=build
+          elif [ "$(field channel forsigh) $(field channel ours)" = "$FORSIGH $OURS" ]; then DO=nothing
+          elif [ "$CHANNEL" = dev ] && [ "$(field self forsigh) $(field self ours)" = "$FORSIGH $OURS" ]; then DO=copy
+          else DO=build; fi
+          git -C upstream checkout -q "$COMMIT"
+          echo "$CHANNEL: Forsigh $FORSIGH, ours $OURS -> $DO"
+          { echo "do=$DO"; echo "forsigh=$FORSIGH"; echo "ours=$OURS"; echo "version=$VERSION"; } >> "$GITHUB_OUTPUT"
+
+      - name: dev is the same as stable, point it there
+        if: steps.plan.outputs.do == 'copy'
+        run: |
+          cp self/{patches-bundle.json,patches-list.json,CHANGELOG.md} channel/
+          cd channel && git add -A && git commit -qm "dev: same as stable" && git push -q origin dev
+
+      - name: Add Lufop and Blitzer.de
+        id: apply
+        if: steps.plan.outputs.do == 'build'
+        continue-on-error: true
+        run: |
+          python3 -m unittest discover self/lufop/test 2>&1 | tee why.log
+          python3 self/lufop/apply.py upstream "${{ steps.plan.outputs.version }}" 2>&1 | tee why.log
+
+      - uses: actions/setup-java@v6
+        if: steps.apply.outcome == 'success'
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.apply.outcome == 'success'
+
+      - name: Build
+        id: build
+        if: steps.apply.outcome == 'success'
+        continue-on-error: true
+        working-directory: upstream
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: ./gradlew generatePatchesList buildAndroid --no-daemon 2>&1 | tee ../why.log
+
+      - name: Android's own code, for the tests
+        if: steps.build.outcome == 'success'
+        uses: actions/cache@v4
+        with:
+          path: android-all.jar
+          key: android-all-17-robolectric-16653203
+
+      # Drives past every kind of camera from every source, counts the beeps, and visits every country.
+      - name: Test
+        id: test
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          V=17-robolectric-16653203
+          [ -s android-all.jar ] || curl -fsSL --retry 3 "https://repo1.maven.org/maven2/org/robolectric/android-all/$V/android-all-$V.jar" -o android-all.jar
+          CLASS=$(find upstream/extensions/waze/audio-apps/build -path '*elease*/audioapps/radars/Radars.class' -print -quit)
+          mkdir -p jars; N=0
+          for AAR in $(find ~/.gradle/caches/modules-2 -name '*.aar'); do N=$((N+1)); unzip -qo -p "$AAR" classes.jar > jars/$N.jar; done
+          JARS=$(find jars ~/.gradle/caches/modules-2 -name '*.jar' ! -name '*-sources.jar' \( -path 'jars/*' -o -path '*/androidx.*' \) | sed "s#^jars#$PWD/jars#" | tr '\n' ':')
+          self/lufop/test/run.sh upstream "${CLASS%/io/github/*}" "$JARS$PWD/android-all.jar" 2>&1 | tee why.log
+          VERSION="${{ steps.plan.outputs.version }}"
+          MPP="upstream/patches/build/libs/patches-$VERSION.mpp"
+          [ "$(stat -c %s "$MPP")" -gt 1000000 ] && unzip -p "$MPP" META-INF/MANIFEST.MF | tr -d '\r' | grep -x "Version: $VERSION"
+          mkdir -p dist && cp "$MPP" "dist/waze-forsigh-lufop-blitzer-$VERSION.mpp"
+
+      - name: A pull request must pass
+        if: github.event_name == 'pull_request' && steps.test.outcome != 'success'
+        run: cat why.log; exit 1
+
+      # Branch try-stable or try-dev, one file, replaced each time; nothing points a phone at it by itself.
+      - name: The file to try on a phone before merging
+        if: github.event_name == 'pull_request'
+        continue-on-error: true # a pull request from a fork may not write here
+        run: |
+          mkdir try && cp dist/*.mpp try/waze.mpp && cd try && git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "$CHANNEL, pull request ${{ github.event.number }}, ${{ github.event.pull_request.head.sha }}"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/try-$CHANNEL"
+
+      - name: Proof that GitHub built it from this code
+        if: github.event_name != 'pull_request' && steps.test.outcome == 'success'
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/*.mpp
+
+      - name: Publish
+        id: publish
+        if: github.event_name != 'pull_request' && steps.test.outcome == 'success'
+        continue-on-error: true
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+          FORSIGH: ${{ steps.plan.outputs.forsigh }}
+          OURS: ${{ steps.plan.outputs.ours }}
+        run: |
+          exec > >(tee why.log) 2>&1
+          FILE=$(basename dist/*.mpp); PAGE="https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
+          python3 self/lufop/changelog.py self channel "$VERSION" "$PAGE" "$FORSIGH" > notes.md
+          { echo; echo "Built on Forsigh $FORSIGH. SHA-256 of \`$FILE\`: \`$(sha256sum dist/*.mpp | cut -d' ' -f1)\`"; } >> notes.md
+          gh release create "v$VERSION" dist/*.mpp -R "$GITHUB_REPOSITORY" --target "$(git -C self rev-parse HEAD)" \
+            --title "v$VERSION" --notes-file notes.md $([ "$CHANNEL" = dev ] && echo --prerelease || echo --latest)
+          cp upstream/patches-list.json channel/patches-list.json
+          COMMIT=$(git -C self rev-parse HEAD) FILE="$FILE" PAGE="$PAGE" python3 - <<'EOF'
+          import datetime, json, os
+          e = os.environ
+          json.dump({
+              "created_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
+              "description": f"Forsigh {e['FORSIGH']} + Lufop + Blitzer.de",
+              "download_url": f"https://github.com/{e['GITHUB_REPOSITORY']}/releases/download/v{e['VERSION']}/{e['FILE']}",
+              "signature_download_url": "",
+              "version": e["VERSION"],
+              "page_url": e["PAGE"],
+              "forsigh": e["FORSIGH"], "ours": e["OURS"], "commit": e["COMMIT"],
+          }, open("channel/patches-bundle.json", "w"), indent=1)
+          EOF
+          cd channel
+          [ "$CHANNEL" = stable ] || printf '%s\n' "Pre-release channel of [the project](https://github.com/$GITHUB_REPOSITORY). Written by its build: nothing to change here." > README.md
+          git add patches-bundle.json patches-list.json CHANGELOG.md
+          [ "$CHANNEL" = stable ] && git add lufop/blitzer.txt || git add README.md
+          git commit -qm "$CHANNEL: v$VERSION on Forsigh $FORSIGH"
+          for i in 1 2 3; do git push -q origin "$BRANCH" && exit 0; git pull -q --rebase origin "$BRANCH"; done
+          exit 1
+
+      - name: Say so when the other project reads Blitzer.de's answers differently
+        if: steps.blitzer.outputs.format == 'changed' && steps.publish.outcome == 'success' && matrix.channel == 'stable'
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Blitzer.de : lecture des données à vérifier / answers to check" \
+            -f body="v1rtu0s/morphe-googlemaps-blitzer a changé sa façon de lire les réponses de Blitzer.de. Comparer son parseAtudoResponse() avec parse() dans lufop/BlitzerLive.java. Tant que « Sources health » est au vert, rien ne presse."
+
+      - name: One issue while it is broken, closed once it works again
+        if: always() && github.event_name != 'pull_request' && steps.plan.outputs.do != ''
+        run: |
+          {
+            echo "Le canal **$CHANNEL** (Forsigh ${{ steps.plan.outputs.forsigh }}) n'a pas pu être publié. Tout le monde reste sur la dernière bonne version, rien n'est cassé."
+            echo "*The $CHANNEL channel could not be published. Everyone stays on the last good version.*"
+            echo; echo '```'
+            grep -E "NOT APPLIED|^- |FAILED|error:|^e: |What went wrong|Exception|Error" -A2 why.log 2>/dev/null | head -40 | grep . || tail -30 why.log 2>/dev/null || true
+            echo '```'; echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > body.md
+          python3 self/lufop/issue.py "Publication en panne / build broken: $CHANNEL" "${{ steps.publish.outcome == 'success' || steps.plan.outputs.do != 'build' }}" body.md

@@ -1,0 +1,19 @@
+--- e/e/a/MultiTabs227.smali
++++ e/e/a/MultiTabs227.smali
+@@ -1297,11 +1297,11 @@
+ 
+     invoke-virtual {v3, v0}, Landroid/preference/CheckBoxPreference;->setTitle(Ljava/lang/CharSequence;)V
+ 
+-    const-string v0, "Switch search results, watch history and playlists using tabs."
+-
+-    const-string/jumbo v4, "\u4f7f\u7528\u5206\u9801\u5207\u63db\u641c\u5c0b\u7d50\u679c\u3001\u89c0\u770b\u7d00\u9304\u8207\u64ad\u653e\u6e05\u55ae\u3002"
+-
+-    const-string/jumbo v5, "\u691c\u7d22\u7d50\u679c\u3084\u8996\u8074\u5c65\u6b74\u3001\u30d7\u30ec\u30a4\u30ea\u30b9\u30c8\u3092\u8907\u6570\u306e\u30bf\u30d6\u3067\u5207\u308a\u66ff\u3048\u3089\u308c\u308b\u3088\u3046\u306b\u3057\u307e\u3059\u3002"
++    const-string v0, "Switch search results, watch history and playlists using tabs"
++
++    const-string/jumbo v4, "\u4f7f\u7528\u5206\u9801\u5207\u63db\u641c\u5c0b\u7d50\u679c\u3001\u89c0\u770b\u7d00\u9304\u8207\u64ad\u653e\u6e05\u55ae"
++
++    const-string/jumbo v5, "\u691c\u7d22\u7d50\u679c\u3084\u8996\u8074\u5c65\u6b74\u3001\u30d7\u30ec\u30a4\u30ea\u30b9\u30c8\u3092\u8907\u6570\u306e\u30bf\u30d6\u3067\u5207\u308a\u66ff\u3048\u3089\u308c\u308b\u3088\u3046\u306b\u3057\u307e\u3059"
+ 
+     invoke-static {p0, v5, v0, v4}, Le/e/a/PanelUi;->tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ 

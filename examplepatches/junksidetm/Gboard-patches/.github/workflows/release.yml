@@ -86,10 +86,13 @@ jobs:
               throw "patches-bundle.json version '$($bundle.version)' does not match '$actualVersion'."
           }
 
-          $expectedDownloadUrl = "https://github.com/$($env:REPO_SLUG)/releases/download/$tag/patches-$actualVersion.mpp"
+          $expectedDownloadUrls = @(
+              "https://github.com/$($env:REPO_SLUG)/releases/download/$tag/patches-$actualVersion.mpp",
+              "https://github.com/mrdarksidetm/Gboard-patches/releases/download/$tag/patches-$actualVersion.mpp"
+          )
 
-          if ([string]$bundle.download_url -ne $expectedDownloadUrl) {
-              throw "patches-bundle.json download_url does not match expected public release URL."
+          if ($expectedDownloadUrls -notcontains [string]$bundle.download_url) {
+              throw "patches-bundle.json download_url '$($bundle.download_url)' does not match expected public release URLs."
           }
           if (-not [string]::IsNullOrEmpty([string]$bundle.signature_download_url)) {
               throw "patches-bundle.json signature_download_url must be empty for the public repo."

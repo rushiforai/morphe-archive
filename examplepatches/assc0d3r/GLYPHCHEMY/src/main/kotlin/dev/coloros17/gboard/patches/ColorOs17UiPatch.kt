@@ -2,6 +2,7 @@ package dev.coloros17.gboard.patches
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -113,7 +114,7 @@ val colorOs17UiPatch = patch(
 
         // 3. PopupView hooks (minimal monochrome key preview popups and frosted multi-choice strips)
         for (popupClassName in listOf(BASIC_POPUP_VIEW_CLASS, SILK_RECT_POPUP_VIEW_CLASS, MATERIAL_RECT_POPUP_VIEW_CLASS)) {
-            val popupView = mutableClassDefBy(popupClassName)
+            val popupView = mutableClassDefByOrNull(popupClassName) ?: continue
             hookOrAddOverride(
                 targetClass = popupView,
                 methodName = "onAttachedToWindow",
@@ -137,27 +138,29 @@ val colorOs17UiPatch = patch(
         }
 
         // 4. AccessPointsPanelV2 hooks (Toolbox overflow menu: Settings, Sticker, GIF, Theme, One-handed, Text editing)
-        val panelClass = mutableClassDefBy(ACCESS_POINTS_PANEL_CLASS)
-        hookOrAddOverride(
-            targetClass = panelClass,
-            methodName = "onAttachedToWindow",
-            parameterTypes = emptyList(),
-            accessFlags = AccessFlags.PROTECTED.value,
-            registerCount = 1,
-            superCall = { superType -> "invoke-super {p0}, $superType->onAttachedToWindow()V" },
-            hookInvocation = "invoke-static {p0}, $KEYBOARD_RUNTIME->onAccessPointsPanelAttached(Landroid/view/View;)V",
-            hookBeforeSuper = false,
-        )
-        hookOrAddOverride(
-            targetClass = panelClass,
-            methodName = "onVisibilityChanged",
-            parameterTypes = listOf("Landroid/view/View;", "I"),
-            accessFlags = AccessFlags.PROTECTED.value,
-            registerCount = 3,
-            superCall = { superType -> "invoke-super {p0, p1, p2}, $superType->onVisibilityChanged(Landroid/view/View;I)V" },
-            hookInvocation = "invoke-static {p0, p2}, $KEYBOARD_RUNTIME->onAccessPointsPanelVisibilityChanged(Landroid/view/View;I)V",
-            hookBeforeSuper = false,
-        )
+        val panelClass = mutableClassDefByOrNull(ACCESS_POINTS_PANEL_CLASS)
+        if (panelClass != null) {
+            hookOrAddOverride(
+                targetClass = panelClass,
+                methodName = "onAttachedToWindow",
+                parameterTypes = emptyList(),
+                accessFlags = AccessFlags.PROTECTED.value,
+                registerCount = 1,
+                superCall = { superType -> "invoke-super {p0}, $superType->onAttachedToWindow()V" },
+                hookInvocation = "invoke-static {p0}, $KEYBOARD_RUNTIME->onAccessPointsPanelAttached(Landroid/view/View;)V",
+                hookBeforeSuper = false,
+            )
+            hookOrAddOverride(
+                targetClass = panelClass,
+                methodName = "onVisibilityChanged",
+                parameterTypes = listOf("Landroid/view/View;", "I"),
+                accessFlags = AccessFlags.PROTECTED.value,
+                registerCount = 3,
+                superCall = { superType -> "invoke-super {p0, p1, p2}, $superType->onVisibilityChanged(Landroid/view/View;I)V" },
+                hookInvocation = "invoke-static {p0, p2}, $KEYBOARD_RUNTIME->onAccessPointsPanelVisibilityChanged(Landroid/view/View;I)V",
+                hookBeforeSuper = false,
+            )
+        }
     }
 }
 

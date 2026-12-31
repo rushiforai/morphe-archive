@@ -1771,6 +1771,7 @@ public final class LocketSheetComponents {
             return;
         }
         View divider = new View(theme.context);
+        divider.setTag(TAG_CARD_DIVIDER);
         divider.setBackgroundColor(LocketTheme.COLOR_WHITE_06);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
         lp.leftMargin = theme.dp(14);

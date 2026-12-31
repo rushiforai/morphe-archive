@@ -55,12 +55,12 @@ final class V2RayDialer {
     /** A connection to [server], set up as its link says, with reads waiting at most {@link #SETUP_MS}. */
     static V2RayTunnels.Wire dial(V2RayLinks.Server server) throws IOException {
         Socket raw = new Socket();
+        Socket open = raw;
         boolean done = false;
         try {
             raw.connect(new InetSocketAddress(server.host, server.port), CONNECT_MS);
             raw.setSoTimeout(SETUP_MS);
             raw.setTcpNoDelay(true);
-            Socket open = raw;
             if (server.tls) open = tls(raw, server);
             Socket held = open;
             V2RayTunnels.Wire.Ends ends = new V2RayTunnels.Wire.Ends() {
@@ -87,7 +87,19 @@ final class V2RayDialer {
             done = true;
             return wire;
         } finally {
-            if (!done) raw.close();
+            if (!done) {
+                // TLS first, so its session ends and the engine under it is let go, then the socket.
+                if (open != raw) closeQuietly(open);
+                raw.close();
+            }
+        }
+    }
+
+    private static void closeQuietly(Socket socket) {
+        try {
+            socket.close();
+        } catch (IOException ignored) {
+            // The socket under it is closed next either way.
         }
     }
 
@@ -98,22 +110,29 @@ final class V2RayDialer {
         SSLSocket tls;
         try {
             SSLContext context = SSLContext.getInstance("TLS");
-            context.init(null, server.insecure ? new TrustManager[]{new TrustAll()} : trusted, null);
+            context.init(null, server.skipsCertificateCheck() ? new TrustManager[]{new TrustAll()} : trusted, null);
             tls = (SSLSocket) context.getSocketFactory().createSocket(raw, name, server.port, true);
         } catch (GeneralSecurityException failure) {
             throw new IOException("TLS isn't available", failure);
         }
-        SSLParameters parameters = tls.getSSLParameters();
-        if (!literal(name)) parameters.setServerNames(Collections.singletonList(new SNIHostName(name)));
-        // The certificate has to name the server, unless the link turned the check off.
-        if (!server.insecure) parameters.setEndpointIdentificationAlgorithm("HTTPS");
-        List<String> alpn = alpn(server);
-        if (!alpn.isEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            parameters.setApplicationProtocols(alpn.toArray(new String[0]));
+        boolean done = false;
+        try {
+            SSLParameters parameters = tls.getSSLParameters();
+            if (!literal(name)) parameters.setServerNames(Collections.singletonList(new SNIHostName(name)));
+            // The certificate has to name the server, unless the person's own link turned the check off.
+            if (!server.skipsCertificateCheck()) parameters.setEndpointIdentificationAlgorithm("HTTPS");
+            List<String> alpn = alpn(server);
+            if (!alpn.isEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                parameters.setApplicationProtocols(alpn.toArray(new String[0]));
+            }
+            tls.setSSLParameters(parameters);
+            tls.startHandshake();
+            done = true;
+            return tls;
+        } finally {
+            // A handshake that failed still holds a TLS engine until its socket is closed.
+            if (!done) closeQuietly(tls);
         }
-        tls.setSSLParameters(parameters);
-        tls.startHandshake();
-        return tls;
     }
 
     /** What TLS offers for ALPN: only HTTP/1.1 under a WebSocket, which speaks nothing else, or what the link says. */
@@ -126,7 +145,7 @@ final class V2RayDialer {
         return name.indexOf(':') >= 0 || IPV4.matcher(name).matches();
     }
 
-    /** For a link with allowInsecure: any certificate passes, as the person asked. */
+    /** For a link the person pasted with allowInsecure: any certificate passes, as they asked. */
     private static final class TrustAll implements X509TrustManager {
         @Override
         public void checkClientTrusted(X509Certificate[] chain, String authType) {
@@ -286,6 +305,10 @@ final class V2RayDialer {
                 for (byte b : more) length = length << 8 | (b & 0xff);
             }
             if (length < 0 || length > MAX_FRAME) throw new IOException("a WebSocket frame is too large");
+            // RFC 6455 5.5: a control frame carries at most 125 bytes and is never split.
+            if (opcode >= 0x8 && (length > 125 || (head[0] & 0x80) == 0)) {
+                throw new IOException("a WebSocket control frame is malformed");
+            }
             byte[] mask = new byte[4];
             if (masked) V2RayTunnels.readFully(wire, mask, false);
             byte[] payload = new byte[(int) length];

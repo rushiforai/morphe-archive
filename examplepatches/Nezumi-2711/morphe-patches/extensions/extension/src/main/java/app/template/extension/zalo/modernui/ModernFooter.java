@@ -28,7 +28,7 @@ import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.chat.RecalledMessages;
 import app.template.extension.zalo.modernui.ModernChat.Look;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.NezumiSettings;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
@@ -258,27 +258,40 @@ public final class ModernFooter {
         }
     }
 
+    /** Modern UI is part of this build and turned on. Its pref alone is not enough: it defaults to on. */
+    private static boolean modern(Context context) {
+        return NezumiSettings.isApplied("attachModernUi") && ModernChat.look(context).enabled;
+    }
+
+    /**
+     * The react button is hidden and a double tap on a text message reacts instead: always with the Chat reaction
+     * picker patch, else only under Modern UI.
+     */
+    private static boolean doubleTapReacts(Context context) {
+        return NezumiSettings.isApplied("attachReaction") || modern(context);
+    }
+
     /**
      * At the {@code fr4.O} call in {@code p6c.D0}, which Zalo reaches for a plain tap on a text bubble (types
-     * 0, 3, 4, 19), after its own multi-select check. Returns true when the tap was taken: the time of the bubble is
-     * revealed, hidden again, or moved from another bubble, and Zalo's select-bubble is not reached. When a double
-     * tap can react to the message, that waits until no second tap can follow.
+     * 0, 3, 4, 19), after its own multi-select check. Returns true when the tap was taken. A single tap on a modern
+     * row reveals the time of the bubble, hides it again, or moves it from another bubble; on a stock row it is
+     * Zalo's select-bubble. When a double tap can react to the message, that waits until no second tap can follow.
+     * {@code screen} is the {@code fr4} of the chat.
      */
-    public static boolean onBubbleTap(View row) {
+    public static boolean onBubbleTap(Object screen, View row) {
         try {
             Rows r = rows(row);
-            Look look = footerLook(row, r);
-            if (look == null) return false;
+            boolean modern = modern(row.getContext()) && footerLook(row, r) != null;
+            if (!modern && !doubleTapReacts(row.getContext())) return false;
             Object message = r.getMessage.invoke(row);
             if (message == null || !ChatStyle.revealsOnTap(r.messageType.getInt(message))) return false;
             // A failed send and a recalled message keep their footer: nothing to reveal, but not Zalo's select either.
-            if (r.failed.getBoolean(row) || recalled(row, message)) return true;
+            if (r.failed.getBoolean(row) || recalled(row, message)) return modern;
             Object id = r.messageId.get(message);
             Object delegate = r.getDelegate.invoke(row);
-            if (r.react == null || !flag(r.reactable, message) || (int) r.chatMode.invoke(delegate) != 1
-                || !NezumiPrefs.bool(row.getContext(), NezumiPrefs.DOUBLE_TAP_REACT, true)) {
-                toggleTime(r, row, id);
-                return true;
+            if (r.react == null || !flag(r.reactable, message) || (int) r.chatMode.invoke(delegate) != 1) {
+                if (modern) toggleTime(r, row, id);
+                return modern;
             }
             Runnable waiting = waitingTap;
             if (waiting != null) {
@@ -295,13 +308,26 @@ public final class ModernFooter {
             waitingId = id;
             waitingTap = () -> {
                 waitingTap = null;
-                toggleTime(r, row, id);
+                if (modern) toggleTime(r, row, id);
+                else selectBubble(r, screen, row, id);
             };
             MAIN.postDelayed(waitingTap, ViewConfiguration.getDoubleTapTimeout());
             return true;
         } catch (Throwable failure) {
             NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "bubble tap failed", failure);
             return false;
+        }
+    }
+
+    /** Zalo's own answer to a single tap ({@code fr4.O}), unless {@code row} was reused for another message meanwhile. */
+    private static void selectBubble(Rows r, Object screen, View row, Object id) {
+        try {
+            Object message = r.getMessage.invoke(row);
+            if (message == null || !id.equals(r.messageId.get(message)) || !row.isAttachedToWindow()) return;
+            Class<?> type = Class.forName("fr4");
+            type.getMethod("O", type, r.base).invoke(null, screen, row);
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "select bubble failed", failure);
         }
     }
 
@@ -551,16 +577,16 @@ public final class ModernFooter {
      * stock H2  chips   answer (H2 seen by Zalo)   reserves 14dp
      * true      no      true                       no
      * true      yes     false if the footer is drawn by the modern look, else true
-     * false     no      true                       no  (stock reserves; the modern look does not)
+     * false     no      true                       no  (stock reserves, for the button)
      * false     yes     false                      yes (as stock)
      * </pre>
      * A modern row sets {@code H2}, so with a reaction chip the footer would start under the bubble and be covered
-     * by the chip; answering false there pushes the footer below the chip, as stock does. Outside Modern UI the
-     * stock value is returned.
+     * by the chip; answering false there pushes the footer below the chip, as stock does. While the react button
+     * shows, the stock value is returned.
      */
     public static boolean chipH2(View row, boolean stock) {
         try {
-            if (!ModernChat.look(row.getContext()).enabled) return stock;
+            if (!doubleTapReacts(row.getContext())) return stock;
             Rows r = rows(row);
             boolean chips = hasChips(r, reactions(r), row);
             if (!stock) return !chips;
@@ -573,13 +599,13 @@ public final class ModernFooter {
 
     /**
      * Right after the {@code w5} read in {@code ChatRow.C1} (the row can be reacted to, so the control's height is
-     * reserved under the bubble): a modern row without reactions reserves nothing, because the heart is hidden
-     * and there is no chip. {@code l1} follows, since it only places the chip when the reserved height is set.
+     * reserved under the bubble): with the heart hidden, a row without reactions reserves nothing, because
+     * there is no chip. {@code l1} follows, since it only places the chip when the reserved height is set.
      */
     public static boolean chipSlot(View row, boolean stock) {
         if (!stock) return false;
         try {
-            if (!ModernChat.look(row.getContext()).enabled) return true;
+            if (!doubleTapReacts(row.getContext())) return true;
             Rows r = rows(row);
             return hasChips(r, reactions(r), row);
         } catch (Throwable failure) {
@@ -592,12 +618,12 @@ public final class ModernFooter {
 
     /**
      * The value stored in {@code ff4.n}, the quick-react heart's visibility, by the control's constructor
-     * ({@code stock} is the default, true): a modern chat has no heart. The chip stays.
+     * ({@code stock} is the default, true): no heart while a double tap reacts. The chip stays.
      */
     public static boolean quickReact(Context context, boolean stock) {
         if (!stock) return false;
         try {
-            return !ModernChat.look(context).enabled;
+            return !doubleTapReacts(context);
         } catch (Throwable failure) {
             NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "quick react failed", failure);
             return stock;

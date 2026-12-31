@@ -598,6 +598,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting FIX_HYPE_BUTTON_ICON = new BooleanSetting("revanced_fix_hype_button_icon", TRUE, true, "revanced_fix_hype_button_icon_user_dialog_message");
     public static final BooleanSetting RESTORE_OLD_SETTINGS_MENUS = new BooleanSetting("revanced_restore_old_settings_menus", FALSE, true);
     public static final EnumSetting<RvxSettingsIcon> SETTINGS_MENU_ICON = new EnumSetting<>("revanced_settings_menu_icon", RvxSettingsIcon.EXTENSION, true);
+    public static final BooleanSetting SETTINGS_MARK_SEEN_SHORTCUT =
+            new BooleanSetting("morphe_settings_new_indicator_shortcut", FALSE);
     public static final EnumSetting<SettingsIconStyle> SETTINGS_ICON_STYLE = new EnumSetting<>("revanced_settings_icon_style", SettingsIconStyle.REGULAR, true);
     public static final BooleanSetting SETTINGS_ICON_APPLY_TO_ALL = new BooleanSetting("revanced_settings_icon_apply_to_all", TRUE, true);
     public static final BooleanSetting SPOOF_APP_VERSION = new BooleanSetting("revanced_spoof_app_version", PatchStatus.SpoofAppVersionDefaultBoolean(), true, "revanced_spoof_app_version_user_dialog_message");
@@ -1112,6 +1114,9 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_QUICK_ACTIONS_OPEN_PLAYLIST_BUTTON = new BooleanSetting("revanced_hide_quick_actions_open_playlist_button", FALSE, parentsAnyInverted(DISABLE_ENGAGEMENT_PANEL, HIDE_QUICK_ACTIONS));
     public static final BooleanSetting HIDE_QUICK_ACTIONS_SAVE_TO_PLAYLIST_BUTTON = new BooleanSetting("revanced_hide_quick_actions_save_to_playlist_button", FALSE, parentsAnyInverted(DISABLE_ENGAGEMENT_PANEL, HIDE_QUICK_ACTIONS));
     public static final BooleanSetting HIDE_QUICK_ACTIONS_SHARE_BUTTON = new BooleanSetting("revanced_hide_quick_actions_share_button", FALSE, parentsAnyInverted(DISABLE_ENGAGEMENT_PANEL, HIDE_QUICK_ACTIONS));
+    public static final IntegerSetting QUICK_ACTIONS_BACKGROUND_OPACITY = new IntegerSetting(
+            "revanced_quick_actions_background_opacity", 100, true, new SliderConfig(0, 100, 1, "%"),
+            parentsAnyInverted(DISABLE_ENGAGEMENT_PANEL, HIDE_QUICK_ACTIONS));
     public static final IntegerSetting QUICK_ACTIONS_TOP_MARGIN = new IntegerSetting("revanced_quick_actions_top_margin", 0,
             true, new SliderConfig(0, 32, 1, "dp"));
 
@@ -1249,6 +1254,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final IntegerSetting PLAYER_TRANSPORT_BACKGROUND_OPACITY = new IntegerSetting(
             "morphe_player_transport_background_opacity", STOCK_CONTROL_BACKGROUND_OPACITY, true,
             CONTROL_BACKGROUND_OPACITY_RANGE, parentInverted(HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND));
+    public static final BooleanSetting PLAYER_TOP_BUTTONS_BACKGROUND = new BooleanSetting(
+            "morphe_player_top_buttons_background", FALSE, true, parentInverted(HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND));
     public static final IntegerSetting PLAYER_OTHER_OVERLAY_BACKGROUND_OPACITY = new IntegerSetting(
             "morphe_player_other_overlay_background_opacity", STOCK_CONTROL_BACKGROUND_OPACITY, true,
             CONTROL_BACKGROUND_OPACITY_RANGE, parentInverted(HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND));
@@ -1543,6 +1550,10 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting VIDEO_DELAY_OVERLAY_BUTTON = new BooleanSetting("morphe_video_delay_button_overlay", FALSE);
     public static final BooleanSetting VIDEO_DELAY_FLYOUT_BUTTON = new BooleanSetting("morphe_video_delay_button_flyout", FALSE);
     public static final BooleanSetting VIDEO_EFFECT_FLYOUT_BUTTON = new BooleanSetting("morphe_video_effect_button_flyout", TRUE);
+    public static final BooleanSetting VIDEO_EFFECT_PRELOAD =
+            new BooleanSetting("morphe_video_effect_preload", FALSE);
+    public static final BooleanSetting VIDEO_EFFECT_REMEMBER =
+            new BooleanSetting("morphe_video_effect_remember", TRUE);
     public static final BooleanSetting VIDEO_CODEC_FLYOUT_BUTTON = new BooleanSetting("morphe_video_codec_button_flyout", TRUE);
 
     // Playlists

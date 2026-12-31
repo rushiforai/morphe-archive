@@ -27,6 +27,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -63,6 +65,8 @@ public final class LocketDraftStore {
 
     private static final String DIR_NAME = "locket_drafts";
     private static final String INDEX_FILE_NAME = "drafts.json";
+    /** Copy of an incomplete index; while it exists no media is swept. */
+    private static final String BROKEN_INDEX_FILE_NAME = INDEX_FILE_NAME + ".broken";
     private static final long MAX_INDEX_FILE_BYTES = 4L * 1024L * 1024L;
     private static final int COPY_BUFFER_SIZE = 16384;
 
@@ -79,6 +83,7 @@ public final class LocketDraftStore {
     private static final List<DraftRecord> DRAFTS = new ArrayList<>();
     private static volatile File draftsDir;
     private static boolean loaded;
+    private static File indexNeedingBackup;
     private static volatile int cachedDraftCount;
 
     /**
@@ -469,6 +474,7 @@ public final class LocketDraftStore {
                 PERSIST_GEN.incrementAndGet();
                 DRAFTS.clear();
                 cachedDraftCount = 0;
+                indexNeedingBackup = null;
                 loaded = dir != null;
             }
             if (dir != null && dir.isDirectory()) {
@@ -642,7 +648,7 @@ public final class LocketDraftStore {
                 deleteFileQuietly(tmpFile);
                 return -1L;
             }
-            if (!atomicRename(tmpFile, targetFile)) {
+            if (!tmpFile.renameTo(targetFile)) {
                 deleteFileQuietly(tmpFile);
                 return -1L;
             }
@@ -676,13 +682,18 @@ public final class LocketDraftStore {
             dir = draftsDir;
         }
         File indexFile = new File(dir, INDEX_FILE_NAME);
+        if (!indexFile.exists()) {
+            File backup = new File(dir, INDEX_FILE_NAME + ".bak");
+            if (backup.isFile() && !backup.renameTo(indexFile)) {
+                indexFile = backup;
+            }
+        }
         List<DraftRecord> parsed = new ArrayList<>();
-        boolean indexReadOk = true;
-        if (indexFile.isFile()) {
+        boolean indexReadOk = false;
+        boolean indexExists = indexFile.isFile();
+        if (indexExists) {
             String text = readUtf8Bounded(indexFile, MAX_INDEX_FILE_BYTES);
-            if (text == null) {
-                indexReadOk = false;
-            } else if (!text.trim().isEmpty()) {
+            if (text != null) {
                 try {
                     JSONArray arr = new JSONArray(text.trim());
                     for (int i = 0; i < arr.length() && parsed.size() < MAX_DRAFTS; i++) {
@@ -722,10 +733,11 @@ public final class LocketDraftStore {
                         parsed.add(new DraftRecord(id, mediaType, imageFileName, videoFileName,
                                 TYPE_VIDEO.equals(mediaType) ? durationMs : 0L, fileSize, caption, created, updated));
                     }
+                    // Skipped entries may still own media; only a complete index proves a file is orphaned.
+                    indexReadOk = parsed.size() == arr.length();
                 } catch (JSONException ex) {
                     logWarn("Corrupt drafts.json; resetting index: " + ex.getMessage());
                     parsed.clear();
-                    indexReadOk = false;
                 }
             }
         }
@@ -736,9 +748,10 @@ public final class LocketDraftStore {
             DRAFTS.clear();
             DRAFTS.addAll(parsed);
             cachedDraftCount = DRAFTS.size();
+            indexNeedingBackup = indexExists && !indexReadOk ? indexFile : null;
             loaded = true;
         }
-        if (indexReadOk) {
+        if (indexReadOk && !new File(dir, BROKEN_INDEX_FILE_NAME).exists()) {
             sweepOrphanFilesIoLocked(dir, parsed);
         }
     }
@@ -811,11 +824,30 @@ public final class LocketDraftStore {
         if (gen != PERSIST_GEN.get()) {
             return true;
         }
+        // Keep the original index before dropping any entries that may still own media.
+        File source = indexNeedingBackup;
+        if (source != null && dir.equals(source.getParentFile())) {
+            File backup = new File(dir, BROKEN_INDEX_FILE_NAME);
+            if (!backup.isFile()) {
+                File part = new File(dir, BROKEN_INDEX_FILE_NAME + ".tmp");
+                try {
+                    Files.copy(source.toPath(), part.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    if (!part.renameTo(backup)) {
+                        throw new IOException("Could not publish " + BROKEN_INDEX_FILE_NAME);
+                    }
+                } catch (IOException ex) {
+                    deleteFileQuietly(part);
+                    logWarn("Failed keeping the incomplete draft index: " + ex.getMessage());
+                    return false;
+                }
+            }
+            indexNeedingBackup = null;
+        }
         File target = new File(dir, INDEX_FILE_NAME);
         if (empty) {
             deleteFileQuietly(new File(dir, INDEX_FILE_NAME + ".tmp"));
-            deleteFileQuietly(target);
-            return true;
+            File backup = new File(dir, INDEX_FILE_NAME + ".bak");
+            return (!backup.exists() || backup.delete()) && (!target.exists() || target.delete());
         }
         return writeAtomicUtf8(target, INDEX_FILE_NAME + ".tmp", content);
     }
@@ -839,7 +871,7 @@ public final class LocketDraftStore {
             deleteFileQuietly(tmp);
             return false;
         }
-        if (atomicRename(tmp, target)) {
+        if (tmp.renameTo(target)) {
             return true;
         }
         File backup = new File(parent, target.getName() + ".bak");
@@ -895,19 +927,6 @@ public final class LocketDraftStore {
             logWarn("Failed reading " + file.getName() + ": " + ex.getMessage());
             return null;
         }
-    }
-
-    private static boolean atomicRename(File src, File dst) {
-        if (src == null || dst == null) {
-            return false;
-        }
-        if (src.renameTo(dst)) {
-            return true;
-        }
-        if (dst.exists() && !dst.delete()) {
-            return false;
-        }
-        return src.renameTo(dst);
     }
 
     private static boolean isValidMediaType(String mediaType) {

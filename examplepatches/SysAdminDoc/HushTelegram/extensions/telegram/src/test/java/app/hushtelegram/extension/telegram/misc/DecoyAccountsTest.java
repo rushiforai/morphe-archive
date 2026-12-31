@@ -231,6 +231,27 @@ public class DecoyAccountsTest {
         assertTrue(moves.done.contains("open 1"));
     }
 
+    @Test public void aDuressPasscodeBoundToTheKeystoreKeepsOpeningThePickedAccounts() throws Exception {
+        SecretPrefs.Keys realKeys = SecretPrefs.keys;
+        SecretPrefs.keys = new SecretPrefsTest.SoftwareKeys();
+        try {
+            assertTrue(DuressWipe.save(DECOY));
+            assertTrue(file().getBoolean("bound", false));
+            assertTrue(type(DECOY));
+            assertEquals(Collections.singletonList(1), showing());
+            assertTrue("the binding goes with the passcode it was made for", file().getBoolean(DecoyAccounts.KEPT + "bound", false));
+            assertTrue("locked again, it still opens", type(DECOY));
+            assertEquals(Collections.singletonList(1), showing());
+            assertTrue(type(REAL));
+            assertEquals(Arrays.asList(0, 1, 2), showing());
+            assertTrue("and it's back where the duress passcode is kept", file().getBoolean("bound", false));
+            assertTrue(DuressWipe.matches(DECOY));
+            assertEquals("nobody was logged out or deleted", Collections.emptyList(), loggedOut);
+        } finally {
+            SecretPrefs.keys = realKeys;
+        }
+    }
+
     @Test public void aWrongPasscodeIsWrongInEitherModeAndChangesNothing() {
         assertFalse(type("0000"));
         assertEquals(Arrays.asList(0, 1, 2), showing());

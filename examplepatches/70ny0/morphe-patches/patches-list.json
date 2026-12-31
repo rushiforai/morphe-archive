@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "patches": [
     {
       "name": "Allow emulator registration",
@@ -388,6 +388,38 @@
     },
     {
       "name": "Local access",
+      "description": "Removes the client-side article overlay in the app's WebViews so articles open in full without a login.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "br.com.folha.app",
+          "name": "Folha de S.Paulo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.15.4",
+              "versionCodes": {
+                "ARM64_V8A": 285,
+                "ARMEABI_V7A": 285,
+                "X86_64": 285,
+                "X86": 285
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local access",
       "description": "Makes every article open in full, with no reading overlay.",
       "default": true,
       "category": null,
@@ -548,6 +580,38 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 25,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local profile",
+      "description": "Runs the app with a local profile on the device, with an active subscription and edition entitlements, so the account menus and the digital edition reader work without a login. The gift action that needs a server entitlement is hidden.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "br.com.folha.app",
+          "name": "Folha de S.Paulo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.15.4",
+              "versionCodes": {
+                "ARM64_V8A": 285,
+                "ARMEABI_V7A": 285,
+                "X86_64": 285,
+                "X86": 285
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -1111,6 +1175,38 @@
     },
     {
       "name": "Remove Firebase and analytics",
+      "description": "Removes the Firebase Analytics connector, Measurement and Sessions components and turns Firebase Analytics and Crashlytics collection off, so no analytics or crash data is gathered or sent. Messaging, Installations and Remote Config stay, so push notifications and Remote Config keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "br.com.folha.app",
+          "name": "Folha de S.Paulo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.15.4",
+              "versionCodes": {
+                "ARM64_V8A": 285,
+                "ARMEABI_V7A": 285,
+                "X86_64": 285,
+                "X86": 285
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Firebase and analytics",
       "description": "Removes the Firebase Analytics connector, Measurement and Sessions components, turns Firebase Analytics and Crashlytics collection off and silences the app's crash forwarder and analytics event sender, so no analytics or crash data is gathered or sent. Messaging and Installations stay, so OneSignal push keeps working.",
       "default": true,
       "category": null,
@@ -1457,6 +1553,38 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 25,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes the advertising-ID and ad-services permissions and the Ad Manager application id from the manifest, answers ad and tracker requests inside the app's WebViews with an empty response, and removes the interactive advertisement drawn over print edition pages. Folha and UOL content requests are left untouched.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "br.com.folha.app",
+          "name": "Folha de S.Paulo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.15.4",
+              "versionCodes": {
+                "ARM64_V8A": 285,
+                "ARMEABI_V7A": 285,
+                "X86_64": 285,
+                "X86": 285
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -2190,6 +2318,38 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 25,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove tracking",
+      "description": "Opts the legacy Google Analytics tracker out so no screen or event hit is sent and removes its service components, and stops the Facebook SDK from auto-initialising by removing its init provider and its app-event logging and advertiser-id collection flags. Firebase is handled by a separate patch.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "br.com.folha.app",
+          "name": "Folha de S.Paulo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0078A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.15.4",
+              "versionCodes": {
+                "ARM64_V8A": 285,
+                "ARMEABI_V7A": 285,
+                "X86_64": 285,
+                "X86": 285
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]

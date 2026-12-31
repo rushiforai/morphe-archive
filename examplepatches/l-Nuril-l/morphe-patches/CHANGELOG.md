@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/l-Nuril-l/morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-30)
+
+### ✨ New Features
+
+* add ReWord full version unlock patch ([85727d3](https://github.com/l-Nuril-l/morphe-patches/commit/85727d39567ea2e63149b41f604c191b80a028a8))
+
 ## [1.2.0](https://github.com/l-Nuril-l/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-29)
 
 ### ✨ New Features

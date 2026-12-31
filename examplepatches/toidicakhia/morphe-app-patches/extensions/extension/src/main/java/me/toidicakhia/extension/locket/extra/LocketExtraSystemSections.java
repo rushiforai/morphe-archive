@@ -31,6 +31,7 @@ import me.toidicakhia.extension.locket.camera.LocketStreakKeeper;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
 import me.toidicakhia.extension.locket.account.LocketAccounts;
+import me.toidicakhia.extension.locket.friends.LocketFriendBirthdays;
 import me.toidicakhia.extension.locket.friends.LocketPins;
 import me.toidicakhia.extension.locket.widget.LocketWidgetFriends;
 import me.toidicakhia.extension.locket.widget.LocketWidgetTap;
@@ -39,6 +40,7 @@ import me.toidicakhia.extension.locket.privacy.LocketAccountPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketGhostMode;
 import me.toidicakhia.extension.locket.privacy.LocketHideFromRecents;
 import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
+import me.toidicakhia.extension.locket.settings.FeatureIntSetting;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.spoof.LocketSpoofDialogs;
 import me.toidicakhia.extension.locket.ui.LocketIcons;
@@ -77,15 +79,24 @@ final class LocketExtraSystemSections {
                 LocketStrings.t("locket.pin_friends_groups"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.PRIVACY,
                 "friends groups chats pin top favourite favorite sort", enabled -> LocketPins.refreshLists());
         if (LocketSettings.PIN_FRIENDS.isApplied()) {
-            self.ui.addOptionValueRow(card, LocketStrings.t("locket.manage_pins"), LocketStrings.t("locket.edit"), false,
-                    () -> LocketPins.showManager(host));
+            TextView chip = self.ui.addOptionValueRow(card, LocketStrings.t("locket.manage_pins"),
+                    LocketStrings.t("locket.edit"), false, () -> LocketPins.showManager(host));
+            self.search.registerSearchEntry(LocketExtraFormat.rowFromChip(chip), null,
+                    "pinned friends groups", "", LocketExtraDialog.FilterCategory.PRIVACY, null);
+        }
+        if (LocketFriendBirthdays.isApplied()) {
+            TextView birthday = self.ui.addActionRow(card, "ic_clock", LocketTheme.COLOR_GOLD,
+                    LocketTheme.COLOR_GOLD_TINT, LocketStrings.t("locket.friend_birthday_tracker"),
+                    LocketStrings.t("locket.friend_birthday_note"), LocketTheme.COLOR_WHITE,
+                    () -> LocketFriendBirthdays.showManager(host));
+            View row = LocketExtraFormat.rowFromSubtitle(birthday);
+            self.pauseAffectedRows.add(row);
+            self.search.registerSearchEntry(row, null, "friend birthday date cake", "",
+                    LocketExtraDialog.FilterCategory.PRIVACY, null);
         }
         self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_SOCIAL, "ic_people", true,
-                "Unlock Groups & Birthday", ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY,
-                "friends groups birthday frame", null);
-        self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_ROLLCALL, "ic_people", true,
-                LocketStrings.t("locket.unlock_rollcall_title"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY,
-                "rollcall friends groups", null);
+                LocketStrings.t("locket.unlock_groups_rollcall_birthday"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY,
+                "friends groups rollcall birthday frame", null);
         self.search.addFeatureToggle(host, card, LocketSettings.QR_SCANNER, "ic_qr_code", true, LocketStrings.t("locket.qr_code_scanner"),
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.CAMERA, "friends profile qr scan", null);
         self.search.addFeatureToggle(host, card, LocketSettings.RAISE_FRIEND_LIMIT, "ic_people", false, LocketStrings.t("locket.raise_friend_limit"),
@@ -463,10 +474,7 @@ final class LocketExtraSystemSections {
                     "sleep hours window start end",
                     LocketExtraDialog.FilterCategory.SYSTEM,
                     () -> LocketExtraFormat.isBoolModified(LocketSettings.WIDGET_PAUSE_NIGHT)
-                            || LocketSettings.WIDGET_NIGHT_START_HOUR.get()
-                                    != LocketSettings.WIDGET_NIGHT_START_HOUR.defaultValue()
-                            || LocketSettings.WIDGET_NIGHT_END_HOUR.get()
-                                    != LocketSettings.WIDGET_NIGHT_END_HOUR.defaultValue());
+                            || isWidgetSleepWindowModified());
 
             View battRow = self.ui.addToggleRow(card, "ic_battery", LocketTheme.COLOR_WHITE_88, LocketTheme.COLOR_WHITE_08,
                     LocketStrings.t("locket.pause_widget_on_low_battery"), LocketSettings.WIDGET_PAUSE_LOW_BATTERY.localizedDescription(),
@@ -510,12 +518,18 @@ final class LocketExtraSystemSections {
             chip[0] = self.ui.addOptionValueRow(card, LocketStrings.t("locket.widget_friends_choose"),
                     LocketWidgetFriends.summary(), false, () -> LocketWidgetFriends.showManager(host,
                             () -> chip[0].setText(LocketWidgetFriends.summary())));
+            self.search.registerSearchEntry(LocketExtraFormat.rowFromChip(chip[0]), null,
+                    "widget friends choose filter", "", LocketExtraDialog.FilterCategory.SYSTEM, null);
         }
         self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_DOUBLE_TAP, "ic_heart", true,
                 LocketStrings.t("locket.widget_double_tap"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
                 "home screen widget like react yellow heart", enabled -> LocketWidgetTap.refresh(host));
 
         if (LocketSettings.CUSTOM_WIDGET.isApplied()) {
+            self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_EXACT_TIMESTAMP, "ic_clock", false,
+                    LocketStrings.t("locket.widget_exact_timestamp"), ToggleMode.LIVE,
+                    LocketExtraDialog.FilterCategory.SYSTEM, "home screen widget relative exact timestamp date time",
+                    enabled -> self.fmt.notifyWidgetChanged(host));
             self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_HIDE_CAPTIONS, "ic_text", false, LocketStrings.t("locket.widget_hide_captions"),
                     ToggleMode.LIVE, LocketExtraDialog.FilterCategory.SYSTEM,
                     "home screen widget text overlay", enabled -> self.fmt.notifyWidgetChanged(host));
@@ -571,6 +585,26 @@ final class LocketExtraSystemSections {
                     () -> LocketExtraFormat.isBoolModified(LocketSettings.WIDGET_PRIVACY_BLUR)
                             || LocketSettings.WIDGET_BLUR_STRENGTH.get()
                                     != LocketSettings.WIDGET_BLUR_STRENGTH.defaultValue());
+
+            self.search.addFeatureToggle(host, card, LocketSettings.WIDGET_NIGHT_DIMMING, "ic_moon_stars", false,
+                    LocketStrings.t("locket.widget_night_dimming"), ToggleMode.LIVE,
+                    LocketExtraDialog.FilterCategory.SYSTEM, "system widget dimming bedtime night",
+                    enabled -> self.fmt.notifyWidgetChanged(host));
+            if (!LocketSettings.WIDGET_REFRESH_MINUTES.isApplied()) {
+                TextView[] sleepChip = new TextView[1];
+                sleepChip[0] = self.ui.addOptionValueRow(card, LocketStrings.t("locket.sleep_hours_window"),
+                        self.fmt.formatWidgetNightHours(), false,
+                        () -> self.pickers.showWidgetNightHoursSheet(host,
+                                () -> sleepChip[0].setText(self.fmt.formatWidgetNightHours())));
+                View sleepRow = LocketExtraFormat.rowFromChip(sleepChip[0]);
+                self.pauseAffectedRows.add(sleepRow);
+                self.search.registerSearchEntry(sleepRow, null, "system widget dimming sleep hours window start end",
+                        "", LocketExtraDialog.FilterCategory.SYSTEM, LocketExtraSystemSections::isWidgetSleepWindowModified);
+            }
+            addWidgetDimmingLevel(host, card, "locket.widget_night_brightness", LocketSettings.WIDGET_NIGHT_BRIGHTNESS,
+                    "system widget dimming night photo brightness");
+            addWidgetDimmingLevel(host, card, "locket.widget_night_opacity", LocketSettings.WIDGET_NIGHT_OPACITY,
+                    "system widget dimming night photo opacity transparency");
         }
 
         self.search.addFeatureToggle(host, card, LocketSettings.CONFIG_OVERRIDES_ENABLED, "ic_settings", false, LocketStrings.t("locket.config_overrides"),
@@ -603,6 +637,24 @@ final class LocketExtraSystemSections {
         self.search.registerSearchEntry(LocketExtraFormat.rowFromSubtitle(resetSub), null, "system reset settings defaults clear preferences", "", LocketExtraDialog.FilterCategory.SYSTEM, null);
 
         self.search.registerSection(content, LocketStrings.t("locket.widget_system"), card);
+    }
+
+    private static boolean isWidgetSleepWindowModified() {
+        return LocketSettings.WIDGET_NIGHT_START_HOUR.get() != LocketSettings.WIDGET_NIGHT_START_HOUR.defaultValue()
+                || LocketSettings.WIDGET_NIGHT_END_HOUR.get() != LocketSettings.WIDGET_NIGHT_END_HOUR.defaultValue();
+    }
+
+    private void addWidgetDimmingLevel(Activity host, LinearLayout card, String titleKey, FeatureIntSetting setting,
+            String searchText) {
+        String title = LocketStrings.t(titleKey);
+        TextView[] chip = new TextView[1];
+        chip[0] = self.ui.addOptionValueRow(card, title, setting.get() + "%", false,
+                () -> self.pickers.showWidgetDimmingLevelPicker(host, title, setting,
+                        () -> chip[0].setText(setting.get() + "%")));
+        View row = LocketExtraFormat.rowFromChip(chip[0]);
+        self.pauseAffectedRows.add(row);
+        self.search.registerSearchEntry(row, null, searchText, "", LocketExtraDialog.FilterCategory.SYSTEM,
+                () -> setting.get() != setting.defaultValue());
     }
 
     // ------------------------------------------------------------------

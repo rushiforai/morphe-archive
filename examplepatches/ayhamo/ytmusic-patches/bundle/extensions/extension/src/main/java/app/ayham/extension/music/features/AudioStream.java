@@ -198,7 +198,7 @@ public final class AudioStream {
         File f = new File(c.getCacheDir(), "automix/loudness/" + videoId);
         try {
             if (f.exists()) {
-                String[] t = f.length() == 0 ? new String[]{"NaN"} : new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8).trim().split(" ");
+                String[] t = kept(f);
                 out[0] = Double.parseDouble(t[0]);
                 if (t.length > 1) out[1] = Double.parseDouble(t[1]);
                 if (t.length > 1) return out;
@@ -207,7 +207,7 @@ public final class AudioStream {
             Pick p = r == null ? null : best(r);
             if (p == null) return out;
             saveLoudness(new File(c.getCacheDir(), "automix/dl"), videoId, p);
-            out[0] = p.loudnessDb;
+            if (!Double.isNaN(p.loudnessDb)) out[0] = p.loudnessDb;   // else the kept one, as saveLoudness keeps it
             out[1] = p.kbps;
         } catch (Throwable t) {
             Log.w(TAG, videoId + ": loudnessDb not read: " + t);
@@ -215,10 +215,23 @@ public final class AudioStream {
         return out;
     }
 
-    private static void saveLoudness(File dlDir, String videoId, Pick p) {
+    /** A kept file's words: loudnessDb, then kbps (an older file has none). */
+    private static String[] kept(File f) throws IOException {
+        return f.length() == 0 ? new String[]{"NaN"} : new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8).trim().split(" ");
+    }
+
+    /** Kept without a loudness too ("NaN 128.0"), so the song is not asked for again each time. */
+    static void saveLoudness(File dlDir, String videoId, Pick p) {
         double db = p.loudnessDb;
-        if (Double.isNaN(db)) return;
         File d = new File(dlDir.getParentFile(), "loudness");
+        if (Double.isNaN(db)) {
+            // an answer without the value doesn't wipe one kept from an answer that had it
+            try {
+                File had = new File(d, videoId);
+                if (had.exists()) db = Double.parseDouble(kept(had)[0]);
+            } catch (IOException | NumberFormatException ignored) {
+            }
+        }
         //noinspection ResultOfMethodCallIgnored
         d.mkdirs();
         File tmp = new File(d, videoId + ".part");

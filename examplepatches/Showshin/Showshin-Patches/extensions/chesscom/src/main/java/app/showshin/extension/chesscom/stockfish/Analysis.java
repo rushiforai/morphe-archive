@@ -8,6 +8,7 @@ import android.os.Looper;
 import android.view.View;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -54,6 +55,13 @@ public final class Analysis {
     private static final String ARROWS = "stockfish_arrows";
     private static final String BAR = "stockfish_bar";
     private static final String BOTS = "stockfish_bots";
+    private static final String ARROW_COLOR_PREFIX = "stockfish_arrow_color_";
+    private static final String ARROW_OPACITY_PREFIX = "stockfish_arrow_opacity_";
+    /** Chess.com default: official green (#9FCF3F) fading across lines (80% / 50% / 30%). */
+    public static final int[] DEFAULT_ARROW_COLORS = {0xFF9FCF3F, 0xFF9FCF3F, 0xFF9FCF3F};
+    public static final int[] DEFAULT_ARROW_OPACITIES = {80, 50, 30};
+    public static final int MIN_ARROW_OPACITY = 10;
+    public static final int MAX_ARROW_OPACITY = 100;
     /** The engine holds its network in memory, so it stops when nothing has asked for a while. */
     private static final long IDLE_MS = 120_000;
 
@@ -73,6 +81,8 @@ public final class Analysis {
     private static volatile boolean searching;
     private static boolean failed;
     private static Method fenGetter;
+    private static Method botVmGetter;
+    private static boolean botVmLookedUp;
 
     private Analysis() {}
 
@@ -120,6 +130,12 @@ public final class Analysis {
                 MAIN.post(() -> Arrows.clearEngine(decor));
                 return;
             }
+        }
+        if (botArrows && !isBotPlayerTurn(activity, decor, fen)) {
+            wanted = null;
+            if (searching) ENGINE.stopSearch();
+            MAIN.post(() -> Arrows.clearEngine(decor));
+            return;
         }
         if (fen.equals(wanted) && wantedScreen.get() == decor) return;
         WeakReference<View> screen = new WeakReference<>(decor);
@@ -178,6 +194,69 @@ public final class Analysis {
             };
         }
         return squares;
+    }
+
+    /** True when the FEN's side to move matches the human player's colour in a bot game. */
+    private static boolean isBotPlayerTurn(Activity activity, View decor, String fen) {
+        int space = fen.indexOf(' ');
+        if (space < 0 || space + 1 >= fen.length()) return true;
+        char side = fen.charAt(space + 1);
+        if (side != 'w' && side != 'b') return true;
+        Boolean playerWhite = botPlayerWhite(activity);
+        if (playerWhite == null) {
+            Boolean flipped = Arrows.boardFlipped(decor);
+            if (flipped != null) playerWhite = !flipped;
+        }
+        if (playerWhite == null) return true;
+        return playerWhite == (side == 'w');
+    }
+
+    /** Reads the human player's colour from BotGameViewModel's StateFlow state, or null. */
+    private static Boolean botPlayerWhite(Activity activity) {
+        try {
+            if (!botVmLookedUp) {
+                botVmLookedUp = true;
+                for (Method m : activity.getClass().getMethods()) {
+                    if (m.getParameterTypes().length == 0
+                        && "com.chess.features.versusbots.game.BotGameViewModel".equals(m.getReturnType().getName())) {
+                        botVmGetter = m;
+                        break;
+                    }
+                }
+            }
+            if (botVmGetter == null) return null;
+            Object vm = botVmGetter.invoke(activity);
+            if (vm == null) return null;
+            for (Class<?> c = vm.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                for (Field f : c.getDeclaredFields()) {
+                    if (!f.getType().getName().contains("StateFlow")) continue;
+                    f.setAccessible(true);
+                    Object flow = f.get(vm);
+                    if (flow == null) continue;
+                    Object state;
+                    try {
+                        state = flow.getClass().getMethod("getValue").invoke(flow);
+                    } catch (Throwable ignored) {
+                        continue;
+                    }
+                    if (state == null) continue;
+                    String stateName = state.getClass().getName();
+                    if (!stateName.startsWith("com.chess.features.versusbots.game.")) continue;
+                    for (Field sf : state.getClass().getDeclaredFields()) {
+                        if (!"com.chess.entities.Color".equals(sf.getType().getName())) continue;
+                        sf.setAccessible(true);
+                        Object color = sf.get(state);
+                        if (color == null) continue;
+                        String name = String.valueOf(color);
+                        if ("WHITE".equals(name)) return Boolean.TRUE;
+                        if ("BLACK".equals(name)) return Boolean.FALSE;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // Fall back to board orientation.
+        }
+        return null;
     }
 
     /** The position as a FEN with all six fields, or null. */
@@ -272,5 +351,72 @@ public final class Analysis {
         SharedPreferences preferences = Features.preferences();
         if (preferences != null) preferences.edit().putBoolean(BOTS, on).apply();
         wanted = null;
+    }
+
+    public static int arrowColor(int index) {
+        int i = Math.max(0, Math.min(2, index));
+        SharedPreferences preferences = Features.preferences();
+        return preferences == null
+            ? DEFAULT_ARROW_COLORS[i]
+            : (preferences.getInt(ARROW_COLOR_PREFIX + i, DEFAULT_ARROW_COLORS[i]) | 0xFF000000);
+    }
+
+    public static void setArrowColor(int index, int color) {
+        int i = Math.max(0, Math.min(2, index));
+        SharedPreferences preferences = Features.preferences();
+        if (preferences != null) {
+            preferences.edit().putInt(ARROW_COLOR_PREFIX + i, color | 0xFF000000).apply();
+        }
+        Arrows.invalidateAll();
+    }
+
+    public static int arrowOpacity(int index) {
+        int i = Math.max(0, Math.min(2, index));
+        SharedPreferences preferences = Features.preferences();
+        int value = preferences == null
+            ? DEFAULT_ARROW_OPACITIES[i]
+            : preferences.getInt(ARROW_OPACITY_PREFIX + i, DEFAULT_ARROW_OPACITIES[i]);
+        return Math.max(MIN_ARROW_OPACITY, Math.min(MAX_ARROW_OPACITY, value));
+    }
+
+    public static void setArrowOpacity(int index, int opacity) {
+        int i = Math.max(0, Math.min(2, index));
+        int clamped = Math.max(MIN_ARROW_OPACITY, Math.min(MAX_ARROW_OPACITY, opacity));
+        SharedPreferences preferences = Features.preferences();
+        if (preferences != null) {
+            preferences.edit().putInt(ARROW_OPACITY_PREFIX + i, clamped).apply();
+        }
+        Arrows.invalidateAll();
+    }
+
+    /** ARGB colour for Stockfish engine line {@code index} (0 = best move). */
+    public static int arrowArgb(int index) {
+        int rgb = arrowColor(index) & 0x00FFFFFF;
+        int alpha = Math.round(255f * arrowOpacity(index) / 100f);
+        return (alpha << 24) | rgb;
+    }
+
+    /** Resets all Stockfish arrow colors and opacities back to the Chess.com green defaults. */
+    public static void resetArrows() {
+        SharedPreferences preferences = Features.preferences();
+        if (preferences != null) {
+            SharedPreferences.Editor editor = preferences.edit();
+            for (int i = 0; i < 3; i++) {
+                editor.putInt(ARROW_COLOR_PREFIX + i, DEFAULT_ARROW_COLORS[i]);
+                editor.putInt(ARROW_OPACITY_PREFIX + i, DEFAULT_ARROW_OPACITIES[i]);
+            }
+            editor.apply();
+        }
+        Arrows.invalidateAll();
+    }
+
+    /** True when all 3 arrow lines still use the Chess.com default colors and opacities. */
+    public static boolean isDefaultArrows() {
+        for (int i = 0; i < 3; i++) {
+            if (arrowColor(i) != DEFAULT_ARROW_COLORS[i] || arrowOpacity(i) != DEFAULT_ARROW_OPACITIES[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 }

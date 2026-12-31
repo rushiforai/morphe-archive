@@ -6,18 +6,16 @@ package app.morphe.patches.telegram.misc.maintabs
 
 import app.morphe.util.names.origString
 import app.morphe.util.names.origParameterTypes
-import app.morphe.util.names.addInstructionsWithLabels
+import app.morphe.util.names.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.telegram.misc.extension.enableCapability
 import app.morphe.patches.telegram.misc.extension.enableStatus
-import app.morphe.patches.telegram.misc.extension.freeLocalsAt
 import app.morphe.patches.telegram.misc.extension.localRegisterCount
 import app.morphe.patches.telegram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.telegram.misc.extension.patchLog
@@ -69,7 +67,8 @@ private const val CONTEXT = "Landroid/content/Context;"
 private const val VIEW = "Landroid/view/View;"
 private const val OBJECT = "Ljava/lang/Object;"
 internal const val TABS_SHOWN = "$MAIN_TABS->tabsShown(Ljava/lang/Object;Z)V"
-internal const val SWIPE_BLOCKED = "$MAIN_TABS->swipeBlocked(Ljava/lang/Object;Z)Z"
+internal const val SWIPE_TARGET = "$MAIN_TABS->swipeTarget(Ljava/lang/Object;I)I"
+internal const val BAR_POSITION = "$MAIN_TABS->barPosition(Ljava/lang/Object;F)F"
 
 /**
  * The Contacts page, second on the main screen while Telegram shows Contacts rather than News
@@ -234,10 +233,22 @@ val hideContactsTabPatch = bytecodePatch(
 
 /**
  * One of the pager's two swipe questions, overridden for the main screen: [method] answers whether
- * the page showing lets a swipe go [forward] (or back). [borrowed] is a local nothing reads before
- * the method's own first instruction writes it.
+ * the page showing lets a swipe go [forward] (or back). They stay Telegram's; the side menu asks the
+ * backward one.
  */
-internal class SwipeGate(val method: MutableMethod, val forward: Boolean, val borrowed: Int)
+internal class SwipeGate(val method: MutableMethod, val forward: Boolean)
+
+/**
+ * Where the pager's start of a swipe keeps the page it turns to: the write at [at] of [method] puts
+ * [value], the page showing plus or minus one, into [field] of the pager in [self].
+ */
+internal class SwipeNext(val method: MutableMethod, val at: Int, val self: Int, val value: Int, val field: String)
+
+/**
+ * Where the main screen's pager hands its screen the position the bar lights its tabs by: [method]
+ * reads it into [position] with the instruction before [at] and calls the screen in [screen] at [at].
+ */
+internal class BarHighlight(val method: MutableMethod, val at: Int, val screen: Int, val position: Int)
 
 /**
  * A call in the main screen's build, at [at] of [method], that sets the Contacts tab after the bar's
@@ -263,6 +274,8 @@ internal class TabSetAgain(val method: MutableMethod, val at: Int, val self: Int
  * @property set the pager's plain setter of the page, which the screen uses while it builds
  * @property mark the screen's marking of the selected tab
  * @property swipeStart the pager's start of a swipe, which takes the event and whether it goes forward
+ * @property next where [swipeStart] keeps the page the swipe turns to, which the runtime moves past Contacts
+ * @property highlight where the pager hands its screen the position the bar lights its tabs by
  * @property hostFlag the app's own switch that drops the Contacts page (Plus has one), or null
  * @property pins each read of [hostFlag] in the main screen and its pager, which reads off once patched
  * @property setAgain the build's own later settings of the Contacts tab, each followed by the hide
@@ -284,6 +297,8 @@ internal class MainTabsPlan(
     val mark: String,
     val gates: List<SwipeGate>,
     val swipeStart: String,
+    val next: SwipeNext,
+    val highlight: BarHighlight,
     val hostFlag: String? = null,
     val pins: List<Pair<MutableMethod, Int>> = emptyList(),
     val setAgain: List<TabSetAgain> = emptyList(),
@@ -299,7 +314,8 @@ internal class MainTabsPlan(
     fun insert(change: (MutableMethod, (MutableMethod) -> Unit) -> Unit) {
         pins.forEach { (method, at) -> change(method) { pin(it, at) } }
         change(shown) { tabsShown(it, shownAt) }
-        gates.forEach { gate -> change(gate.method) { swipeGate(it, gate) } }
+        change(next.method) { swipeTarget(it, next) }
+        change(highlight.method) { barPosition(it, highlight) }
         setAgain.sortedByDescending { it.at }.forEach { again -> change(again.method) { hideAgain(it, again) } }
     }
 }
@@ -329,25 +345,24 @@ private fun hideAgain(target: MutableMethod, again: TabSetAgain) {
 }
 
 /**
- * In front of a swipe question: the pager and the way the swipe goes, to the extension. On true
- * the question answers no, as it does when the page in view turns a swipe down; on false Telegram
- * asks the page as it always did.
+ * Right after the swipe start keeps the page it turns to: the pager and that page go to the
+ * extension, and its answer is kept in the same place. A swipe that would land on the hidden
+ * Contacts page goes on to the page past it, before the pager loads the page it turns to.
  */
-private fun swipeGate(target: MutableMethod, gate: SwipeGate) {
-    val self = target.localRegisterCount()
-    val local = gate.borrowed
-    target.addInstructionsWithLabels(
-        0,
-        """
-            const/4 v$local, ${if (gate.forward) "0x1" else "0x0"}
-            invoke-static {v$self, v$local}, $SWIPE_BLOCKED
-            move-result v$local
-            if-eqz v$local, :hush_stock
-            const/4 v$local, 0x0
-            return v$local
-        """,
-        ExternalLabel("hush_stock", target.getInstruction(0)),
-    )
+private fun swipeTarget(target: MutableMethod, next: SwipeNext) {
+    target.addInstructions(next.at + 1, """
+        invoke-static {v${next.self}, v${next.value}}, $SWIPE_TARGET
+        move-result v${next.value}
+        iput v${next.value}, v${next.self}, ${next.field}
+    """)
+}
+
+/** Right before the pager hands its screen the bar's position: the extension gets the screen and that position first. */
+private fun barPosition(target: MutableMethod, highlight: BarHighlight) {
+    target.addInstructions(highlight.at, """
+        invoke-static {v${highlight.screen}, v${highlight.position}}, $BAR_POSITION
+        move-result v${highlight.position}
+    """)
 }
 
 /**
@@ -360,7 +375,8 @@ private fun swipeGate(target: MutableMethod, gate: SwipeGate) {
 internal fun BytecodePatchContext.resolveMainTabs(): MainTabsPlan {
     requireStatusMethod("hideContactsTab")
     controlHook(MAIN_TABS, "tabsShown", listOf(OBJECT, "Z"), "V")
-    controlHook(MAIN_TABS, "swipeBlocked", listOf(OBJECT, "Z"), "Z")
+    controlHook(MAIN_TABS, "swipeTarget", listOf(OBJECT, "I"), "I")
+    controlHook(MAIN_TABS, "barPosition", listOf(OBJECT, "F"), "F")
     controlHook(MAIN_TABS, "hideContacts", listOf(OBJECT, "Z"), "Z")
     controlHook(MAIN_TABS, "page", listOf(OBJECT), "I")
     controlHook(MAIN_TABS, "showChats", listOf(OBJECT, "Z"), "V")
@@ -514,10 +530,14 @@ internal fun BytecodePatchContext.resolveMainTabs(): MainTabsPlan {
         // Only the main screen's pages answer it, which makes it the main screen's pager alone.
         shape(method.controlBody().any { it.opcode == Opcode.CHECK_CAST && it.controlRef() == screenType },
             "$what no longer belongs to the main screen")
-        shape(ControlFlow.of(method).normal.none { 0 in it }, "something jumps back to the start of $what")
-        shape(method.localRegisterCount() <= 15, "$what keeps this out of a call's reach")
-        SwipeGate(method, forward, method.freeLocalsAt(PATCH, 0, 1).single())
+        SwipeGate(method, forward)
     }
+
+    // A swipe goes past the hidden Contacts page rather than stopping, so the page the swipe start
+    // turns to goes to the runtime, and the bar's light follows the pager past Contacts too.
+    val start = tgMutableClassDefBy(turn.start.substringBefore("->")).methods.single { signature(it) == turn.start }
+    val next = swipeNext(start, turn.position)
+    val highlight = barHighlight(tgMutableClassDefBy(pagerClass.type).methods, screenType)
 
     // The pager's way back to its screen: the field its swipe questions read and cast to the screen.
     val pagerScreens = gates.flatMap { gate ->
@@ -594,8 +614,61 @@ internal fun BytecodePatchContext.resolveMainTabs(): MainTabsPlan {
     shape(tgClassDefByOrNull(tabType)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } == true, "the tab views are inaccessible")
 
     return MainTabsPlan(screenType, tabs, contactsTab, bar, setTab, shown, shownAt, news, pager, pagerScreen, turn.position, slide, set,
-        mark, gates, turn.start, hostFlag, pins, setAgain)
+        mark, gates, turn.start, next, highlight, hostFlag, pins, setAgain)
 }
+
+/**
+ * Where the pager's start of a swipe keeps the page it turns to: its one write of a page number of
+ * its own other than the page showing, which only the page showing plus or minus one reaches, put
+ * on the pager itself before it loads that page.
+ */
+private fun swipeNext(start: MutableMethod, position: String): SwipeNext {
+    val body = start.controlBody()
+    val flow = ControlFlow.of(start)
+    val writes = body.indices.filter { at ->
+        val field = body[at].controlField()
+        body[at].opcode == Opcode.IPUT && field?.definingClass == start.definingClass && field.type == "I" &&
+            body[at].controlRef() != position && flow.writesReaching(at, body[at].namedRegisters()[0]).let { reaching ->
+                reaching.isNotEmpty() && reaching.all { it >= 0 && body[it].opcode == Opcode.ADD_INT_2ADDR }
+            }
+    }
+    shape(writes.size == 1, "the pager's start of a swipe no longer keeps the page it turns to in one place (${writes.size})")
+    val at = writes.single()
+    val (value, self) = body[at].namedRegisters()
+    shape(self == start.localRegisterCount(), "the pager's start of a swipe keeps the page it turns to off the pager")
+    start.requireThisIntact(PATCH, listOf(at))
+    shape(value <= 15 && self <= 15, "the page the pager's start of a swipe turns to is out of a call's reach")
+    shape(fallsOnlyInto(flow, at + 1), "something jumps in right after the pager's start of a swipe keeps the page it turns to")
+    return SwipeNext(start, at, self, value, body[at].controlRef()!!)
+}
+
+/**
+ * Where the main screen's pager hands its screen the position the bar lights its tabs by: its one
+ * method calling the screen with whether to animate and that position, which it hands on as soon
+ * as it reads it.
+ */
+private fun barHighlight(methods: Collection<MutableMethod>, screenType: String): BarHighlight {
+    fun hands(it: Instruction) = it.opcode == Opcode.INVOKE_VIRTUAL && it.call()?.let { c ->
+        c.origDefiningClass == screenType && c.origParameterTypes == listOf("Z", "F") && c.origReturnType == "V"
+    } == true
+    fun reads(it: Instruction) = it.call()?.let { c -> c.origReturnType == "F" && c.origParameterTypes.isEmpty() } == true
+    val updates = methods.filter { m -> m.controlBody().let { code -> code.any(::hands) && code.any(::reads) } }
+    shape(updates.size == 1, "the main screen's pager no longer hands its screen the bar's position in one place (${updates.size})")
+    val update = updates.single()
+    val body = update.controlBody()
+    val at = body.indexOfFirst(::reads) + 2
+    shape(body.getOrNull(at - 1)?.opcode == Opcode.MOVE_RESULT && body.getOrNull(at)?.let(::hands) == true,
+        "the main screen's pager no longer hands its screen the bar's position as it reads it")
+    val position = body[at - 1].namedRegisters().single()
+    val (screen, _, handed) = body[at].namedRegisters()
+    shape(handed == position, "the main screen's pager hands its screen another position than the one it reads")
+    shape(fallsOnlyInto(ControlFlow.of(update), at), "something jumps in where the main screen's pager hands its screen the bar's position")
+    return BarHighlight(update, at, screen, position)
+}
+
+/** Whether the only way into [index] is falling through from the instruction before it. */
+private fun fallsOnlyInto(flow: ControlFlow, index: Int) = flow.exceptional.none { index in it } &&
+    flow.normal.indices.all { from -> flow.normal[from].count { it == index } <= (if (from == index - 1) 1 else 0) }
 
 /**
  * The place in the kept [tabs] of the tab view the bar call at [at] shows or hides, by a plain

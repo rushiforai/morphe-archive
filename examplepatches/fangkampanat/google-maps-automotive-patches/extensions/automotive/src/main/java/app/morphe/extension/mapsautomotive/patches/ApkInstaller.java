@@ -72,7 +72,7 @@ final class ApkInstaller {
     private static final class Job {
         final String token = UUID.randomUUID().toString();
         final WeakReference<Activity> host;
-        final boolean thai;
+        final AppLanguage.Language language;
         volatile Listener listener;
         volatile boolean cancelled;
         /** Handed to Android: closing the dialog no longer stops it. */
@@ -87,10 +87,10 @@ final class ApkInstaller {
         volatile String text;
         volatile boolean busy = true;
 
-        Job(Activity host, Listener listener, boolean thai) {
+        Job(Activity host, Listener listener, AppLanguage.Language language) {
             this.host = new WeakReference<>(host);
             this.listener = listener;
-            this.thai = thai;
+            this.language = language;
         }
     }
 
@@ -114,8 +114,9 @@ final class ApkInstaller {
         Job job = current;
         if (job == null) return false;
         if (job.committed && gone(context, job)) {
-            done(context, job, job.thai ? "การติดตั้งไม่เสร็จ แตะ \"โหลดและติดตั้ง\" เพื่อลองใหม่"
-                    : "The install did not finish. Tap Download and install to try again.", "given up (no answer from Android)", true);
+            done(context, job, job.language.choose("The install did not finish. Tap Download and install to try again.",
+                    "การติดตั้งไม่เสร็จ แตะ \"โหลดและติดตั้ง\" เพื่อลองใหม่",
+                    "La instalación no terminó. Toca Descargar e instalar para reintentar."), "given up (no answer from Android)", true);
             return false;
         }
         return true;
@@ -163,7 +164,7 @@ final class ApkInstaller {
     }
 
     /** The dialog's "Download and install"; while Android waits for the user, a tap opens its screen again. */
-    static void start(Activity host, UpdateCheck.Offer offer, boolean thai, Listener listener) {
+    static void start(Activity host, UpdateCheck.Offer offer, AppLanguage.Language language, Listener listener) {
         Context app = host.getApplicationContext();
         Job running = current;
         if (running != null && busy(app)) {
@@ -174,36 +175,38 @@ final class ApkInstaller {
             return;
         }
         if (!app.getPackageManager().canRequestPackageInstalls()) {
-            askPermission(host, app, thai, listener);
+            askPermission(host, app, language, listener);
             return;
         }
-        Job job = new Job(host, listener, thai);
+        Job job = new Job(host, listener, language);
         current = job;
-        status(job, thai ? "กำลังตรวจอัปเดตกับเซิร์ฟเวอร์…" : "Asking the server…", true);
+        status(job, language.choose("Asking the server…", "กำลังตรวจอัปเดตกับเซิร์ฟเวอร์…", "Consultando al servidor…"), true);
         ReportLog.i(TAG, "Update install: " + offer.version + " (" + megabytes(offer.size) + ") requested");
         try {
             Utils.runOnBackgroundThread(() -> run(app, job, offer));
         } catch (RuntimeException error) {
-            done(app, job, thai ? "เริ่มไม่ได้ ลองใหม่อีกครั้ง" : "Could not start. Try again.", "not started: " + error, false);
+            done(app, job, language.choose("Could not start. Try again.", "เริ่มไม่ได้ ลองใหม่อีกครั้ง", "No se pudo iniciar. Inténtalo de nuevo."), "not started: " + error, false);
         }
     }
 
-    private static void askPermission(Activity host, Context app, boolean thai, Listener listener) {
+    private static void askPermission(Activity host, Context app, AppLanguage.Language language, Listener listener) {
         Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + app.getPackageName()));
         boolean screen = settings.resolveActivity(app.getPackageManager()) != null;
         ReportLog.i(TAG, "Update install: no permission to install apps; " + (screen ? "opening Android's screen" : "no screen for it"));
         if (screen) {
             try {
                 host.startActivity(settings);
-                listener.show(thai ? "อนุญาตให้ Maps ติดตั้งแอปในหน้าที่เปิดขึ้น แล้วกลับมาแตะ \"โหลดและติดตั้ง\" อีกครั้ง"
-                        : "Allow Maps to install apps on the screen that opened, then come back and tap Download and install again.", false);
+                listener.show(language.choose("Allow Maps to install apps on the screen that opened, then come back and tap Download and install again.",
+                        "อนุญาตให้ Maps ติดตั้งแอปในหน้าที่เปิดขึ้น แล้วกลับมาแตะ \"โหลดและติดตั้ง\" อีกครั้ง",
+                        "Permite a Maps instalar apps en la pantalla que se abrió, luego vuelve y toca Descargar e instalar otra vez."), false);
                 return;
             } catch (RuntimeException error) {
                 ReportLog.w(TAG, "install permission screen not opened", error);
             }
         }
-        listener.show((thai ? "Maps ยังไม่มีสิทธิ์ติดตั้งแอป และรถคันนี้ไม่มีหน้าให้อนุญาต รันครั้งเดียวผ่าน ADB:\n"
-                : "Maps has no permission to install apps, and this car has no screen to grant it. Run once over ADB:\n")
+        listener.show(language.choose("Maps has no permission to install apps, and this car has no screen to grant it. Run once over ADB:\n",
+                "Maps ยังไม่มีสิทธิ์ติดตั้งแอป และรถคันนี้ไม่มีหน้าให้อนุญาต รันครั้งเดียวผ่าน ADB:\n",
+                "Maps no tiene permiso para instalar apps y este coche no tiene pantalla para concederlo. Ejecuta una vez por ADB:\n")
                 + adbCommand(app.getPackageName()), false);
     }
 
@@ -217,19 +220,21 @@ final class ApkInstaller {
         }
     }
 
-    private static String tryAgain(boolean thai) {
-        return thai ? " แตะ \"โหลดและติดตั้ง\" เพื่อลองใหม่" : " Tap Download and install to try again.";
+    private static String tryAgain(AppLanguage.Language language) {
+        return language.choose(" Tap Download and install to try again.", " แตะ \"โหลดและติดตั้ง\" เพื่อลองใหม่",
+                " Toca Descargar e instalar para reintentar.");
     }
 
     private static void run(Context app, Job job, UpdateCheck.Offer offer) {
-        boolean thai = job.thai;
+        AppLanguage.Language language = job.language;
         int priority = Process.getThreadPriority(Process.myTid());
         try {
             // Below Maps' own threads: the download, the signature check and the copy are long.
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
-            confirmOffer(app, offer, thai);
+            confirmOffer(app, offer, language);
             File dir = new File(app.getCacheDir(), DIR);
-            if (!dir.isDirectory() && !dir.mkdirs()) throw new Failure("no folder " + dir, thai ? "เก็บไฟล์ไม่ได้" : "Could not store the file.");
+            if (!dir.isDirectory() && !dir.mkdirs()) throw new Failure("no folder " + dir,
+                    language.choose("Could not store the file.", "เก็บไฟล์ไม่ได้", "No se pudo guardar el archivo."));
             File file = File.createTempFile("update-", ".apk", dir);
             job.file = file;
             long started = SystemClock.elapsedRealtime();
@@ -239,8 +244,8 @@ final class ApkInstaller {
                 return;
             }
             ReportLog.i(TAG, "Update install: downloaded " + megabytes(size) + " in " + (SystemClock.elapsedRealtime() - started) / 1000 + " s");
-            status(job, thai ? "กำลังตรวจไฟล์…" : "Checking the file…", true);
-            verify(app, file, thai);
+            status(job, language.choose("Checking the file…", "กำลังตรวจไฟล์…", "Comprobando el archivo…"), true);
+            verify(app, file, language);
             if (job.cancelled) {
                 done(app, job, null, "stopped (the dialog closed)", false);
                 return;
@@ -249,8 +254,10 @@ final class ApkInstaller {
         } catch (Failure failure) {
             done(app, job, failure.text, failure.getMessage(), true);
         } catch (Throwable error) {
-            done(app, job, (thai ? "อัปเดตไม่สำเร็จ (" + error.getClass().getSimpleName() + ")" : "The update failed (" + error.getClass().getSimpleName() + ").")
-                    + tryAgain(thai), "failed: " + error, true);
+            done(app, job, language.choose("The update failed (" + error.getClass().getSimpleName() + ").",
+                    "อัปเดตไม่สำเร็จ (" + error.getClass().getSimpleName() + ")",
+                    "La actualización falló (" + error.getClass().getSimpleName() + ").")
+                    + tryAgain(language), "failed: " + error, true);
         } finally {
             try {
                 Process.setThreadPriority(priority);
@@ -261,11 +268,12 @@ final class ApkInstaller {
     }
 
     /** The server must still offer this APK; when it cannot be asked, the stored offer is used. */
-    private static void confirmOffer(Context app, UpdateCheck.Offer offer, boolean thai) throws Failure {
+    private static void confirmOffer(Context app, UpdateCheck.Offer offer, AppLanguage.Language language) throws Failure {
         UpdateCheck.OfferResponse response = UpdateCheck.fetchOffer(ReportPatch.URL, ReportPatch.KEY, "MapsCar/" + UpdateCheck.installedVersion());
         if (response.status == 204) {
             UpdateCheck.update(app, state -> UpdateCheck.applyOffer(state, response));
-            throw new Failure("withdrawn", thai ? "ตอนนี้ไม่มีอัปเดตให้โหลดแล้ว" : "No update is offered now.");
+            throw new Failure("withdrawn", language.choose("No update is offered now.", "ตอนนี้ไม่มีอัปเดตให้โหลดแล้ว",
+                    "Ahora no hay ninguna actualización disponible."));
         }
         if (response.status != 200) {
             ReportLog.i(TAG, "Update install: the server was not asked again (" + (response.status > 0 ? "HTTP " + response.status : response.failure)
@@ -276,15 +284,17 @@ final class ApkInstaller {
         UpdateCheck.applyOffer(now, response);
         if (now.apkVersion != null && (!offer.version.equals(now.apkVersion) || !offer.url.equals(now.apkUrl))) {
             UpdateCheck.update(app, state -> UpdateCheck.applyOffer(state, response));
-            throw new Failure("changed to " + now.apkVersion, thai ? "อัปเดตที่มีให้เปลี่ยนเป็น " + now.apkVersion + " แล้ว แตะ \"ตรวจตอนนี้\" แล้วลองใหม่"
-                    : "The update on offer changed to " + now.apkVersion + ". Tap Check now, then try again.");
+            throw new Failure("changed to " + now.apkVersion, language.choose(
+                    "The update on offer changed to " + now.apkVersion + ". Tap Check now, then try again.",
+                    "อัปเดตที่มีให้เปลี่ยนเป็น " + now.apkVersion + " แล้ว แตะ \"ตรวจตอนนี้\" แล้วลองใหม่",
+                    "La actualización disponible cambió a " + now.apkVersion + ". Toca Comprobar ahora y vuelve a intentarlo."));
         }
     }
 
     /** Writes the APK to [file]; its size. HttpURLConnection follows redirects, but not from https to http. */
     private static long download(UpdateCheck.Offer offer, File file, Job job) throws IOException, Failure {
-        boolean thai = job.thai;
-        status(job, downloading(0, offer.size, thai), true);
+        AppLanguage.Language language = job.language;
+        status(job, downloading(0, offer.size, language), true);
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(offer.url).openConnection();
@@ -298,22 +308,30 @@ final class ApkInstaller {
                 status = connection.getResponseCode();
             } catch (IOException error) {
                 throw new Failure("no connection: " + error.getClass().getSimpleName(),
-                        (thai ? "โหลดไม่สำเร็จ (ต่อเซิร์ฟเวอร์ไฟล์ไม่ได้)" : "Download failed (could not reach the file's server).") + tryAgain(thai));
+                        language.choose("Download failed (could not reach the file's server).",
+                                "โหลดไม่สำเร็จ (ต่อเซิร์ฟเวอร์ไฟล์ไม่ได้)",
+                                "No se pudo descargar (no se pudo conectar con el servidor del archivo).") + tryAgain(language));
             }
             if (status != 200) {
-                throw new Failure("HTTP " + status, thai ? "โหลดไม่สำเร็จ (เซิร์ฟเวอร์ตอบ " + status + ")" : "Download failed (the server answered " + status + ").");
+                throw new Failure("HTTP " + status, language.choose("Download failed (the server answered " + status + ").",
+                        "โหลดไม่สำเร็จ (เซิร์ฟเวอร์ตอบ " + status + ")",
+                        "No se pudo descargar (el servidor respondió " + status + ")."));
             }
             if (!"https".equals(connection.getURL().getProtocol())) {
-                throw new Failure("redirected off https", thai ? "โหลดไม่สำเร็จ (ลิงก์ไม่ใช่ https)" : "Download failed (the link left https).");
+                throw new Failure("redirected off https", language.choose("Download failed (the link left https).",
+                        "โหลดไม่สำเร็จ (ลิงก์ไม่ใช่ https)", "No se pudo descargar (el enlace dejó https)."));
             }
             long length = connection.getContentLengthLong();
             long total = length > 0 ? length : offer.size;
-            if (total > MAX_BYTES) throw new Failure("too large: " + total, thai ? "ไฟล์ใหญ่เกินไป" : "The file is too large.");
+            if (total > MAX_BYTES) throw new Failure("too large: " + total, language.choose("The file is too large.",
+                    "ไฟล์ใหญ่เกินไป", "El archivo es demasiado grande."));
             // The file, then Android's copy of it while installing.
             long needed = 2 * total + 50L * 1024 * 1024;
             if (file.getParentFile().getUsableSpace() < needed) {
-                throw new Failure("no space: " + file.getParentFile().getUsableSpace(), thai ? "พื้นที่ไม่พอ ต้องว่างอย่างน้อย " + megabytes(needed)
-                        : "Not enough space: needs " + megabytes(needed) + " free.");
+                throw new Failure("no space: " + file.getParentFile().getUsableSpace(), language.choose(
+                        "Not enough space: needs " + megabytes(needed) + " free.",
+                        "พื้นที่ไม่พอ ต้องว่างอย่างน้อย " + megabytes(needed),
+                        "No hay espacio suficiente: se necesitan " + megabytes(needed) + " libres."));
             }
             long done = 0, shownAt = 0;
             int shownPercent = -1;
@@ -323,22 +341,25 @@ final class ApkInstaller {
                 while ((read = in.read(buffer)) > 0) {
                     if (job.cancelled) return done;
                     done += read;
-                    if (done > MAX_BYTES) throw new Failure("over " + MAX_BYTES + " bytes", thai ? "ไฟล์ใหญ่เกินไป" : "The file is too large.");
+                    if (done > MAX_BYTES) throw new Failure("over " + MAX_BYTES + " bytes", language.choose("The file is too large.",
+                            "ไฟล์ใหญ่เกินไป", "El archivo es demasiado grande."));
                     out.write(buffer, 0, read);
                     long now = SystemClock.elapsedRealtime();
                     int percent = total > 0 ? (int) Math.min(99, done * 100 / total) : 0;
                     if (percent != shownPercent && now - shownAt >= PROGRESS_MS) {
                         shownPercent = percent;
                         shownAt = now;
-                        status(job, downloading(done, total, thai), true);
+                        status(job, downloading(done, total, language), true);
                     }
                 }
             } catch (IOException error) {
                 throw new Failure("cut off after " + done + " bytes: " + error.getClass().getSimpleName(),
-                        (thai ? "โหลดไม่ครบ (เน็ตหลุด?)" : "The download stopped (network lost?).") + tryAgain(thai));
+                        language.choose("The download stopped (network lost?).", "โหลดไม่ครบ (เน็ตหลุด?)",
+                                "La descarga se interrumpió (¿se perdió la red?).") + tryAgain(language));
             }
             if (length > 0 && done != length) {
-                throw new Failure("got " + done + " of " + length + " bytes", (thai ? "โหลดไม่ครบ" : "The download is incomplete.") + tryAgain(thai));
+                throw new Failure("got " + done + " of " + length + " bytes",
+                        language.choose("The download is incomplete.", "โหลดไม่ครบ", "La descarga está incompleta.") + tryAgain(language));
             }
             return done;
         } finally {
@@ -346,10 +367,13 @@ final class ApkInstaller {
         }
     }
 
-    static String downloading(long done, long total, boolean thai) {
-        if (total <= 0) return thai ? "กำลังโหลด… " + megabytes(done) : "Downloading… " + megabytes(done);
+    static String downloading(long done, long total, AppLanguage.Language language) {
+        if (total <= 0) return language.choose("Downloading… " + megabytes(done), "กำลังโหลด… " + megabytes(done),
+                "Descargando… " + megabytes(done));
         int percent = (int) Math.min(99, done * 100 / total);
-        return thai ? "กำลังโหลด… " + percent + "% จาก " + megabytes(total) : "Downloading… " + percent + "% of " + megabytes(total);
+        return language.choose("Downloading… " + percent + "% of " + megabytes(total),
+                "กำลังโหลด… " + percent + "% จาก " + megabytes(total),
+                "Descargando… " + percent + "% de " + megabytes(total));
     }
 
     /**
@@ -358,32 +382,40 @@ final class ApkInstaller {
      * are asked for.
      */
     @SuppressWarnings("deprecation")
-    private static void verify(Context app, File file, boolean thai) throws Failure {
+    private static void verify(Context app, File file, AppLanguage.Language language) throws Failure {
         PackageManager manager = app.getPackageManager();
         PackageInfo info = manager.getPackageArchiveInfo(file.getPath(), PackageManager.GET_SIGNATURES | PackageManager.GET_SIGNING_CERTIFICATES);
-        if (info == null) throw new Failure("not a readable APK", (thai ? "ไฟล์เสียหรือไม่ใช่ APK" : "The file is damaged or not an APK.") + tryAgain(thai));
+        if (info == null) throw new Failure("not a readable APK", language.choose("The file is damaged or not an APK.",
+                "ไฟล์เสียหรือไม่ใช่ APK", "El archivo está dañado o no es un APK.") + tryAgain(language));
         if (!app.getPackageName().equals(info.packageName)) {
-            throw new Failure("another package: " + info.packageName, thai ? "ไฟล์นี้เป็นแอปอื่น ไม่ใช่ Maps Car" : "The file is another app, not Maps Car.");
+            throw new Failure("another package: " + info.packageName, language.choose("The file is another app, not Maps Car.",
+                    "ไฟล์นี้เป็นแอปอื่น ไม่ใช่ Maps Car", "El archivo es otra app, no Maps Car."));
         }
         Signature[] signers = info.signingInfo != null ? info.signingInfo.getApkContentsSigners() : info.signatures;
         if (signers == null || signers.length != 1) {
-            throw new Failure("signers unreadable", thai ? "อ่านลายเซ็นของไฟล์ไม่ได้" : "The file's signature is unreadable.");
+            throw new Failure("signers unreadable", language.choose("The file's signature is unreadable.",
+                    "อ่านลายเซ็นของไฟล์ไม่ได้", "No se pudo leer la firma del archivo."));
         }
         String signer;
         try {
             signer = UpdateCheck.hex(MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray()));
         } catch (Exception error) {
-            throw new Failure("signer unreadable: " + error, thai ? "อ่านลายเซ็นของไฟล์ไม่ได้" : "The file's signature is unreadable.");
+            throw new Failure("signer unreadable: " + error, language.choose("The file's signature is unreadable.",
+                    "อ่านลายเซ็นของไฟล์ไม่ได้", "No se pudo leer la firma del archivo."));
         }
         if (!signer.equalsIgnoreCase(BuildConfig.MAPS_CAR_APK_SIGNER)) {
-            throw new Failure("another signer " + signer.substring(0, 12), thai ? "APK นี้เซ็นด้วย key อื่น จึงติดตั้งทับแอปนี้ไม่ได้"
-                    : "The APK is signed with another key, so it cannot install over this app.");
+            throw new Failure("another signer " + signer.substring(0, 12), language.choose(
+                    "The APK is signed with another key, so it cannot install over this app.",
+                    "APK นี้เซ็นด้วย key อื่น จึงติดตั้งทับแอปนี้ไม่ได้",
+                    "El APK está firmado con otra clave, así que no se puede instalar sobre esta app."));
         }
         try {
             long installed = manager.getPackageInfo(app.getPackageName(), 0).getLongVersionCode();
             if (info.getLongVersionCode() < installed) {
-                throw new Failure("older version code " + info.getLongVersionCode() + " < " + installed, thai
-                        ? "APK นี้เป็น Maps เวอร์ชันเก่ากว่าที่ติดตั้งอยู่ Android จึงไม่ติดตั้งทับ" : "This APK has an older Maps than the one installed, so Android won't install it over it.");
+                throw new Failure("older version code " + info.getLongVersionCode() + " < " + installed, language.choose(
+                        "This APK has an older Maps than the one installed, so Android won't install it over it.",
+                        "APK นี้เป็น Maps เวอร์ชันเก่ากว่าที่ติดตั้งอยู่ Android จึงไม่ติดตั้งทับ",
+                        "Este APK tiene un Maps más antiguo que el instalado, así que Android no lo instalará encima."));
             }
         } catch (PackageManager.NameNotFoundException error) {
             // Not reached for this app's own package.
@@ -418,7 +450,7 @@ final class ApkInstaller {
             job.committedAt = SystemClock.elapsedRealtime();
             job.committed = true;
             session.commit(PendingIntent.getBroadcast(app, id, status, flags).getIntentSender());
-            status(job, job.thai ? "ส่งให้ Android ติดตั้งแล้ว…" : "Handing it to Android…", true);
+            status(job, job.language.choose("Handing it to Android…", "ส่งให้ Android ติดตั้งแล้ว…", "Entregando a Android…"), true);
             ReportLog.i(TAG, "Update install: handed to Android (session " + id + ")");
         } catch (IOException | RuntimeException error) {
             job.committed = false;
@@ -442,9 +474,10 @@ final class ApkInstaller {
                 String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
                 if (status == PackageInstaller.STATUS_SUCCESS) {
                     // Rarely seen: Android usually closes the app first.
-                    done(app, job, job.thai ? "ติดตั้งแล้ว เปิด Maps ใหม่ได้เลย" : "Installed. Open Maps again.", "installed", false);
+                    done(app, job, job.language.choose("Installed. Open Maps again.", "ติดตั้งแล้ว เปิด Maps ใหม่ได้เลย",
+                            "Instalada. Abre Maps de nuevo."), "installed", false);
                 } else {
-                    done(app, job, statusText(status, message, job.thai), "Android answered " + status + (message == null ? "" : " (" + message + ")"), false);
+                    done(app, job, statusText(status, message, job.language), "Android answered " + status + (message == null ? "" : " (" + message + ")"), false);
                 }
             }
         };
@@ -468,7 +501,7 @@ final class ApkInstaller {
             }
         }
         if (confirm == null) {
-            done(app, job, statusText(PackageInstaller.STATUS_FAILURE, null, job.thai), "no system confirm screen", true);
+            done(app, job, statusText(PackageInstaller.STATUS_FAILURE, null, job.language), "no system confirm screen", true);
             return;
         }
         job.confirm = confirm;
@@ -481,35 +514,42 @@ final class ApkInstaller {
             if (host != null && !host.isFinishing() && !host.isDestroyed()) host.startActivity(confirm);
             else app.startActivity(new Intent(confirm).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             // Tappable again: a tap opens the screen again if it was closed some other way.
-            status(job, job.thai ? "ยืนยันการติดตั้งในหน้าที่เปิดขึ้น Maps จะปิดระหว่างอัปเดต แล้วเปิดใหม่ได้เลย"
-                    : "Confirm the install on the screen that opened. Maps closes while it updates; open it again afterwards.", false);
+            status(job, job.language.choose("Confirm the install on the screen that opened. Maps closes while it updates; open it again afterwards.",
+                    "ยืนยันการติดตั้งในหน้าที่เปิดขึ้น Maps จะปิดระหว่างอัปเดต แล้วเปิดใหม่ได้เลย",
+                    "Confirma la instalación en la pantalla que se abrió. Maps se cierra mientras se actualiza; ábrelo de nuevo después."), false);
             ReportLog.i(TAG, "Update install: Android asks to confirm");
         } catch (RuntimeException error) {
-            done(app, job, statusText(PackageInstaller.STATUS_FAILURE, null, job.thai), "confirm screen not opened: " + error, true);
+            done(app, job, statusText(PackageInstaller.STATUS_FAILURE, null, job.language), "confirm screen not opened: " + error, true);
         }
     }
 
     /** Android's answer as the dialog says it; [message] is Android's (INSTALL_FAILED_…), shown when it explains more. */
-    static String statusText(int status, String message, boolean thai) {
+    static String statusText(int status, String message, AppLanguage.Language language) {
         String detail = message == null || message.trim().isEmpty() ? "" : " (" + (message.length() > 120 ? message.substring(0, 120) + "…" : message.trim()) + ")";
         switch (status) {
             case PackageInstaller.STATUS_FAILURE_ABORTED:
-                return thai ? "ยกเลิกการติดตั้งแล้ว" : "The install was cancelled.";
+                return language.choose("The install was cancelled.", "ยกเลิกการติดตั้งแล้ว", "Se canceló la instalación.");
             case PackageInstaller.STATUS_FAILURE_CONFLICT:
             case PackageInstaller.STATUS_FAILURE_INCOMPATIBLE:
                 if (message != null && (message.contains("UPDATE_INCOMPATIBLE") || message.toLowerCase(Locale.ROOT).contains("signature"))) {
-                    return thai ? "Android ไม่ยอมติดตั้งทับ เพราะแอปนี้เซ็นด้วย key อื่น ให้ patch เองด้วย Morphe Desktop"
-                            : "Android refused to install over this app, which has another signing key. Patch the update with Morphe Desktop.";
+                    return language.choose("Android refused to install over this app, which has another signing key. Patch the update with Morphe Desktop.",
+                            "Android ไม่ยอมติดตั้งทับ เพราะแอปนี้เซ็นด้วย key อื่น ให้ patch เองด้วย Morphe Desktop",
+                            "Android se negó a instalar sobre esta app, que tiene otra clave de firma. Parchea la actualización con Morphe Desktop.");
                 }
-                return (thai ? "Android ไม่ยอมติดตั้ง" : "Android refused the install") + detail + (thai ? "" : ".");
+                return language.choose("Android refused the install" + detail + ".",
+                        "Android ไม่ยอมติดตั้ง" + detail, "Android rechazó la instalación" + detail + ".");
             case PackageInstaller.STATUS_FAILURE_STORAGE:
-                return thai ? "พื้นที่ไม่พอสำหรับติดตั้ง" : "Not enough space to install.";
+                return language.choose("Not enough space to install.", "พื้นที่ไม่พอสำหรับติดตั้ง",
+                        "No hay espacio suficiente para instalar.");
             case PackageInstaller.STATUS_FAILURE_BLOCKED:
-                return thai ? "Android ไม่ให้ติดตั้ง" : "Android blocked the install.";
+                return language.choose("Android blocked the install.", "Android ไม่ให้ติดตั้ง",
+                        "Android bloqueó la instalación.");
             case PackageInstaller.STATUS_FAILURE_INVALID:
-                return (thai ? "Android บอกว่าไฟล์ใช้ไม่ได้" : "Android says the file is invalid") + detail + (thai ? "" : ".");
+                return language.choose("Android says the file is invalid" + detail + ".",
+                        "Android บอกว่าไฟล์ใช้ไม่ได้" + detail, "Android dice que el archivo no es válido" + detail + ".");
             default:
-                return (thai ? "ติดตั้งไม่สำเร็จ" : "The install failed") + detail + (thai ? "" : ".") + tryAgain(thai);
+                return language.choose("The install failed" + detail + ".",
+                        "ติดตั้งไม่สำเร็จ" + detail, "La instalación falló" + detail + ".") + tryAgain(language);
         }
     }
 

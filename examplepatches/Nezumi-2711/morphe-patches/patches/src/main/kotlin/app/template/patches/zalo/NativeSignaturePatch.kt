@@ -3,6 +3,7 @@ package app.template.patches.zalo
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.listApkEntries
@@ -78,6 +79,9 @@ val nativeSignaturePatch = patch(
     description = "Allows Zalo 26.12.01 ARM64 to start after patching and re-signing. ARMv7 is not supported.",
     default = true,
 ) {
+    // Zalo does not start without it, so it cannot be deselected.
+    availability { _, _ -> PatchAvailability.REQUIRED }
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

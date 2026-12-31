@@ -1,0 +1,74 @@
+WEBVTT
+
+1
+00:00:00.600 --> 00:00:03.651
+How to get your original videos back in Google Photos.
+
+2
+00:00:03.801 --> 00:00:10.842
+Loki Patches, up to version 3.12.2, could replace a cloud video with a small, blurry copy.
+
+3
+00:00:10.992 --> 00:00:12.379
+That was our mistake.
+
+4
+00:00:14.600 --> 00:00:16.499
+First, do not empty your Trash.
+
+5
+00:00:16.649 --> 00:00:20.533
+Your original is there, but Google deletes it after sixty days.
+
+6
+00:00:22.600 --> 00:00:25.865
+Step one. Update, and patch Google Photos again.
+
+7
+00:00:26.015 --> 00:00:31.199
+Tick Storage audit and GmsCore support, and install it over your current copy.
+
+8
+00:00:33.600 --> 00:00:39.297
+Step two. Long press the Google Photos icon, open Loki Patches, and tap Backup.
+
+9
+00:00:41.600 --> 00:00:46.017
+Step three. Open Backup and storage, then tap Find damaged videos.
+
+10
+00:00:47.600 --> 00:00:50.651
+Step four. Each video is listed with its original.
+
+11
+00:00:50.801 --> 00:00:51.975
+Tap Restore.
+
+12
+00:00:53.600 --> 00:00:54.625
+Confirm it.
+
+13
+00:00:54.775 --> 00:00:56.525
+Restoring deletes nothing.
+
+14
+00:00:58.600 --> 00:01:00.819
+Both videos are now in your library.
+
+15
+00:01:03.600 --> 00:01:05.307
+Swipe up to check the size.
+
+16
+00:01:05.457 --> 00:01:08.679
+Keep the sharp one, and delete only the small copy.
+
+17
+00:01:10.600 --> 00:01:15.315
+If a video is not listed for restore, look for the file on your other devices.
+
+18
+00:01:15.465 --> 00:01:19.178
+Or ask Google to recover it, using the link in the description.
+

@@ -1,3 +1,15 @@
+## [1.23.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.23.0...v1.23.1) (2026-12-30)
+
+### 🚀 Updated App Support
+
+* **ChineseSkill:** Update support to v6.6.88 and block paywall ([a5e035a](https://github.com/HaiGH-Space/morphe-patches/commit/a5e035a39b2a6bf1ce821625eb3f845cca64d2ef))
+
+## [1.23.1-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.23.0...v1.23.1-dev.1) (2026-12-30)
+
+### 🚀 Updated App Support
+
+* **ChineseSkill:** Update support to v6.6.88 and block paywall ([a5e035a](https://github.com/HaiGH-Space/morphe-patches/commit/a5e035a39b2a6bf1ce821625eb3f845cca64d2ef))
+
 ## [1.23.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.22.0...v1.23.0) (2026-12-29)
 
 ### ✨ New Features

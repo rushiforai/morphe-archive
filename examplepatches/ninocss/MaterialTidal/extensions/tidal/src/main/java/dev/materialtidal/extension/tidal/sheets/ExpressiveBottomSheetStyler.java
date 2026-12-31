@@ -19,13 +19,16 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
+import android.provider.Settings;
 import android.util.SparseArray;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.animation.PathInterpolator;
 import android.webkit.WebView;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -57,6 +60,7 @@ final class ExpressiveBottomSheetStyler {
 
     private static final WeakHashMap<View, Integer> ROW_STYLE_CACHE = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> TOUCH_EFFECT_ROWS = new WeakHashMap<>();
+    private static final WeakHashMap<Dialog, Boolean> COMPOSE_SHEET_ANIMATED = new WeakHashMap<>();
     private static final SparseArray<String> DRAWABLE_NAME_CACHE = new SparseArray<>();
 
     // Cached view/adapter IDs
@@ -66,6 +70,7 @@ final class ExpressiveBottomSheetStyler {
     private static int idHeaderContainer;
     private static int idRecyclerView;
     private static int idFooter;
+    private static int idFragmentContainer;
     private static int idVolumeSlider;
     private static int idVolumeLow;
     private static int idVolumeHigh;
@@ -276,12 +281,20 @@ final class ExpressiveBottomSheetStyler {
         View recyclerView = idRecyclerView != 0 ? bottomSheet.findViewById(idRecyclerView) : null;
         View shadowView = idShadowView != 0 ? bottomSheet.findViewById(idShadowView) : null;
         View footerView = idFooter != 0 ? bottomSheet.findViewById(idFooter) : null;
+        View fragmentContainer = idFragmentContainer != 0 ? bottomSheet.findViewById(idFragmentContainer) : null;
+        boolean isComposeHostedSheet = (headerView == null || recyclerView == null)
+                && (fragmentContainer != null || containsComposeView(bottomSheet, 0));
 
         float topR = dpf(density, ExpressiveSheetsBridge.getSheetCornerRadiusDp());
 
         Window window = dialog.getWindow();
         if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             window.setNavigationBarColor(Color.TRANSPARENT);
+            if (isComposeHostedSheet) {
+                // Disable alpha-fading design_bottom_sheet_slide_in so HWUI never blackens nested Compose RenderNodes.
+                window.setWindowAnimations(0);
+            }
             ExpressiveBlurKit.applyWindowBackdropBlur(window, 22, 0, 0.56f, 0.42f, density);
             MaterialYouColorEngine.applySystemBarAppearance(window, MaterialYouColorEngine.isLightMode(ctx));
             View decor = window.getDecorView();
@@ -326,6 +339,9 @@ final class ExpressiveBottomSheetStyler {
             );
         } else {
             styleGenericBottomSheet(bottomSheet, ctx, density, handleColor);
+            if (isComposeHostedSheet) {
+                prepareComposeHostedSheet(dialog, bottomSheet, fragmentContainer, sheetSurface, ctx, density);
+            }
         }
     }
 
@@ -557,6 +573,16 @@ final class ExpressiveBottomSheetStyler {
                         lp.width = w;
                         lp.height = h;
                         iv.setLayoutParams(lp);
+                    }
+                    if (lp instanceof ViewGroup.MarginLayoutParams && idFragmentContainer != 0) {
+                        ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+                        int topM = dp(density, 12f);
+                        int botM = dp(density, 4f);
+                        if (mlp.topMargin != topM || mlp.bottomMargin != botM) {
+                            mlp.topMargin = topM;
+                            mlp.bottomMargin = botM;
+                            iv.setLayoutParams(mlp);
+                        }
                     }
                     iv.setImageTintList(null);
                     iv.setImageDrawable(new DragHandlePillDrawable(w, h, handleColor));
@@ -994,6 +1020,144 @@ final class ExpressiveBottomSheetStyler {
         return r <= 48 && g <= 48 && b <= 54 && Math.abs(r - b) <= 12;
     }
 
+    private static void prepareComposeHostedSheet(
+            Dialog dialog,
+            View bottomSheet,
+            View fragmentContainer,
+            int sheetSurface,
+            Context ctx,
+            float density
+    ) {
+        if (fragmentContainer != null) {
+            fragmentContainer.setBackgroundColor(sheetSurface);
+            if (Build.VERSION.SDK_INT >= 29) {
+                fragmentContainer.setForceDarkAllowed(false);
+            }
+            if (fragmentContainer instanceof ViewGroup) {
+                ViewGroup fc = (ViewGroup) fragmentContainer;
+                fc.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+                    @Override
+                    public void onChildViewAdded(View parent, View child) {
+                        if (child == null) {
+                            return;
+                        }
+                        int liveSurface = resolveSheetBackgroundColor(
+                                MaterialYouColorEngine.isLightMode(child.getContext()));
+                        child.setBackgroundColor(liveSurface);
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            child.setForceDarkAllowed(false);
+                        }
+                        if (child.getClass().getName().endsWith("ComposeView")) {
+                            MaterialYouColorEngine.prepareFragmentComposeSheetView(child);
+                        } else if (child instanceof ViewGroup) {
+                            prepareComposeDescendants((ViewGroup) child, liveSurface, 0);
+                        }
+                    }
+
+                    @Override
+                    public void onChildViewRemoved(View parent, View child) {
+                    }
+                });
+            }
+        }
+        if (bottomSheet instanceof ViewGroup) {
+            prepareComposeDescendants((ViewGroup) bottomSheet, sheetSurface, 0);
+        }
+
+        // One-shot translationY-only entrance (alpha stays 1.0f throughout to avoid HWUI black frames).
+        if (!Boolean.TRUE.equals(COMPOSE_SHEET_ANIMATED.put(dialog, Boolean.TRUE))) {
+            bottomSheet.setAlpha(1f);
+            float scale = 1f;
+            try {
+                scale = Settings.Global.getFloat(
+                        ctx.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+            } catch (Throwable ignored) {
+            }
+            if (scale > 0f) {
+                final float maxOffset = dpf(density, 160f);
+                final float fallbackOffset = dpf(density, 120f);
+                if (bottomSheet.getHeight() > 0) {
+                    float startY = Math.min(bottomSheet.getHeight() * 0.22f, maxOffset);
+                    bottomSheet.setTranslationY(startY);
+                    bottomSheet.animate()
+                            .translationY(0f)
+                            .setDuration(220L)
+                            .setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f))
+                            .start();
+                } else {
+                    bottomSheet.setTranslationY(fallbackOffset);
+                    ViewTreeObserver vto = bottomSheet.getViewTreeObserver();
+                    if (vto != null && vto.isAlive()) {
+                        vto.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+                            @Override
+                            public boolean onPreDraw() {
+                                ViewTreeObserver cur = bottomSheet.getViewTreeObserver();
+                                if (cur != null && cur.isAlive()) {
+                                    cur.removeOnPreDrawListener(this);
+                                }
+                                int h = bottomSheet.getHeight();
+                                float startY = h > 0 ? Math.min(h * 0.22f, maxOffset) : fallbackOffset;
+                                bottomSheet.setTranslationY(startY);
+                                bottomSheet.animate()
+                                        .translationY(0f)
+                                        .setDuration(220L)
+                                        .setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f))
+                                        .start();
+                                return true;
+                            }
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    private static void prepareComposeDescendants(ViewGroup group, int surface, int depth) {
+        if (depth > 4) {
+            return;
+        }
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child == null) {
+                continue;
+            }
+            String name = child.getClass().getName();
+            if (name.endsWith("ComposeView")) {
+                child.setBackgroundColor(surface);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    child.setForceDarkAllowed(false);
+                }
+                MaterialYouColorEngine.prepareFragmentComposeSheetView(child);
+            } else if (name.endsWith("AndroidComposeView")) {
+                child.setBackgroundColor(surface);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    child.setForceDarkAllowed(false);
+                }
+            } else if (child instanceof ViewGroup) {
+                prepareComposeDescendants((ViewGroup) child, surface, depth + 1);
+            }
+        }
+    }
+
+    private static boolean containsComposeView(View v, int depth) {
+        if (v == null || depth > 4) {
+            return false;
+        }
+        if (v.getClass().getName().endsWith("ComposeView")) {
+            return true;
+        }
+        if (!(v instanceof ViewGroup)) {
+            return false;
+        }
+        ViewGroup vg = (ViewGroup) v;
+        for (int i = 0; i < vg.getChildCount(); i++) {
+            if (containsComposeView(vg.getChildAt(i), depth + 1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean containsWebView(View v, int depth) {
         if (v instanceof WebView) {
             return true;
@@ -1181,6 +1345,7 @@ final class ExpressiveBottomSheetStyler {
         idHeaderContainer = res.getIdentifier("headerContainer", "id", pkg);
         idRecyclerView = res.getIdentifier("recyclerView", "id", pkg);
         idFooter = res.getIdentifier("footer", "id", pkg);
+        idFragmentContainer = res.getIdentifier("fragment_container", "id", pkg);
         idVolumeSlider = res.getIdentifier("volumeSlider", "id", pkg);
         idVolumeLow = res.getIdentifier("volumeLow", "id", pkg);
         idVolumeHigh = res.getIdentifier("volumeHigh", "id", pkg);

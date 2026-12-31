@@ -165,6 +165,10 @@ public final class AddonPrep {
     private static final Map<String, String[]> asked = new HashMap<>();
     private static final Deque<String> queue = new ArrayDeque<>();
     private static volatile String working;
+    /** The ready song whose deck audio the worker is writing (working is null by then). */
+    private static volatile String decksFor;
+    /** Ready songs whose deck audio was given up as they were skipped past: written when they are asked for again. */
+    private static final java.util.Set<String> decksOwed = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static volatile Thread worker;
     /** The playing song and the next one, as last asked: work on any other song is dropped. */
     private static volatile String current, upNext;
@@ -191,6 +195,7 @@ public final class AddonPrep {
     /** On the prep worker: its song is no longer wanted. Downloads (another thread) never are. */
     private static boolean stale() {
         String id = working;
+        if (id == null) id = decksFor;
         return Thread.currentThread() == worker && id != null
                 && ((!id.equals(current) && !id.equals(upNext)) || youtubeOnly.contains(id));
     }
@@ -468,7 +473,7 @@ public final class AddonPrep {
         ctx = c.getApplicationContext();
         if (now) current = id;
         else upNext = id;
-        if (ready.containsKey(id) || id.equals(working) || failed(id)) return;
+        if ((ready.containsKey(id) && !decksOwed.contains(id)) || id.equals(working) || failed(id)) return;
         asked.put(id, new String[]{title, artist, isVideo ? "1" : "0"});
         if (queue.contains(id)) {
             if (now) {
@@ -504,6 +509,8 @@ public final class AddonPrep {
         final Context app = c.getApplicationContext();
         Thread th = new Thread(() -> {
             try {
+                // it plays from its file: no addon is asked
+                if (AddonDownloads.has(app, id)) return;
                 TrackMatcher.Target t = new TrackMatcher.Target();
                 t.title = title;
                 t.artist = artist;
@@ -546,6 +553,7 @@ public final class AddonPrep {
             String id;
             String[] info;
             Pass ps;
+            Prepared owed;
             synchronized (AddonPrep.class) {
                 while (queue.isEmpty()) {
                     try {
@@ -559,9 +567,14 @@ public final class AddonPrep {
                 // taken with its song: a pass asked while this one runs ("Upgrade quality" during the
                 // lossless pass) stays in passes for its own turn, and isn't the one handled below
                 ps = passes.remove(id);
-                if (info == null || (ready.containsKey(id) && ps == null) || !AddonSettings.on()) continue;
+                owed = ps == null && decksOwed.remove(id) ? ready.get(id) : null;
+                if (info == null || (ready.containsKey(id) && ps == null && owed == null) || !AddonSettings.on()) continue;
                 if (ps != null) ps = ps.on(ready.get(id));
-                working = id;
+                if (owed == null) working = id;
+            }
+            if (owed != null) {
+                writeDecks(id, owed);
+                continue;
             }
             // the start's sweep of an earlier run's files (clearCache) ends before this song writes any
             awaitCleared();
@@ -570,8 +583,10 @@ public final class AddonPrep {
             String why;
             boolean dropped = false, limited = false, decksDue = false;
             try {
-                if (AddonDownloads.has(ctx, id)) p = AddonDownloads.load(ctx, id);
-                else {
+                if (AddonDownloads.has(ctx, id)) {
+                    p = AddonDownloads.load(ctx, id);
+                    decksDue = true;
+                } else {
                     p = prepare(ctx, id, info[0], info[1], "1".equals(info[2]), null, ps);
                     // a streamed song has no file to write deck audio from: a mix takes YouTube's
                     decksDue = p != null && p.stream == null;
@@ -613,12 +628,8 @@ public final class AddonPrep {
                         + " in " + (SystemClock.elapsedRealtime() - t0) + " ms");
                 // the new copy's deck audio, as for a first copy (an upgrade skipped it: audit B4-06)
                 if (p != null && get(id) == p) {
-                    try {
-                        if (decksDue) app.ayham.extension.music.automix.AddonPcm.write(ctx, p);
-                        else app.ayham.extension.music.automix.AddonPcm.delete(ctx, id);   // the old copy's decks no longer fit
-                    } catch (Throwable t) {
-                        Log.w(TAG, "deck audio of " + id + " not written (a mix takes YouTube's): " + Protocol.scrub(String.valueOf(t)));
-                    }
+                    if (decksDue) writeDecks(id, p);
+                    else app.ayham.extension.music.automix.AddonPcm.delete(ctx, id);   // the old copy's decks no longer fit
                 }
                 continue;
             }
@@ -651,13 +662,24 @@ public final class AddonPrep {
             Log.i(TAG, (p != null ? "ready: " + p : dropped ? "dropped " + id + ": " + why : "not from an addon: " + id + " (" + why + ")") + " in " + (SystemClock.elapsedRealtime() - t0) + " ms");
             // after the badge flips (it was ~45 s of the wait): a mix before it is done takes
             // YouTube's audio on its decks (Engine.build), as for any song without them
-            if (decksDue && p != null && get(id) == p) {
-                try {
-                    app.ayham.extension.music.automix.AddonPcm.write(ctx, p);
-                } catch (Throwable t) {
-                    Log.w(TAG, "deck audio of " + id + " not written (a mix takes YouTube's): " + Protocol.scrub(String.valueOf(t)));
-                }
+            if (decksDue && p != null && get(id) == p) writeDecks(id, p);
+        }
+    }
+
+    /** On the worker: a ready song's deck audio. Given up when the song is skipped past, and owed to it then. */
+    private static void writeDecks(String id, Prepared p) {
+        decksFor = id;
+        try {
+            app.ayham.extension.music.automix.AddonPcm.write(ctx, p);
+        } catch (Stale t) {
+            synchronized (AddonPrep.class) {
+                if (ready.get(id) == p) decksOwed.add(id);
             }
+            Log.i(TAG, "deck audio of " + id + " not written: skipped past");
+        } catch (Throwable t) {
+            Log.w(TAG, "deck audio of " + id + " not written (a mix takes YouTube's): " + Protocol.scrub(String.valueOf(t)));
+        } finally {
+            decksFor = null;
         }
     }
 
@@ -680,7 +702,10 @@ public final class AddonPrep {
         if (p.stream != null) StreamCache.release(p.stream);
         // a replaced copy's: the song's deck audio is the copy that replaced it now (audit B4-06)
         Prepared now = ready.get(p.id);
-        if (now == null || now == p) app.ayham.extension.music.automix.AddonPcm.delete(ctx, p.id);
+        if (now == null || now == p) {
+            decksOwed.remove(p.id);
+            app.ayham.extension.music.automix.AddonPcm.delete(ctx, p.id);
+        }
     }
 
     /** At start: files prepared by an earlier run are no longer known (kept only in memory), so they go. */
@@ -812,7 +837,9 @@ public final class AddonPrep {
         final OffsetFit.Side side;
         final long t0;
         volatile boolean cancelled;
-        /** The container's length, read before the decode starts (it deletes a downloads copy when done). */
+        /** Only the level envelope still waits for it: it ends when its song is skipped past. */
+        volatile boolean envOnly;
+        /** The container's length, read before the decode starts. */
         volatile double knownSec = Double.NaN;
         private boolean finished;
         private Throwable failed;
@@ -838,6 +865,7 @@ public final class AddonPrep {
                     @Override
                     public void block(float[][] planar, int frames) throws IOException {
                         if (cancelled) throw new Stale();
+                        if (envOnly && !id.equals(current) && !id.equals(upNext)) throw new Stale();
                         AddonPrep.waitWhileHeld();
                         ytFit.add(planar, frames);
                     }
@@ -846,10 +874,6 @@ public final class AddonPrep {
                 Log.i(TAG, String.format(Locale.US, "%s: YouTube's copy decoded (%.1f s, %.2f LUFS) in %d ms", id, side.durationSec(), side.lufs(), SystemClock.elapsedRealtime() - t0));
             } catch (Throwable t) {
                 err = t;
-            } finally {
-                // not kept (addons switched off during the download): nobody else needs it
-                if (yt.getParentFile() != null && "dl".equals(yt.getParentFile().getName())) //noinspection ResultOfMethodCallIgnored
-                    yt.delete();
             }
             synchronized (this) {
                 failed = err;
@@ -1014,8 +1038,8 @@ public final class AddonPrep {
                 throw new IOException("an addon couldn't be reached" + (dropped[0] == null ? "" : ": " + Protocol.scrub(String.valueOf(dropped[0]))));
             return null;
         }
-        // its deck PCM: a download's when it is played (AddonDownloads.load), a prepared song's by
-        // the worker once the song is ready (the player doesn't need it, only a mix does)
+        // its deck PCM is written by the worker once the song is ready, a downloaded song's too when
+        // it is played (the player doesn't need it, only a mix does)
         return got[0];
     }
 
@@ -1224,8 +1248,7 @@ public final class AddonPrep {
                     // the file before the window is not read: silence there, so the window keeps its time
                     padded[0] = true;
                     long n = Math.round(Math.max(0, range.firstSec) * OffsetFit.FIT_RATE);
-                    float[] z = new float[8192];
-                    for (long i = 0; i < n; i += z.length) side.add(z, 0, (int) Math.min(z.length, n - i));
+                    side.silence(n);
                 }
                 fit.add(planar, frames);
             }
@@ -1298,6 +1321,7 @@ public final class AddonPrep {
             }
         }, "addon-env");
         envThread.setDaemon(true);
+        yt.envOnly = true;
         envThread.start();
         p.codec = s.codec;
         Log.i(TAG, String.format(Locale.US, "%s: level: measured on the window %+.2f dB%s: %+.2f dB (YouTube's loudnessDb %.2f, not used)",
@@ -1328,8 +1352,7 @@ public final class AddonPrep {
                 if (!padded[0]) {
                     padded[0] = true;
                     long n = Math.round(Math.max(0, range.firstSec) * OffsetFit.FIT_RATE);
-                    float[] z = new float[8192];
-                    for (long i = 0; i < n; i += z.length) side.add(z, 0, (int) Math.min(z.length, n - i));
+                    side.silence(n);
                 }
                 fit.add(planar, frames);
             }
@@ -1471,7 +1494,7 @@ public final class AddonPrep {
 
     /**
      * Dolby Atmos: the gain into the WAV of our decode, which is then the file played (AtmosWav):
-     * the whole way to YouTube's loudness (up to +14 dB) under the limiter, then measured.
+     * the whole way to YouTube's loudness (up to +14 dB) under the limiter.
      */
     static void playOwnDecode(Prepared p, double ytLufs) throws Exception {
         if (p.wav == null) return;
@@ -1482,23 +1505,28 @@ public final class AddonPrep {
         p.file = p.wav;
         p.bakedDb = db;
         p.gainDb = 0;
-        // what it comes out at, measured the way YouTube's copy was (to compare)
-        final OffsetFit.Side after = new OffsetFit.Side();
-        final AudioDecode.ToFit meter = new AudioDecode.ToFit(after);
-        AudioDecode.decode(p.wav, new AudioDecode.Sink() {
-            @Override
-            public void format(int rate, int channels) {
-                meter.format(rate);
-            }
+        String now = "";
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            // what it comes out at, measured the way YouTube's copy was (to compare): a whole decode
+            // more before the song is ready, so only when asked for
+            final OffsetFit.Side after = new OffsetFit.Side();
+            final AudioDecode.ToFit meter = new AudioDecode.ToFit(after);
+            AudioDecode.decode(p.wav, new AudioDecode.Sink() {
+                @Override
+                public void format(int rate, int channels) {
+                    meter.format(rate);
+                }
 
-            @Override
-            public void block(float[][] planar, int frames) throws IOException {
-                meter.add(planar, frames);
-            }
-        });
-        meter.finish();
-        Log.i(TAG, String.format(Locale.US, "%s: Dolby Atmos plays from our decode (%d KB WAV, %s; now %.2f LUFS, YouTube %.2f, %d ms)", p.id,
-                p.wav.length() / 1024, lim, after.lufs(), ytLufs, SystemClock.elapsedRealtime() - t0));
+                @Override
+                public void block(float[][] planar, int frames) throws IOException {
+                    meter.add(planar, frames);
+                }
+            });
+            meter.finish();
+            now = String.format(Locale.US, "now %.2f LUFS, ", after.lufs());
+        }
+        Log.i(TAG, String.format(Locale.US, "%s: Dolby Atmos plays from our decode (%d KB WAV, %s; %sYouTube %.2f, %d ms)", p.id,
+                p.wav.length() / 1024, lim, now, ytLufs, SystemClock.elapsedRealtime() - t0));
     }
 
     /** Decodes the file and fits it to YouTube's audio: a score under 0 (with why in codec) when it doesn't fit. */

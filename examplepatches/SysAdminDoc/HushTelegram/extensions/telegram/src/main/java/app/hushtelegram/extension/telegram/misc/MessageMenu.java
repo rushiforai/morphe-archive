@@ -589,9 +589,12 @@ public final class MessageMenu {
             row.setAllCaps(false);
             row.setTextSize(16f);
             row.setTextColor(Utils.getAppForegroundColor());
-            row.setTextDirection(View.TEXT_DIRECTION_LOCALE);
-            row.setLayoutDirection(themed.getResources().getConfiguration().getLayoutDirection());
+            // The language's direction, as the dialog around it; a chat name keeps its own words'
+            // direction and still starts where the language starts.
+            row.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+            row.setLayoutDirection(Utils.languageLayoutDirection());
             row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            row.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             row.setSingleLine(false);
             row.setMaxLines(Integer.MAX_VALUE);
             row.setEllipsize(null);

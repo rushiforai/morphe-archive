@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.2",
+  "version": "1.5.5",
   "patches": [
     {
       "name": "AMOLED black theme",
@@ -17,7 +17,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.5.0",
+              "version": "1.5.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -45,7 +45,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.5.0",
+              "version": "1.5.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -71,7 +71,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.5.0",
+              "version": "1.5.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -84,9 +84,11 @@
     },
     {
       "name": "Disable original ads",
-      "description": "Stops the stock ad loaders and AppLovin initialization. Does not affect the optional Start.io test banner.",
+      "description": "Stops the stock ad loaders and AppLovin initialization. Does not affect the optional Start.io banner.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.anime.witcher",
@@ -97,7 +99,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.5.0",
+              "version": "1.5.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -123,7 +125,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.5.0",
+              "version": "1.5.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -151,7 +153,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.5.0",
+              "version": "1.5.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -166,17 +168,8 @@
           "title": "Telegram handle",
           "description": "Telegram username used for every support/contact link in the app.",
           "required": false,
-          "type": "String",
+          "type": "kotlin.String",
           "default": "CATSM0KER",
-          "values": null
-        },
-        {
-          "key": "aboutCredit",
-          "title": "About credit",
-          "description": "Extra credit line appended to the About screen.",
-          "required": false,
-          "type": "String",
-          "default": "Patched by Catsmoker",
           "values": null
         },
         {
@@ -184,8 +177,17 @@
           "title": "Keep Google sign-in button",
           "description": "Leave the Google card visible. Only useful after this build's signing certificate SHA-1 is registered in the app's Firebase project.",
           "required": false,
-          "type": "Boolean",
+          "type": "kotlin.Boolean",
           "default": false,
+          "values": null
+        },
+        {
+          "key": "aboutCredit",
+          "title": "About credit",
+          "description": "Extra credit line appended to the About screen.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "Patched by Catsmoker",
           "values": null
         }
       ]
@@ -205,7 +207,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.5.0",
+              "version": "1.5.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -220,7 +222,9 @@
       "name": "Start.io banner ads",
       "description": "Adds a Start.io banner below the phone home screen. Banners never appear during playback.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.anime.witcher",
@@ -231,7 +235,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.5.0",
+              "version": "1.5.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

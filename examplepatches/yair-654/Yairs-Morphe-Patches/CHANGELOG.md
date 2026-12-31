@@ -1,3 +1,14 @@
+# 1.6.0
+
+New app: MySudo 2.19.0. It installs next to the original as MySudo Patched. You need an existing account.
+
+* **MySudo:** your contacts' phone numbers and email addresses no longer go to MySudo's server when the app opens or you look
+  at a contact. It only checks a person when you call or message them
+* **MySudo:** no Braze marketing tracker, crash reports, install tracking or call statistics
+* **MySudo:** the battery optimization popup never shows
+* **MySudo:** save your encrypted backup to a file, and restore from it after a reinstall
+* **MySudo:** a guide for moving your account from the original app, with a button to share the QR code
+
 # 1.5.0
 
 The first release.

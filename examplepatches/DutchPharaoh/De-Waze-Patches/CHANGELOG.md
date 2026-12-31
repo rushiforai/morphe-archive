@@ -1,3 +1,9 @@
+## [2.2.2](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.2.1...v2.2.2) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **gearslip:** Quiet chats matches WhatsApp's bundled messages, which start with an invisible mark ([cabb530](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/cabb530d007bb1f7816a83409d40da7b1dff5f7c))
+
 ## [2.2.1](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.2.0...v2.2.1) (2026-12-21)
 
 ### 🐛 Bug Fixes

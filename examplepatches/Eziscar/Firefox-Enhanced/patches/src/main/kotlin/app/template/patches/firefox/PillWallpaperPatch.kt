@@ -23,7 +23,7 @@ import org.w3c.dom.Element
 
 private const val MODS = "Lapp/template/extension/FirefoxMods;"
 private var appPackage = "org.mozilla.firefox"
-private const val PICKER = "app.template.extension.FirefoxMods\$OptionActivity"
+internal const val PICKER = "app.template.extension.FirefoxMods\$OptionActivity"
 
 private val FIREFOX_UI = Compatibility(
     name = "Firefox",
@@ -320,11 +320,11 @@ val pillAndWallpaperPatch = patch(
                 setAttribute("android:key", "fxmods_cat_nav")
                 setAttribute("android:layout", "@layout/preference_cat_style")
             }
-            category.addRow(xml, "shape", "Shape", "Pill, rounded, soft square or off")
+            category.addRow(xml, "shape", "Shape", "Portrait and landscape layouts")
             category.addRow(xml, "width", "Width", "How wide the floating bar is")
             category.addRow(xml, "height", "Height", "Make the bar taller or shorter")
             category.addRow(xml, "bottom_gap", "Bottom gap", "Distance from the bottom of the screen")
-            category.addRow(xml, "style", "Style", "Solid or tinted")
+            category.addRow(xml, "style", "Style", "Solid, tinted or inset pill")
             xml.documentElement.appendChild(category)
             val address = xml.createElement("androidx.preference.PreferenceCategory").apply {
                 setAttribute("android:title", "Address bar")

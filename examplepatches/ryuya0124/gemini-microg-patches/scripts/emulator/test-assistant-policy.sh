@@ -34,6 +34,7 @@ while IFS=$'\t' read -r version before after; do
   params=$(jq -er '.hooks | .GEMINI_ASSISTANT_ACTIVATION as $a | .GEMINI_MODEL_POLICY as $m |
     [$a.className, $a.values.checkerClass, $m.className, $m.values.policy, $m.values.incomingCatalog, $m.values.incomingAdvanced] | @sh' "$profile")
   case "$version" in
+    17.88.*) clock=c; companion=e; policy=A ;;
     17.86.*) clock=c; companion=e; policy=B ;;
     17.84.*|17.85.*) clock=c; companion=d; policy=B ;;
     17.82.*) clock=c; companion=d; policy=C ;;
@@ -45,6 +46,8 @@ while IFS=$'\t' read -r version before after; do
     17.82.19.ve.arm64) row='Lhagh;' ;;
     17.84.16.ve.arm64) row='Lhfjo;' ;;
     17.84.16.sa.arm64) row='Lhigu;' ;;
+    17.88.13.ve.arm64) row='Lhmez;' ;;
+    17.88.13.sa.arm64) row='Lhpcp;' ;;
     17.86.10.ve.arm64) row='Lhjue;' ;;
     17.86.10.sa.arm64|17.86.11.sa.arm64) row='Lhmvz;' ;;
     17.85.20.sa.arm64) row='Lhjyn;' ;;

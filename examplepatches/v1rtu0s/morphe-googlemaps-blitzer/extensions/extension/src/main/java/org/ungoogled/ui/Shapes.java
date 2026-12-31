@@ -83,13 +83,18 @@ public final class Shapes {
     public static boolean powerSavingPatched() { return false; }
     public static boolean hideDirectoryPatched() { return false; }
     public static boolean hideAiPatched() { return false; }
+    public static boolean whatsAppButtonPatched() { return false; }
+    public static boolean driveWithWazePatched() { return false; }
+    public static boolean hideReviewsPatched() { return false; }
+    public static boolean screenshotSharePatched() { return false; }
     public static boolean highRefreshPatched() { return false; }
     public static boolean timelinePatched() { return false; }
     public static boolean speedingChimePatched() { return false; }
     public static boolean speedCamerasPatched() { return false; }
+    public static boolean mobileSpeedCamerasPatched() { return false; }
+    public static boolean phoneSpeedLimitPatched() { return false; }
     public static boolean flockCamerasPatched() { return false; }
     public static boolean flockAvoidPatched() { return false; }
-    public static boolean mobileSpeedCamerasPatched() { return false; }
     public static boolean wazeAlertsPatched() { return false; }
     public static boolean playingMediaPatched() { return false; }
     public static boolean anyMediaPatched() { return false; }
@@ -97,8 +102,15 @@ public final class Shapes {
     public static boolean mapRegionPatched() { return false; }
     /** Offline saved places, saving to the phone (not microG Maps', which saves to the account). */
     public static boolean localSavedPatched() { return false; }
+    /** Issue #228: the "You" tab opens Local saved instead of Maps' sign-in dialog. */
+    public static boolean youTabOpensSavedPatched() { return false; }
     /** Add microG support: microG Maps, which signs in through microG. */
     public static boolean microgPatched() { return false; }
+    /** Don't duck media for voice guidance: navigation's spoken prompts request no audio focus. */
+    public static boolean navVoiceFocusPatched() { return false; }
+    /** Swipe to switch media app: a horizontal swipe on navigation's media controls. */
+    public static boolean mediaSwipePatched() { return false; }
+    public static boolean localityPatched() { return false; }
 
     /**
      * Change package name: in place of the app's package name where Maps looks itself up in its
@@ -130,13 +142,24 @@ public final class Shapes {
     public static volatile boolean HIDE_ADS = hideAdsPatched();
     public static volatile boolean HIDE_EXPLORE = hideExplorePatched();
     public static volatile boolean HIDE_TABS = hideTabsPatched();
+    /** Off by default, unlike HIDE_TABS: issue #316's narrower option. */
+    public static volatile boolean HIDE_CONTRIBUTE = false;
     public static volatile boolean HIDE_DIRECTORY = hideDirectoryPatched();
     public static volatile boolean HIDE_AI = hideAiPatched();
+    public static volatile boolean WHATSAPP_BUTTON = whatsAppButtonPatched();
+    public static volatile boolean DRIVE_WITH_WAZE = driveWithWazePatched();
+    public static volatile boolean HIDE_REVIEWS = hideReviewsPatched();
+    public static volatile boolean HIDE_SCREENSHOT_SHARE = screenshotSharePatched();
     /** Off by default, unlike the others: it costs battery. */
     public static volatile boolean HIGH_REFRESH = false;
+    /** Issue #318: with 120 Hz on, no faster than 60 Hz while navigating. Off by default. */
+    public static volatile boolean HIGH_REFRESH_NAV = false;
     public static volatile boolean BETTER_OFFLINE = betterOfflinePatched();
-    /** When the speeding chime sounds, one of SpeedAlerts' choices (off by default). */
-    public static volatile int SPEEDING_CHIME = SpeedAlerts.OFF;
+    /** When the speeding chime sounds, one of SpeedAlerts' choices. */
+    public static volatile int SPEEDING_CHIME = speedingChimePatched() ? SpeedAlerts.RED : SpeedAlerts.OFF;
+    /** Off by default, unlike most of the others: keeps Maps' own stock ducking/pausing behaviour. */
+    public static volatile boolean NAV_VOICE_NO_DUCK = false;
+    public static volatile boolean MEDIA_SWIPE = mediaSwipePatched();
 
     /** Set right before an account-sheet row opens something of ours, so the sheet's tap
      *  dispatcher returns NO_DISMISS once instead of closing the sheet behind it. */
@@ -144,18 +167,18 @@ public final class Shapes {
 
     /** The OneGoogle account-menu shower -- stashed every time the menu is shown -- and the
      *  "reopen the menu when this page closes" flag set by the account sheet's Settings row.
-     *  Every fragment destroy is reported to fragmentDestroyed(); when the Settings page itself
-     *  goes away, the menu comes back. */
+     *  The Settings pages' onDestroy reports to fragmentDestroyed(); when the page goes away, the
+     *  menu comes back. */
     public static volatile Object MENU;
     public static volatile boolean REOPEN_MENU;
-    private static final String[] SETTINGS_FRAGMENTS = {"avrz", "avrw"};   // Maps 26.36.04: new / legacy Settings page
+
+    /** The shower's show method; set at patch time by Keep account sheet open. */
+    static String menuShowMethod() { return ""; }
 
     public static void fragmentDestroyed(Object fragment) {
         if (!REOPEN_MENU || fragment == null) return;
-        String n = fragment.getClass().getName();
-        for (String f : SETTINGS_FRAGMENTS) {
-            if (n.equals(f)) { REOPEN_MENU = false; reopenAccountMenu(); return; }
-        }
+        REOPEN_MENU = false;
+        reopenAccountMenu();
     }
 
     public static void reopenAccountMenu() {
@@ -168,7 +191,7 @@ public final class Shapes {
         private final Object menu;
         ReopenMenu(Object menu) { this.menu = menu; }
         @Override public void run() {
-            try { menu.getClass().getMethod("b").invoke(menu); } catch (Throwable ignored) {}
+            try { menu.getClass().getMethod(menuShowMethod()).invoke(menu); } catch (Throwable ignored) {}
         }
     }
 
@@ -200,7 +223,6 @@ public final class Shapes {
     public static void setHideAdsEnabled(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_HIDE_ADS, on).commit();
         HIDE_ADS = on && hideAdsPatched();
-        HideAds.onToggleChanged();
     }
 
     /**
@@ -214,6 +236,7 @@ public final class Shapes {
     public static void processStart(Context c) {
         try {
             if (microgPatched()) MicroG.processStart(c);
+            AppLanguage.processStart(c);
             refreshLightMap(c);
             refreshMapRegion(c);
             dropStaleTiles(c);
@@ -248,6 +271,72 @@ public final class Shapes {
         HIDE_TABS = on && hideTabsPatched();
     }
 
+    // Hide only the Contribute tab (issue #316), keeping Explore and You: a narrower option
+    // next to "Hide bottom tabs" above, gated on the same patch.
+    public static final String KEY_HIDE_CONTRIBUTE = "hide_contribute_tab";
+
+    public static boolean hideContributeEnabled(Context c) {
+        return hideTabsPatched() && prefs(c).getBoolean(KEY_HIDE_CONTRIBUTE, false);
+    }
+
+    public static void setHideContributeEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_HIDE_CONTRIBUTE, on).commit();
+        HIDE_CONTRIBUTE = on && hideTabsPatched();
+    }
+
+    /**
+     * Hides the Explore/Contribute/You strip's Contribute tab alone (issue #316), leaving the
+     * others shown. The strip's root view (the same one "Hide bottom tabs" hides wholesale) is
+     * NOT a flat row of three tabs -- it is a single FrameLayout wrapping one unnamed ViewGroup,
+     * which in turn holds the three tab buttons as its own children
+     * (*_tab_strip_button, each self-labeled via its OWN contentDescription: "Explore" / "You" /
+     * "Contribute"). So the match has to be the most specific (innermost) view that is itself
+     * labeled, not the first ancestor whose subtree merely contains the label somewhere --
+     * hiding an ancestor took the whole strip with it (found on-device, issue #316 round 2). The
+     * label is read from Maps' own string so it matches whatever language the tab is showing.
+     *
+     * A single setVisibility(GONE) right here does not stick: Material's BottomNavigationMenuView
+     * rebuilds its item views (tearing down and recreating the tab buttons) on its own, after this
+     * hook runs, same class of problem as the nav zoom override and the Black theme popups
+     * elsewhere in this file ("re-binds faster than a one-time sweep can hold"). So this re-asserts
+     * GONE on every global layout of the strip for as long as HIDE_CONTRIBUTE stays on, instead of
+     * hiding once.
+     */
+    public static void hideContributeTab(View root, int labelRes) {
+        if (root == null) return;
+        try {
+            final String label = root.getContext().getString(labelRes);
+            final View strip = root;
+            strip.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override
+                public void onGlobalLayout() {
+                    try {
+                        if (!HIDE_CONTRIBUTE) return;
+                        View tab = findLabeled(strip, label);
+                        if (tab != null && tab.getVisibility() != View.GONE) tab.setVisibility(View.GONE);
+                    } catch (Throwable ignored) {}
+                }
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    private static View findLabeled(View v, String label) {
+        CharSequence cd = v.getContentDescription();
+        if (cd != null && label.contentEquals(cd)) return v;
+        if (v instanceof TextView) {
+            CharSequence t = ((TextView) v).getText();
+            if (t != null && label.contentEquals(t)) return v;
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View found = findLabeled(g.getChildAt(i), label);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     // ---- Hide suggestions (the directory carousel) ---------------------------
     // The row of businesses at an address, on its place sheet. Read every time a
     // place sheet is bound, so a change needs no restart.
@@ -279,6 +368,137 @@ public final class Shapes {
         HIDE_AI = on && hideAiPatched();
     }
 
+    // ---- WhatsApp button ---------------------------------------------------------
+    // A WhatsApp action next to Call on a business's place sheet (issue #300), shown only
+    // when WhatsApp or WhatsApp Business is installed. On by default. Read every time a
+    // place sheet is bound, so a change needs no restart.
+
+    public static final String KEY_WHATSAPP_BUTTON = "whatsapp_button";
+
+    public static boolean whatsAppButtonEnabled(Context c) {
+        return whatsAppButtonPatched() && prefs(c).getBoolean(KEY_WHATSAPP_BUTTON, true);
+    }
+
+    public static void setWhatsAppButtonEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_WHATSAPP_BUTTON, on).commit();
+        WHATSAPP_BUTTON = on && whatsAppButtonPatched();
+    }
+
+    // ---- Drive with Waze --------------------------------------------------------
+    // A Drive with Waze action next to Directions on a place sheet (issue #59), shown only
+    // when Waze is installed. On by default. Read every time a place sheet is bound, so a
+    // change needs no restart.
+
+    public static final String KEY_DRIVE_WITH_WAZE = "drive_with_waze";
+
+    public static boolean driveWithWazeEnabled(Context c) {
+        return driveWithWazePatched() && prefs(c).getBoolean(KEY_DRIVE_WITH_WAZE, true);
+    }
+
+    public static void setDriveWithWazeEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_DRIVE_WITH_WAZE, on).commit();
+        DRIVE_WITH_WAZE = on && driveWithWazePatched();
+    }
+
+    // ---- Home chip (issue #307) -------------------------------------------------
+    // A small "Home" / "Work" button under the search bar, on Ungoogled Maps' own home screen,
+    // for Local saved's Home and Work -- the explore screen's own shortcut row (next to
+    // "Restaurants", "Hotels"...) is server-driven and stays empty signed out. Off by default:
+    // unlike #252's alias card (restoring a signed-out Maps feature), nothing like it is ever
+    // in stock Maps' explore screen once Home is set, so this is new, not restored, UI.
+
+    public static boolean homeChipPatched() { return false; }
+    public static volatile boolean HOME_CHIP = homeChipPatched();
+    public static final String KEY_HOME_CHIP = "home_chip";
+
+    public static boolean homeChipEnabled(Context c) {
+        return homeChipPatched() && prefs(c).getBoolean(KEY_HOME_CHIP, false);
+    }
+
+    public static void setHomeChipEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_HOME_CHIP, on).commit();
+        HOME_CHIP = on && homeChipPatched();
+    }
+
+    // ---- You tab opens Local saved (issue #228) --------------------------------
+    // Signed out, Maps' own "You" tab is just a sign-in dialog with nothing behind it (no
+    // account, no content) -- this makes it open Local saved instead. On by default: unlike
+    // Home chip above, this replaces a dead end, not something stock Maps already shows.
+
+    public static volatile boolean YOU_TAB_OPENS_SAVED = youTabOpensSavedPatched();
+    public static final String KEY_YOU_TAB_OPENS_SAVED = "you_tab_opens_saved";
+
+    public static boolean youTabOpensSavedEnabled(Context c) {
+        return youTabOpensSavedPatched() && prefs(c).getBoolean(KEY_YOU_TAB_OPENS_SAVED, true);
+    }
+
+    public static void setYouTabOpensSavedEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_YOU_TAB_OPENS_SAVED, on).commit();
+        YOU_TAB_OPENS_SAVED = on && youTabOpensSavedPatched();
+    }
+
+    // ---- Hide reviews ----------------------------------------------------------
+    // The Reviews tab and the "Related to your search" review quote on place sheets (issue
+    // #302). Off by default. Read every time a place sheet is bound, so a change needs no restart.
+
+    public static final String KEY_HIDE_REVIEWS = "hide_reviews";
+
+    public static boolean hideReviewsEnabled(Context c) {
+        return hideReviewsPatched() && prefs(c).getBoolean(KEY_HIDE_REVIEWS, false);
+    }
+
+    public static void setHideReviewsEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_HIDE_REVIEWS, on).commit();
+        HIDE_REVIEWS = on && hideReviewsPatched();
+    }
+
+    // ---- Hide screenshot sharing -------------------------------------------------
+    // Maps' share sheet that pops up as soon as a screenshot is taken (issue #229). Read
+    // when a screen starts (ScreenCapture), so a change needs no restart.
+
+    public static final String KEY_HIDE_SCREENSHOT_SHARE = "hide_screenshot_share";
+
+    public static boolean hideScreenshotShareEnabled(Context c) {
+        return screenshotSharePatched() && prefs(c).getBoolean(KEY_HIDE_SCREENSHOT_SHARE, true);
+    }
+
+    public static void setHideScreenshotShareEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_HIDE_SCREENSHOT_SHARE, on).commit();
+        HIDE_SCREENSHOT_SHARE = on && screenshotSharePatched();
+    }
+
+    // ---- Don't duck media for voice guidance --------------------------------------
+    // Navigation's one audio-focus request point (issue #308). Off by default, so Maps'
+    // own behaviour (duck or pause other audio) is unchanged unless switched on. Read
+    // every time a prompt is about to play, so a change needs no restart.
+
+    public static final String KEY_NAV_VOICE_NO_DUCK = "nav_voice_no_duck";
+
+    public static boolean navVoiceNoDuckEnabled(Context c) {
+        return navVoiceFocusPatched() && prefs(c).getBoolean(KEY_NAV_VOICE_NO_DUCK, false);
+    }
+
+    public static void setNavVoiceNoDuckEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_NAV_VOICE_NO_DUCK, on).commit();
+        NAV_VOICE_NO_DUCK = on && navVoiceFocusPatched();
+    }
+
+    // ---- Swipe to switch media app -------------------------------------------------
+    // A horizontal swipe on navigation's media controls card switches to the next/previous
+    // app in its row of other apps, the same way tapping that row's icon would (issue #330).
+    // On by default. Read by the card's touch handling, so a change needs no restart.
+
+    public static final String KEY_MEDIA_SWIPE = "media_swipe";
+
+    public static boolean mediaSwipeEnabled(Context c) {
+        return mediaSwipePatched() && prefs(c).getBoolean(KEY_MEDIA_SWIPE, true);
+    }
+
+    public static void setMediaSwipeEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_MEDIA_SWIPE, on).commit();
+        MEDIA_SWIPE = on && mediaSwipePatched();
+    }
+
     // ---- Speeding chime ----------------------------------------------------------
     // SpeedAlerts does the work. Read on every speedometer change, so a change
     // needs no restart.
@@ -286,7 +506,7 @@ public final class Shapes {
     public static final String KEY_SPEEDING_CHIME = "speeding_chime";
 
     public static int speedingChime(Context c) {
-        return speedingChimePatched() ? prefs(c).getInt(KEY_SPEEDING_CHIME, SpeedAlerts.OFF) : SpeedAlerts.OFF;
+        return speedingChimePatched() ? prefs(c).getInt(KEY_SPEEDING_CHIME, SpeedAlerts.RED) : SpeedAlerts.OFF;
     }
 
     public static void setSpeedingChime(Context c, int mode) {
@@ -307,6 +527,19 @@ public final class Shapes {
     public static void setHighRefreshEnabled(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_HIGH_REFRESH, on).commit();
         HIGH_REFRESH = on && highRefreshPatched();
+    }
+
+    // 60 Hz while navigating (issue #318): a middle ground between the full 120 Hz and Power
+    // Saving Options' own, far lower, navigation frame rate.
+    public static final String KEY_HIGH_REFRESH_NAV = "high_refresh_nav";
+
+    public static boolean highRefreshNavEnabled(Context c) {
+        return highRefreshPatched() && prefs(c).getBoolean(KEY_HIGH_REFRESH_NAV, false);
+    }
+
+    public static void setHighRefreshNavEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_HIGH_REFRESH_NAV, on).commit();
+        HIGH_REFRESH_NAV = on && highRefreshPatched();
     }
 
     // ---- Better offline maps -------------------------------------------------
@@ -402,6 +635,11 @@ public final class Shapes {
         return !SOURCE_ANDROID.equals(sourceInUse());
     }
 
+    /** Called where Maps' location controller picks its fused strategy: none unless the source is a fused one. */
+    public static Object fusedStrategy(Object strategy) {
+        return playLocation() ? strategy : null;
+    }
+
     /**
      * Called from Maps' choice of heading source (issue #41): Play services' fused orientation only while
      * the location source is Google's Play services; Maps' own fusion of the phone's sensors otherwise.
@@ -439,17 +677,17 @@ public final class Shapes {
     }
 
     private static boolean locationService(String action) {
-        return GOOGLE_LOCATION_SERVICE.equals(action) || MicroG.RENAMED_LOCATION_ACTION.equals(action);
+        return MicroG.isLocationAction(action);
     }
 
     /** Called with the package and service action of every Play services connection Maps opens. */
     public static String locationPackage(String pkg, String action) {
-        // MicroG-RE answers the location service under its own name (MicroG.locationAction).
-        if (action == null || !(action.startsWith("com.google.android.location.")
-                || action.startsWith("app.revanced.android.location."))) return pkg;
+        // MicroG-RE answers the location service under its own name (MicroG.locationAction), whichever
+        // vendor it is (issue #324).
+        if (!MicroG.isLocationActionPrefix(action)) return pkg;
         if (!playLocation()) return "org.ungoogled.no.play.location";
         if (!locationService(action)) return pkg;
-        return SOURCE_MICROG.equals(sourceInUse()) ? MicroG.PACKAGE : PLAY_SERVICES;
+        return SOURCE_MICROG.equals(sourceInUse()) ? MicroG.packageName() : PLAY_SERVICES;
     }
 
     /** Called just before locationPackage: the location service's name, as the chosen source answers it. */
@@ -585,7 +823,7 @@ public final class Shapes {
             } finally {
                 try { if (s != null) s.close(); } catch (Throwable ignored) {}
             }
-            if (!ok) warnProxy(I18n.tr("Proxy " + hp + " is unreachable", "Proxy " + hp + " ist nicht erreichbar"));
+            if (!ok) warnProxy("Proxy " + hp + " is unreachable");
         }
     }
 
@@ -912,34 +1150,76 @@ public final class Shapes {
      * and turned to landscape kept the portrait layout stretched across the screen
      * (issue #48).
      */
-    public static Context wrap(Context base) {
+    /** Phases already logged once this process (see [step]), so a per-Activity-attach failure never repeats-spams. */
+    private static final java.util.Set<String> WRAP_LOGGED = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
+    /**
+     * Runs one phase of [wrap], catching anything it throws so it can never take the rest of the
+     * chain down with it. Before this, the whole chain shared ONE try/catch around all of it,
+     * including [SavedPlaces#track] (which every Local-saved-gated feature, incl. the Home chip,
+     * depends on being registered) -- so a throw anywhere earlier (Black theme, Rectangle shapes,
+     * Power Saving, microG, ...) silently skipped track() too, for the rest of the process, with
+     * no log at all. Logged once per phase per process (not per call -- wrap() runs on every
+     * Activity attach) so a real failure is never silent again without spamming logcat.
+     */
+    private static void step(String phase, Runnable r) {
         try {
-            I18n.refresh(base);
+            r.run();
+        } catch (Throwable t) {
+            if (WRAP_LOGGED.add(phase)) android.util.Log.w("UA", "wrap() " + phase + " failed", t);
+        }
+    }
+
+    public static Context wrap(Context base) {
+        step("rect/black", () -> {
             RECT = enabled(base);
             BLACK = blackEnabled(base) && !themePickedInMaps(base);
-            refreshLightMap(base);
-            refreshMapRegion(base);
+        });
+        step("light map", () -> refreshLightMap(base));
+        step("map region", () -> refreshMapRegion(base));
+        step("hide toggles", () -> {
             HIDE_ADS = hideAdsEnabled(base);
-            if (hideAdsPatched()) HideAds.track(base);
             HIDE_EXPLORE = hideExploreEnabled(base);
             HIDE_TABS = hideTabsEnabled(base);
+            HIDE_CONTRIBUTE = hideContributeEnabled(base);
             HIDE_DIRECTORY = hideDirectoryEnabled(base);
             HIDE_AI = hideAiEnabled(base);
+            WHATSAPP_BUTTON = whatsAppButtonEnabled(base);
+            DRIVE_WITH_WAZE = driveWithWazeEnabled(base);
+            HOME_CHIP = homeChipEnabled(base);
+            YOU_TAB_OPENS_SAVED = youTabOpensSavedEnabled(base);
+            HIDE_REVIEWS = hideReviewsEnabled(base);
+            HIDE_SCREENSHOT_SHARE = hideScreenshotShareEnabled(base);
+            NAV_VOICE_NO_DUCK = navVoiceNoDuckEnabled(base);
+            MEDIA_SWIPE = mediaSwipeEnabled(base);
             SPEEDING_CHIME = speedingChime(base);
-            if (speedCamerasPatched()) SpeedCameras.refresh(base);
-            if (mobileSpeedCamerasPatched()) MobileSpeedCameras.refresh(base);
-            if (wazeAlertsPatched()) WazeAlerts.refresh(base);
+        });
+        step("speed cameras", () -> { if (speedCamerasPatched()) SpeedCameras.refresh(base); });
+        step("mobile speed cameras", () -> { if (mobileSpeedCamerasPatched()) MobileSpeedCameras.refresh(base); });
+        step("waze alerts", () -> { if (wazeAlertsPatched()) WazeAlerts.refresh(base); });
+        step("refresh rate", () -> {
             HIGH_REFRESH = highRefreshEnabled(base);
-            PowerSaving.refresh(base);
-            if (microgPatched()) MicroG.track(base);
-            SavedPlaces.track(base);
+            HIGH_REFRESH_NAV = highRefreshNavEnabled(base);
+        });
+        step("power saving", () -> PowerSaving.refresh(base));
+        step("microG track", () -> { if (microgPatched()) MicroG.track(base); });
+        // Local saved / Home chip / etc. depend on this having run: its own phase, isolated from
+        // everything above and below so nothing else can take it down with it.
+        step("saved places track", () -> SavedPlaces.track(base));
+        step("offline/nav zoom", () -> {
             BETTER_OFFLINE = betterOfflineEnabled(base);
             NAV_ZOOM_BUTTONS = navZoomEnabled(base);
-            refreshPlayLocation(base);
-            applyProxy(base);
-            if (lastBottom <= 0) loadPlacement(base);
-            startPopupTicker();
-            if (!RECT && !BLACK) return base;
+        });
+        step("play location", () -> refreshPlayLocation(base));
+        step("proxy", () -> applyProxy(base));
+        step("placement", () -> { if (lastBottom <= 0) loadPlacement(base); });
+        step("popup ticker", Shapes::startPopupTicker);
+
+        try {
+            // Maps' own theme (Light / Dark) reaches its screens through this override too: Maps no longer sets
+            // Android's per-app night mode (issue #198, see AppLanguage).
+            int night = mapsNightMode(base);
+            if (!RECT && !BLACK && (night == 0 || !AppLanguage.patched())) return base;
             Configuration current = base.getResources().getConfiguration();
             Configuration c = new Configuration();   // all undefined: the rest follows the screen
             c.setLocales(current.getLocales());
@@ -947,16 +1227,17 @@ public final class Shapes {
             if (BLACK) {
                 c.mcc = MCC_BLACK;   // night itself comes from Maps' own dark_mode setting, see setBlackEnabled
                 enforceDark(base);   // ...pinned again at every Activity, unless the user changed it (themePickedInMaps)
+                night = mapsNightMode(base);
             }
             // Maps applies its own theme setting to its AppCompat screens (Settings and its
             // pages) by updating each Activity's configuration after it is attached, and a
             // configuration context made here never takes that update: those screens kept the
             // system's day/night, so with Maps dark on a light system they drew dark labels on a
             // dark page (Settings -> Navigation). Carry Maps' own choice over instead.
-            int night = mapsNightMode(base);
             if (night != 0) c.uiMode = (current.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | night;
             return base.createConfigurationContext(c);
         } catch (Throwable t) {
+            if (WRAP_LOGGED.add("context")) android.util.Log.w("UA", "wrap() context build failed", t);
             return base;
         }
     }
@@ -1129,6 +1410,7 @@ public final class Shapes {
         if (speedCamerasPatched()) SpeedCameras.navigating(true);
         if (mobileSpeedCamerasPatched()) MobileSpeedCameras.navigating(true);
         if (wazeAlertsPatched()) WazeAlerts.navigating(true);
+        if (localityPatched()) Locality.navigating(true);
         if (controller != NAV_CAM) {
             NAV_CAM = controller;
             if (NAV_TRACE) android.util.Log.w("UA", "NAVCAM controller published: " + controller.getClass().getName());
@@ -1279,10 +1561,10 @@ public final class Shapes {
      *  up to three seconds after the rest of the drive chrome had gone. */
     public static void navEnded() {
         navCamAt = 0L;
-        NAV_CAM = null;
         if (speedCamerasPatched()) SpeedCameras.navigating(false);
         if (mobileSpeedCamerasPatched()) MobileSpeedCameras.navigating(false);
         if (wazeAlertsPatched()) WazeAlerts.navigating(false);
+        if (localityPatched()) Locality.navigating(false);
         try {
             if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) detachTiles();
             else new android.os.Handler(android.os.Looper.getMainLooper()).post(new Detach());
@@ -1385,10 +1667,14 @@ public final class Shapes {
     // survives. Measured: a test tile added this way rendered and persisted
     // across the whole navigation session.
     public static final String KEY_NAV_ZOOM = "nav_zoom_buttons";
-    public static volatile boolean NAV_ZOOM_BUTTONS = false;
+    public static volatile boolean NAV_ZOOM_BUTTONS = navZoomPatched();
 
     public static boolean navZoomEnabled(Context c) {
-        return navZoomPatched() && c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_NAV_ZOOM, false);
+        return navZoomPatched() && c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_NAV_ZOOM, true);
+    }
+
+    public static void refreshNavZoom(Context context) {
+        NAV_ZOOM_BUTTONS = navZoomEnabled(context);
     }
 
     public static void setNavZoomEnabled(Context c, boolean on) {
@@ -1559,16 +1845,12 @@ public final class Shapes {
      *  Using the resources also makes the SHAPE follow Rectangle Shapes for
      *  free: the Rectangle shapes patch emits -mnc9999 variants of these same two ids,
      *  and the Activity's override Configuration selects them. */
-    // The pinned ids of the two masks for this Maps build. Needed because the
-    // MERGED universal APK (APKEditor) keeps the entries and the PNG files but
-    // STRIPS their names from the resource table, and renames the table's
-    // package back to com.google.android.apps.maps -- so getIdentifier() returns
-    // 0 on a phone running the merged APK while the same build resolves the name
-    // fine on the emulator from split APKs. Maps' own code never notices because
-    // it compiles to numeric ids; doing the same is the fix. (aapt shows these
-    // as "INVALID RESOURCE 0x7f0807c2" in the merged APK: entry present, name
-    // gone.) 0x7f0807c2 == 2131232706, the id recorded in CLAUDE.md.
-    static final int ID_FAB_FACE = 0x7f0807c2, ID_FAB_SHADOW = 0x7f0807c3;
+    // The ids of the two masks for this Maps build, by number rather than
+    // getIdentifier(): the MERGED universal APK (APKEditor) keeps the entries and
+    // the PNG files but STRIPS their names from the resource table, so
+    // getIdentifier() returns 0 on a phone running it. The patches look the names
+    // up at patch time instead (Res), as Maps' own code compiles to numbers.
+    static final int ID_FAB_FACE = Res.drawable_ic_qu_fab_circle, ID_FAB_SHADOW = Res.drawable_ic_qu_fab_shadow;
 
     /** The face plus its halo, drawn.
      *
@@ -2293,6 +2575,9 @@ public final class Shapes {
                             + (decor != null ? " decor=" + decor.getWidth() + "x" + decor.getHeight() : ""));
                 // Power Saving Options: lower frame rate in navigation, auto-switch when idle.
                 PowerSaving.navTick(decor, navUp);
+                // Current locality: its own small label, stacked above the speed badge (and
+                // above these tiles, in portrait) -- attached/detached independently of them.
+                if (localityPatched()) Locality.navTick(decor, navUp);
                 boolean power = PowerSaving.navButton();
                 boolean any = NAV_ZOOM_BUTTONS || power;
                 if (!any && navTiles == null) { reschedule(); return; }  // nothing to do

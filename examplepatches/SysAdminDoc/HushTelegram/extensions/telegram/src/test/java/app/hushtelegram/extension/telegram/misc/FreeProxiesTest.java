@@ -83,15 +83,15 @@ public class FreeProxiesTest {
         String secret = secret();
         List<FreeProxies.Proxy> found = FreeProxies.parse(String.join("\n",
                 "https://t.me/proxy?server=Proxy.Example.org&port=443&secret=" + secret,
-                "  tg://proxy?server=10.1.2.3&amp;port=8443&amp;secret=" + secret + "\r",
+                "  tg://proxy?server=91.108.56.130&amp;port=8443&amp;secret=" + secret + "\r",
                 "telegram.me/proxy?server=mt.example.net&port=80&secret=" + secret,
                 "https://telegram.dog/proxy?secret=" + secret + "&port=9000&server=dog.example.com&extra=1",
                 "tg://proxy?server=b64.example.com&port=443&secret=ABCDEFGHIJKLMNOPQRSTUVwx-_%3D%3D"));
-        assertEquals(Arrays.asList("proxy.example.org", "10.1.2.3", "mt.example.net", "dog.example.com", "b64.example.com"),
+        assertEquals(Arrays.asList("proxy.example.org", "91.108.56.130", "mt.example.net", "dog.example.com", "b64.example.com"),
                 servers(found));
         assertEquals(8443, found.get(1).port);
         assertEquals("the link is built back the way Telegram reads it",
-                "tg://proxy?server=10.1.2.3&port=8443&secret=" + secret, found.get(1).link());
+                "tg://proxy?server=91.108.56.130&port=8443&secret=" + secret, found.get(1).link());
         assertEquals("ABCDEFGHIJKLMNOPQRSTUVwx-_==", found.get(4).secret);
     }
 
@@ -117,19 +117,75 @@ public class FreeProxiesTest {
         assertTrue(FreeProxies.parse("").isEmpty());
     }
 
+    @Test public void aProxyOnThePhoneOrItsNetworkIsNotOne() {
+        String secret = secret();
+        String[] near = {"127.0.0.1", "127.1.2.3", "0.0.0.0", "0.1.2.3", "10.0.0.1", "10.255.255.254", "172.16.0.1",
+                "172.31.255.255", "192.168.1.1", "169.254.1.1", "224.0.0.251", "239.255.255.250", "100.64.0.1",
+                "100.127.255.255", "240.0.0.1", "255.255.255.255"};
+        for (String server : near) {
+            assertNull(server, FreeProxies.parseLink("tg://proxy?server=" + server + "&port=443&secret=" + secret));
+        }
+        String[] far = {"8.8.8.8", "172.15.255.255", "172.32.0.1", "192.167.1.1", "100.63.255.255", "100.128.0.1",
+                "149.154.167.51", "223.255.255.255", "1.0.0.1", "169.253.1.1"};
+        for (String server : far) {
+            assertNotNull(server, FreeProxies.parseLink("tg://proxy?server=" + server + "&port=443&secret=" + secret));
+        }
+    }
+
+    @Test public void anIpv6AddressIsJudgedByWhereItLeads() throws Exception {
+        String[] near = {"::", "::1", "fc00::1", "fd12:3456::1", "fe80::1", "febf::1", "fec0::1", "ff02::1", "::10.0.0.1",
+                "64:ff9b::10.0.0.1", "64:ff9b::127.0.0.1"};
+        for (String address : near) {
+            assertFalse(address, FreeProxies.globalAddress(java.net.InetAddress.getByName(address).getAddress()));
+        }
+        String[] far = {"2001:4860:4860::8888", "2a00:1450:4001::1", "64:ff9b::8.8.8.8", "fbff::1", "fe7f::1"};
+        for (String address : far) {
+            assertTrue(address, FreeProxies.globalAddress(java.net.InetAddress.getByName(address).getAddress()));
+        }
+        // Java turns an IPv4-mapped literal into the IPv4 address, so these are built by hand.
+        byte[] mapped = new byte[16];
+        mapped[10] = (byte) 0xff;
+        mapped[11] = (byte) 0xff;
+        mapped[12] = (byte) 192;
+        mapped[13] = (byte) 168;
+        mapped[14] = 1;
+        mapped[15] = 1;
+        assertFalse(FreeProxies.globalAddress(mapped));
+        mapped[12] = 8;
+        mapped[13] = 8;
+        mapped[14] = 8;
+        mapped[15] = 8;
+        assertTrue(FreeProxies.globalAddress(mapped));
+        assertFalse("not an address", FreeProxies.globalAddress(new byte[5]));
+    }
+
+    @Test public void aProxyWhoseNameLeadsBackToThePhoneIsNotTimed() throws Exception {
+        try (java.net.ServerSocket listening = new java.net.ServerSocket(0)) {
+            int port = listening.getLocalPort();
+            for (String host : new String[]{"127.0.0.1", "localhost", "::1", "0.0.0.0", "::ffff:127.0.0.1"}) {
+                try {
+                    new FreeProxyTransport().connectMs(host, port, 2000);
+                    fail(host + " was connected to");
+                } catch (IOException expected) {
+                    assertEquals(host, "a proxy can't be on this phone or its network", expected.getMessage());
+                }
+            }
+        }
+    }
+
     @Test public void readsTheLinksOfAMessyListAndLeavesWhatCantBeUsed() {
         String secret = secret();
         List<FreeProxies.Proxy> found = FreeProxies.parse(String.join("\n",
                 "1. tg://proxy?server=Dot.Example.org.&port=443&secret=" + secret + ")__",
                 "https://t.me/proxy?server=stars.example.com&port=8443&secret=" + secret + "**",
                 "[پروکسی](https://t.me/proxy?server=md.example.com&port=443&secret=" + secret
-                        + ")[next](tg://proxy?server=10.9.8.7&port=88&secret=" + secret + ")✅",
+                        + ")[next](tg://proxy?server=149.154.175.50&port=88&secret=" + secret + ")✅",
                 "tg://proxy?server=tag.example.net&port=443&secret=" + secret + "&@SomeChannel",
                 "tg://proxy?server=std.example.com&port=443&secret=AB+CDEFGHIJKLMNOP/QRSTUVw==`",
                 "tg://proxy?server=big.example.com&port=443000&secret=" + secret,
                 "tg://proxy?server=cut.example.com&port=443&secret=EERighJJvXrFGRMCIMjdC",
                 "https://xt.me/proxy?server=host.example.com&port=443&secret=" + secret));
-        assertEquals(Arrays.asList("dot.example.org", "stars.example.com", "md.example.com", "10.9.8.7",
+        assertEquals(Arrays.asList("dot.example.org", "stars.example.com", "md.example.com", "149.154.175.50",
                 "tag.example.net", "std.example.com"), servers(found));
         assertEquals("tg://proxy?server=dot.example.org&port=443&secret=" + secret, found.get(0).link());
         assertEquals(secret, found.get(2).secret);

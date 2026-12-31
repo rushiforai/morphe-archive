@@ -63,6 +63,7 @@ public final class FamilyNames {
     public static final String HIDE_GIFT_MESSAGE_POPUPS = "Hide gift purchase popups";
     public static final String LINE_BETWEEN_POSTS = "Line between posts";
     public static final String PAUSE_ANIMATED_AVATARS = "Pause animated avatars";
+    public static final String SQUARE_AVATARS = "Square avatars";
     public static final String HIDE_NAME_BADGES = "Hide badges beside names";
     public static final String APP_FONT = "App font";
     public static final String TURN_OFF_SCREENSHOT_SHARING = "Turn off screenshot sharing";

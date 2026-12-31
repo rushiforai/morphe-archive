@@ -25,6 +25,20 @@ public final class PlayerEvents {
     private PlayerEvents() {
     }
 
+    /** The visible native player wrapper. A different stream can be active in the feed. */
+    public static Object visiblePlayer() {
+        Object presenter = OnScreen.presenter();
+        return OnScreen.media(presenter) == null ? null : wrapperOf(presenter);
+    }
+
+    /** Only the current presenter's own video surface. Feed players can send cues at the same time. */
+    public static View videoFor(Object media) {
+        if (media == null || OnScreen.media(OnScreen.presenter()) != media) return null;
+        View root = OnScreen.view();
+        int container = id(root, "playback_view_container");
+        return container == 0 ? null : root.findViewById(container);
+    }
+
     /** Hook (SkipIf at the entry of the native player's load, which never skips): a stream or video is about to load. */
     public static boolean loading(Object player) {
         try {

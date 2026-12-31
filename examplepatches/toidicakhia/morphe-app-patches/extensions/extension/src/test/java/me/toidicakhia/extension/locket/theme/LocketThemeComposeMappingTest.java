@@ -19,8 +19,12 @@ class LocketThemeComposeMappingTest {
                 0xff445566, 0xff778899, 0xffaabbcc);
         assertEquals(0xff010203L, LocketThemeStudio.mapComposeColor(0xff171717L, palette));
         assertEquals(0xff010203L, LocketThemeStudio.mapComposeColor(0xff060505L, palette));
-        assertEquals(0xff112233L, LocketThemeStudio.mapComposeColor(0xff242326L, palette));
-        assertEquals(0xff112233L, LocketThemeStudio.mapComposeColor(0xff242424L, palette));
+        assertEquals(0xff212c38L, LocketThemeStudio.mapComposeColor(0xff242326L, palette));
+        assertEquals(0xff212c38L, LocketThemeStudio.mapComposeColor(0xff242424L, palette));
+        assertEquals(0xff0b1520L, LocketThemeStudio.mapComposeColor(0xff242326L,
+                palette.withAccentSurfaceAlpha(0f)));
+        assertEquals(0xff112233L, LocketThemeStudio.mapComposeColor(0xff242326L,
+                palette.withSurfaceFade(false)));
         assertEquals(0xff445566L, LocketThemeStudio.mapComposeColor(0xffe0e0e0L, palette));
         assertEquals(0xff778899L, LocketThemeStudio.mapComposeColor(0xffffb800L, palette));
         assertEquals(0xffaabbccL, LocketThemeStudio.mapComposeColor(0xffffed87L, palette));
@@ -71,7 +75,7 @@ class LocketThemeComposeMappingTest {
         LocketThemeStudio.resetForTest(store);
         store.setEnabled(true);
         assertEquals(0xff010203L, LocketThemeStudio.resolveComposeAfterOled(null, 0xff060505L));
-        assertEquals(0xff112233L, LocketThemeStudio.resolveComposeAfterOled(null, 0xff242424L));
+        assertEquals(0xff212c38L, LocketThemeStudio.resolveComposeAfterOled(null, 0xff242424L));
         store.setEnabled(false);
         assertEquals(0xff000000L, LocketThemeStudio.resolveComposeAfterOled(null, 0xff000000L));
     }

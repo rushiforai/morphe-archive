@@ -94,6 +94,7 @@ class HolidayLookFixtureTest {
             // The person's own chat list title rides the same decorate call, so the same build carries it.
             assertEquals("$name: chat list title build fact", if (hasLogoTitle(build)) 1 else 0, flag(context, "chatListTitle"))
             assertEquals("$name: chat list banner build fact", 1, flag(context, "chatListBanner"))
+            assertEquals("$name: centered titles build fact", 1, flag(context, "centeredTitles"))
         }
     }
 
@@ -187,6 +188,83 @@ class HolidayLookFixtureTest {
                 assertEquals("${build.name}: $case leaves the banner fact false", 0, flag(context, "chatListBanner"))
                 assertEquals("${build.name}: $case keeps the look", 1, flag(context, "holidayLook"))
                 assertEquals("${build.name}: $case keeps the own title", if (hasLogoTitle(build)) 1 else 0, flag(context, "chatListTitle"))
+            }
+        }
+    }
+
+    @Test
+    fun `the top bar hands itself to Centered titles at the one end of its layout`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = contextFor(build)
+            val site = centeredLayout(context)
+            val stock = ImmutableMethod.of(site.layout)
+            assertEquals(emptyList<String>(), PatchLogCapture.warnings { holidayLookPatch.execute(context) })
+            val after = site.layout.instructions()
+
+            // Just before the plain return, the bar, the register past the layout's locals and its five parameters.
+            assertEquals("$name: the layout ends in one plain return", Opcode.RETURN_VOID, stock.instructions()[site.exit].opcode)
+            assertEquals("$name: the hook goes in front of it", Opcode.INVOKE_STATIC_RANGE, after[site.exit].opcode)
+            assertEquals("$name: Centered titles get the bar", "$CENTERED_TITLE->layOut(Landroid/view/View;)V", after[site.exit].reference())
+            assertEquals("$name: the bar's own register", listOf(site.layout.implementation!!.registerCount - 6), after[site.exit].namedRegisters())
+            assertEquals("$name: then the return", Opcode.RETURN_VOID, after[site.exit + 1].opcode)
+            // Every jump that reached the return now reaches the hook first.
+            val jumps = ControlFlow.of(stock).normal.indices.filter { it != site.exit - 1 && site.exit in ControlFlow.of(stock).normal[it] }
+            assertTrue("$name: the stock layout jumps to its return", jumps.isNotEmpty())
+            assertKeepsStock("$name: top bar layout", stock, site.layout, site.exit, 1)
+
+            // The stubs read the bar's own title lines, its centering flag and the title's whole width.
+            val runtime = context.tgMutableClassDefBy(CENTERED_TITLE)
+            fun stub(stub: String) = runtime.methods.single { it.origName == stub }.instructions()
+            val text = site.width.definingClass
+            for ((stubName, getter) in mapOf("title" to "getTitleTextView", "secondTitle" to "getTitleTextView2",
+                    "subtitle" to "getSubtitleTextView", "extraSubtitle" to "getAdditionalSubtitleTextView")) {
+                assertTrue("$name: $stubName asks the bar's $getter", stub(stubName).any { it.reference() == "${site.bar}->$getter()$text" })
+            }
+            assertTrue("$name: overlay asks the bar for its overlay line", stub("overlay").any {
+                it.reference() == "${site.bar}->getAdditionalSubTitleOverlayContainer()${site.overlay.returnType}" })
+            val setter = context.tgMutableClassDefBy(site.bar).methods.single { it.name == "setCenterTitleAndGlass" }.instructions()
+            val stored = setter.single { it.opcode == Opcode.IPUT_BOOLEAN }.reference()
+            assertTrue("$name: telegramCenters reads what setCenterTitleAndGlass stores",
+                stub("telegramCenters").any { it.opcode == Opcode.IGET_BOOLEAN && it.reference() == stored })
+            assertTrue("$name: textWidth asks the title view its whole width", stub("textWidth").any { it.reference() == "$text->getExactWidth()F" })
+            assertEquals("$name: centered titles build fact", 1, flag(context, "centeredTitles"))
+        }
+    }
+
+    @Test
+    fun `a top bar layout that changed shape leaves Centered titles out and the rest of the look goes in`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val changes: List<Pair<String, (BytecodePatchContext) -> Unit>> = listOf(
+                "the layout writes over the bar just before it ends" to { context ->
+                    val site = centeredLayout(context)
+                    site.layout.addInstructions(site.exit, "const/16 p0, 0x0")
+                },
+                "the layout gains a second return" to { context ->
+                    centeredLayout(context).layout.addInstructions(0, "return-void")
+                },
+                "the centering switch stops storing its flag" to { context ->
+                    val site = centeredLayout(context)
+                    val setter = context.tgMutableClassDefBy(site.bar).methods.single { it.name == "setCenterTitleAndGlass" }
+                    setter.replaceInstruction(setter.instructions().indexOfFirst { it.opcode == Opcode.IPUT_BOOLEAN }, "nop")
+                },
+                "the bar loses its subtitle getter" to { context ->
+                    val site = centeredLayout(context)
+                    context.tgMutableClassDefBy(site.bar).methods.removeIf { it.name == "getSubtitleTextView" }
+                },
+            )
+            val cases = changes.map { (case, change) -> case to contextFor(build).also(change) } +
+                ("no Centered titles runtime" to contextFor(build, centered = false))
+            for ((case, context) in cases) {
+                val bar = context.resolveHolidayLookSites().readers.single { it.origName == "drawChild" }.definingClass
+                val layout = context.tgMutableClassDefBy(bar).methods.single { it.name == "onLayout" }
+                val before = layout.instructions().map(::operation)
+                val warnings = PatchLogCapture.warnings { holidayLookPatch.execute(context) }
+                assertTrue("${build.name}: $case: $warnings", warnings.single().contains("without Centered titles"))
+                assertEquals("${build.name}: $case leaves the top bar's layout alone", before, layout.instructions().map(::operation))
+                assertEquals("${build.name}: $case leaves the centered titles fact false", 0, flag(context, "centeredTitles"))
+                assertEquals("${build.name}: $case keeps the look", 1, flag(context, "holidayLook"))
+                assertEquals("${build.name}: $case keeps the banner", 1, flag(context, "chatListBanner"))
             }
         }
     }
@@ -599,6 +677,7 @@ class HolidayLookFixtureTest {
         assertEquals("$build: $case leaves the title emoji fact false", 0, flag(context, "titleEmoji"))
         assertEquals("$build: $case leaves the chat list title fact false", 0, flag(context, "chatListTitle"))
         assertEquals("$build: $case leaves the chat list banner fact false", 0, flag(context, "chatListBanner"))
+        assertEquals("$build: $case leaves the centered titles fact false", 0, flag(context, "centeredTitles"))
     }
 
     private fun flag(context: BytecodePatchContext, name: String) =
@@ -666,13 +745,17 @@ class HolidayLookFixtureTest {
         return (check + readers + FixtureDex.classes(build, loaders + titles + drawables).values).distinctBy { it.type }
     }
 
-    private fun contextFor(build: java.io.File, runtime: Boolean = true, banner: Boolean = true): BytecodePatchContext {
-        val extension = ExtensionDex.classes().filter { (runtime || it.origType != HOLIDAY_LOOK) && (banner || it.origType != CHAT_LIST_BANNER) }
+    private fun contextFor(build: java.io.File, runtime: Boolean = true, banner: Boolean = true, centered: Boolean = true): BytecodePatchContext {
+        val extension = ExtensionDex.classes().filter { (runtime || it.origType != HOLIDAY_LOOK) && (banner || it.origType != CHAT_LIST_BANNER) &&
+            (centered || it.origType != CENTERED_TITLE) }
         return PatchContexts.of(extension + owners(build))
     }
 
     /** The top bar's draw, found the way the patch finds it, in [context]. */
     private fun barDraw(context: BytecodePatchContext) = context.resolveChatListBanner(context.resolveHolidayLookSites())
+
+    /** The top bar's layout, found the way the patch finds it, in [context]. */
+    private fun centeredLayout(context: BytecodePatchContext) = context.resolveCenteredTitle(context.resolveHolidayLookSites())
 
     private companion object {
         val HAT_CENSUS = FixtureDex.ClassCensus()

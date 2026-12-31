@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-27T20:39:40",
-  "description": "## [1.28.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.2...v1.28.3) (2026-12-27)\n\n### 🚀 Updated App Support\n\n* **duolingo:** support 6.109.5 ([2507e5e](https://github.com/hyzor/hyzor-morphe-patches/commit/2507e5e665154d087876ea41afde27665f572d9a))",
-  "download_url": "https://github.com/hyzor/hyzor-morphe-patches/releases/download/v1.28.3/patches-1.28.3.mpp",
+  "created_at": "2026-12-30T12:59:40",
+  "description": "## [1.28.4](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.3...v1.28.4) (2026-12-30)\n\n### 🐛 Bug Fixes\n\n* **calm:** drop APKMirror source that always returns 403 ([6c69ac2](https://github.com/hyzor/hyzor-morphe-patches/commit/6c69ac23e078d7c86996cd856a959d32ffe506f0))\n\n### 🚀 Updated App Support\n\n* **notesnook:** support 3.4.19 ([dc9598e](https://github.com/hyzor/hyzor-morphe-patches/commit/dc9598efceaf3b1bbbf8abb1112a6887d7880984))\n* **sleep:** support 20261226 ([6599011](https://github.com/hyzor/hyzor-morphe-patches/commit/6599011ec8d1c9c27c7b76b4fcc1688f55ee0460))\n* **trakt:** support 3.34.3 ([3eaa3c4](https://github.com/hyzor/hyzor-morphe-patches/commit/3eaa3c4a12e785015ad62f39ce4bf4624d682658))",
+  "download_url": "https://github.com/hyzor/hyzor-morphe-patches/releases/download/v1.28.4/patches-1.28.4.mpp",
   "signature_download_url": "",
-  "version": "1.28.3"
+  "version": "1.28.4"
 }

@@ -51,9 +51,9 @@ class BypassIntegrityPatchTest {
         assertTrue(gnavBypassIntegrityPatch.compatibility?.contains(GNAV_COMPATIBILITY) == true)
         assertTrue(gnavBypassPairIpPatch in gnavBypassIntegrityPatch.dependencies)
         val targets = GNAV_COMPATIBILITY.targets
-        assertEquals(listOf("3.1"), targets.map { it.version })
-        assertEquals(2213, targets.single().versionCodes?.values?.distinct()?.singleOrNull())
-        assertEquals(29, targets.single().minSdk)
+        assertEquals(listOf("3.2"), targets.map { it.version })
+        assertEquals(2227, targets.single().versionCodes?.values?.distinct()?.singleOrNull())
+        assertEquals(32, targets.single().minSdk)
         val xiaomiDirectBle = assertNotNull(gnavBypassIntegrityPatch.options["xiaomiDirectBle"])
         assertEquals(true, xiaomiDirectBle.default)
     }

@@ -11,7 +11,6 @@
 
 package app.morphe.patches.youtube.feed.cardlayout
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -25,12 +24,12 @@ import app.morphe.patches.shared.drawable.DrawableColorFingerprint
 import app.morphe.patches.shared.drawable.addDrawableColorHook
 import app.morphe.patches.shared.drawable.addDrawableDrawnColorHook
 import app.morphe.patches.shared.drawable.drawableColorHookPatch
-import app.morphe.patches.shared.litho.relayout.COMPONENT_HOST_CLASS
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.patches.shared.misc.fix.proto.parseByteArrayWithRegistryMethodRef
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.extension.Constants.FEED_PATH
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
+import app.morphe.patches.youtube.utils.hookMountedDrawables
 import app.morphe.patches.youtube.utils.patch.PatchList.FEED_CARD_LAYOUT
 import app.morphe.patches.youtube.utils.playservice.is_21_14_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
@@ -65,56 +64,16 @@ private const val RECYCLER_VIEW_CLASS = "Landroid/support/v7/widget/RecyclerView
 private const val FLOW_LAYOUT_MANAGER_CLASS = "Lcom/google/android/libraries/elements/converters/layout/FlowLayoutManager;"
 private const val WEAK_REFERENCE_CLASS = "Ljava/lang/ref/WeakReference;"
 
-private object CardHostDrawFingerprint : Fingerprint(
-    definingClass = COMPONENT_HOST_CLASS,
-    name = "dispatchDraw",
-    returnType = "V",
-    parameters = listOf("Landroid/graphics/Canvas;"),
-)
-
-/**
- * Litho mounts backgrounds as drawables, not View backgrounds. Follow the drawing helper referenced
- * by ComponentHost rather than its obfuscated name, and tint each background just before it is drawn.
- */
 private fun BytecodePatchContext.hookMountedCardBackgrounds() {
-    val hostDraw = CardHostDrawFingerprint.methodOrNull
-    val helperClass = hostDraw?.implementation?.instructions?.firstNotNullOfOrNull { instruction ->
-        val field = instruction.getReference<FieldReference>() ?: return@firstNotNullOfOrNull null
-        if (field.definingClass != COMPONENT_HOST_CLASS) return@firstNotNullOfOrNull null
-
-        classDefByOrNull(field.type)?.takeIf { candidate ->
-            candidate.fields.any { it.type == "Landroid/graphics/Canvas;" } &&
-                    candidate.fields.any { it.type == COMPONENT_HOST_CLASS }
-        }
+    val hooked = hookMountedDrawables { index, drawable, _ ->
+        addInstruction(
+            index,
+            "invoke-static/range { v$drawable .. v$drawable }, " +
+                    "$EXTENSION_CLASS->onCardDrawableDraw(Landroid/graphics/drawable/Drawable;)V"
+        )
     }
-    val drawableDraw = "Landroid/graphics/drawable/Drawable;->draw(Landroid/graphics/Canvas;)V"
-    val helperDrawsBackgrounds = helperClass?.methods?.any { method ->
-        method.implementation?.instructions?.any {
-            it.getReference<MethodReference>()?.toString() == drawableDraw
-        } == true
-    } == true
-
-    if (hostDraw == null || helperClass == null || !helperDrawsBackgrounds) {
+    if (!hooked) {
         printWarn("Feed card layout: mounted card backgrounds not found; keeping their original colors.")
-        return
-    }
-
-    for (type in listOf(COMPONENT_HOST_CLASS, helperClass.type)) {
-        mutableClassDefBy(type).methods.forEach { method ->
-            val drawIndices = method.implementation?.instructions?.withIndex()?.filter {
-                it.value.opcode == Opcode.INVOKE_VIRTUAL &&
-                        it.value.getReference<MethodReference>()?.toString() == drawableDraw
-            }?.map { it.index }.orEmpty()
-
-            drawIndices.asReversed().forEach { index ->
-                val drawableRegister = method.getInstruction<FiveRegisterInstruction>(index).registerC
-                method.addInstruction(
-                    index,
-                    "invoke-static/range { v$drawableRegister .. v$drawableRegister }, " +
-                            "$EXTENSION_CLASS->onCardDrawableDraw(Landroid/graphics/drawable/Drawable;)V"
-                )
-            }
-        }
     }
 }
 

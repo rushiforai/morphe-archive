@@ -21,7 +21,9 @@ import java.security.SecureRandom;
 import java.util.ArrayDeque;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
@@ -41,12 +43,12 @@ import io.github.sabopura.violatv.core.Guard;
  * stays clean, and enforces explicit timeouts on every socket and HTTP connection (gate SITES).
  */
 final class CloudAsr {
-    static final String DEEPGRAM_WSS = "wss://api.deepgram.com/v1/listen";
     static final String DEEPGRAM_HTTPS = "https://api.deepgram.com/v1/listen";
     static final String OPENAI_HTTPS = "https://api.openai.com/v1/audio/transcriptions";
 
     private static final int CONNECT_TIMEOUT_MS = 10_000;
     private static final int READ_TIMEOUT_MS = 25_000;
+    private static final int MAX_RESPONSE_BYTES = 256 * 1024;
     private static final int WS_READ_TIMEOUT_MS = 15_000;
     private static final Pattern DNS_HOST = Pattern.compile("^(?=.*[A-Za-z])[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*$");
     static long keepAliveMs = 7_000L;
@@ -58,7 +60,8 @@ final class CloudAsr {
         void onRecap(String text, long durationMs, String error);
     }
 
-    private final Callback callback;
+    /** Each reset swaps the callback. An in-flight response keeps its original recipient. */
+    private volatile Callback callback;
     private final String provider;
     private final String apiKey;
     private volatile String language;
@@ -67,10 +70,11 @@ final class CloudAsr {
     private final ArrayDeque<byte[]> wsQueue = new ArrayDeque<>(48);
     private final ArrayDeque<float[]> openaiQueue = new ArrayDeque<>(4);
     private final Object queueLock = new Object();
+    private final Set<HttpURLConnection> requests = new HashSet<>();
     private final AtomicLong seq = new AtomicLong(0L);
 
     private volatile boolean running;
-    private volatile boolean recapRequested;
+    private boolean recapRequested;
     private volatile Socket wsSocket;
 
     CloudAsr(String provider, String apiKey, String language, Callback callback) {
@@ -99,72 +103,60 @@ final class CloudAsr {
         }
     }
 
-    void updateLanguage(String lang) {
-        String next = (lang == null || lang.isEmpty()) ? "auto" : lang;
-        if (!next.equals(this.language)) {
-            this.language = next;
-            closeSocketQuietly();
-        }
-    }
-
     void offerPcm(byte[] pcm) {
         if (!running || pcm == null || pcm.length == 0) return;
-        List<AudioChunker.Chunk> chunks = chunker.feedPcm16Le(pcm, pcm.length);
-        if (AsrClient.SVC_DEEPGRAM.equals(provider)) {
-            synchronized (queueLock) {
+        synchronized (queueLock) {
+            List<AudioChunker.Chunk> chunks = chunker.feedPcm16Le(pcm, pcm.length);
+            if (AsrClient.SVC_DEEPGRAM.equals(provider)) {
                 while (wsQueue.size() >= 48) wsQueue.removeFirst();
                 wsQueue.addLast(pcm);
-                queueLock.notifyAll();
-            }
-        } else if (!chunks.isEmpty()) {
-            synchronized (queueLock) {
+            } else if (!chunks.isEmpty()) {
                 for (AudioChunker.Chunk c : chunks) {
                     if (c.isFinal) {
                         while (openaiQueue.size() >= 3) openaiQueue.removeFirst();
                         openaiQueue.addLast(c.samples);
                     }
                 }
-                queueLock.notifyAll();
             }
-        }
-    }
-
-    void resetStream() {
-        chunker.reset();
-        synchronized (queueLock) {
-            wsQueue.clear();
-            openaiQueue.clear();
-        }
-    }
-
-    void requestRecap30s() {
-        if (!running) return;
-        if (AsrClient.SVC_DEEPGRAM.equals(provider)) {
-            Thread t = new Thread(this::runDeepgramRecap, "ViolaTV deepgram-recap");
-            t.setDaemon(true);
-            t.start();
-        } else {
-            synchronized (queueLock) {
-                recapRequested = true;
-                queueLock.notifyAll();
-            }
-        }
-    }
-
-    void stop() {
-        running = false;
-        closeSocketQuietly();
-        synchronized (queueLock) {
-            wsQueue.clear();
-            openaiQueue.clear();
             queueLock.notifyAll();
         }
     }
 
-    private void closeSocketQuietly() {
-        Socket s = wsSocket;
-        wsSocket = null;
-        closeQuietly(s);
+    void resetStream(Callback next, String lang) {
+        HttpURLConnection[] pending;
+        Socket old;
+        synchronized (queueLock) {
+            if (lang != null) language = lang.isEmpty() ? "auto" : lang;
+            callback = next;
+            old = wsSocket;
+            wsSocket = null;
+            recapRequested = false;
+            chunker.reset();
+            wsQueue.clear();
+            openaiQueue.clear();
+            pending = requests.toArray(new HttpURLConnection[0]);
+            queueLock.notifyAll();
+        }
+        closeQuietly(old);
+        for (HttpURLConnection connection : pending) connection.disconnect();
+    }
+
+    boolean requestRecap30s() {
+        Callback recipient;
+        synchronized (queueLock) {
+            if (!running || recapRequested) return false;
+            recapRequested = true;
+            recipient = callback;
+        }
+        Thread t = new Thread(() -> runRecap(recipient), "ViolaTV captions-recap");
+        t.setDaemon(true);
+        t.start();
+        return true;
+    }
+
+    void stop() {
+        running = false;
+        resetStream(null, null);
     }
 
     static void closeQuietly(Socket s) {
@@ -183,12 +175,14 @@ final class CloudAsr {
         long backoff = initialBackoffMs;
         while (running) {
             Socket sock = null;
+            Callback recipient = callback;
             try {
                 String path = deepgramQuery(true);
                 sock = openWebSocket("api.deepgram.com", 443, path, "Token " + apiKey);
                 wsSocket = sock;
+                if (!running || recipient != callback) continue;
                 backoff = initialBackoffMs;
-                callback.onState(LocalAsrService.STATE_RUNNING, "deepgram");
+                recipient.onState(LocalAsrService.STATE_RUNNING, "deepgram");
 
                 final Socket activeSock = sock;
                 final OutputStream out = activeSock.getOutputStream();
@@ -196,13 +190,13 @@ final class CloudAsr {
                 writer.setDaemon(true);
                 writer.start();
 
-                readWebSocketMessages(activeSock.getInputStream());
+                readWebSocketMessages(activeSock.getInputStream(), recipient);
             } catch (Throwable error) {
-                if (running) {
+                if (running && recipient == callback) {
                     String msg = error.getMessage() != null ? error.getMessage() : error.getClass().getSimpleName();
                     Log.w(Guard.TAG, "Deepgram WS error: " + msg);
                     if (msg.contains("401") || msg.contains("403")) {
-                        callback.onState(LocalAsrService.STATE_ERROR, "AUTH_ERROR");
+                        recipient.onState(LocalAsrService.STATE_ERROR, "AUTH_ERROR");
                         return;
                     }
                 }
@@ -211,6 +205,7 @@ final class CloudAsr {
                 if (wsSocket == sock) wsSocket = null;
             }
             if (!running) break;
+            if (recipient != callback) continue;
             if (!sleepQuietly(backoff)) break;
             backoff = Math.min(20_000L, backoff * 2L);
         }
@@ -252,9 +247,9 @@ final class CloudAsr {
         }
     }
 
-    void readWebSocketMessages(InputStream rawIn) throws IOException {
+    void readWebSocketMessages(InputStream rawIn, Callback recipient) throws IOException {
         DataInputStream in = new DataInputStream(new BufferedInputStream(rawIn));
-        while (running) {
+        while (running && recipient == callback) {
             int b0 = in.read();
             if (b0 < 0) break;
             int b1 = in.read();
@@ -282,46 +277,31 @@ final class CloudAsr {
             if (opcode == 0x1) {
                 String json = new String(payload, StandardCharsets.UTF_8);
                 String text = parseDeepgramFinal(json);
-                if (!text.isEmpty()) {
-                    callback.onCaption(text, true, seq.incrementAndGet());
+                if (running && recipient == callback && !text.isEmpty()) {
+                    recipient.onCaption(text, true, seq.incrementAndGet());
                 }
             }
         }
     }
 
-    private void runDeepgramRecap() {
+    private void runRecap(Callback recipient) {
         float[] samples = chunker.snapshotRecap(30);
-        if (samples.length == 0) {
-            callback.onRecap("", 0L, "NO_AUDIO");
-            return;
-        }
         long audioMs = (samples.length * 1000L) / AudioChunker.SAMPLE_RATE;
+        String text = "";
+        String error = "";
         try {
-            byte[] wav = encodeWav16k(samples);
-            String query = deepgramQuery(false);
-            HttpURLConnection conn = httpOpener.open(DEEPGRAM_HTTPS + query.substring("/v1/listen".length()));
-            try {
-                conn.setRequestMethod("POST");
-                conn.setDoOutput(true);
-                conn.setRequestProperty("Authorization", "Token " + apiKey);
-                conn.setRequestProperty("Content-Type", "audio/wav");
-                try (OutputStream os = conn.getOutputStream()) {
-                    os.write(wav);
-                }
-                int code = conn.getResponseCode();
-                if (code < 200 || code >= 300) {
-                    callback.onRecap("", audioMs, "HTTP_" + code);
-                    return;
-                }
-                String body = readStream(conn.getInputStream());
-                String text = parseDeepgramPreRecorded(body);
-                callback.onRecap(text, audioMs, "");
-            } finally {
-                conn.disconnect();
-            }
-        } catch (Throwable error) {
-            callback.onRecap("", audioMs, "NETWORK");
+            if (samples.length == 0) error = "NO_AUDIO";
+            else text = transcribe(samples, recipient);
+        } catch (SpeechError failure) {
+            error = failure.getMessage();
+        } catch (Throwable failure) {
+            error = "NETWORK";
         }
+        synchronized (queueLock) {
+            if (!running || recipient != callback) return;
+            recapRequested = false;
+        }
+        recipient.onRecap(text, audioMs, error);
     }
 
     private String deepgramQuery(boolean streaming) throws IOException {
@@ -339,84 +319,80 @@ final class CloudAsr {
 
     private void runOpenAiLoop() {
         while (running) {
-            boolean doRecap = false;
-            float[] pcm = null;
+            float[] pcm;
+            Callback recipient;
             synchronized (queueLock) {
-                while (running && !recapRequested && openaiQueue.isEmpty()) {
+                while (running && openaiQueue.isEmpty()) {
                     if (!AsrClient.waitLocked(queueLock, 250L)) return;
                 }
                 if (!running) return;
-                if (recapRequested) {
-                    doRecap = true;
-                    recapRequested = false;
-                } else {
-                    pcm = openaiQueue.pollFirst();
-                }
+                recipient = callback;
+                pcm = openaiQueue.removeFirst();
             }
-            if (doRecap) {
-                float[] samples = chunker.snapshotRecap(30);
-                if (samples.length == 0) {
-                    callback.onRecap("", 0L, "NO_AUDIO");
-                } else {
-                    long audioMs = (samples.length * 1000L) / AudioChunker.SAMPLE_RATE;
-                    try {
-                        String text = callOpenAi(samples);
-                        callback.onRecap(text, audioMs, "");
-                    } catch (Throwable error) {
-                        callback.onRecap("", audioMs, "NETWORK");
-                    }
+            try {
+                String text = transcribe(pcm, recipient);
+                if (running && recipient == callback && !text.isEmpty()) {
+                    recipient.onCaption(text, true, seq.incrementAndGet());
                 }
-            } else if (pcm != null) {
-                try {
-                    String text = callOpenAi(pcm);
-                    if (!text.isEmpty()) {
-                        callback.onCaption(text, true, seq.incrementAndGet());
-                    }
-                } catch (Throwable error) {
-                    String msg = error.getMessage() != null ? error.getMessage() : "";
-                    if (msg.contains("401") || msg.contains("403")) {
-                        callback.onState(LocalAsrService.STATE_ERROR, "AUTH_ERROR");
-                        return;
-                    }
+            } catch (Throwable error) {
+                if (running && recipient == callback &&
+                        ("HTTP_401".equals(error.getMessage()) || "HTTP_403".equals(error.getMessage()))) {
+                    recipient.onState(LocalAsrService.STATE_ERROR, "AUTH_ERROR");
+                    return;
                 }
             }
         }
     }
 
-    private String callOpenAi(float[] samples) throws IOException {
-        byte[] wav = encodeWav16k(samples);
-        String boundary = "----ViolaTVAsrBoundary" + System.nanoTime();
-        HttpURLConnection conn = httpOpener.open(OPENAI_HTTPS);
-        try {
-            conn.setRequestMethod("POST");
-            conn.setDoOutput(true);
-            conn.setRequestProperty("Authorization", "Bearer " + apiKey);
-            conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+    private static final class SpeechError extends IOException {
+        SpeechError(String code) { super(code); }
+    }
 
+    private String transcribe(float[] samples, Callback recipient) throws IOException {
+        byte[] wav = encodeWav16k(samples);
+        boolean dg = AsrClient.SVC_DEEPGRAM.equals(provider);
+        String boundary = "----ViolaTVAsrBoundary" + System.nanoTime();
+        byte[] payload = wav;
+        if (!dg) {
             ByteArrayOutputStream body = new ByteArrayOutputStream(wav.length + 512);
             writeFormField(body, boundary, "model", "gpt-4o-mini-transcribe");
             writeFormField(body, boundary, "response_format", "json");
             String lang = language;
-            if (lang != null && !lang.isEmpty() && !"auto".equals(lang)) {
-                writeFormField(body, boundary, "language", lang);
-            }
+            if (!"auto".equals(lang)) writeFormField(body, boundary, "language", lang);
             body.write(("--" + boundary + "\r\n").getBytes(StandardCharsets.UTF_8));
             body.write("Content-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\n".getBytes(StandardCharsets.UTF_8));
             body.write("Content-Type: audio/wav\r\n\r\n".getBytes(StandardCharsets.UTF_8));
             body.write(wav);
             body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
-
-            byte[] payload = body.toByteArray();
+            payload = body.toByteArray();
+        }
+        String url = dg ? DEEPGRAM_HTTPS + deepgramQuery(false).substring("/v1/listen".length()) : OPENAI_HTTPS;
+        HttpURLConnection conn = httpOpener.open(url);
+        try {
+            synchronized (queueLock) {
+                if (!running || recipient != callback) return "";
+                requests.add(conn);
+            }
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Authorization", (dg ? "Token " : "Bearer ") + apiKey);
+            conn.setRequestProperty("Content-Type", dg ? "audio/wav" : "multipart/form-data; boundary=" + boundary);
             conn.setFixedLengthStreamingMode(payload.length);
             try (OutputStream os = conn.getOutputStream()) {
                 os.write(payload);
             }
             int code = conn.getResponseCode();
-            if (code < 200 || code >= 300) {
-                throw new IOException("HTTP " + code);
+            if (code < 200 || code >= 300) throw new SpeechError("HTTP_" + code);
+            try (InputStream in = conn.getInputStream()) {
+                String body = readStream(in);
+                String text = dg ? parseDeepgramPreRecorded(body) : parseOpenAiText(body);
+                if (text == null) throw new SpeechError("INVALID_RESPONSE");
+                return text;
             }
-            return parseOpenAiText(readStream(conn.getInputStream()));
         } finally {
+            synchronized (queueLock) {
+                requests.remove(conn);
+            }
             conn.disconnect();
         }
     }
@@ -594,7 +570,8 @@ final class CloudAsr {
             if (ch == null) return "";
             JSONArray alts = ch.optJSONArray("alternatives");
             if (alts == null || alts.length() == 0) return "";
-            return AudioChunker.sanitizeText(alts.getJSONObject(0).optString("transcript", ""));
+            Object text = alts.getJSONObject(0).opt("transcript");
+            return text instanceof String ? AudioChunker.sanitizeText((String) text) : "";
         } catch (Throwable ignored) {
             return "";
         }
@@ -602,24 +579,20 @@ final class CloudAsr {
 
     static String parseDeepgramPreRecorded(String json) {
         try {
-            JSONObject obj = new JSONObject(json);
-            JSONObject res = obj.optJSONObject("results");
-            if (res == null) return "";
-            JSONArray channels = res.optJSONArray("channels");
-            if (channels == null || channels.length() == 0) return "";
-            JSONArray alts = channels.getJSONObject(0).optJSONArray("alternatives");
-            if (alts == null || alts.length() == 0) return "";
-            return AudioChunker.sanitizeText(alts.getJSONObject(0).optString("transcript", ""));
+            Object text = new JSONObject(json).getJSONObject("results").getJSONArray("channels")
+                    .getJSONObject(0).getJSONArray("alternatives").getJSONObject(0).opt("transcript");
+            return text instanceof String ? AudioChunker.sanitizeText((String) text) : null;
         } catch (Throwable ignored) {
-            return "";
+            return null;
         }
     }
 
     static String parseOpenAiText(String json) {
         try {
-            return AudioChunker.sanitizeText(new JSONObject(json).optString("text", ""));
+            Object text = new JSONObject(json).opt("text");
+            return text instanceof String ? AudioChunker.sanitizeText((String) text) : null;
         } catch (Throwable ignored) {
-            return "";
+            return null;
         }
     }
 
@@ -627,8 +600,11 @@ final class CloudAsr {
         ByteArrayOutputStream out = new ByteArrayOutputStream(1024);
         byte[] buf = new byte[4096];
         int n;
-        while ((n = in.read(buf)) >= 0) {
-            if (n > 0) out.write(buf, 0, n);
+        long start = System.nanoTime();
+        while ((n = in.read(buf)) > 0) {
+            if (out.size() + n > MAX_RESPONSE_BYTES) throw new SpeechError("INVALID_RESPONSE");
+            if (System.nanoTime() - start > READ_TIMEOUT_MS * 1_000_000L) throw new IOException("Response timed out");
+            out.write(buf, 0, n);
         }
         return new String(out.toByteArray(), StandardCharsets.UTF_8);
     }

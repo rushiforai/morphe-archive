@@ -7,7 +7,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 
-import java.lang.reflect.Method;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.WeakHashMap;

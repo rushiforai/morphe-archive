@@ -24,6 +24,11 @@ final class Icon extends Drawable {
     static final int SPLIT = 14;
     /** The closed Car info tab (owner, 2026-12-21): the battery's bolt and a solid fuel pump, as on the card. */
     static final int BOLT = 15, FUEL = 16;
+    /** The radio's picture on the music card: it sends none. */
+    static final int RADIO = 17;
+    private static final String SVG_RADIO = "M160-80q-33 0-56.500-23.500T80-160v-480q0-27 15-47.500t37-28.500l504-204 28 68-332 132h468q33 0 56.500 23.500"
+            + "T880-640v480q0 33-23.500 56.500T800-80zM320-160q50 0 85-35t35-85-35-85-85-35-85 35-35 85 35 85 85 35z"
+            + "M160-480h480v-80h80v80h80v-160H160z";
     private static final String SVG_BOLT = "M520-880L160-400L440-400L400-80L760-560L480-560Z";
     private static final String SVG_FUEL = "M240-840h240q80 0 80 80v640H160v-640q0-80 80-80zM260-740v160h200v-160z"
             + "M560-560h64q80 0 80 80v200q0 40 40 40t40-40v-336L692-708l56-56 92 92q24 24 24 56v336q0 120-120 120t-120-120v-200H560z";
@@ -71,7 +76,7 @@ final class Icon extends Drawable {
     /** splitscreen (two rounded boxes, one above the other) */
     private static final String SVG_SPLIT =
             "M760-120H200q-33 0-56.5-23.5T120-200v-240h720v240q0 33-23.5 56.5T760-120Zm0-80v-160H200v160h560ZM120-520v-240q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v240H120Zm80-80h560v-160H200v160Z";
-    private static final Path[] symbols = new Path[FUEL + 1];   // every kind (it was 15: the bolt and fuel showed as notes)
+    private static final Path[] symbols = new Path[RADIO + 1];   // every kind (it was 15: the bolt and fuel showed as notes)
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -150,6 +155,8 @@ final class Icon extends Drawable {
                 return SVG_BOLT;
             case FUEL:
                 return SVG_FUEL;
+            case RADIO:
+                return SVG_RADIO;
             case REPEAT:
                 return SVG_REPEAT;
             default:

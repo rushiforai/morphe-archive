@@ -162,6 +162,8 @@ public class Engine {
     }
 
     protected String startupOptions(Context context) {
+        // Stockfish 19 boots with Threads=1 and Hash=16; skip redundant re-init on local review workers.
+        if (threads == 1 && hash == 16) return "isready";
         // Set Threads before Hash so Stockfish sizes the hash for the configured workers.
         return "setoption name Threads value " + (threads > 0 ? threads : autoThreads(context))
             + "\nsetoption name Hash value " + (hash > 0 ? hash : autoHashMb(context)) + "\nisready";
@@ -268,8 +270,9 @@ public class Engine {
         String[] firstMoves = new String[lines];
         float[] scores = new float[lines];
         boolean[] exact = new boolean[lines];
-        @SuppressWarnings("unchecked")
-        List<String>[] pvs = new List[lines];
+        // Store raw PV strings during search and tokenize only once at bestmove (or live progress),
+        // avoiding per-depth String[]/ArrayList churn across thousands of UCI info lines.
+        String[] pvRaw = new String[lines];
         int mate = 0, reached = 0, reported = 0;
         boolean over = false, stopSent = false;
         String bestmove = null;
@@ -288,51 +291,40 @@ public class Engine {
             }
             if (line == null) throw new IOException("Stockfish disconnected before sending bestmove");
             if (line.startsWith("bestmove ")) {
-                String[] parts = line.split("\\s+", 3);
-                if (parts.length < 2 || parts[1].isEmpty()) throw new IOException("Stockfish sent an empty bestmove");
-                String move = parts[1];
+                int start = 9;
+                int len = line.length();
+                while (start < len && line.charAt(start) <= ' ') start++;
+                int end = start;
+                while (end < len && line.charAt(end) > ' ') end++;
+                if (end <= start) throw new IOException("Stockfish sent an empty bestmove");
+                String move = line.substring(start, end);
                 over = "(none)".equals(move) || "0000".equals(move);
                 if (!over) bestmove = move;
                 break;
             }
-            if (!line.startsWith("info ") || line.startsWith("info string") || !line.contains(" score ")) continue;
+            if (!line.startsWith("info ") || line.startsWith("info string")) continue;
+            int scoreIdx = line.indexOf(" score ");
+            if (scoreIdx < 0) continue;
 
-            String[] t = line.split(" ");
-            int pv = 1, depth = 0, value = 0, pvStart = -1;
-            boolean bound = false, isMate = false, scored = false;
-            for (int i = 1; i < t.length; i++) {
-                switch (t[i]) {
-                    case "depth":
-                        if (i + 1 < t.length) depth = number(t[++i]);
-                        break;
-                    case "multipv":
-                        if (i + 1 < t.length) pv = number(t[++i]);
-                        break;
-                    case "score":
-                        if (i + 2 < t.length) {
-                            isMate = "mate".equals(t[i + 1]);
-                            value = number(t[i + 2]);
-                            scored = true;
-                            i += 2;
-                        }
-                        break;
-                    case "lowerbound":
-                    case "upperbound":
-                        bound = true;
-                        break;
-                    case "pv":
-                        pvStart = i + 1;
-                        i = t.length;
-                        break;
-                    default:
-                        break;
-                }
-            }
-            if (!scored || pv < 1 || pv > lines) continue;
+            int pvIdx = line.indexOf(" pv ", scoreIdx);
+            int metaEnd = pvIdx > 0 ? pvIdx : line.length();
+            boolean bound = indexOfBefore(line, " lowerbound", scoreIdx, metaEnd) >= 0
+                || indexOfBefore(line, " upperbound", scoreIdx, metaEnd) >= 0;
+
+            int pv = 1;
+            int mpvIdx = indexOfBefore(line, " multipv ", 4, scoreIdx);
+            if (mpvIdx >= 0) pv = parseIntAt(line, mpvIdx + 9);
+            if (pv < 1 || pv > lines) continue;
             int index = pv - 1;
             // A fail-high or fail-low line only carries a bound.
             if (bound && exact[index]) continue;
-            if (depth == 0 && pvStart < 0) over = true;
+
+            int depth = 0;
+            int depthIdx = indexOfBefore(line, " depth ", 4, scoreIdx);
+            if (depthIdx >= 0) depth = parseIntAt(line, depthIdx + 7);
+            boolean isMate = line.startsWith("mate ", scoreIdx + 7);
+            int value = parseIntAt(line, scoreIdx + (isMate ? 12 : 10));
+            if (depth == 0 && pvIdx < 0) over = true;
 
             float score;
             int whiteMate = 0;
@@ -345,12 +337,14 @@ public class Engine {
             }
             scores[index] = score;
             if (!bound) exact[index] = true;
-            if (pvStart > 0 && pvStart < t.length) {
-                firstMoves[index] = t[pvStart];
-                if (!bound) {
-                    List<String> fullLine = new ArrayList<>(t.length - pvStart);
-                    for (int k = pvStart; k < t.length; k++) fullLine.add(t[k]);
-                    pvs[index] = fullLine;
+            if (pvIdx >= 0) {
+                int mvStart = pvIdx + 4;
+                int len = line.length();
+                while (mvStart < len && line.charAt(mvStart) == ' ') mvStart++;
+                if (mvStart < len) {
+                    int mvEnd = line.indexOf(' ', mvStart);
+                    firstMoves[index] = mvEnd > 0 ? line.substring(mvStart, mvEnd) : line.substring(mvStart);
+                    if (!bound && index == 0) pvRaw[0] = line.substring(mvStart);
                 }
             }
             if (index == 0) {
@@ -364,15 +358,41 @@ public class Engine {
                 if (now - lastReport >= PROGRESS_INTERVAL_MS) {
                     reported = depth;
                     lastReport = now;
-                    progress.onProgress(result(firstMoves, scores, mate, depth, false, null, pvs));
+                    progress.onProgress(result(firstMoves, scores, mate, depth, false, null, pvRaw[0]));
                 }
             }
         }
-        return result(firstMoves, scores, mate, reached, over, bestmove, pvs);
+        return result(firstMoves, scores, mate, reached, over, bestmove, pvRaw[0]);
+    }
+
+    private static int indexOfBefore(String text, String needle, int from, int limit) {
+        int found = text.indexOf(needle, from);
+        return found >= 0 && found < limit ? found : -1;
+    }
+
+    private static int parseIntAt(String text, int index) {
+        int len = text.length();
+        while (index < len && text.charAt(index) == ' ') index++;
+        if (index >= len) return 0;
+        boolean neg = false;
+        char first = text.charAt(index);
+        if (first == '-') {
+            neg = true;
+            index++;
+        } else if (first == '+') {
+            index++;
+        }
+        int val = 0;
+        while (index < len) {
+            char c = text.charAt(index++);
+            if (c < '0' || c > '9') break;
+            val = val * 10 + (c - '0');
+        }
+        return neg ? -val : val;
     }
 
     private static Result result(String[] firstMoves, float[] scores, int mate, int depth, boolean over,
-                                  String bestmove, List<String>[] pvs) {
+                                  String bestmove, String pvText) {
         String[] moves = firstMoves.clone();
         if (bestmove != null) moves[0] = bestmove;
         List<String> list = new ArrayList<>();
@@ -380,9 +400,27 @@ public class Engine {
             if (move != null && !list.contains(move)) list.add(move);
         }
         boolean finished = over && list.isEmpty();
-        List<String> pv = pvs.length > 0 && pvs[0] != null ? pvs[0]
-            : list.isEmpty() ? new ArrayList<>() : new ArrayList<>(Collections.singletonList(list.get(0)));
+        List<String> pv;
+        if (pvText != null && !pvText.isEmpty()) {
+            pv = splitSpaces(pvText);
+        } else if (list.isEmpty()) {
+            pv = new ArrayList<>();
+        } else {
+            pv = new ArrayList<>(Collections.singletonList(list.get(0)));
+        }
         return new Result(list, scores[0], mate, depth, finished, pv, scores.clone());
+    }
+
+    private static List<String> splitSpaces(String text) {
+        List<String> out = new ArrayList<>(12);
+        int len = text.length(), i = 0;
+        while (i < len) {
+            while (i < len && text.charAt(i) == ' ') i++;
+            int start = i;
+            while (i < len && text.charAt(i) != ' ') i++;
+            if (i > start) out.add(text.substring(start, i));
+        }
+        return out;
     }
 
     private static Result empty() {
@@ -424,13 +462,5 @@ public class Engine {
     protected final void send(String command) {
         PrintWriter writer = stdin;
         if (writer != null) writer.println(command);
-    }
-
-    private static int number(String text) {
-        try {
-            return Integer.parseInt(text);
-        } catch (NumberFormatException e) {
-            return 0;
-        }
     }
 }

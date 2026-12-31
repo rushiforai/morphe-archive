@@ -450,6 +450,33 @@ public final class ExpressivePlayerBridge {
         }
     }
 
+    private static final long LIVE_TICK_MS = 2500L;
+
+    /** Whether the player reported its position recently (it does not while casting). */
+    private static boolean hasLivePosition() {
+        return lastNativePosMs >= 0 && lastNativeDurMs > 0
+                && SystemClock.elapsedRealtime() - lastNativeElapsedMs < LIVE_TICK_MS;
+    }
+
+    private static long livePositionMs() {
+        long pos = lastNativePosMs;
+        if (hasLivePosition()
+                && "Playing".equalsIgnoreCase(ExpressiveScaffoldBridge.getLatestMiniPlayerPlayState())) {
+            pos += SystemClock.elapsedRealtime() - lastNativeElapsedMs;
+        }
+        return Math.max(0L, Math.min(lastNativeDurMs, pos));
+    }
+
+    /**
+     * Seeds the opening player preview with the live playback position instead of flashing 00:00.
+     * Ported from memehammad/CiderTidal (GPL-3.0).
+     */
+    static void seedPosition(ExpressivePlayerView view, boolean hasTimes) {
+        if (hasLivePosition() || (!hasTimes && lastNativePosMs >= 0 && lastNativeDurMs > 0)) {
+            view.setPreviewPosition(livePositionMs(), lastNativeDurMs);
+        }
+    }
+
     public static void onPlaybackStartedMs(int positionMs, int durationMs) {
         long now = SystemClock.elapsedRealtime();
         lastNativePosMs = positionMs;

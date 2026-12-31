@@ -73,7 +73,10 @@ public final class GboardTextShortcutsRuntime {
     public static void onInputSessionStarted(Object inputMethodService, EditorInfo editorInfo) {
         if (inputMethodService instanceof InputMethodService ims) {
             activeServiceRef = new WeakReference<>(ims);
+            dev.jason.gboardpatches.extension.clipboard.GboardClipboardSearchButton
+                    .maybeConsumePendingPaste(ims);
         }
+        GboardTextShortcutsQuickAddOverlay.dismissIfShowing();
         passwordFieldActive = isPasswordEditor(editorInfo);
         clearUndoState();
         hideSuggestionChip();
@@ -120,7 +123,7 @@ public final class GboardTextShortcutsRuntime {
             return false;
         }
         activeServiceRef = new WeakReference<>(service);
-        if (passwordFieldActive) {
+        if (passwordFieldActive || GboardTextShortcutsQuickAddOverlay.isActive()) {
             hideSuggestionChip();
             return false;
         }
@@ -132,6 +135,14 @@ public final class GboardTextShortcutsRuntime {
         if (!snapshot.enabled || snapshot.shortcutToPhrase.isEmpty()) {
             hideSuggestionChip();
             return false;
+        }
+
+        if (lastExpandedText != null
+                && SystemClock.uptimeMillis() - lastExpansionTimeMs <= UNDO_WINDOW_MS) {
+            logDiag("undoWindow event action=" + actionTypeName
+                    + " code=" + selectedCode
+                    + " press=" + pressText
+                    + " isBackspace=" + isBackspaceEvent(selectedCode, pressText));
         }
 
         if (isBackspaceEvent(selectedCode, pressText)) {
@@ -155,6 +166,12 @@ public final class GboardTextShortcutsRuntime {
             }
         }
 
+        // Gboard emits internal negative non-character PRESS events (e.g. -10181, press=null)
+        // shortly after text commits; do not wipe the Backspace undo state for them.
+        if (selectedCode < 0 && pressText == null) {
+            return false;
+        }
+
         clearUndoState();
         if (snapshot.showsSuggestionChip()) {
             scheduleSuggestionRefresh();
@@ -169,6 +186,9 @@ public final class GboardTextShortcutsRuntime {
             GboardTextShortcutsSettings.Snapshot snapshot,
             String trigger) {
         try {
+            if (hasActiveSelection(ic)) {
+                return false;
+            }
             int lookback = Math.max(snapshot.maxShortcutLength + 2, 16);
             CharSequence before = ic.getTextBeforeCursor(lookback, 0);
             String token = extractTrailingToken(before);
@@ -180,19 +200,32 @@ public final class GboardTextShortcutsRuntime {
                 return false;
             }
             String replacement = phrase + trigger;
+            boolean deleted = false;
+            boolean replaced = false;
             ic.beginBatchEdit();
             try {
                 ic.finishComposingText();
-                ic.deleteSurroundingText(token.length(), 0);
-                ic.commitText(replacement, 1);
+                deleted = ic.deleteSurroundingText(token.length(), 0);
+                if (deleted) {
+                    replaced = ic.commitText(replacement, 1);
+                }
             } finally {
                 ic.endBatchEdit();
+            }
+            logDiag("expand tokenLen=" + token.length()
+                    + " triggerCode=" + (trigger.isEmpty() ? -1 : (int) trigger.charAt(0))
+                    + " replacementLen=" + replacement.length()
+                    + " deleted=" + deleted
+                    + " replaced=" + replaced);
+            if (!replaced) {
+                return false;
             }
             lastExpandedText = replacement;
             lastOriginalShortcut = token;
             lastExpansionTimeMs = SystemClock.uptimeMillis();
             return true;
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
+            logDiag("expand failed: " + failure.getClass().getSimpleName());
             return false;
         }
     }
@@ -225,6 +258,10 @@ public final class GboardTextShortcutsRuntime {
         }
         CharSequence before;
         try {
+            if (hasActiveSelection(ic)) {
+                hideSuggestionChip();
+                return;
+            }
             before = ic.getTextBeforeCursor(Math.max(snapshot.maxShortcutLength + 2, 16), 0);
         } catch (Throwable ignored) {
             hideSuggestionChip();
@@ -282,13 +319,19 @@ public final class GboardTextShortcutsRuntime {
             InputConnection ic = service.getCurrentInputConnection();
             if (ic != null) {
                 try {
-                    ic.beginBatchEdit();
-                    try {
-                        ic.finishComposingText();
-                        ic.deleteSurroundingText(shortcut.length(), 0);
-                        ic.commitText(phrase, 1);
-                    } finally {
-                        ic.endBatchEdit();
+                    if (!hasActiveSelection(ic)) {
+                        CharSequence before = ic.getTextBeforeCursor(shortcut.length(), 0);
+                        if (before != null && shortcut.equals(before.toString())) {
+                            ic.beginBatchEdit();
+                            try {
+                                ic.finishComposingText();
+                                if (ic.deleteSurroundingText(shortcut.length(), 0)) {
+                                    ic.commitText(phrase, 1);
+                                }
+                            } finally {
+                                ic.endBatchEdit();
+                            }
+                        }
                     }
                 } catch (Throwable ignored) {
                 }
@@ -436,12 +479,24 @@ public final class GboardTextShortcutsRuntime {
             return;
         }
         InputMethodService service = activeServiceRef.get();
+        if (service != null && GboardTextShortcutsQuickAddOverlay.showOrToggle(service)) {
+            return;
+        }
+        logDiag("quickAdd falling back to activity (servicePresent=" + (service != null) + ")");
         Context ctx = service != null ? service : fallbackContext;
         if (ctx == null) {
             return;
         }
-        pendingQuickAddDialog = true;
-        openFullSettings(ctx);
+        try {
+            Intent intent = new Intent(ctx, GboardTextShortcutsQuickAddActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_NO_ANIMATION
+                    | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+            ctx.startActivity(intent);
+        } catch (Throwable ignored) {
+            pendingQuickAddDialog = true;
+            openFullSettings(ctx);
+        }
     }
 
     private static void showAttachedQuickDialog(InputMethodService service, IBinder token) {
@@ -509,7 +564,7 @@ public final class GboardTextShortcutsRuntime {
                 .setView(root)
                 .setNeutralButton(text(service, R.string.gboard_text_shortcuts_open_settings),
                         (d, w) -> openFullSettings(service))
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(text(service, R.string.gboard_patches_dialog_cancel), null)
                 .create();
 
         Runnable[] rebuildList = new Runnable[1];
@@ -612,13 +667,16 @@ public final class GboardTextShortcutsRuntime {
         return decor != null ? decor.getWindowToken() : null;
     }
 
-    private static void openFullSettings(Context context) {
+    static void openFullSettings(Context context) {
         try {
             java.util.ArrayList<String> navPath = new java.util.ArrayList<>(2);
             navPath.add("dev.jason.gboardpatches.extension.keyboard.GboardKeyboardToolsSettingsGroupFeature");
             navPath.add(GboardTextShortcutsSettingsFeature.class.getName());
             Intent intent = new Intent(context, GboardPatchesSettingsActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (pendingQuickAddDialog) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            }
             intent.putStringArrayListExtra(
                     GboardPatchesSettingsActivity.EXTRA_NAVIGATION_PATH, navPath);
             context.startActivity(intent);
@@ -689,22 +747,59 @@ public final class GboardTextShortcutsRuntime {
             return false;
         }
         try {
-            CharSequence before = ic.getTextBeforeCursor(expanded.length(), 0);
-            if (before == null || !expanded.equals(before.toString())) {
+            boolean hasSelection = hasActiveSelection(ic);
+            if (hasSelection) {
+                logDiag("undo skip: activeSelection");
                 return false;
             }
+            CharSequence before = ic.getTextBeforeCursor(expanded.length(), 0);
+            boolean matches = before != null && expanded.equals(before.toString());
+            if (!matches) {
+                logDiag("undo skip: mismatch expectedLen=" + expanded.length()
+                        + " beforeLen=" + (before == null ? -1 : before.length())
+                        + " expectedTail='" + tail(expanded) + "'"
+                        + " beforeTail='" + (before == null ? "null" : tail(before.toString())) + "'");
+                return false;
+            }
+            boolean deleted = false;
+            boolean committed = false;
             ic.beginBatchEdit();
             try {
                 ic.finishComposingText();
-                ic.deleteSurroundingText(expanded.length(), 0);
-                ic.commitText(original, 1);
+                deleted = ic.deleteSurroundingText(expanded.length(), 0);
+                if (deleted) {
+                    committed = ic.commitText(original, 1);
+                }
             } finally {
                 ic.endBatchEdit();
             }
-            return true;
-        } catch (Throwable ignored) {
+            logDiag("undo deleted=" + deleted + " committed=" + committed);
+            return deleted;
+        } catch (Throwable failure) {
+            logDiag("undo failed: " + failure.getClass().getSimpleName());
             return false;
         }
+    }
+
+    private static String tail(String text) {
+        if (text == null) {
+            return "";
+        }
+        int len = text.length();
+        return len <= 8 ? text : text.substring(len - 8);
+    }
+
+    private static void logDiag(String message) {
+        if (!dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.isEnabled()) {
+            return;
+        }
+        dev.jason.gboardpatches.extension.diagnostics.GboardLogManager
+                .log("TextShortcuts", message);
+    }
+
+    private static boolean hasActiveSelection(InputConnection ic) {
+        CharSequence selected = ic.getSelectedText(0);
+        return selected != null && selected.length() > 0;
     }
 
     private static void clearUndoState() {

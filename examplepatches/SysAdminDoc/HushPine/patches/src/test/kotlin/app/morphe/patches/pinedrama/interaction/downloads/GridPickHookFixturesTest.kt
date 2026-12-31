@@ -163,6 +163,71 @@ class GridPickHookFixturesTest {
     }
 
     @Test
+    fun `the numbered episode grid bind takes the picker hook and the picker can fetch its episodes`() {
+        Fixtures.forEachDeclared { apk ->
+            val version = Fixtures.versionOf(apk)
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val classes = container.dexEntryNames.asSequence()
+                .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
+                .associateBy { it.type }
+            val binds = classes.values.flatMap { cls ->
+                cls.methods.filter { SeriesEpisodeGridBindFingerprint.takes(it, cls) }
+            }
+            assertEquals("$version: numbered grid binds", 1, binds.size)
+            val bind = binds.single()
+            assertNull("$version: ${bind.definingClass}->${bind.name}",
+                bind.episodeRowPickProblem { classes[it]?.superclass })
+
+            // The row holds PineDrama's episode entry, whose id and paid flags the picker reads by name.
+            val row = classes.getValue(bind.parameterTypes.single().toString())
+            assertTrue("$version: ${row.type} holds no episode entry",
+                row.fields.any { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == EPISODE_ENTRY })
+            val flags = listOf("isPaid", "hasPurchased", "isIntro", "isLimitedFree")
+            val entry = classes.getValue(EPISODE_ENTRY)
+            assertNotNull("$version: no vid", entry.fields.singleOrNull { it.name == "vid" && it.type == "Ljava/lang/String;" })
+            flags.forEach { name ->
+                assertNotNull("$version: no $name", entry.fields.singleOrNull { it.name == name && it.type == "Z" })
+            }
+            // PineDrama's own lock for those episodes reads the same four flags.
+            val listCell = classes.getValue(SERIES_EPISODE_GRID_CELL.replace("SquareItemCell", "SquareListCell"))
+            assertTrue("$version: no SeriesPanelSquareListCell method reads ${flags.sorted()}",
+                listCell.methods.any { method ->
+                    val read = method.implementation?.instructions?.toList().orEmpty().mapNotNull {
+                        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name
+                            ?: ((it as? ReferenceInstruction)?.reference as? FieldReference)?.name
+                    }.toSet()
+                    read.containsAll(flags)
+                })
+
+            // The fetch: one instance String-to-Aweme method on DetailApiProxyImpl, built by a
+            // public no-argument constructor, reaching the single-video detail request.
+            val proxy = classes.getValue("Lcom/ss/android/ugc/aweme/detail/api/DetailApiProxyImpl;")
+            assertNotNull("$version: DetailApiProxyImpl has no public no-argument constructor",
+                proxy.methods.singleOrNull {
+                    it.name == "<init>" && it.parameterTypes.isEmpty() && AccessFlags.PUBLIC.isSet(it.accessFlags)
+                })
+            val fetches = proxy.methods.filter {
+                !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == awemeType &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+            }
+            assertEquals("$version: DetailApiProxyImpl String-to-Aweme methods", 1, fetches.size)
+            val calls = fetches.single().implementation!!.instructions.mapNotNull {
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass
+            }
+            assertTrue("$version: the fetch doesn't call DetailApi",
+                "Lcom/ss/android/ugc/aweme/detail/api/DetailApi;" in calls)
+            val detailApi = classes.getValue("Lcom/ss/android/ugc/aweme/detail/api/DetailApi;")
+            assertTrue("$version: DetailApi doesn't load /aweme/v1/aweme/detail/",
+                detailApi.methods.any { method ->
+                    method.implementation?.instructions?.any {
+                        ((it as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference)
+                            ?.string == "/aweme/v1/aweme/detail/"
+                    } == true
+                })
+        }
+    }
+
+    @Test
     fun `the paid lock reads what PineDrama's own lock check reads on every declared build`() {
         Fixtures.forEachDeclared { apk ->
             val version = Fixtures.versionOf(apk)

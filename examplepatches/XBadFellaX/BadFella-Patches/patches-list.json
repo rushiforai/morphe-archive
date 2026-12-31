@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.1.0",
+  "version": "3.2.1",
   "patches": [
     {
       "name": "Accent color",
@@ -3249,6 +3249,42 @@
       "options": []
     },
     {
+      "name": "Voice input method",
+      "description": "Registers Wispr Flow as a system Voice Input method, so it appears in Settings → Voice input. Selecting it makes the dictation bubble appear when a keyboard mic is pressed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.wispr.flowapp",
+          "name": "Wispr Flow",
+          "description": "Dictation app that inserts text with an accessibility service.",
+          "apkFileType": "APKM",
+          "appIconColor": "#1F1F1F",
+          "signatures": [
+            "0f0f93d294c479ccd0ddce1bad232af5640c1faaa468612869c2208d7714c432"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.9.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": null
+            },
+            {
+              "version": "2.9.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Wanderlog Pro features",
       "description": "Enables local Pro checks, removes paywalls, follows device dark mode, and disables Expo OTA updates. Server AI, downloads, and flight tracking remain unavailable.",
       "default": true,
@@ -3263,18 +3299,6 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
-            {
-              "version": "2.229",
-              "versionCodes": {
-                "ARM64_V8A": 2026111701,
-                "ARMEABI_V7A": 2026111701,
-                "X86_64": 2026111701,
-                "X86": 2026111701
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Version 2.229, build 2026111701 (universal)."
-            },
             {
               "version": "2.230",
               "versionCodes": {
@@ -3298,6 +3322,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "Version 2.232, build 2026121100 (universal)."
+            },
+            {
+              "version": "2.233",
+              "versionCodes": {
+                "ARM64_V8A": 2026122308,
+                "ARMEABI_V7A": 2026122308,
+                "X86_64": 2026122308,
+                "X86": 2026122308
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Version 2.233, build 2026122308 (universal)."
             }
           ]
         }

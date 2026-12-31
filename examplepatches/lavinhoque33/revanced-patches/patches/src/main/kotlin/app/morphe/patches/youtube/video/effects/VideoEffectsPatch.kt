@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  */
 
@@ -16,14 +17,16 @@ import app.morphe.patches.shared.misc.videoeffects.VIDEO_EFFECTS_EXTENSION_CLASS
 import app.morphe.patches.shared.misc.videoeffects.addVideoEffectsHooks
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.dismiss.dismissPlayerHookPatch
+import app.morphe.patches.youtube.utils.dismiss.hookDismissObserver
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.patch.PatchList.VIDEO_EFFECTS
 import app.morphe.patches.youtube.utils.playservice.is_20_51_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
+import app.morphe.patches.youtube.video.information.onCreateHook
+import app.morphe.patches.youtube.video.information.videoInformationPatch
 import app.morphe.patches.youtube.video.videoid.hookVideoId
-import app.morphe.patches.youtube.video.videoid.videoIdPatch
 import app.morphe.util.ResourceGroup
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.copyResources
@@ -54,7 +57,7 @@ val videoEffectsPatch = bytecodePatch(
         sharedExtensionPatch,
         settingsPatch,
         versionCheckPatch,
-        videoIdPatch,
+        videoInformationPatch,
         // Reloads the video when the effect changes.
         dismissPlayerHookPatch,
     )
@@ -75,6 +78,8 @@ val videoEffectsPatch = bytecodePatch(
             return@execute
         }
 
+        onCreateHook(VIDEO_EFFECTS_EXTENSION_CLASS, "onPlayerOpened")
+        hookDismissObserver("$VIDEO_EFFECTS_EXTENSION_CLASS->onPlayerDismissed(I)V")
         setExtensionIsPatchIncluded(VIDEO_EFFECTS_EXTENSION_CLASS)
 
         addPreference(

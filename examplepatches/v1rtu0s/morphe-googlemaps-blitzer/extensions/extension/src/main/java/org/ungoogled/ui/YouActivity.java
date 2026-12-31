@@ -6,6 +6,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.InputType;
 import android.text.format.DateUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -47,20 +48,18 @@ public final class YouActivity extends UiScreen {
     private static final int KIND_SAVED = 16, KIND_HISTORY = 32;
     private static final int[] HISTORY_KINDS = {KIND_HISTORY, HistoryStore.VIEWED, HistoryStore.DIRECTIONS,
             HistoryStore.CALLED, HistoryStore.SHARED};
-    private static final String[] HISTORY_NAMES = {"All Maps history", "Viewed", "Got directions", "Called", "Shared"};
-    private static final String[] HISTORY_NAMES_DE = {"Gesamter Maps-Verlauf", "Angesehen", "Route abgerufen", "Angerufen", "Geteilt"};
-    private static String[] historyNames() { return I18n.isGerman() ? HISTORY_NAMES_DE : HISTORY_NAMES; }
+    private static final String[] HISTORY_NAMES = {"All Maps history", "Viewed", I18n.tr("Got directions", "Route abgerufen"), I18n.tr("Called", "Angerufen"), I18n.tr("Shared", "Geteilt")};
     /** How many lists (Labeled included) Your saves shows before "More", as Maps does. */
     private static final int LISTS_SHOWN = 4;
 
-    /** Maps' own icons, by id: the merged APK strips their names. */
-    private static final int BOOKMARK = 0x7f080519, BOOKMARK_FILL = 0x7f080515, HOME = 0x7f080587, WORK = 0x7f08063a,
-            MORE = 0x7f0805c4, ADD = 0x7f0804ec, SHARE = 0x7f0805fe, EDIT = 0x7f080557, ADD_PLACE = 0x7f0804e6,
-            GS_HISTORY = 0x7f080584, GS_DELETE = 0x7f080542;
+    /** Maps' own icons, by id (getIdentifier finds nothing in the merged APK); the patches set Res. */
+    private static final int BOOKMARK = Res.drawable_gs_bookmark_vd_theme_24, BOOKMARK_FILL = Res.drawable_gs_bookmark_fill1_vd_theme_24,
+            HOME = Res.drawable_gs_home_vd_theme_24, WORK = Res.drawable_gs_work_vd_theme_24, MORE = Res.drawable_gs_more_vert_vd_theme_24,
+            ADD = Res.drawable_gs_add_vd_theme_24, SHARE = Res.drawable_gs_share_vd_theme_24, EDIT = Res.drawable_gs_edit_vd_theme_24,
+            ADD_PLACE = Res.drawable_gs_add_location_alt_vd_theme_24, GS_HISTORY = Res.drawable_gs_history_vd_theme_24,
+            GS_DELETE = Res.drawable_gs_delete_vd_theme_24;
     /** Maps' list sort order: Recently edited (newest first), Distance, Editor's order (as added). */
     private static final String[] SORTS = {"Recently edited", "Distance", "Editor's order"};
-    private static final String[] SORTS_DE = {"Zuletzt bearbeitet", "Entfernung", "Reihenfolge"};
-    private static String[] sortLabels() { return I18n.isGerman() ? SORTS_DE : SORTS; }
     private static final String STAR = "M12,17.27L18.18,21l-1.64,-7.03L22,9.24l-7.19,-0.61L12,2 9.19,8.63 2,9.24l5.46,4.73L5.82,21z";
 
     private String page = YOU, listId;
@@ -123,6 +122,8 @@ public final class YouActivity extends UiScreen {
         super.onResume();
         if (LIST.equals(page) && !SavedStore.lists.containsKey(listId)) { finish(); return; }
         render();
+        // Maps' copy of the account's lists is newer than the last pull: pull it now (read-only, no network).
+        if (YOU.equals(page) && AccountSaves.stale(this)) pullFromAccount(true);
     }
 
     /** Back to Maps: a place saved or unsaved here must not keep its old Save button. */
@@ -202,6 +203,57 @@ public final class YouActivity extends UiScreen {
         body.addView(listLikeRow(new PathIcon(PathIcon.UPLOAD, accent()), I18n.tr("Import", "Importieren"),
                 null /* "A backup, KML, or Google Takeout's Saved Places.json" */, v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), IMPORT), null));
+        body.addView(listLikeRow(new PathIcon(PathIcon.UPLOAD, accent()), I18n.tr("Import from a list link", "Aus Listenlink importieren"),
+                null /* "Paste a Google Maps shared-list link" */, v -> importLinkDialog(), null));
+    }
+
+    /** Asks for a Google Maps shared-list link (maps.app.goo.gl/... or the long link it opens) to import. */
+    private void importLinkDialog() {
+        EditText in = new EditText(this);
+        in.setHint("maps.app.goo.gl/...");
+        in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        in.setTextColor(text());
+        in.setHintTextColor(summary());
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(dp(24), dp(8), dp(24), 0);
+        box.addView(in);
+        new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this))
+                .setTitle(I18n.tr("Import from a list link", "Aus Listenlink importieren"))
+                .setMessage(I18n.tr("A list someone shared from Google Maps (Saved > a list > Share). The list must still be shared or public.", "Eine in Google Maps geteilte Liste (Gespeichert > Liste > Teilen). Die Liste muss noch freigegeben oder \u00F6ffentlich sein."))
+                .setView(box)
+                .setPositiveButton(I18n.tr("Import", "Importieren"), (d, w) -> {
+                    String pasted = in.getText().toString().trim();
+                    if (!pasted.isEmpty()) importLink(pasted);
+                })
+                .setNegativeButton(I18n.cancel(), null)
+                .show();
+    }
+
+    private boolean importingLink;
+
+    /** Fetches the list at [pasted] (off the main thread) and merges it like any other import. */
+    private void importLink(String pasted) {
+        if (importingLink) return;
+        importingLink = true;
+        new Thread(() -> {
+            String title, message;
+            try {
+                SavedStore.Imported r = SavedStore.importListLink(this, pasted);
+                title = r.places == 0 ? I18n.tr("Nothing new", "Nichts Neues") : I18n.tr("Imported", "Importiert");
+                message = r.places == 0 ? I18n.tr("Everything in that list is here already.", "Alles aus dieser Liste ist bereits vorhanden.")
+                        : "Added " + count(r.places) + (r.lists == 0 ? "" : r.lists == 1 ? " and 1 list" : " and " + r.lists + " lists") + ".";
+            } catch (Throwable t) {
+                title = I18n.tr("That didn't work", "Das hat nicht geklappt");
+                message = String.valueOf(t.getMessage());
+            }
+            String ti = title, m = message;
+            runOnUiThread(() -> {
+                importingLink = false;
+                if (isFinishing() || isDestroyed()) return;
+                render();
+                new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this)).setTitle(ti).setMessage(m).setPositiveButton(I18n.ok(), null).show();
+            });
+        }, "UA-import-link").start();
     }
 
     /**
@@ -211,23 +263,20 @@ public final class YouActivity extends UiScreen {
      */
     private void renderAccount() {
         body.addView(sectionTitle(I18n.tr("Your Google account", "Dein Google-Konto"), Shapes.microgPatched()
-                ? I18n.tr("Saving stays with your account. Pull copies its saved lists here, to keep on this phone.",
-                        "Speichern bleibt in deinem Konto. Abrufen kopiert die gespeicherten Listen hierher auf dieses Ger\u00E4t.")
-                : I18n.tr("Pull copies the saved lists of a Google account signed in to Maps. Ungoogled Maps saves on this phone only.",
-                        "Abrufen kopiert die gespeicherten Listen eines in Maps angemeldeten Google-Kontos. Ungoogled Maps speichert nur auf diesem Ger\u00E4t."),
+                ? "Saving stays with your account. Pull copies its saved lists here, to keep on this phone."
+                : "Pull copies the saved lists of a Google account signed in to Maps. Ungoogled Maps saves on this phone only.",
                 null, null));
         long at = getSharedPreferences(Shapes.PREFS, MODE_PRIVATE).getLong(AccountSaves.KEY_PULLED_AT, 0);
         body.addView(listLikeRow(new PathIcon(PathIcon.DOWNLOAD, accent()), I18n.tr("Pull from Google account", "Aus Google-Konto abrufen"),
-                at == 0 ? null : System.currentTimeMillis() - at < DateUtils.MINUTE_IN_MILLIS
-                        ? I18n.tr("Last pulled just now", "Zuletzt gerade eben abgerufen")
-                        : I18n.tr("Last pulled ", "Zuletzt abgerufen: ") + DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS),
-                v -> pullFromAccount(), null));
+                at == 0 ? null : System.currentTimeMillis() - at < DateUtils.MINUTE_IN_MILLIS ? "Last pulled just now"
+                        : "Last pulled " + DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS),
+                v -> pullFromAccount(false), null));
     }
 
     private boolean pulling;
 
-    /** Reads the account's lists off the phone (no network) and adds what is new here. */
-    private void pullFromAccount() {
+    /** Reads the account's lists off the phone (no network) and mirrors them here; [quiet] says nothing unless it worked. */
+    private void pullFromAccount(boolean quiet) {
         if (pulling) return;
         pulling = true;
         new Thread(() -> {
@@ -236,32 +285,23 @@ public final class YouActivity extends UiScreen {
                 AccountSaves.Result r = AccountSaves.pull(this);
                 if (r.places == 0) {
                     problem = Shapes.microgPatched()
-                            ? I18n.tr("Your account's saved lists aren't on this phone yet. Sign in, open Saved in Maps once, then pull again.",
-                                    "Die gespeicherten Listen deines Kontos sind noch nicht auf diesem Ger\u00E4t. Melde dich an, \u00F6ffne in Maps einmal Gespeichert und rufe sie dann erneut ab.")
-                            : I18n.tr("Ungoogled Maps isn't signed in to a Google account, so there are no account lists to pull. "
-                                    + "To bring your lists over, use Import with Google Takeout's Saved Places.json.",
-                                    "Ungoogled Maps ist nicht mit einem Google-Konto verkn\u00FCpft, daher gibt es keine Kontolisten zum Abrufen. "
-                                    + "Zum \u00DCbertragen nutze Importieren mit der Saved Places.json aus Google Takeout.");
+                            ? "Your account's saved lists aren't on this phone yet. Sign in, open Saved in Maps once, then pull again."
+                            : "Ungoogled Maps isn't signed in to a Google account, so there are no account lists to pull. "
+                                    + "To bring your lists over, use Import with Google Takeout's Saved Places.json.";
                 } else {
-                    if (I18n.isGerman()) {
-                        done = count(r.places) + (r.lists == 0 ? "" : " aus " + (r.lists == 1 ? "1 Liste" : r.lists + " Listen"))
-                                + " abgerufen" + (r.added == 0 ? ", nichts Neues" : r.added == 1 ? ", 1 neu" : ", " + r.added + " neu");
-                    } else {
-                        done = "Pulled " + count(r.places) + (r.lists == 0 ? "" : " from " + (r.lists == 1 ? "1 list" : r.lists + " lists"))
-                                + (r.added == 0 ? ", nothing new" : r.added == 1 ? ", 1 new" : ", " + r.added + " new");
-                    }
+                    done = "Pulled " + count(r.places) + (r.lists == 0 ? "" : " from " + (r.lists == 1 ? "1 list" : r.lists + " lists"))
+                            + (r.added == 0 ? ", nothing new" : r.added == 1 ? ", 1 new" : ", " + r.added + " new");
                 }
             } catch (Throwable t) {
-                android.util.Log.w("UA", "Pull from Google account", t);
-                problem = I18n.tr("Couldn't read your account's saved lists: ",
-                        "Gespeicherte Listen des Kontos konnten nicht gelesen werden: ") + t.getMessage();
+                android.util.Log.w("UA", I18n.tr("Pull from Google account", "Aus Google-Konto abrufen"), t);
+                problem = "Couldn't read your account's saved lists: " + t.getMessage();
             }
             String ok = done, failed = problem;
             runOnUiThread(() -> {
                 pulling = false;
                 if (isFinishing() || isDestroyed()) return;
-                if (ok != null) Toast.makeText(this, ok, Toast.LENGTH_LONG).show();
-                else new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this))
+                if (ok != null) { if (!quiet) Toast.makeText(this, ok, Toast.LENGTH_LONG).show(); }
+                else if (!quiet) new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this))
                         .setTitle(I18n.tr("Nothing to pull", "Nichts abzurufen")).setMessage(failed).setPositiveButton(I18n.ok(), null).show();
                 render();
             });
@@ -269,25 +309,22 @@ public final class YouActivity extends UiScreen {
     }
 
     private void renderRecent() {
-        body.addView(sectionTitle(I18n.tr("Your recent places", "Deine letzten Orte"),
-                I18n.tr("From your Maps history and saves", "Aus deinem Maps-Verlauf und gespeicherten Orten"), null, null));
+        body.addView(sectionTitle(I18n.tr("Your recent places", "Deine letzten Orte"), I18n.tr("From your Maps history and saves", "Aus deinem Maps-Verlauf und deinen Speicherungen"), null, null));
         body.addView(filterRow(true));
         List<Item> recent = items(0, null, null, "");
         if (recent.isEmpty()) {
             body.addView(hint(HistoryStore.enabled(this)
-                    ? I18n.tr("Places you look at, get directions to, call, share or save show up here. They stay on this phone.",
-                            "Orte, die du dir ansiehst, zu denen du navigierst, die du anrufst, teilst oder speicherst, erscheinen hier. Sie bleiben auf diesem Ger\u00E4t.")
-                    : I18n.tr("Remembering the places you look at is off. Turn it on below.",
-                            "Das Merken angesehener Orte ist aus. Schalte es unten ein.")));
+                    ? "Places you look at, get directions to, call, share or save show up here. They stay on this phone."
+                    : "Remembering the places you look at is off. Turn it on below."));
         }
         for (int i = 0; i < Math.min(3, recent.size()); i++) body.addView(placeRow(recent.get(i)));
-        body.addView(pill(I18n.tr("See all", "Alle anzeigen"), v -> places(0, null, null, false)));
+        body.addView(pill("See all", v -> places(0, null, null, false)));
         // What fills this section, and forgetting it: Maps keeps these in the Google account's
         // settings; here they sit with the places they are about.
         body.addView(switchRow(drawable(GS_HISTORY, accent(), new PathIcon(PathIcon.TIMELINE, accent())),
-                I18n.tr("Remember places I look at", "Angesehene Orte merken"), HistoryStore.enabled(this), on -> { HistoryStore.setEnabled(this, on); render(); }));
+                "Remember places I look at", HistoryStore.enabled(this), on -> { HistoryStore.setEnabled(this, on); render(); }));
         body.addView(listLikeRow(drawable(GS_DELETE, accent(), new PathIcon(PathIcon.ADD, accent())),
-                I18n.tr("Clear recent places", "Letzte Orte l\u00F6schen"), null, v -> confirmClear(), null));
+                "Clear recent places", null, v -> confirmClear(), null));
     }
 
     /** The lists, most recently used first (by their newest place), empty ones last. */
@@ -357,12 +394,10 @@ public final class YouActivity extends UiScreen {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(12), dp(8), dp(16), dp(8));
         View first;
-        String savedText = kind == KIND_SAVED
-                ? (savedList != null ? nameOfList(savedList) : I18n.tr("All saved", "Alle gespeicherten"))
-                : I18n.tr("Saved", "Gespeichert");
+        String savedText = kind == KIND_SAVED ? (savedList != null ? nameOfList(savedList) : "All saved") : I18n.tr("Saved", "Gespeichert");
         if (onYouPage) {
             // Maps' magnifier: a 24 dp icon (its glyph 27 dp in) in a 48 dp button, the chips right after it.
-            ImageView s = iconButton(new PathIcon(PathIcon.SEARCH, ink()), I18n.tr("Search your places", "Deine Orte durchsuchen"));
+            ImageView s = iconButton(new PathIcon(PathIcon.SEARCH, ink()), "Search your places");
             s.setScaleType(ImageView.ScaleType.CENTER);
             s.setOnClickListener(v -> places(0, null, null, true));
             row.addView(s, new LinearLayout.LayoutParams(dp(48), dp(48)));
@@ -373,12 +408,11 @@ public final class YouActivity extends UiScreen {
             first = dropChip(savedText, kind == KIND_SAVED, this::savedMenu);
         }
         row.addView(first);
-        row.addView(dropChip(category != null ? category : I18n.tr("Category", "Kategorie"), category != null, this::categoryMenu));
+        row.addView(dropChip(category != null ? category : "Category", category != null, this::categoryMenu));
         int h = historyIndex(kind);
-        String[] hNames = historyNames();
-        row.addView(dropChip(h >= 0 ? hNames[h] : I18n.tr("Maps history", "Maps-Verlauf"), h >= 0, this::historyMenu));
+        row.addView(dropChip(h >= 0 ? HISTORY_NAMES[h] : "Maps history", h >= 0, this::historyMenu));
         if (!onYouPage && (kind != 0 || category != null)) {
-            row.addView(dropChip(I18n.tr("Clear", "Zur\u00FCcksetzen"), false, false, v -> { kind = 0; savedList = null; category = null; refilter(); }));
+            row.addView(dropChip(I18n.tr("Clear", "L\u00F6schen"), false, v -> { kind = 0; savedList = null; category = null; refilter(); }));
         }
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
@@ -388,14 +422,10 @@ public final class YouActivity extends UiScreen {
 
     /** A filled filter chip with a drop-down arrow; [on] tints it as applied. */
     private View dropChip(String s, boolean on, View.OnClickListener click) {
-        return dropChip(s, on, true, click);
-    }
-
-    private View dropChip(String s, boolean on, boolean hasArrow, View.OnClickListener click) {
         TextView c = label(s, 14, on ? onTonal() : t1(), text);
         c.setGravity(Gravity.CENTER_VERTICAL);
         c.setPadding(dp(12), 0, dp(8), 0);
-        if (hasArrow) {
+        if (!I18n.tr("Clear", "L\u00F6schen").equals(s)) {
             Drawable arrow = new PathIcon(PathIcon.ARROW_DROP_DOWN, on ? onTonal() : t1());
             arrow.setBounds(0, 0, dp(18), dp(18));
             c.setCompoundDrawables(null, null, arrow, null);
@@ -422,7 +452,7 @@ public final class YouActivity extends UiScreen {
     private void savedMenu(View anchor) {
         PopupMenu m = new PopupMenu(this, anchor);
         List<String> ids = new ArrayList<>();
-        m.getMenu().add(0, 0, 0, I18n.tr("All saved", "Alle gespeicherten"));
+        m.getMenu().add(0, 0, 0, "All saved");
         ids.add(null);
         for (Map.Entry<String, String> e : SavedStore.lists.entrySet()) {
             m.getMenu().add(0, ids.size(), ids.size(), e.getValue());
@@ -439,15 +469,14 @@ public final class YouActivity extends UiScreen {
             if (c != null && !c.isEmpty()) counts.merge(c, 1, Integer::sum);
         }
         if (counts.isEmpty()) {
-            Toast.makeText(this, I18n.tr("No categories yet: they come with the places you look at",
-                    "Noch keine Kategorien: sie werden aus angesehenen Orten \u00FCbernommen"), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "No categories yet: they come with the places you look at", Toast.LENGTH_SHORT).show();
             return;
         }
         List<Map.Entry<String, Integer>> sorted = new ArrayList<>(counts.entrySet());
         sorted.sort((a, b) -> b.getValue() - a.getValue());
         PopupMenu m = new PopupMenu(this, anchor);
         List<String> cats = new ArrayList<>();
-        m.getMenu().add(0, 0, 0, I18n.tr("Any category", "Alle Kategorien"));
+        m.getMenu().add(0, 0, 0, "Any category");
         cats.add(null);
         for (Map.Entry<String, Integer> e : sorted) {
             m.getMenu().add(0, cats.size(), cats.size(), e.getKey());
@@ -459,8 +488,7 @@ public final class YouActivity extends UiScreen {
 
     private void historyMenu(View anchor) {
         PopupMenu m = new PopupMenu(this, anchor);
-        String[] hNames = historyNames();
-        for (int i = 0; i < hNames.length; i++) m.getMenu().add(0, i, i, hNames[i]);
+        for (int i = 0; i < HISTORY_NAMES.length; i++) m.getMenu().add(0, i, i, HISTORY_NAMES[i]);
         m.setOnMenuItemClickListener(item -> { pick(HISTORY_KINDS[item.getItemId()], null, category); return true; });
         m.show();
     }
@@ -482,7 +510,7 @@ public final class YouActivity extends UiScreen {
         render();
     }
 
-    /** "All saved places": a card with the newest saved photo, as in Maps. */
+    /** I18n.tr("All saved places", "Alle gespeicherten Orte"): a card with the newest saved photo, as in Maps. */
     private View allSavedCard() {
         List<SavedStore.Place> all = SavedStore.allSaved();
         LinearLayout card = new LinearLayout(this);
@@ -501,7 +529,7 @@ public final class YouActivity extends UiScreen {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(16), 0, dp(8), 0);
         col.addView(label(I18n.tr("All saved places", "Alle gespeicherten Orte"), 16, t1(), text));
-        TextView sub = label(I18n.tr("Private", "Privat"), 14, t3(), text);
+        TextView sub = label("Private", 14, t3(), text);
         sub.setPadding(0, dp(4), 0, 0);
         col.addView(sub);
         card.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -514,7 +542,7 @@ public final class YouActivity extends UiScreen {
     }
 
     private View listRow(String id, String name) {
-        View r = listLikeRow(SaveSheet.listIcon(this, id, dark), name, I18n.tr("Private \u00B7 ", "Privat \u00B7 ") + count(SavedStore.countIn(id)),
+        View r = listLikeRow(SaveSheet.listIcon(this, id, dark), name, "Private · " + count(SavedStore.countIn(id)),
                 v -> go(LIST, id), v -> listMenu(id, name));
         r.setOnLongClickListener(v -> { listMenu(id, name); return true; });
         return r;
@@ -522,8 +550,7 @@ public final class YouActivity extends UiScreen {
 
     private View labeledRow() {
         int n = (SavedStore.home != null ? 1 : 0) + (SavedStore.work != null ? 1 : 0) + SavedStore.labels.size();
-        return listLikeRow(new PathIcon(PathIcon.LABEL, accent()), I18n.tr("Labeled", "Mit Label"),
-                I18n.tr("Private \u00B7 ", "Privat \u00B7 ") + count(n),
+        return listLikeRow(new PathIcon(PathIcon.LABEL, accent()), I18n.tr("Labeled", "Mit Label"), "Private · " + count(n),
                 v -> go(LABELED, null), v -> go(LABELED, null));
     }
 
@@ -667,9 +694,7 @@ public final class YouActivity extends UiScreen {
         List<Item> list = items(kind, savedList, category, query);
         if (list.isEmpty()) {
             if (!query.trim().isEmpty() || kind != 0 || category != null) body.addView(hint(I18n.tr("No results found", "Keine Ergebnisse gefunden")));
-            else if (!HistoryStore.enabled(this)) body.addView(hint(I18n.tr(
-                    "Remembering the places you look at is off. Turn it on under Your recent places on Local saved.",
-                    "Das Merken angesehener Orte ist aus. Schalte es unter \u201EDeine letzten Orte\u201C in \u201ELokal gespeichert\u201C ein.")));
+            else if (!HistoryStore.enabled(this)) body.addView(hint("Remembering the places you look at is off. Turn it on under Your recent places on Local saved."));
             return;
         }
         for (Item it : list) body.addView(placeRow(it));
@@ -683,8 +708,7 @@ public final class YouActivity extends UiScreen {
     }
 
     private void renderSaved() {
-        listPage(drawable(BOOKMARK_FILL, accent(), new PathIcon(PathIcon.BOOKMARK, accent())),
-                I18n.tr("All saved places", "Alle gespeicherten Orte"),
+        listPage(drawable(BOOKMARK_FILL, accent(), new PathIcon(PathIcon.BOOKMARK, accent())), I18n.tr("All saved places", "Alle gespeicherten Orte"),
                 SavedStore.allSaved(), false);
     }
 
@@ -728,7 +752,7 @@ public final class YouActivity extends UiScreen {
 
         LinearLayout sortRow = new LinearLayout(this);
         sortRow.setPadding(dp(14), dp(20), dp(20), dp(20));
-        sortRow.addView(dropChip(sort == 0 ? I18n.tr("Sort by", "Sortieren nach") : sortLabels()[sort], sort != 0, this::sortMenu));
+        sortRow.addView(dropChip(sort == 0 ? I18n.tr("Sort by", "Sortieren nach") : SORTS[sort], sort != 0, this::sortMenu));
         body.addView(sortRow);
 
         android.location.Location here = lastLocation();
@@ -762,7 +786,7 @@ public final class YouActivity extends UiScreen {
         return b;
     }
 
-    /** Maps' tonal pill ("Add", "Edit"): a 20 dp icon and the label, 40 dp tall. */
+    /** Maps' tonal pill (I18n.tr("Add", "Hinzuf\u00FCgen"), I18n.tr("Edit", "Bearbeiten")): a 20 dp icon and the label, 40 dp tall. */
     private View tonalPill(int iconId, String s, View.OnClickListener click) {
         int ink = dark ? 0xFFB3ECF5 : 0xFF356974;
         TextView b = label(s, 14, ink, textMedium);
@@ -823,7 +847,7 @@ public final class YouActivity extends UiScreen {
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(0, dp(4), 0, 0);
-        r.addView(label(String.format(I18n.displayLocale(), "%.1f", rating), 14, t2(), text));
+        r.addView(label(String.format(Locale.getDefault(), "%.1f", rating), 14, t2(), text));
         int full = Math.round(rating);
         for (int i = 0; i < 5; i++) {
             ImageView star = new ImageView(this);
@@ -833,7 +857,7 @@ public final class YouActivity extends UiScreen {
             r.addView(star, lp);
         }
         if (reviews > 0) {
-            TextView c = label("(" + java.text.NumberFormat.getInstance(I18n.displayLocale()).format(reviews) + ")", 14, t2(), text);
+            TextView c = label("(" + java.text.NumberFormat.getInstance().format(reviews) + ")", 14, t2(), text);
             c.setPadding(dp(4), 0, 0, 0);
             r.addView(c);
         }
@@ -866,12 +890,11 @@ public final class YouActivity extends UiScreen {
 
     private void sortMenu(View anchor) {
         PopupMenu m = new PopupMenu(this, anchor);
-        String[] sorts = sortLabels();
-        for (int i = 0; i < sorts.length; i++) m.getMenu().add(0, i, i, sorts[i]);
+        for (int i = 0; i < SORTS.length; i++) m.getMenu().add(0, i, i, SORTS[i]);
         m.setOnMenuItemClickListener(item -> {
             sort = item.getItemId();
             if (sort == 1 && lastLocation() == null) {
-                Toast.makeText(this, I18n.tr("Distance needs your location", "Entfernung ben\u00F6tigt deinen Standort"), Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Distance needs your location", Toast.LENGTH_SHORT).show();
                 sort = 0;
             }
             render();
@@ -894,7 +917,7 @@ public final class YouActivity extends UiScreen {
         String name = SavedStore.lists.get(listId);
         if (name == null) return;
         PopupMenu m = new PopupMenu(this, anchor);
-        m.getMenu().add(0, 0, 0, I18n.tr("Share list", "Liste teilen"));
+        m.getMenu().add(0, 0, 0, "Share list");
         m.getMenu().add(0, 1, 1, SavedStore.isDefault(listId) ? I18n.tr("Rename", "Umbenennen") : I18n.tr("Edit list", "Liste bearbeiten"));
         if (!SavedStore.isDefault(listId)) m.getMenu().add(0, 2, 2, I18n.tr("Delete list", "Liste l\u00F6schen"));
         m.setOnMenuItemClickListener(item -> {
@@ -912,14 +935,14 @@ public final class YouActivity extends UiScreen {
         for (SavedStore.Place p : places) b.append("\n").append(name(p)).append('\n').append(SavedPlaces.placeUrl(p)).append('\n');
         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
                 .putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TEXT, b.toString().trim());
-        startActivity(Intent.createChooser(send, I18n.isGerman() ? title + " teilen" : "Share " + title));
+        startActivity(Intent.createChooser(send, "Share " + title));
     }
 
     /** Edit on a list: rename it, take places out of it, or delete it (one of the user's own). */
     private void editList(String title) {
         List<String> items = new ArrayList<>();
         items.add(SavedStore.isDefault(listId) ? I18n.tr("Rename", "Umbenennen") : I18n.tr("Edit list", "Liste bearbeiten"));
-        items.add(I18n.tr("Remove places\u2026", "Orte entfernen\u2026"));
+        items.add("Remove places…");
         if (!SavedStore.isDefault(listId)) items.add(I18n.tr("Delete list", "Liste l\u00F6schen"));
         new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this))
                 .setTitle(title)
@@ -934,14 +957,14 @@ public final class YouActivity extends UiScreen {
     private void removePlaces() {
         List<SavedStore.Place> in = SavedStore.inList(listId);
         if (in.isEmpty()) {
-            Toast.makeText(this, I18n.tr("This list has no places", "Diese Liste enth\u00E4lt keine Orte"), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "This list has no places", Toast.LENGTH_SHORT).show();
             return;
         }
         String[] names = new String[in.size()];
         boolean[] ticked = new boolean[in.size()];
         for (int i = 0; i < names.length; i++) names[i] = name(in.get(i));
         new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this))
-                .setTitle(I18n.tr("Remove places", "Orte entfernen"))
+                .setTitle("Remove places")
                 .setMultiChoiceItems(names, ticked, (d, which, on) -> ticked[which] = on)
                 .setPositiveButton(I18n.tr("Remove", "Entfernen"), (d, w) -> {
                     for (int i = 0; i < ticked.length; i++) {
@@ -958,9 +981,8 @@ public final class YouActivity extends UiScreen {
 
     private void deleteList(String id, String name) {
         new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this))
-                .setTitle(I18n.isGerman() ? name + " l\u00F6schen?" : "Delete " + name + "?")
-                .setMessage(I18n.tr("Its places stay in any other lists they are in.",
-                        "Die Orte bleiben in anderen Listen erhalten."))
+                .setTitle("Delete " + name + "?")
+                .setMessage("Its places stay in any other lists they are in.")
                 .setPositiveButton(I18n.tr("Delete", "L\u00F6schen"), (d, w) -> {
                     SavedStore.deleteList(this, id);
                     if (LIST.equals(page)) finish(); else render();
@@ -995,7 +1017,7 @@ public final class YouActivity extends UiScreen {
     /** "4,819 mi" / "350 m": miles where Maps uses them. */
     private static String distance(float meters) {
         String country = Locale.getDefault().getCountry();
-        java.text.NumberFormat f = java.text.NumberFormat.getInstance(I18n.displayLocale());
+        java.text.NumberFormat f = java.text.NumberFormat.getInstance();
         if ("US".equals(country) || "LR".equals(country) || "MM".equals(country)) {
             float miles = meters / 1609.344f;
             if (miles < 0.1f) return f.format(Math.round(meters * 3.28084f)) + " ft";
@@ -1023,28 +1045,28 @@ public final class YouActivity extends UiScreen {
         for (Map.Entry<String, SavedStore.Place> e : new ArrayList<>(SavedStore.labels.entrySet())) {
             body.addView(labelRow(e.getKey(), e.getValue()));
         }
-        body.addView(hint(I18n.tr("Add a label with + above, or from any place's menu.",
-                "F\u00FCge ein Label \u00FCber + oben oder im Men\u00FC eines Ortes hinzu.")));
+        body.addView(hint(I18n.tr("Add a label with + above, or from any place's menu.", "F\u00FCge oben mit + oder \u00FCber das Men\u00FC eines Ortes ein Label hinzu.")));
     }
 
     private View aliasRow(String label, SavedStore.Place p, boolean home) {
         Drawable icon = drawable(home ? HOME : WORK, t2(), new PathIcon(PathIcon.LABEL, t2()));
+        // Ungoogled Maps sets it through Maps' own place search (issue #252); microG Maps from a place's menu.
+        boolean search = Shapes.localSavedPatched();
         LinearLayout r = iconRow(icon, label, p != null ? name(p)
-                : I18n.isGerman() ? "Nicht festgelegt. W\u00E4hle im Men\u00FC eines Ortes \u201EAls " + label + " festlegen\u201C."
-                        : "Not set. Choose Set as " + label + " in a place's menu.");
+                : search ? I18n.tr("Set location", "Ort festlegen") : "Not set. Choose Set as " + label + " in a place's menu.");
         r.setOnClickListener(v -> {
             if (p != null) SavedPlaces.directions(this, p);
-            else Toast.makeText(this, I18n.isGerman()
-                    ? "\u00D6ffne das Men\u00FC eines Ortes (\u22EE), dann \u201EAls " + label + " festlegen\u201C"
-                    : "Open a place's menu (\u22EE), then Set as " + label, Toast.LENGTH_SHORT).show();
+            else if (search) SavedPlaces.setAliasFrom(this, home);
+            else Toast.makeText(this, "Open a place's menu (⋮), then Set as " + label, Toast.LENGTH_SHORT).show();
         });
         if (p != null) r.setOnLongClickListener(v -> {
             new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this))
                     .setTitle(label + ": " + name(p))
-                    .setItems(new String[]{I18n.tr("Directions", "Route"), I18n.tr("Open", "\u00D6ffnen"),
-                            I18n.isGerman() ? label + " entfernen" : "Clear " + label}, (d, which) -> {
+                    .setItems(search ? new String[]{I18n.tr("Directions", "Route"), I18n.tr("Open", "\u00D6ffnen"), "Change " + label, "Clear " + label}
+                            : new String[]{I18n.tr("Directions", "Route"), I18n.tr("Open", "\u00D6ffnen"), "Clear " + label}, (d, which) -> {
                         if (which == 0) SavedPlaces.directions(this, p);
                         else if (which == 1) SavedPlaces.open(this, p);
+                        else if (search && which == 2) SavedPlaces.setAliasFrom(this, home);
                         else { if (home) SavedStore.setHome(this, null); else SavedStore.setWork(this, null); render(); }
                     })
                     .show();
@@ -1059,8 +1081,7 @@ public final class YouActivity extends UiScreen {
         r.setOnLongClickListener(v -> {
             new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this))
                     .setTitle(label + ": " + name(p))
-                    .setItems(new String[]{I18n.tr("Open", "\u00D6ffnen"), I18n.tr("Directions", "Route"),
-                            I18n.tr("Rename label", "Label umbenennen"), I18n.tr("Remove label", "Label entfernen")}, (d, which) -> {
+                    .setItems(new String[]{I18n.tr("Open", "\u00D6ffnen"), I18n.tr("Directions", "Route"), I18n.tr("Rename label", "Label umbenennen"), I18n.tr("Remove label", "Label entfernen")}, (d, which) -> {
                         if (which == 0) SavedPlaces.open(this, p);
                         else if (which == 1) SavedPlaces.directions(this, p);
                         else if (which == 2) labelDialog(p, label);
@@ -1079,18 +1100,18 @@ public final class YouActivity extends UiScreen {
         for (SavedStore.Place p : SavedStore.allSaved()) if (seen.put(p.key(), true) == null) choices.add(p);
         for (HistoryStore.Entry e : HistoryStore.newestFirst()) if (seen.put(e.key(), true) == null) choices.add(e.asPlace());
         if (choices.isEmpty()) {
-            Toast.makeText(this, I18n.tr("Save or look at a place first", "Speichere oder \u00F6ffne zuerst einen Ort"), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Save or look at a place first", Toast.LENGTH_SHORT).show();
             return;
         }
         String[] names = new String[choices.size()];
         for (int i = 0; i < names.length; i++) names[i] = name(choices.get(i));
         new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this))
-                .setTitle(I18n.tr("Label which place?", "Welchen Ort mit Label versehen?"))
+                .setTitle("Label which place?")
                 .setItems(names, (d, which) -> labelDialog(choices.get(which), null))
                 .show();
     }
 
-    /** Names [p]; [old] is the label being renamed, or null. "Home" and "Work" set those. */
+    /** Names [p]; [old] is the label being renamed, or null. I18n.tr("Home", "Zuhause") and I18n.tr("Work", "Arbeit") set those. */
     private void labelDialog(SavedStore.Place p, String old) {
         SavedPlaces.labelDialog(this, p, old, label -> render());
     }
@@ -1139,7 +1160,7 @@ public final class YouActivity extends UiScreen {
             if ((k == 0 || k == KIND_SAVED) && p.added >= it.time) { it.kind = KIND_SAVED; it.time = p.added; }
         }
         List<Item> out = new ArrayList<>(byKey.values());
-        String ql = q.trim().toLowerCase(I18n.displayLocale());
+        String ql = q.trim().toLowerCase(Locale.getDefault());
         out.removeIf(it -> (cat != null && !cat.equalsIgnoreCase(it.place.category))
                 || (!ql.isEmpty() && !matches(it, ql)));
         out.sort((a, b) -> Long.compare(b.time, a.time));
@@ -1147,7 +1168,7 @@ public final class YouActivity extends UiScreen {
     }
 
     private static boolean matches(Item it, String q) {
-        Locale l = I18n.displayLocale();
+        Locale l = Locale.getDefault();
         if (it.place.name != null && it.place.name.toLowerCase(l).contains(q)) return true;
         if (it.place.note != null && it.place.note.toLowerCase(l).contains(q)) return true;
         if (it.place.category != null && it.place.category.toLowerCase(l).contains(q)) return true;
@@ -1181,8 +1202,7 @@ public final class YouActivity extends UiScreen {
 
         boolean saved = SavedStore.find(p.key()) != null;
         ImageView save = iconButton(saved ? drawable(BOOKMARK_FILL, accent(), new PathIcon(PathIcon.BOOKMARK, accent()))
-                : drawable(BOOKMARK, ink(), new PathIcon(PathIcon.BOOKMARK, ink())),
-                saved ? I18n.tr("Saved", "Gespeichert") : I18n.save());
+                : drawable(BOOKMARK, ink(), new PathIcon(PathIcon.BOOKMARK, ink())), saved ? I18n.tr("Saved", "Gespeichert") : I18n.save());
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
         circle.setColor(fill());
@@ -1271,15 +1291,15 @@ public final class YouActivity extends UiScreen {
         List<Runnable> acts = new ArrayList<>();
         names.add(I18n.tr("Open", "\u00D6ffnen")); acts.add(() -> SavedPlaces.open(this, p));
         names.add(I18n.tr("Directions", "Route")); acts.add(() -> SavedPlaces.directions(this, p));
-        names.add(stored != null ? I18n.tr("Lists and note\u2026", "Listen und Notiz\u2026") : I18n.tr("Save\u2026", "Speichern\u2026"));
+        names.add(stored != null ? "Lists and note…" : "Save…");
         acts.add(() -> SaveSheet.show(this, stored != null ? stored : p, this::render));
-        names.add(I18n.tr("Label\u2026", "Label\u2026")); acts.add(() -> labelDialog(p, null));
-        names.add(home ? I18n.tr("Clear Home", "Zuhause entfernen") : I18n.tr("Set as Home", "Als Zuhause festlegen"));
+        names.add("Label…"); acts.add(() -> labelDialog(p, null));
+        names.add(home ? "Clear Home" : "Set as Home");
         acts.add(() -> { SavedStore.setHome(this, home ? null : SavedStore.aliasOf(p)); render(); });
-        names.add(work ? I18n.tr("Clear Work", "Arbeit entfernen") : I18n.tr("Set as Work", "Als Arbeit festlegen"));
+        names.add(work ? "Clear Work" : "Set as Work");
         acts.add(() -> { SavedStore.setWork(this, work ? null : SavedStore.aliasOf(p)); render(); });
         if (history != null) {
-            names.add(I18n.tr("Delete from recent places", "Aus letzten Orten l\u00F6schen"));
+            names.add("Delete from recent places");
             acts.add(() -> { HistoryStore.delete(this, history.key()); render(); });
         }
         if (stored != null) {
@@ -1302,14 +1322,13 @@ public final class YouActivity extends UiScreen {
         acts.add(() -> SavedPlaces.listDialog(this, id, (n, e) -> { SavedStore.editList(this, id, n, e); if (LIST.equals(page)) recreate(); else render(); }));
         // Its places on Maps' map, with the list's icon (SavedOnMap).
         boolean onMap = !SavedStore.hiddenOnMap.contains(id);
-        names.add(onMap ? I18n.tr("Hide on map", "Auf Karte ausblenden") : I18n.tr("Show on map", "Auf Karte anzeigen"));
+        names.add(onMap ? "Hide on map" : "Show on map");
         acts.add(() -> SavedStore.setOnMap(this, id, !onMap));
         if (!SavedStore.isDefault(id)) {
             names.add(I18n.tr("Delete list", "Liste l\u00F6schen"));
             acts.add(() -> new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this))
-                    .setTitle(I18n.isGerman() ? name + " l\u00F6schen?" : "Delete " + name + "?")
-                    .setMessage(I18n.tr("Its places stay in any other lists they are in.",
-                            "Die Orte bleiben in anderen Listen erhalten."))
+                    .setTitle("Delete " + name + "?")
+                    .setMessage("Its places stay in any other lists they are in.")
                     .setPositiveButton(I18n.tr("Delete", "L\u00F6schen"), (d2, w) -> {
                         SavedStore.deleteList(this, id);
                         if (LIST.equals(page)) finish(); else render();
@@ -1327,9 +1346,9 @@ public final class YouActivity extends UiScreen {
         if (p.lists.isEmpty()) return I18n.tr("Saved", "Gespeichert");
         if (p.lists.size() == 1) {
             String n = SavedStore.lists.get(p.lists.iterator().next());
-            return n != null ? (I18n.isGerman() ? "Gespeichert in " + n : "Saved in " + n) : I18n.tr("Saved", "Gespeichert");
+            return n != null ? "Saved in " + n : I18n.tr("Saved", "Gespeichert");
         }
-        return I18n.isGerman() ? "In " + p.lists.size() + " Listen gespeichert" : "Saved in " + p.lists.size() + " lists";
+        return "Saved in " + p.lists.size() + " lists";
     }
 
     private String nameOfList(String id) {
@@ -1342,10 +1361,8 @@ public final class YouActivity extends UiScreen {
     private void exportMenu() {
         new AlertDialog.Builder(this, SavedPlaces.dialogTheme(this))
                 .setTitle(I18n.tr("Export", "Exportieren"))
-                .setItems(new String[]{
-                        I18n.tr("Backup file (everything, to import here later)", "Sicherungsdatei (alles, zum sp\u00E4teren Import)"),
-                        I18n.tr("Saved places as KML (OsmAnd, Organic Maps, Google Earth)", "Gespeicherte Orte als KML (OsmAnd, Organic Maps, Google Earth)"),
-                        I18n.tr("Recent places as KML", "Letzte Orte als KML")},
+                .setItems(new String[]{"Backup file (everything, to import here later)",
+                        "Saved places as KML (OsmAnd, Organic Maps, Google Earth)", "Recent places as KML"},
                         (d, which) -> createDocument(which == 0 ? EXPORT_JSON : which == 1 ? EXPORT_KML : EXPORT_RECENT))
                 .show();
     }
@@ -1374,7 +1391,7 @@ public final class YouActivity extends UiScreen {
             else if (request == EXPORT_RECENT) SavedStore.exportRecentKml(this, uri);
             Toast.makeText(this, I18n.tr("Exported", "Exportiert"), Toast.LENGTH_SHORT).show();
         } catch (Throwable t) {
-            Toast.makeText(this, I18n.tr("That didn't work: ", "Das hat nicht geklappt: ") + t.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "That didn't work: " + t.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1400,22 +1417,12 @@ public final class YouActivity extends UiScreen {
             try {
                 SavedStore.Imported r = SavedStore.importFiles(this, uris);
                 title = r.places == 0 ? I18n.tr("Nothing new", "Nichts Neues") : I18n.tr("Imported", "Importiert");
-                if (I18n.isGerman()) {
-                    message = r.places == 0 ? "Alles in " + (r.files == 1 ? "dieser Datei" : "diesen Dateien") + " ist bereits vorhanden."
-                            : count(r.places) + (r.lists == 0 ? "" : r.lists == 1 ? " und 1 Liste" : " und " + r.lists + " Listen") + " hinzugef\u00FCgt.";
-                    if (r.unlocated > 0) {
-                        message += "\n\n" + (r.unlocated == 1 ? "1 Ort hat" : r.unlocated + " Orte haben") + " noch keine Position: "
-                                + "Google-Takeout-Listen enthalten sie nicht. Jeder Ort erh\u00E4lt sie beim ersten \u00D6ffnen in Maps; "
-                                + "bis dahin wird keine Entfernung angezeigt, und Route \u00F6ffnet zuerst den Ort.";
-                    }
-                } else {
-                    message = r.places == 0 ? "Everything in " + (r.files == 1 ? "that file" : "those files") + " is here already."
-                            : "Added " + count(r.places) + (r.lists == 0 ? "" : r.lists == 1 ? " and 1 list" : " and " + r.lists + " lists") + ".";
-                    if (r.unlocated > 0) {
-                        message += "\n\n" + (r.unlocated == 1 ? "1 place has" : r.unlocated + " places have") + " no position yet: Google "
-                                + "Takeout's lists leave it out. Each place gets it the first time you open it in Maps; until then "
-                                + "it shows no distance, and Directions opens the place first.";
-                    }
+                message = r.places == 0 ? "Everything in " + (r.files == 1 ? "that file" : "those files") + " is here already."
+                        : "Added " + count(r.places) + (r.lists == 0 ? "" : r.lists == 1 ? " and 1 list" : " and " + r.lists + " lists") + ".";
+                if (r.unlocated > 0) {
+                    message += "\n\n" + (r.unlocated == 1 ? "1 place has" : r.unlocated + " places have") + " no position yet: Google "
+                            + "Takeout's lists leave it out. Each place gets it the first time you open it in Maps; until then "
+                            + "it shows no distance, and Directions opens the place first.";
                 }
             } catch (Throwable t) {
                 title = I18n.tr("That didn't work", "Das hat nicht geklappt");
@@ -1433,7 +1440,6 @@ public final class YouActivity extends UiScreen {
     // ---- words ----------------------------------------------------------------------------
 
     private static String count(int n) {
-        if (I18n.isGerman()) return n == 1 ? "1 Ort" : n + " Orte";
         return n == 1 ? "1 place" : n + " places";
     }
 
@@ -1444,24 +1450,15 @@ public final class YouActivity extends UiScreen {
     /** Maps' short "when": 5m, 4h, 1d, 2w, then a date. */
     private static String ago(long t) {
         long d = System.currentTimeMillis() - t;
-        if (I18n.isGerman()) {
-            if (d < DateUtils.MINUTE_IN_MILLIS) return "jetzt";
-            if (d < DateUtils.HOUR_IN_MILLIS) return d / DateUtils.MINUTE_IN_MILLIS + " Min.";
-            if (d < DateUtils.DAY_IN_MILLIS) return d / DateUtils.HOUR_IN_MILLIS + " Std.";
-            if (d < DateUtils.WEEK_IN_MILLIS) return d / DateUtils.DAY_IN_MILLIS + " T.";
-            if (d < 5 * DateUtils.WEEK_IN_MILLIS) return d / DateUtils.WEEK_IN_MILLIS + " W.";
-        } else {
-            if (d < DateUtils.MINUTE_IN_MILLIS) return "now";
-            if (d < DateUtils.HOUR_IN_MILLIS) return d / DateUtils.MINUTE_IN_MILLIS + "m";
-            if (d < DateUtils.DAY_IN_MILLIS) return d / DateUtils.HOUR_IN_MILLIS + "h";
-            if (d < DateUtils.WEEK_IN_MILLIS) return d / DateUtils.DAY_IN_MILLIS + "d";
-            if (d < 5 * DateUtils.WEEK_IN_MILLIS) return d / DateUtils.WEEK_IN_MILLIS + "w";
-        }
+        if (d < DateUtils.MINUTE_IN_MILLIS) return "now";
+        if (d < DateUtils.HOUR_IN_MILLIS) return d / DateUtils.MINUTE_IN_MILLIS + "m";
+        if (d < DateUtils.DAY_IN_MILLIS) return d / DateUtils.HOUR_IN_MILLIS + "h";
+        if (d < DateUtils.WEEK_IN_MILLIS) return d / DateUtils.DAY_IN_MILLIS + "d";
+        if (d < 5 * DateUtils.WEEK_IN_MILLIS) return d / DateUtils.WEEK_IN_MILLIS + "w";
         Calendar then = Calendar.getInstance(), now = Calendar.getInstance();
         then.setTimeInMillis(t);
-        boolean sameYear = then.get(Calendar.YEAR) == now.get(Calendar.YEAR);
-        String pattern = I18n.isGerman() ? (sameYear ? "d. MMM" : "d. MMM yyyy") : (sameYear ? "MMM d" : "MMM d, yyyy");
-        return new java.text.SimpleDateFormat(pattern, I18n.displayLocale()).format(new java.util.Date(t));
+        String pattern = then.get(Calendar.YEAR) == now.get(Calendar.YEAR) ? "MMM d" : "MMM d, yyyy";
+        return new java.text.SimpleDateFormat(pattern, Locale.getDefault()).format(new java.util.Date(t));
     }
 
     private void ripple(View v) {

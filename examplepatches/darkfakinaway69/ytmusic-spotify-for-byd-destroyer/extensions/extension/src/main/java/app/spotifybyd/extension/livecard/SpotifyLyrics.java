@@ -12,6 +12,7 @@ import android.util.Log;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -19,7 +20,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Spotify's own lyrics on the Live card (Spotify 9.2, "Live card: Now playing support"). Runs in Spotify.
+ * Spotify's own lyrics on the Live card (Spotify 9.2 and 8.9, "Live card: Now playing support"). Runs in Spotify.
  * <p>
  * Once Maps has connected, the lyrics of the song Spotify plays are asked from Spotify's own lyrics service, the one
  * its lyrics screen uses (color-lyrics, with Spotify's own sign-in), and put with the line being sung into the extras
@@ -27,8 +28,8 @@ import java.util.concurrent.Executors;
  * <p>
  * The patch provides: Spotify's media session (its setMetadata and setExtras calls go through here; setExtras keeps
  * these keys), Spotify's app component ({@link #component}), and {@link #createService} to make the lyrics service
- * the way Spotify does: the component's Retrofit, then Spotify's maker of the service. Response classes are read by their types (com.spotify.lyrics...LyricsV3Response: a list of
- * lines, each with its start in ms and its words).
+ * the way Spotify does. Response classes are read by their types (com.spotify.lyrics...LyricsV3Response, in 8.9
+ * LyricsResponse: a list of lines, each with its start in ms and its words).
  * <p>
  * Logcat tag: {@code MapsNowPlaying}.
  */
@@ -222,24 +223,36 @@ public final class SpotifyLyrics {
             if (service == null) throw new IllegalStateException("no lyrics service");
             for (Class<?> type : service.getClass().getInterfaces()) {
                 for (Method m : type.getMethods()) {
-                    Class<?>[] p = m.getParameterTypes();
-                    if (p.length == 5 && p[0] == String.class && p[1] == boolean.class && p[2] == String.class
-                            && p[3] == boolean.class && p[4] == Boolean.class) {
-                        lyricsCall = m;
-                    }
+                    if (arguments(m, "") != null) lyricsCall = m;
                 }
             }
             if (lyricsCall == null) throw new IllegalStateException("no lyrics call");
         }
-        Object single = lyricsCall.invoke(service, track, false, Locale.getDefault().getLanguage(), false, null);
+        Object single = lyricsCall.invoke(service, arguments(lyricsCall, track));
         if (single == null) return null;
         return single.getClass().getMethod("blockingGet").invoke(single);
     }
 
-    /** [lines, times] from Spotify's LyricsWrapperResponse, or null (no lyrics). */
+    /** What Spotify's lyrics call is given for the track, or null when it isn't that call. */
+    private static Object[] arguments(Method call, String track) {
+        String language = Locale.getDefault().getLanguage();
+        Class<?>[] p = call.getParameterTypes();
+        // 9.2: track, vocal removal, language, preview, syllables.
+        if (Arrays.equals(p, new Class<?>[]{String.class, boolean.class, String.class, boolean.class, Boolean.class})) {
+            return new Object[]{track, false, language, false, null};
+        }
+        // 8.9: track, vocal removal, syllables, language, preview.
+        if (Arrays.equals(p, new Class<?>[]{String.class, boolean.class, boolean.class, String.class, boolean.class})) {
+            return new Object[]{track, false, false, language, false};
+        }
+        return null;
+    }
+
+    /** [lines, times] from Spotify's LyricsWrapperResponse (8.9: ColorLyricsResponse), or null (no lyrics). */
     private static Object[] parse(Object wrapper) throws Exception {
         if (wrapper == null) return null;
         Object v3 = fieldOfType(wrapper, "LyricsV3Response");
+        if (v3 == null) v3 = fieldOfType(wrapper, "LyricsResponse");
         if (v3 == null) return null;
         List<?> list = null;
         for (Field f : fields(v3.getClass())) {

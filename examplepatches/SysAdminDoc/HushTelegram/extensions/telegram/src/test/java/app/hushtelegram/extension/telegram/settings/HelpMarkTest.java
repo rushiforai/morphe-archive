@@ -6,18 +6,18 @@ package app.hushtelegram.extension.telegram.settings;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.preference.SwitchPreference;
 import android.text.Layout;
-import android.text.Spanned;
-import android.text.style.ImageSpan;
 import android.util.TypedValue;
 import android.view.View;
-import android.widget.LinearLayout;
+import android.view.ViewGroup;
 import android.widget.TextView;
 
 import org.junit.Rule;
@@ -31,8 +31,10 @@ import org.robolectric.annotation.GraphicsMode;
 import app.hushtelegram.extension.shared.SettingsContextRule;
 
 /**
- * The ? after a switch's name is drawn at every width, with the dot of a new switch after it too. It
- * went missing when only the dot wrapped to a second line (S22, 2026-12-22).
+ * The ? of a switch sits at its title's far end, just before the switch, at every width, and a new
+ * switch's dot stays by its name. The ? went missing when only the dot wrapped to a second line (S22,
+ * 2026-12-22), and it trailed each title, so a short name put it mid-row, until it moved to the
+ * title's end (device pass, 2026-12-30).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 34}, qualifiers = "w390dp-h844dp-night-xhdpi")
@@ -44,68 +46,90 @@ public class HelpMarkTest {
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
-    @Test public void theMarkIsDrawnAtEveryWidthWithAndWithoutTheDot() {
+    @Test public void theMarkIsDrawnAtTheTitlesEndAtEveryWidthWithAndWithoutTheDot() {
         for (boolean fresh : new boolean[]{false, true}) {
             int wrapped = 0;
-            for (int width = 260; width <= 700; width += 4) {
-                TextView title = bound(fresh, width);
+            for (int width = 260; width <= 780; width += 4) {
+                TextView title = title(bound(fresh, width));
                 String at = width + " px" + (fresh ? " with the dot" : "");
-                Layout layout = title.getLayout();
-                int mark = mark(title);
-                int line = layout.getLineForOffset(mark);
-                assertTrue(at + ": the ? is past what its line draws", mark < layout.getLineVisibleEnd(line));
-                if (fresh) assertEquals(at + ": the dot left the ?", line, layout.getLineForOffset(title.length() - 1));
-                if (layout.getLineCount() > 1) wrapped++;
+                if (title.getLayout().getLineCount() > 1) wrapped++;
                 int[] seen = pixels(title);
                 assertTrue(at + ": no ? on screen, " + seen[0] + " pixels", seen[0] > 10);
                 assertEquals(at + ": the dot", fresh, seen[1] > 20);
+                int side = title.getCompoundDrawablesRelative()[2].getBounds().width();
+                assertTrue(at + ": the ? isn't at the title's end, its ink ends at " + seen[2],
+                        seen[2] >= title.getWidth() - side && seen[2] < title.getWidth());
             }
             assertTrue("no width wrapped", wrapped > 5);
         }
     }
 
-    @Test public void aTouchOnTheMarkCountsWithTheDotAfterIt() {
-        TextView title = bound(true, 700);
+    @Test public void onlyATouchOnTheMarkCountsNotTheNameOrTheDot() {
+        TextView title = title(bound(true, 1000));
         Layout layout = title.getLayout();
-        int size = Math.round(title.getTextSize());
-        float from = layout.getPrimaryHorizontal(mark(title));
-        float y = layout.getHeight() / 2f;
-        // A narrow reach, so only the ? itself answers.
-        assertTrue(DescriptionInfo.onMark(title, from + size / 2f, y, size, size));
-        assertFalse("the dot", DescriptionInfo.onMark(title, layout.getPrimaryHorizontal(title.length() - 1) + size, y, size, size));
-        assertFalse("the name", DescriptionInfo.onMark(title, from - size, y, size, size));
+        assertEquals("the name and its dot share a line", 1, layout.getLineCount());
+        int side = title.getCompoundDrawablesRelative()[2].getBounds().width();
+        assertTrue(DescriptionInfo.onMark(title, title.getWidth() - side / 2f));
+        float dot = title.getTotalPaddingLeft() + layout.getPrimaryHorizontal(title.length() - 1) + side / 2f;
+        assertFalse("the dot", DescriptionInfo.onMark(title, dot));
+        assertFalse("the name", DescriptionInfo.onMark(title, title.getTotalPaddingLeft() + 4));
+    }
+
+    /** The row hands the ? a finger's 48 dp each way, and none of it reaches the switch. */
+    @Test public void theMarksReachIsAFingerWideAndStopsShortOfTheSwitch() {
+        ViewGroup row = bound(false, 780);
+        Rect area = DescriptionInfo.target(row, title(row));
+        int least = Math.round(DescriptionInfo.TARGET_DP * row.getResources().getDisplayMetrics().density);
+        assertTrue("too narrow: " + area, area.width() >= least);
+        assertTrue("too short: " + area, area.height() >= least);
+        View widget = row.findViewById(android.R.id.widget_frame);
+        Rect frame = new Rect(0, 0, widget.getWidth(), widget.getHeight());
+        row.offsetDescendantRectToMyCoords(widget, frame);
+        assertTrue("the reach takes the switch's touches: " + area + " against " + frame, area.right <= frame.left);
+        assertTrue(row.getTouchDelegate() instanceof DescriptionInfo.Reach);
     }
 
     @Test public void aScreenReaderHearsOnlyTheNameAndNew() {
-        View row = row(700);
-        SwitchPreference preference = preference();
-        DescriptionInfo.bind(row, preference, ScreenColors.DEFAULT);
-        TextView title = row.findViewById(android.R.id.title);
+        ViewGroup row = bound(false, 780);
+        TextView title = title(row);
         assertEquals(NAME, String.valueOf(title.getContentDescription()));
         NewRowDots.dot(row, true, DOT);
         assertEquals(NAME + ", New", String.valueOf(title.getContentDescription()));
         NewRowDots.dot(row, false, DOT);
         assertEquals("the ? stays a picture, not a word", NAME, String.valueOf(title.getContentDescription()));
-        assertEquals("the ? stays", mark(title), title.length() - 1);
+        assertEquals(NAME, title.getText().toString());
+        assertTrue("the ? stays", DescriptionInfo.marked(title));
     }
 
-    private static TextView bound(boolean fresh, int width) {
-        View row = row(width);
-        DescriptionInfo.bind(row, preference(), ScreenColors.DEFAULT);
-        NewRowDots.dot(row, fresh, DOT);
-        row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
-        row.layout(0, 0, row.getMeasuredWidth(), row.getMeasuredHeight());
-        return row.findViewById(android.R.id.title);
+    /** A row view the list hands to a switch with no description loses the ? another one left on it. */
+    @Test public void aRecycledRowLosesTheMarkAndItsReach() {
+        ViewGroup row = bound(false, 780);
+        TextView title = title(row);
+        DescriptionInfo.clear(row);
+        assertFalse(DescriptionInfo.marked(title));
+        assertNull(title.getCompoundDrawablesRelative()[2]);
+        assertNull(row.getTouchDelegate());
+        assertNull(title.getContentDescription());
     }
 
-    private static View row(int width) {
-        LinearLayout row = new LinearLayout(RuntimeEnvironment.getApplication());
-        TextView title = new TextView(row.getContext());
-        title.setId(android.R.id.title);
+    private static ViewGroup bound(boolean fresh, int width) {
+        ViewGroup row = (ViewGroup) ScreenColors.switchRow(RuntimeEnvironment.getApplication());
+        TextView title = title(row);
+        title.setText(NAME);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         title.setTextColor(TEXT);
-        row.addView(title, new LinearLayout.LayoutParams(width, LinearLayout.LayoutParams.WRAP_CONTENT));
+        DescriptionInfo.bind(row, preference(), ScreenColors.DEFAULT);
+        NewRowDots.dot(row, fresh, DOT);
+        // In the list a row takes the page's direction; alone it has none to take, and a title's end
+        // drawable is only placed once its direction is known.
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+        row.layout(0, 0, row.getMeasuredWidth(), row.getMeasuredHeight());
         return row;
+    }
+
+    private static TextView title(View row) {
+        return row.findViewById(android.R.id.title);
     }
 
     private static SwitchPreference preference() {
@@ -115,25 +139,23 @@ public class HelpMarkTest {
         return preference;
     }
 
-    private static int mark(TextView title) {
-        Spanned text = (Spanned) title.getText();
-        ImageSpan[] marks = text.getSpans(0, text.length(), ImageSpan.class);
-        assertEquals(1, marks.length);
-        return text.getSpanStart(marks[0]);
-    }
-
-    /** How many pixels are the ?'s own color, and how many the dot's. */
+    /** How many pixels are the ?'s own color, how many the dot's, and the rightmost ? pixel's x. */
     private static int[] pixels(TextView title) {
         Bitmap bitmap = Bitmap.createBitmap(title.getWidth(), title.getHeight(), Bitmap.Config.ARGB_8888);
         title.draw(new Canvas(bitmap));
-        int[] all = new int[bitmap.getWidth() * bitmap.getHeight()];
-        bitmap.getPixels(all, 0, bitmap.getWidth(), 0, 0, bitmap.getWidth(), bitmap.getHeight());
-        int mark = 0, dot = 0;
-        for (int pixel : all) {
-            if (pixel == ScreenColors.DEFAULT.hint) mark++;
-            else if (pixel == DOT) dot++;
+        int mark = 0, dot = 0, right = -1;
+        for (int x = 0; x < bitmap.getWidth(); x++) {
+            for (int y = 0; y < bitmap.getHeight(); y++) {
+                int pixel = bitmap.getPixel(x, y);
+                if (pixel == ScreenColors.DEFAULT.hint) {
+                    mark++;
+                    right = x;
+                } else if (pixel == DOT) {
+                    dot++;
+                }
+            }
         }
         bitmap.recycle();
-        return new int[]{mark, dot};
+        return new int[]{mark, dot, right};
     }
 }

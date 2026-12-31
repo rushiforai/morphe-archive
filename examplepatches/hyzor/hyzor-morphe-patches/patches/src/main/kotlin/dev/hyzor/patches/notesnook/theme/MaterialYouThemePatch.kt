@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  *
  * Ported from the Notesnook "Material You theme" patch in hxreborn/morphe-patches (GPLv3),
- * re-resolved for 3.4.18.
+ * re-resolved for 3.4.18 and unchanged in 3.4.19.
  *
  * Deliberately different from upstream: the injected code runs *after* the nativeInstall
  * call (so MMKV is already initialised) and the scratch register is computed from the
@@ -85,7 +85,7 @@ val materialYouThemePatch = patch(
         // Inject after nativeInstall, so MMKV is initialised when the extension reads the
         // settings. Every local register is dead at a void call's return point only if it
         // is not referenced later, so pick the lowest local register the remaining
-        // instructions never touch. In 3.4.18 the remaining body is `const/4 v0, 1; return`
+        // instructions never touch. In 3.4.19 the remaining body is `const/4 v0, 1; return`
         // and the scratch register resolves to v1.
         val injectionIndex = nativeInstall.index + 1
         val referenced = method.instructions

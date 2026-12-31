@@ -101,6 +101,19 @@ public class KeepTimedMediaTest {
                 HookStatus.missing(FamilyNames.KEEP_DELETED_MESSAGES).toString().contains("timed media"));
     }
 
+    @Test public void anOpenedMarkTelegramSendsAgainFromItsQueueIsHeldWhileTheSwitchIsOn() {
+        // Off, a queued mark goes out as Telegram sends it.
+        assertFalse(KeepTimedMedia.holdQueued(CHAT, 7));
+        Settings.KEEP_TIMED_MEDIA.save(true);
+        assertTrue(KeepTimedMedia.holdQueued(CHAT, 7));
+        assertTrue(String.join("\n", HookStatus.report()).contains(KeepTimedMedia.QUEUED_HELD));
+        // The chat's own mark as media opens has no task and was asked about already; secret chats stay stock.
+        assertFalse(KeepTimedMedia.holdQueued(CHAT, 0));
+        assertFalse(KeepTimedMedia.holdQueued(SECRET, 7));
+        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+        assertFalse(KeepTimedMedia.holdQueued(CHAT, 7));
+    }
+
     @Test public void theUnpatchedStubsAnswerSafely() {
         assertFalse(KeepTimedMedia.receivedTimedMedia(new Object()));
         assertTrue(KeepTimedMedia.secretChat(new Object()));

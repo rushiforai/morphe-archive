@@ -1,13 +1,13 @@
 package app.mapsvoice.patches.maps.byd
 
 import app.mapsvoice.patches.maps.fieldRef
-import app.mapsvoice.patches.maps.isMapsCode
+import app.mapsvoice.patches.maps.forEachMapsClass
+import app.mapsvoice.patches.maps.isPartOfMaps
 import app.mapsvoice.patches.maps.methodRef
 import app.mapsvoice.patches.maps.mutable
 import app.mapsvoice.patches.maps.stringRef
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.classDefForEach
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -52,8 +52,7 @@ private fun Instruction.booleanCallOn(type: String) = methodRef()?.takeIf {
 internal fun chooseStationShortcuts(hybrid: String) {
     // 1. The demo electric car and its vehicle interface.
     val demo = mutableListOf<ClassDef>()
-    classDefForEach { classDef ->
-        if (!isMapsCode(classDef.type)) return@classDefForEach
+    forEachMapsClass { classDef ->
         if (classDef.methods.any { m ->
                 m.implementation?.instructions?.any { it.stringRef()?.contains(DEMO_CAR_LOG) == true } == true
             }
@@ -78,8 +77,7 @@ internal fun chooseStationShortcuts(hybrid: String) {
     // 3. The places that ask it where the first question, answered no, goes.
     data class Site(val classDef: ClassDef, val method: Method, val electricResult: Int, val hybridResult: Int)
     val sites = mutableListOf<Site>()
-    classDefForEach { classDef ->
-        if (!isMapsCode(classDef.type)) return@classDefForEach
+    forEachMapsClass { classDef ->
         classDef.methods.forEach { method ->
             val code = method.implementation?.instructions?.toList() ?: return@forEach
             if (code.none { it.booleanCallOn(vehicle)?.name == hybridQuestion }) return@forEach
@@ -107,7 +105,7 @@ internal fun chooseStationShortcuts(hybrid: String) {
     }
     val shared = sites.map { site ->
         site.method.implementation!!.instructions.mapNotNull { i ->
-            i.fieldRef()?.definingClass?.takeIf { i.opcode in FIELD_READS && isMapsCode(it) }
+            i.fieldRef()?.definingClass?.takeIf { i.opcode in FIELD_READS && isPartOfMaps(it) }
         }.toSet()
     }.reduce { a, b -> a intersect b }
     if (shared.isEmpty()) throw PatchException("The shortcut-row choices $names read no settings class in common")

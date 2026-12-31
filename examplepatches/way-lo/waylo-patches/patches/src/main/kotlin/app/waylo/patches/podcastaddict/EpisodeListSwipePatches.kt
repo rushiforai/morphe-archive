@@ -85,7 +85,9 @@ private fun enableSwitch(switchName: String) = patch {
 val recentEpisodesSwipePatch = patch(
     name = "Swipe to add/remove on recent episodes",
     description = "On the Recent episodes screen, swipe an episode left or right to add it to the " +
-            "playlist, or to remove it if it is already there.",
+            "playlist, or to remove it if it is already there." +
+            " Podcast Addict 2026.17+ has its own swipe actions. Using both is untested, so leave the " +
+            "app's swipe actions off.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_PODCAST_ADDICT)
@@ -96,7 +98,9 @@ val recentEpisodesSwipePatch = patch(
 val newEpisodesSwipePatch = patch(
     name = "Swipe to add/remove on new episodes",
     description = "On the New episodes screen, swipe an episode left or right to add it to the " +
-            "playlist, or to remove it if it is already there.",
+            "playlist, or to remove it if it is already there." +
+            " Podcast Addict 2026.17+ has its own swipe actions. Using both is untested, so leave the " +
+            "app's swipe actions off.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_PODCAST_ADDICT)

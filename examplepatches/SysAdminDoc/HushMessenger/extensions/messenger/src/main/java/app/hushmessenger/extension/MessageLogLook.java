@@ -137,6 +137,14 @@ final class MessageLogLook {
         return bubble;
     }
 
+    /** A message bubble of yours (#441), in Messenger's blue the way a chat shows what you sent, with onFill text. */
+    Drawable ownBubble(SettingsUi ui) {
+        GradientDrawable bubble = new GradientDrawable();
+        bubble.setColor(fill);
+        bubble.setCornerRadius(ui.dp(18));
+        return bubble;
+    }
+
     /** A face [group] or not, for a row of this look. */
     MessageLogFace face(boolean group) {
         return new MessageLogFace(face, figure, ground, group);

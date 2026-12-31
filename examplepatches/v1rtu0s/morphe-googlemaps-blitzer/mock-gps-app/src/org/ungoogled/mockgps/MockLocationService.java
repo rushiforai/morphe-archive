@@ -24,12 +24,22 @@ import android.os.Process;
 import android.os.SystemClock;
 import android.provider.Settings;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Lightweight Foreground Service injecting 2 Hz road-locked GNSS mock fixes
- * along the built-in Berlin Hallesches Ufer -> Reichpietschufer speed-trap test route.
+ * along the active preset or user-planned custom route.
  */
 public final class MockLocationService extends Service {
     public static final String ACTION_START = "org.ungoogled.mockgps.ACTION_START";
@@ -40,12 +50,16 @@ public final class MockLocationService extends Service {
     public static final String ACTION_RESTART_ROUTE = "org.ungoogled.mockgps.ACTION_RESTART_ROUTE";
 
     private static final String PREFS = "mock_gps_simple_prefs";
+    private static final String ACTIVE_ROUTE_FILE = "active_route.json";
+    private static final String SAVED_ROUTES_FILE = "saved_routes.json";
+    private static final int MAX_SAVED_CUSTOM_ROUTES = 15;
     private static final String CHANNEL_ID = "mock_gps_drive_v1";
     private static final int NOTIF_ID = 7401;
     private static final int TICK_MS = 500;
 
     private static final String K_SPEED_KMH = "speed_kmh";
     private static final String K_LOOP_AT_END = "loop_at_end";
+    private static final String K_TARGET_MAPS_PKG = "target_maps_pkg";
 
     public interface StateListener {
         void onMockStateChanged();
@@ -63,6 +77,7 @@ public final class MockLocationService extends Service {
         public double curLng = 13.379749;
         public float headingDeg = 315f;
         public String errorMsg = null;
+        public MockRouteEngine.MockRoute route = MockRouteEngine.defaultMockRoute();
     }
 
     private static final Object LOCK = new Object();
@@ -71,6 +86,8 @@ public final class MockLocationService extends Service {
     private static volatile boolean loaded = false;
     private static float targetSpeedKmh = 60f;
     private static boolean loopAtEnd = true;
+    private static String preferredMapsPkg = null;
+    private static MockRouteEngine.MockRoute activeRoute = MockRouteEngine.defaultMockRoute();
 
     private static volatile boolean running = false;
     private static volatile boolean paused = false;
@@ -87,8 +104,7 @@ public final class MockLocationService extends Service {
     private static long lastNetPushMs = 0L;
 
     static {
-        MockRouteEngine.RouteGeometry g = MockRouteEngine.defaultRoute();
-        double[] init = g.sampleAtDistance(0.0);
+        double[] init = activeRoute.geometry.sampleAtDistance(0.0);
         curLat = init[0];
         curLng = init[1];
         curHeadingDeg = (float) init[2];
@@ -136,9 +152,22 @@ public final class MockLocationService extends Service {
         if (loaded || ctx == null) return;
         synchronized (LOCK) {
             if (loaded) return;
-            SharedPreferences sp = ctx.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            Context app = ctx.getApplicationContext();
+            SharedPreferences sp = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             targetSpeedKmh = sp.getFloat(K_SPEED_KMH, 60f);
             loopAtEnd = sp.getBoolean(K_LOOP_AT_END, true);
+            preferredMapsPkg = sp.getString(K_TARGET_MAPS_PKG, null);
+
+            MockRouteEngine.MockRoute restored = readActiveRouteFile(app);
+            if (restored != null) {
+                activeRoute = restored;
+                if (!running) {
+                    double[] init = activeRoute.geometry.sampleAtDistance(0.0);
+                    curLat = init[0];
+                    curLng = init[1];
+                    curHeadingDeg = (float) init[2];
+                }
+            }
             loaded = true;
         }
     }
@@ -149,13 +178,160 @@ public final class MockLocationService extends Service {
         synchronized (LOCK) {
             ed.putFloat(K_SPEED_KMH, targetSpeedKmh);
             ed.putBoolean(K_LOOP_AT_END, loopAtEnd);
+            if (preferredMapsPkg != null && !preferredMapsPkg.isEmpty()) {
+                ed.putString(K_TARGET_MAPS_PKG, preferredMapsPkg);
+            } else {
+                ed.remove(K_TARGET_MAPS_PKG);
+            }
         }
         ed.apply();
     }
 
+    public static String getPreferredMapsPackage(Context ctx) {
+        ensureLoaded(ctx);
+        synchronized (LOCK) {
+            return preferredMapsPkg;
+        }
+    }
+
+    public static void setPreferredMapsPackage(Context ctx, String pkg) {
+        ensureLoaded(ctx);
+        synchronized (LOCK) {
+            preferredMapsPkg = pkg;
+        }
+        savePrefs(ctx);
+    }
+
+    public static MockRouteEngine.MockRoute activeRoute(Context ctx) {
+        ensureLoaded(ctx);
+        synchronized (LOCK) {
+            return activeRoute;
+        }
+    }
+
+    public static void setActiveRoute(Context ctx, MockRouteEngine.MockRoute route, boolean saveToLibrary) {
+        if (route == null) return;
+        ensureLoaded(ctx);
+        boolean wasRunning;
+        synchronized (LOCK) {
+            activeRoute = route;
+            traveledM = 0.0;
+            currentSpeedMs = 0f;
+            liveSpeedKmh = 0f;
+            lastTickElapsedNs = 0L;
+            double[] s = route.geometry.sampleAtDistance(0.0);
+            curLat = s[0];
+            curLng = s[1];
+            curHeadingDeg = (float) s[2];
+            wasRunning = running;
+        }
+        if (ctx != null) {
+            Context app = ctx.getApplicationContext();
+            writeActiveRouteFile(app, route);
+            if (saveToLibrary && route.custom) {
+                upsertSavedCustomRoute(app, route);
+            }
+            if (wasRunning) {
+                sendServiceAction(app, ACTION_RESTART_ROUTE);
+            }
+        }
+        notifyListeners();
+    }
+
+    public static List<MockRouteEngine.MockRoute> loadSavedCustomRoutes(Context ctx) {
+        List<MockRouteEngine.MockRoute> out = new ArrayList<>();
+        if (ctx == null) return out;
+        String raw = readTextFile(new File(ctx.getApplicationContext().getFilesDir(), SAVED_ROUTES_FILE));
+        if (raw == null || raw.trim().isEmpty()) return out;
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                MockRouteEngine.MockRoute r = MockRouteEngine.MockRoute.fromJson(arr.optJSONObject(i));
+                if (r != null) out.add(r);
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    public static void deleteSavedCustomRoute(Context ctx, String routeId) {
+        if (ctx == null || routeId == null) return;
+        Context app = ctx.getApplicationContext();
+        List<MockRouteEngine.MockRoute> current = loadSavedCustomRoutes(app);
+        List<MockRouteEngine.MockRoute> kept = new ArrayList<>();
+        for (MockRouteEngine.MockRoute r : current) {
+            if (!routeId.equals(r.id)) kept.add(r);
+        }
+        writeSavedCustomRoutesFile(app, kept);
+    }
+
+    private static void upsertSavedCustomRoute(Context app, MockRouteEngine.MockRoute route) {
+        List<MockRouteEngine.MockRoute> existing = loadSavedCustomRoutes(app);
+        List<MockRouteEngine.MockRoute> next = new ArrayList<>();
+        next.add(route);
+        for (MockRouteEngine.MockRoute r : existing) {
+            if (!route.id.equals(r.id) && !route.title.equals(r.title)) {
+                next.add(r);
+            }
+            if (next.size() >= MAX_SAVED_CUSTOM_ROUTES) break;
+        }
+        writeSavedCustomRoutesFile(app, next);
+    }
+
+    private static void writeSavedCustomRoutesFile(Context app, List<MockRouteEngine.MockRoute> routes) {
+        try {
+            JSONArray arr = new JSONArray();
+            for (MockRouteEngine.MockRoute r : routes) {
+                arr.put(r.toJson());
+            }
+            writeTextFile(new File(app.getFilesDir(), SAVED_ROUTES_FILE), arr.toString());
+        } catch (Throwable ignored) {}
+    }
+
+    private static MockRouteEngine.MockRoute readActiveRouteFile(Context app) {
+        String raw = readTextFile(new File(app.getFilesDir(), ACTIVE_ROUTE_FILE));
+        if (raw == null || raw.trim().isEmpty()) return null;
+        try {
+            JSONObject obj = new JSONObject(raw);
+            String id = obj.optString("id", "");
+            if (!obj.optBoolean("custom", true)) {
+                MockRouteEngine.MockRoute preset = MockRouteEngine.findPreset(id);
+                if (preset != null) return preset;
+            }
+            return MockRouteEngine.MockRoute.fromJson(obj);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static void writeActiveRouteFile(Context app, MockRouteEngine.MockRoute route) {
+        try {
+            writeTextFile(new File(app.getFilesDir(), ACTIVE_ROUTE_FILE), route.toJson().toString());
+        } catch (Throwable ignored) {}
+    }
+
+    private static String readTextFile(File f) {
+        if (!f.exists() || f.length() <= 0) return null;
+        try (FileInputStream fis = new FileInputStream(f);
+             ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = fis.read(buf)) > 0) {
+                bos.write(buf, 0, n);
+            }
+            return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static void writeTextFile(File f, String content) {
+        try (FileOutputStream fos = new FileOutputStream(f)) {
+            fos.write(content.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable ignored) {}
+    }
+
     public static Snapshot snapshot(Context ctx) {
         ensureLoaded(ctx);
-        MockRouteEngine.RouteGeometry g = MockRouteEngine.defaultRoute();
         Snapshot s = new Snapshot();
         synchronized (LOCK) {
             s.running = running;
@@ -164,11 +340,12 @@ public final class MockLocationService extends Service {
             s.targetSpeedKmh = targetSpeedKmh;
             s.liveSpeedKmh = running ? liveSpeedKmh : 0f;
             s.traveledM = traveledM;
-            s.totalLengthM = g.totalLengthM;
+            s.totalLengthM = activeRoute.geometry.totalLengthM;
             s.curLat = curLat;
             s.curLng = curLng;
             s.headingDeg = curHeadingDeg;
             s.errorMsg = lastError;
+            s.route = activeRoute;
         }
         return s;
     }
@@ -281,7 +458,7 @@ public final class MockLocationService extends Service {
                     traveledM = 0.0;
                     currentSpeedMs = 0f;
                     liveSpeedKmh = 0f;
-                    double[] s = MockRouteEngine.defaultRoute().sampleAtDistance(0.0);
+                    double[] s = activeRoute.geometry.sampleAtDistance(0.0);
                     curLat = s[0];
                     curLng = s[1];
                     curHeadingDeg = (float) s[2];
@@ -321,7 +498,7 @@ public final class MockLocationService extends Service {
             running = true;
             paused = false;
             lastError = null;
-            if (traveledM >= MockRouteEngine.defaultRoute().totalLengthM - 1.0) {
+            if (traveledM >= activeRoute.geometry.totalLengthM - 1.0) {
                 traveledM = 0.0;
             }
             currentSpeedMs = 0f;
@@ -507,11 +684,11 @@ public final class MockLocationService extends Service {
     }
 
     private void stepAndPushLocation() {
-        MockRouteEngine.RouteGeometry g = MockRouteEngine.defaultRoute();
         final long nowNs = SystemClock.elapsedRealtimeNanos();
         final long sysWallMs = System.currentTimeMillis();
 
         synchronized (LOCK) {
+            MockRouteEngine.RouteGeometry g = activeRoute.geometry;
             long rawDtNs = lastTickElapsedNs > 0L ? Math.max(0L, nowNs - lastTickElapsedNs) : 0L;
             long exactDtNs = Math.min(3_000_000_000L, rawDtNs);
             double exactDtSec = exactDtNs / 1_000_000_000.0;
@@ -639,7 +816,6 @@ public final class MockLocationService extends Service {
     }
 
     private Notification buildNotification() {
-        MockRouteEngine.RouteGeometry g = MockRouteEngine.defaultRoute();
         Intent openUi = new Intent(this, MainActivity.class);
         openUi.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
@@ -648,12 +824,13 @@ public final class MockLocationService extends Service {
         String title;
         String text;
         synchronized (LOCK) {
+            MockRouteEngine.MockRoute r = activeRoute;
             title = paused
                     ? "RouteMock GPS \u00B7 Paused"
                     : String.format(Locale.ROOT, "RouteMock GPS \u00B7 %.0f km/h", liveSpeedKmh);
             int mDone = (int) Math.round(traveledM);
-            int mTotal = (int) Math.round(g.totalLengthM);
-            text = String.format(Locale.ROOT, "Reichpietschufer %d / %d m", mDone, mTotal);
+            int mTotal = (int) Math.round(r.geometry.totalLengthM);
+            text = String.format(Locale.ROOT, "%s \u00B7 %d / %d m", r.shortLabel(), mDone, mTotal);
         }
 
         PendingIntent pausePi = PendingIntent.getService(

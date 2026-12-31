@@ -10,7 +10,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -44,6 +43,27 @@ import io.github.sabopura.violatv.core.Switches;
 
 /** The player's shared hooks and the features that only watch the player: who gets each event, and what they do. */
 public class PlayerHooksTest {
+    @Test
+    public void onlyThePresenterOwningTheIvsCanExposeItsVideo() {
+        View root = mock(View.class), video = mock(View.class);
+        Object media = new String("same");
+        try (MockedStatic<OnScreen> screen = mockStatic(OnScreen.class)) {
+            assertNull(PlayerEvents.visiblePlayer());
+            screen.when(OnScreen::presenter).thenReturn("presenter");
+            fixture.events.when(() -> PlayerEvents.wrapperOf("presenter")).thenReturn(player);
+            assertNull(PlayerEvents.visiblePlayer());
+            screen.when(() -> OnScreen.media("presenter")).thenReturn(media);
+            assertSame(player, PlayerEvents.visiblePlayer());
+            screen.when(OnScreen::view).thenReturn(root);
+            fixture.events.when(() -> PlayerEvents.id(root, "playback_view_container")).thenReturn(0, 78);
+            when(root.findViewById(78)).thenReturn(video);
+            assertNull(PlayerEvents.videoFor(null));
+            assertNull(PlayerEvents.videoFor(new String("same")));
+            assertNull(PlayerEvents.videoFor(media));
+            assertSame(video, PlayerEvents.videoFor(media));
+        }
+    }
+
     private PlayerFixture fixture;
     private final Object player = new Object();
     private final Object media = new Object();

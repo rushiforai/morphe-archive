@@ -84,7 +84,7 @@ public final class LocketAutoSave {
             // 🐉 auto-save-74e012
             Uri uri = context.getContentResolver().insert(collection, values);
             if (uri == null) {
-                return null;
+                throw new IOException("Could not create MediaStore entry");
             }
             try {
                 try (OutputStream out = context.getContentResolver().openOutputStream(uri);
@@ -96,7 +96,9 @@ public final class LocketAutoSave {
                 }
                 ContentValues publish = new ContentValues();
                 publish.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                context.getContentResolver().update(uri, publish, null, null);
+                if (context.getContentResolver().update(uri, publish, null, null) != 1) {
+                    throw new IOException("MediaStore did not publish " + uri);
+                }
             } catch (Exception copyError) {
                 try {
                     context.getContentResolver().delete(uri, null, null);

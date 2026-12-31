@@ -91,6 +91,8 @@ val conversationNotesPatch = patch(
     description = "Adds a private note to every chat, with formatting, from a Private note row in chat info or a header button that shows when the chat has a note.",
     default = true,
 ) {
+    category("Chat")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

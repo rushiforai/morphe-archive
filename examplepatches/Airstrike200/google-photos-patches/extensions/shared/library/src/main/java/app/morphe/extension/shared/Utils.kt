@@ -20,6 +20,7 @@ import app.morphe.extension.shared.patches.GmsCoreSupportPatch
 import app.morphe.extension.shared.patches.NotificationChannelHelper
 import app.morphe.extension.shared.patches.PhenotypeFlagManager
 import app.morphe.extension.shared.patches.PhenotypeSeedData
+import app.morphe.extension.shared.patches.PushTokens
 import app.morphe.extension.shared.patches.toolkit.WifiGuard
 import java.lang.ref.WeakReference
 import java.util.concurrent.ArrayBlockingQueue
@@ -87,6 +88,8 @@ object Utils {
         }
         DeviceSpoofHelper.init(appContext)
         seedPhenotypeEarly(appContext)
+        runCatching { PushTokens.resetIfMicroGChanged(appContext) }
+            .onFailure { Logger.printInfo { "Push token reset failed: $it" } }
         runCatching { NotificationChannelHelper.ensureChannels(appContext) }
             .onFailure { Logger.printInfo { "ensureNotificationChannels failed: $it" } }
         runCatching { WifiGuard.start(appContext) }

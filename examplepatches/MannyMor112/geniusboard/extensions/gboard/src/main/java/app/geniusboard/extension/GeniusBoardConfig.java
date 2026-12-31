@@ -14,6 +14,9 @@ public final class GeniusBoardConfig {
     private static final String KEY_AUTOCORRECT_MODE = "autocorrect_mode";
     private static final String KEY_DEBOUNCE_MS = "debounce_ms";
 
+    private static final String KEY_MAX_WORDS = "max_words";
+    private static final String KEY_MEMORY_MINUTES = "memory_minutes";
+
     private static final String KEY_SCREEN_CONTEXT = "screen_context";
     private static final String KEY_SCREEN_FOLLOW = "screen_follow";
     private static final String KEY_SCREEN_BLOCK_LIST = "screen_block_list";
@@ -31,6 +34,8 @@ public final class GeniusBoardConfig {
     public static final String DEFAULT_MODEL = "gpt-6-luna";
     public static final String DEFAULT_AUTOCORRECT_MODE = "auto";
     public static final int DEFAULT_DEBOUNCE_MS = 120;
+    public static final int DEFAULT_MAX_WORDS = 2;
+    public static final int DEFAULT_MEMORY_MINUTES = 240;
 
     private GeniusBoardConfig() {}
 
@@ -52,6 +57,24 @@ public final class GeniusBoardConfig {
 
     public static void setShowAiBadge(Context context, boolean show) {
         prefs(context).edit().putBoolean(KEY_SHOW_AI_BADGE, show).apply();
+    }
+
+    /** Most words in one suggestion; {@link SuggestionStore#WHOLE_PHRASE} for as many as fit. */
+    public static int getMaxWords(Context context) {
+        return Math.max(1, prefs(context).getInt(KEY_MAX_WORDS, DEFAULT_MAX_WORDS));
+    }
+
+    public static void setMaxWords(Context context, int words) {
+        prefs(context).edit().putInt(KEY_MAX_WORDS, words).apply();
+    }
+
+    /** How long earlier messages are used as context. 0 forgets them when the keyboard closes. */
+    public static int getMemoryMinutes(Context context) {
+        return Math.max(0, prefs(context).getInt(KEY_MEMORY_MINUTES, DEFAULT_MEMORY_MINUTES));
+    }
+
+    public static void setMemoryMinutes(Context context, int minutes) {
+        prefs(context).edit().putInt(KEY_MEMORY_MINUTES, minutes).apply();
     }
 
     /** Off by default: shares visible text from other apps with the AI provider. */
@@ -144,13 +167,13 @@ public final class GeniusBoardConfig {
 
     public static String defaultModelForProvider(String provider) {
         if ("claude".equalsIgnoreCase(provider)) return "claude-haiku-4-5";
-        if ("gemini".equalsIgnoreCase(provider)) return "gemini-2.5-flash-lite";
+        if ("gemini".equalsIgnoreCase(provider)) return "gemini-3.5-flash-lite";
         return "gpt-6-luna";
     }
 
     public static String[] getPresetModels(String provider) {
         if ("gemini".equalsIgnoreCase(provider)) {
-            return new String[]{"gemini-2.5-flash-lite", "gemini-2.5-flash"};
+            return new String[]{"gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"};
         }
         if ("claude".equalsIgnoreCase(provider)) {
             return new String[]{"claude-haiku-4-5", "claude-sonnet-4-6"};

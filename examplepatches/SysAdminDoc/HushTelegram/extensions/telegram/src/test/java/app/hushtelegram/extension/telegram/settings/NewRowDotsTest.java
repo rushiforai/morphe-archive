@@ -439,7 +439,9 @@ public class NewRowDotsTest {
         NewRowDots.Dot[] dots = ((Spanned) text).getSpans(0, text.length(), NewRowDots.Dot.class);
         assertEquals(1, dots.length);
         assertEquals(text.length() - 1, ((Spanned) text).getSpanStart(dots[0]));
-        assertNull(title.getCompoundDrawablesRelative()[2]);
+        // The title's end holds a switch's ? at most, never the dot.
+        android.graphics.drawable.Drawable end = title.getCompoundDrawablesRelative()[2];
+        assertTrue("the dot sits by the switch", end == null || end instanceof DescriptionInfo.Mark);
         return true;
     }
 }

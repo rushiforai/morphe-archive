@@ -5,3 +5,4 @@
 # the Windows batch launchers need CRLF or cmd.exe misreads them.
 /gradlew  text eol=lf
 *.bat     text eol=crlf
+*.mp4 binary

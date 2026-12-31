@@ -42,7 +42,9 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  *
  * The fourth parameter is the stream the sound plays on, which every caller passes as the system stream. A second call at
  * the method's start hands the id and that stream to the extension and plays on the stream it answers, so the settings
- * page's volume choice reaches every sound it lists.
+ * page's volume choice reaches every sound it lists. A third, right after it, hands over the second parameter, the volume
+ * the player is set to, with the id, and the player takes the volume it answers, so the page's level (Full down to a
+ * quarter) reaches them too.
  */
 internal const val OWN_CHAT_SOUNDS = "own_chat_sounds"
 internal const val SOUND_PROVIDER = "app.hushmessenger.extension.SoundProvider"
@@ -67,6 +69,8 @@ internal fun Document.addMessageSound() {
 internal const val OWN_CHAT_SOUNDS_CALL =
     "Lapp/hushmessenger/extension/OwnChatSounds;->rawSound(Landroid/content/res/Resources;I)Landroid/content/res/AssetFileDescriptor;"
 internal const val OWN_CHAT_SOUNDS_STREAM_CALL = "Lapp/hushmessenger/extension/OwnChatSounds;->stream(II)I"
+internal const val OWN_CHAT_SOUNDS_LEVEL_CALL = "Lapp/hushmessenger/extension/OwnChatSounds;->level(FI)F"
+private const val PLAYER_VOLUME = "Landroid/media/MediaPlayer;->setVolume(FF)V"
 private const val RAW_SOUND_OPEN = "Landroid/content/res/Resources;->openRawResourceFd(I)Landroid/content/res/AssetFileDescriptor;"
 private const val RAW_SOUND_SOURCE = "Landroid/media/MediaPlayer;->setDataSource(Ljava/io/FileDescriptor;JJ)V"
 private val RAW_SOUND_READS = listOf("getFileDescriptor()Ljava/io/FileDescriptor;", "getStartOffset()J", "getLength()J", "close()V")
@@ -95,6 +99,15 @@ private fun List<Instruction>.streamCallAt(at: Int, id: Int, stream: Int): Boole
         result.opcode == Opcode.MOVE_RESULT && (result as OneRegisterInstruction).registerA == stream
 }
 
+/** Whether [this] is a call to the extension's level answer on [volume] and [id], followed by its move-result into [volume]. */
+private fun List<Instruction>.levelCallAt(at: Int, volume: Int, id: Int): Boolean {
+    val call = getOrNull(at) ?: return false
+    val result = getOrNull(at + 1) ?: return false
+    return (call.opcode == Opcode.INVOKE_STATIC || call.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+        call.rawSoundCall() == OWN_CHAT_SOUNDS_LEVEL_CALL && call.soundRegisters() == listOf(volume, id) &&
+        result.opcode == Opcode.MOVE_RESULT && (result as OneRegisterInstruction).registerA == volume
+}
+
 /** The player's sound method by its outline alone: static `(Player, F, I, I, Z)Z` on the player's own class. */
 internal fun Method.isRawSoundPlayer(): Boolean =
     AccessFlags.STATIC.isSet(accessFlags) && returnType == "Z" && implementation != null &&
@@ -113,12 +126,15 @@ internal fun Method.rawSoundSite(): RawSoundSite? {
     val code = implementation!!.instructions.toList()
     val id = implementation!!.registerCount - 3
     val stream = id + 1
+    val volume = id - 1
     val stock = code.indices.filter { code[it].opcode == Opcode.INVOKE_VIRTUAL && code[it].rawSoundCall() == RAW_SOUND_OPEN }
     val hooked = code.indices.filter { code[it].opcode == Opcode.INVOKE_STATIC && code[it].rawSoundCall() == OWN_CHAT_SOUNDS_CALL }
     val streams = code.count { it.rawSoundCall() == OWN_CHAT_SOUNDS_STREAM_CALL }
+    val levels = code.count { it.rawSoundCall() == OWN_CHAT_SOUNDS_LEVEL_CALL }
     val call = when {
-        stock.size == 1 && hooked.isEmpty() && streams == 0 -> stock.single()
-        stock.isEmpty() && hooked.size == 1 && streams == 1 && code.streamCallAt(0, id, stream) -> hooked.single()
+        stock.size == 1 && hooked.isEmpty() && streams == 0 && levels == 0 -> stock.single()
+        stock.isEmpty() && hooked.size == 1 && streams == 1 && levels == 1 && code.streamCallAt(0, id, stream) &&
+            code.levelCallAt(2, volume, id) -> hooked.single()
         else -> return null
     }
     val open = code[call] as FiveRegisterInstruction
@@ -144,7 +160,7 @@ internal fun MutableMethod.validateOwnChatSounds(): RawSoundSite = rawSoundSite(
 
 /**
  * Messenger's open of the raw sound goes through the extension, which reads the same resources and id, and the stream
- * goes through it first. The id and stream are the last parameters but one, so they sit side by side.
+ * and volume go through it first. The volume, id and stream are the second to fourth parameters, so they sit side by side.
  */
 internal fun MutableMethod.injectOwnChatSounds() {
     val site = validateOwnChatSounds()
@@ -153,6 +169,8 @@ internal fun MutableMethod.injectOwnChatSounds() {
     addInstructions(0, """
         invoke-static/range {v${site.id} .. v${site.stream}}, $OWN_CHAT_SOUNDS_STREAM_CALL
         move-result v${site.stream}
+        invoke-static/range {v${site.id - 1} .. v${site.id}}, $OWN_CHAT_SOUNDS_LEVEL_CALL
+        move-result v${site.id - 1}
     """.trimIndent())
 }
 
@@ -166,13 +184,27 @@ internal fun MutableMethod.injectOwnChatSounds() {
  *     invoke-virtual {vB, vS}, AudioAttributes$Builder;->setLegacyStreamType(I)AudioAttributes$Builder;
  *
  * The id and stream go to the extension's stream answer right before the call, and vS holds its answer from there on, so
- * the attributes get the picked stream too. Nothing between the call and the attributes writes vS.
+ * the attributes get the picked stream too. Nothing between the call and the attributes writes vS. The volume works the
+ * same way: the Runnable sets the player to the volume it passed the sound method, after the call,
+ *
+ *     invoke-virtual {vM, vVolume, vVolume}, MediaPlayer;->setVolume(F, F)V
+ *
+ * so the volume and id go to the extension's level answer before the stream's, and vVolume holds its answer from there
+ * on. Nothing between the call and the volume writes vVolume.
  */
 internal const val OWN_CHAT_SOUNDS_PREPARED = "own_chat_sounds_prepared"
 private const val LEGACY_STREAM = "Landroid/media/AudioAttributes\$Builder;->setLegacyStreamType(I)Landroid/media/AudioAttributes\$Builder;"
 
-/** The sound call's index, its id and stream registers, and whether the hook is in. */
-internal class PreparedSoundSite(val call: Int, val id: Int, val stream: Int, val hooked: Boolean)
+/** The sound call's index, its volume, id and stream registers, and whether the hook is in. */
+internal class PreparedSoundSite(val call: Int, val volume: Int, val id: Int, val stream: Int, val hooked: Boolean)
+
+/** The one call after [call] that sets [register] as the value its second argument (and, with [twice], third) takes, unwritten before it. */
+private fun List<Instruction>.setAfter(call: Int, method: String, register: Int, twice: Boolean): Boolean {
+    val set = indices.filter { this[it].opcode == Opcode.INVOKE_VIRTUAL && this[it].rawSoundCall() == method }.singleOrNull() ?: return false
+    val arguments = this[set].soundRegisters()
+    if (set < call || arguments.getOrNull(1) != register || (twice && arguments.getOrNull(2) != register)) return false
+    return (call + 1 until set).none { this[it].soundWrites(register) }
+}
 
 internal fun Method.preparedSoundSite(): PreparedSoundSite? {
     if (name != "run" || returnType != "V" || parameterTypes.isNotEmpty() || AccessFlags.STATIC.isSet(accessFlags)) return null
@@ -180,18 +212,17 @@ internal fun Method.preparedSoundSite(): PreparedSoundSite? {
     val call = code.indices.filter { code[it].callsRawSoundPlayer() }.singleOrNull() ?: return null
     val arguments = code[call].soundRegisters()
     if (arguments.size != 5) return null
+    val volume = arguments[1]
     val id = arguments[2]
     val stream = arguments[3]
-    // The extension call names both registers in four bits.
-    if (id > 15 || stream > 15 || id == stream) return null
-    val set = code.indices.filter { code[it].opcode == Opcode.INVOKE_VIRTUAL && code[it].rawSoundCall() == LEGACY_STREAM }.singleOrNull()
-        ?: return null
-    if (set < call || code[set].soundRegisters().getOrNull(1) != stream) return null
-    if ((call + 1 until set).any { code[it].soundWrites(stream) }) return null
+    // The extension calls name their registers in four bits.
+    if (id > 15 || stream > 15 || volume > 15 || setOf(volume, id, stream).size != 3) return null
+    if (!code.setAfter(call, LEGACY_STREAM, stream, twice = false) || !code.setAfter(call, PLAYER_VOLUME, volume, twice = true)) return null
     val streams = code.count { it.rawSoundCall() == OWN_CHAT_SOUNDS_STREAM_CALL }
-    val hooked = call >= 2 && code.streamCallAt(call - 2, id, stream)
-    if (streams != (if (hooked) 1 else 0)) return null
-    return PreparedSoundSite(call, id, stream, hooked)
+    val levels = code.count { it.rawSoundCall() == OWN_CHAT_SOUNDS_LEVEL_CALL }
+    val hooked = call >= 4 && code.levelCallAt(call - 4, volume, id) && code.streamCallAt(call - 2, id, stream)
+    if (streams != (if (hooked) 1 else 0) || levels != streams) return null
+    return PreparedSoundSite(call, volume, id, stream, hooked)
 }
 
 internal val preparedSoundRunners = methodCheck { _, method -> method.preparedSoundSite() != null }
@@ -206,6 +237,8 @@ internal fun MutableMethod.injectPreparedChatSounds() {
     val site = validatePreparedChatSounds()
     if (site.hooked) return
     addInstructionsAtControlFlowLabel(site.call, """
+        invoke-static {v${site.volume}, v${site.id}}, $OWN_CHAT_SOUNDS_LEVEL_CALL
+        move-result v${site.volume}
         invoke-static {v${site.id}, v${site.stream}}, $OWN_CHAT_SOUNDS_STREAM_CALL
         move-result v${site.stream}
     """.trimIndent())

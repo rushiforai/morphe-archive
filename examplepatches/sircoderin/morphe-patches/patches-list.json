@@ -1,7 +1,41 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.11",
+  "version": "1.4.0",
   "patches": [
+    {
+      "name": "Clean screenshots",
+      "description": "Keeps OpenLumen's overlay tint out of screenshots and screen recordings. Needs Android 12 or later.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.openlumen",
+          "name": "OpenLumen",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6750A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.9.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Clean search on reopen",
       "description": "Opening the search overlay again always starts a clean search with the keyboard open. Going back to it from an app you launched keeps what you typed.",
@@ -334,6 +368,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "15.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "15.4",
               "versionCodes": null,

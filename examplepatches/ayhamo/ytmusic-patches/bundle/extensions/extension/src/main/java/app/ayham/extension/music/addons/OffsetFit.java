@@ -92,6 +92,26 @@ public final class OffsetFit {
             }
         }
 
+        /**
+         * n samples of silence before any audio: what add() makes of n zeros, without running the filters.
+         */
+        public void silence(long n) {
+            if (finished || count != 0) throw new IllegalStateException("silence only before any audio");
+            if (n <= 0) return;
+            count = n;
+            while (winEnd <= count) {
+                if (nRms == rms.length) rms = Arrays.copyOf(rms, nRms * 2);
+                rms[nRms++] = 0;
+                winStart = winEnd;
+                winEnd = Math.round((nRms + 1) * ENV_WIN);
+            }
+            while (lowLast(nLow) < count) {
+                if (nLow == low.length) low = Arrays.copyOf(low, nLow * 2);
+                nLow++;
+            }
+            loudness.silence(n);
+        }
+
         /** The end of the audio: the stream's tail is read with silence after the last sample. */
         public void finish() {
             if (finished) return;
@@ -117,10 +137,15 @@ public final class OffsetFit {
             long k0 = lowQ(n) + LOW_FIRST[p];
             double[] taps = LOW_TAPS[p];
             double s = 0;
-            for (int i = 0; i < taps.length; i++) {
-                long k = k0 + i;
-                if (k < 0 || k >= count) continue;   // outside the file: silence
-                s += ring[(int) (k & MASK)] * taps[i];
+            if (k0 >= 0 && k0 + taps.length <= count) {
+                int from = (int) (k0 & MASK);
+                for (int i = 0; i < taps.length; i++) s += ring[(from + i) & MASK] * taps[i];
+            } else {
+                for (int i = 0; i < taps.length; i++) {
+                    long k = k0 + i;
+                    if (k < 0 || k >= count) continue;   // outside the file: silence
+                    s += ring[(int) (k & MASK)] * taps[i];
+                }
             }
             if (nLow == low.length) low = Arrays.copyOf(low, nLow * 2);
             low[nLow++] = (float) s;
@@ -465,6 +490,8 @@ public final class OffsetFit {
         private final int blk, hop;
         private final float[] ring;
         private long count;
+        /** Where the next sample goes in the ring, and how many are left to the next block's end. */
+        private int at, left;
         private double[] z = new double[256];
         private int nz;
 
@@ -480,28 +507,36 @@ public final class OffsetFit {
             blk = (int) Math.round(0.4 * rate);
             hop = (int) Math.round(0.1 * rate);
             ring = new float[blk];
+            left = blk;
         }
 
         public void add(float v) {
             double[] s = shelf;
-            double y = (s[0] * v + s[1] * sx1 + s[2] * sx2 - s[4] * sy1 - s[5] * sy2) / s[3];
+            double y = s[0] * v + s[1] * sx1 + s[2] * sx2 - s[4] * sy1 - s[5] * sy2;   // (s[3] is 1)
             sx2 = sx1;
             sx1 = v;
             sy2 = sy1;
             sy1 = y;
             float o = (float) y;
             double[] h = high;
-            double k = (h[0] * o + h[1] * hx1 + h[2] * hx2 - h[4] * hy1 - h[5] * hy2) / h[3];
+            double k = h[0] * o + h[1] * hx1 + h[2] * hx2 - h[4] * hy1 - h[5] * hy2;
             hx2 = hx1;
             hx1 = o;
             hy2 = hy1;
             hy1 = k;
-            ring[(int) (count % blk)] = (float) k;
+            ring[at] = (float) k;
+            if (++at == blk) at = 0;
             count++;
-            if (count >= blk && (count - blk) % hop == 0) {
+            if (--left == 0) {
+                left = hop;
+                // oldest first: the order of the sum is part of the result
                 double e = 0;
-                for (long i = count - blk; i < count; i++) {
-                    double q = ring[(int) (i % blk)];
+                for (int i = at; i < blk; i++) {
+                    double q = ring[i];
+                    e += q * q;
+                }
+                for (int i = 0; i < at; i++) {
+                    double q = ring[i];
                     e += q * q;
                 }
                 if (nz == z.length) z = Arrays.copyOf(z, nz * 2);
@@ -511,6 +546,17 @@ public final class OffsetFit {
 
         public void add(float[] x, int off, int len) {
             for (int i = off; i < off + len; i++) add(x[i]);
+        }
+
+        /** n zeros before any audio: every filter stays at rest, so only the blocks (of 0) and the place in them count. */
+        void silence(long n) {
+            if (count != 0) throw new IllegalStateException("silence only before any audio");
+            count = n;
+            int blocks = n < blk ? 0 : (int) ((n - blk) / hop) + 1;
+            if (nz + blocks > z.length) z = Arrays.copyOf(z, Math.max(z.length * 2, nz + blocks));
+            nz += blocks;
+            at = (int) (n % blk);
+            left = n < blk ? (int) (blk - n) : hop - (int) ((n - blk) % hop);
         }
 
         private static double L(double v) {
@@ -601,15 +647,21 @@ public final class OffsetFit {
 
             // j between samples j and j + 1: looked at when either is over the floor
             void look(long j) {
-                double trig = Math.max(Math.abs(at(j)), Math.abs(at(j + 1)));
+                // every sample the taps read is in the ring: its bounds are looked at once
+                boolean whole = j - TP_H + 1 >= 0 && j + TP_H < count;
+                double trig = whole ? Math.max(Math.abs(ring[(int) (j & 63)]), Math.abs(ring[(int) ((j + 1) & 63)]))
+                        : Math.max(Math.abs(at(j)), Math.abs(at(j + 1)));
                 if (trig < floorLin) return;
                 double over = 0;
+                int from = (int) ((j - TP_H + 1) & 63);
                 for (int p = 1; p < 4; p++) {
                     double[] taps = TP_TAPS[p];
                     double s = 0;
-                    for (int i = 0; i < taps.length; i++) s += at(j - TP_H + 1 + i) * taps[i];
+                    if (whole) for (int i = 0; i < taps.length; i++) s += ring[(from + i) & 63] * taps[i];
+                    else for (int i = 0; i < taps.length; i++) s += at(j - TP_H + 1 + i) * taps[i];
                     over = Math.max(over, Math.abs(s));
                 }
+                if (over <= samplePeak) return;   // the answer is never under the sample peak
                 int bin = (int) Math.min(BINS - 1, Math.max(0, Math.floor((20 * Math.log10(trig) - FLOOR_DB) / STEP_DB)));
                 if (over > binPeak[bin]) binPeak[bin] = over;
             }

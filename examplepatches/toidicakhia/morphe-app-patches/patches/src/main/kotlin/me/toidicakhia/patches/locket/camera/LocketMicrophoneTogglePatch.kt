@@ -65,7 +65,8 @@ val locketMicrophoneTogglePatch = patch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    dependsOn(locketRecordVideoPatch, locketMicrophonePermissionPatch, locketCameraControlsPatch)
+    dependsOn(locketRecordVideoPatch, locketMicrophonePermissionPatch, locketCameraControlsPatch,
+        locketViewfinderDrawerPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

@@ -2030,3 +2030,96 @@ UI size,界面大小
 "Makes PineDrama's whole interface smaller, text and buttons alike, so more fits on screen. 100 leaves it as it is. Restart PineDrama to see the change.",把 PineDrama 的整个界面缩小，文字和按钮一起变小，屏幕上能放下更多内容。100 表示保持原样。重新启动 PineDrama 以查看更改.
 "TikTok can see the switches with a red !, so leave those off if you'd rather play it safe.",TikTok 能看到标有红色 ! 的开关，如果你想稳妥一些，请保持关闭.
 See them,查看
+Hide TikTok's sticker sets,隐藏 TikTok 的贴纸集
+"TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.",TikTok 自己的贴纸集不再显示在评论和聊天的贴纸面板中，包括它为你添加的和贴纸商店里的。你创建的贴纸集会保留.
+Hide the hashtag page button,隐藏话题页上的按钮
+Hide the button at the bottom of a hashtag page that opens the camera to post a video with that hashtag.,隐藏话题页底部用来打开相机、发布带有该话题的视频的按钮.
+Hide search words in captions,隐藏文案中的搜索词
+"PineDrama puts a dotted line under some words in a caption, and tapping one opens a search. With this on they're plain text, and a tap on them does what it does on the rest of the caption.",PineDrama 会在文案中的一些词下面加上虚线，点按这些词会打开搜索。开启后它们只是普通文字，点按时与点按文案的其他部分效果相同.
+Hide hashtags in captions,隐藏文案中的话题标签
+"Leave the hashtags out of captions, on videos and photo posts. The rest of the text stays, and a caption with nothing but hashtags takes no room.",在视频和照片帖子的文案中去掉话题标签。其余文字保留，只有话题标签的文案不占位置.
+Hide See translation under captions,隐藏文案下方的“查看翻译”
+"Hide the See translation link under captions, on videos and photo posts, and the Translating and See original texts that take its place. A caption PineDrama translates by itself still shows translated.",隐藏视频和照片帖子文案下方的“查看翻译”链接，以及取代它的“正在翻译”和“查看原文”文字。PineDrama 自动翻译的文案仍显示译文.
+Split the Activity page,拆分活动页面
+"Show your newest comments at the top of the Activity page and likes below, each scrolling on its own. The bar between them swaps the two lists or hides the lower one until you bring it back. Picking another list from Activity still shows just that list. Applies the next time the page opens.",在活动页面顶部显示你最新的评论，下方显示点赞，两部分各自滚动。中间的栏可以交换两个列表，或隐藏下方的列表直到你重新显示。在“活动”中选择其他列表时仍只显示该列表。下次打开该页面时生效.
+Swap lists,交换列表
+Likes,获赞
+Hide comments,隐藏评论
+Hide likes,隐藏点赞
+Show comments,显示评论
+Show likes,显示点赞
+Smaller text sizes,更小的文字大小
+"Adds three stops below the smallest size on PineDrama's own Text size slider, in Settings and privacy > Accessibility. Pick one there, then restart PineDrama.",在 PineDrama 自带的“文字大小”滑块（“设置与隐私 > 辅助功能”）上，在最小字号之下再加三档。在那里选一档，然后重启 PineDrama.
+Some episodes didn't load. Try again.,部分剧集未能加载，请重试.
+Translate,翻译
+Show original,显示原文
+Translating…,正在翻译…
+Couldn't translate this message. Try again.,无法翻译此消息，请重试.
+PineDrama has no translation for this comment.,PineDrama 没有这条评论的翻译.
+Comment translation languages,评论翻译语言
+"Enter codes like es, en. Tap Translate under a comment or reply to see each language. Leave blank to turn it off.","输入语言代码，如 es, en。点按评论或回复下方的翻译，即可查看每种语言的译文。留空可关闭此功能."
+Group likes per comment,按评论合并点赞
+"Show one row for each comment or video people liked, with everyone who liked it counted, instead of a new row for every few likes. Applies the next time the Likes list loads.",每条被点赞的评论或视频只显示一行，并计入所有点赞的人，而不是每隔几个赞就新增一行。下次加载点赞列表时生效.
+Show Translate on paused videos,在暂停的视频上显示“翻译”
+The picture couldn't be read. Try again.,无法读取图片。请重试.
+No app here reads pictures. Install the Google app.,没有可读取图片的应用。请安装 Google 应用.
+"Add a Translate button beside the play icon while a video is paused. The picture opens in Google Translate or Google Lens, so it goes to Google.",视频暂停时，在播放图标旁添加“翻译”按钮。画面会在 Google 翻译或 Google 智能镜头中打开，因此会发送给 Google.
+Sign in to PineDrama first,请先登录 PineDrama
+A removal is already running,已有移除任务在进行
+Stop,停止
+Removing reposts in %1$d,%1$d 秒后移除转发
+Removing notifications in %1$d,%1$d 秒后删除通知
+Removing Favorites in %1$d,%1$d 秒后移出收藏
+Removing all reposts in %1$d,%1$d 秒后移除所有转发
+Removing all notifications in %1$d,%1$d 秒后删除所有通知
+Clearing Favorites in %1$d,%1$d 秒后清空收藏
+Reposts removed: %1$d,已移除转发：%1$d
+Notifications removed: %1$d,已删除通知：%1$d
+Favorites removed: %1$d,已移出收藏：%1$d
+Removed: %1$s,已删除：%1$s
+Skipped %1$s: %2$s,已跳过 %1$s：%2$s
+PineDrama refused it (code %1$d),PineDrama 拒绝了（代码 %1$d）
+PineDrama refused it,PineDrama 拒绝了
+Left %1$s: no date,已保留 %1$s：无日期
+"Done. %1$d removed, %2$d skipped.",完成。已移除 %1$d 项，跳过 %2$d 项.
+"Stopped. %1$d removed, %2$d skipped.",已停止。已移除 %1$d 项，跳过 %2$d 项.
+"PineDrama refused. %1$d removed, %2$d skipped.",PineDrama 拒绝了请求。已移除 %1$d 项，跳过 %2$d 项.
+"Network error. %1$d removed, %2$d skipped.",网络错误。已移除 %1$d 项，跳过 %2$d 项.
+Not available on this PineDrama version,此 PineDrama 版本不支持
+Skipped one with no date,已跳过 1 项无日期的内容
+Skipped %1$s with no date,已跳过 %1$s 项无日期的内容
+Nothing to remove,没有可移除的内容
+Done. %1$d removed.,完成。已移除 %1$d 项.
+Stopped. %1$d removed.,已停止。已移除 %1$d 项.
+PineDrama refused. %1$d removed.,PineDrama 拒绝了请求。已移除 %1$d 项.
+Network error. %1$d removed.,网络错误。已移除 %1$d 项.
+Cancelled,已取消
+Paused while PineDrama wasn't on screen,PineDrama 不在屏幕上时已暂停
+PineDrama's answer: %1$s,PineDrama 的回复：%1$s
+"It keeps going if you close this box, and pauses while PineDrama isn't on screen.",关闭此框后仍会继续，PineDrama 不在屏幕上时会暂停.
+Remove all reposts,移除所有转发
+Remove all notifications,删除所有通知
+Clear Favorites,清空收藏
+Checked: %1$d,已检查：%1$d
+Older than %1$s,早于 %1$s
+Newer than %1$s,晚于 %1$s
+From %1$s to %2$s,%1$s 至 %2$s
+Everything,全部
+Only videos posted before %1$s,仅限 %1$s 之前发布的视频
+Only ones older than %1$s,仅限早于 %1$s 的内容
+Only videos posted after %1$s,仅限 %1$s 之后发布的视频
+Only ones newer than %1$s,仅限晚于 %1$s 的内容
+Only videos posted %1$s to %2$s,仅限 %1$s 至 %2$s 发布的视频
+Only ones from %1$s to %2$s,仅限 %1$s 至 %2$s 的内容
+Removes every repost from your account one after another.,逐一删除你账号中的所有转发.
+Deletes every notification on your Activity page one after another.,逐条删除活动页面上的每条通知.
+Removes every video from Favorites one after another. A date range goes by the video's post date.,逐个将视频移出收藏。日期范围按视频的发布日期计算.
+Older than a date,早于某个日期
+Newer than a date,晚于某个日期
+Between two dates,两个日期之间
+Date range,日期范围
+Pick a day,选择日期
+Pick the first day,选择开始日期
+Pick the last day,选择结束日期
+Clean up your account,清理你的账号
+"Reposts and notifications go by when they were made. Favorites go by the video's post date, since PineDrama doesn't say when you saved one.",转发和通知按其产生的时间计算。收藏按视频的发布日期计算，因为 PineDrama 不会告知你何时收藏了视频.

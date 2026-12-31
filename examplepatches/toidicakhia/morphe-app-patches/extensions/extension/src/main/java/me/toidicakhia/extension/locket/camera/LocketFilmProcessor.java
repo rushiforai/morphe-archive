@@ -57,6 +57,9 @@ final class LocketFilmProcessor {
 
     static int applyToPixelPacked(Preset preset, int r, int g, int b, int x, int y, int width, int height,
             double exposure, double[] scratchRgb) {
+        if (preset.pixelPalette != null && preset.pixelPalette.length > 0) {
+            return nearestPaletteColor(r, g, b, preset.pixelPalette);
+        }
         gradePixelInto(preset, r, g, b, exposure, scratchRgb);
         double red = scratchRgb[0];
         double green = scratchRgb[1];
@@ -454,13 +457,15 @@ final class LocketFilmProcessor {
                 lutInPlace(work, LocketLutStore.load(preset));
             } else if ("lofi".equals(preset.id)) {
                 lofiKernelInPlace(work, preset);
+            } else if (preset.pixelPalette != null && preset.pixelPalette.length > 0) {
+                mosaicInPlace(work, preset.pixelTiles, preset.pixelPalette);
             } else {
                 if (preset.fisheyeK != 0 || preset.barrel != 0 || preset.ca > 0.001) {
                     warpInPlace(work, preset);
                 }
                 gradeLoopInPlace(work, preset);
                 if (preset.pixelTiles > 0) {
-                    mosaicInPlace(work, preset.pixelTiles);
+                    mosaicInPlace(work, preset.pixelTiles, null);
                 }
                 if (preset.sharpAmount > 0) {
                     sharpenInPlace(work, preset);
@@ -560,17 +565,17 @@ final class LocketFilmProcessor {
         }
     }
 
-    private static void mosaicInPlace(Bitmap bitmap, int tiles) {
+    private static void mosaicInPlace(Bitmap bitmap, int tiles, int[] palette) {
         int width = bitmap.getWidth();
         int height = bitmap.getHeight();
         int[] pixels = new int[width * height];
         bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
-        mosaicPixels(pixels, width, height, tiles);
+        mosaicPixels(pixels, width, height, tiles, palette);
         bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
     }
 
-    /** Replaces square tiles with their average colour; {@code tiles} fit across the short side. */
-    static void mosaicPixels(int[] pixels, int width, int height, int tiles) {
+    /** Averages square tiles across the short side and optionally maps each average to a fixed palette. */
+    static void mosaicPixels(int[] pixels, int width, int height, int tiles, int[] palette) {
         double step = Math.max(1.0, Math.min(width, height) / (double) tiles);
         for (int row = 0; (int) (row * step) < height; row++) {
             int top = (int) (row * step);
@@ -578,24 +583,57 @@ final class LocketFilmProcessor {
             for (int col = 0; (int) (col * step) < width; col++) {
                 int left = (int) (col * step);
                 int right = Math.min(width, (int) ((col + 1) * step));
+                long alpha = 0;
                 long r = 0;
                 long g = 0;
                 long b = 0;
                 for (int y = top; y < bottom; y++) {
                     for (int x = left; x < right; x++) {
                         int argb = pixels[y * width + x];
-                        r += (argb >> 16) & 0xFF;
-                        g += (argb >> 8) & 0xFF;
-                        b += argb & 0xFF;
+                        // Palette styles average premultiplied color, so invisible pixels
+                        // cannot darken a tile. The original mosaic treats input as opaque.
+                        int weight = palette == null ? 255 : argb >>> 24;
+                        alpha += weight;
+                        r += ((argb >> 16) & 0xFF) * weight;
+                        g += ((argb >> 8) & 0xFF) * weight;
+                        b += (argb & 0xFF) * weight;
                     }
                 }
                 int count = (bottom - top) * (right - left);
-                int average = 0xFF000000 | (int) (r / count) << 16 | (int) (g / count) << 8 | (int) (b / count);
+                int tile = 0;
+                if (alpha > 0) {
+                    int red = (int) (r / alpha);
+                    int green = (int) (g / alpha);
+                    int blue = (int) (b / alpha);
+                    int rgb = palette == null || palette.length == 0
+                            ? (red << 16) | (green << 8) | blue
+                            : nearestPaletteColor(red, green, blue, palette);
+                    tile = ((int) (alpha / count) << 24) | rgb;
+                }
                 for (int y = top; y < bottom; y++) {
-                    java.util.Arrays.fill(pixels, y * width + left, y * width + right, average);
+                    java.util.Arrays.fill(pixels, y * width + left, y * width + right, tile);
                 }
             }
         }
+    }
+
+    private static int nearestPaletteColor(int red, int green, int blue, int[] palette) {
+        if (palette == null || palette.length == 0) {
+            return (red << 16) | (green << 8) | blue;
+        }
+        int closest = palette[0];
+        int minDistance = Integer.MAX_VALUE;
+        for (int rgb : palette) {
+            int dr = red - ((rgb >> 16) & 0xFF);
+            int dg = green - ((rgb >> 8) & 0xFF);
+            int db = blue - (rgb & 0xFF);
+            int distance = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+            if (distance < minDistance) {
+                minDistance = distance;
+                closest = rgb;
+            }
+        }
+        return closest;
     }
 
     private static void gradeLoopInPlace(Bitmap bitmap, Preset preset) {

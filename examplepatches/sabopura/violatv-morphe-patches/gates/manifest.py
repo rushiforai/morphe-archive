@@ -17,7 +17,6 @@ import json
 import os
 import pathlib
 import re
-import struct
 import subprocess
 import sys
 import zipfile

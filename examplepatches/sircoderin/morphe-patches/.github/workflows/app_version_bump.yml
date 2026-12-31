@@ -1,7 +1,7 @@
 name: Support new app versions
 
-# Once a day, check the patched apps' release sources (APKMirror feed or the
-# project's GitHub releases) for new versions. When one
+# Once a day, check the patched apps' release sources (APKMirror feed, APKCube
+# API or the project's GitHub releases) for new versions. When one
 # appears, add it to the supported versions on main and start a release, so
 # Morphe Manager shows "App update available".
 
@@ -26,8 +26,11 @@ jobs:
 
       - name: Check feeds and update Constants.kt
         id: bump
+        # Apps that were read fine still get released; the last step reports the failure.
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APKCUBE_API_KEY: ${{ secrets.APKCUBE_API_KEY }}
         run: python3 .github/scripts/bump_app_versions.py
 
       - name: Commit and push
@@ -45,3 +48,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run release.yml --ref main
+
+      - name: Fail if an app could not be checked
+        if: steps.bump.outcome == 'failure'
+        run: |
+          echo "::error::At least one app could not be checked. See the 'Check feeds and update Constants.kt' step."
+          exit 1

@@ -1,9 +1,9 @@
 {
-  "created_at": "2026-12-29T15:04:45Z",
-  "description": "Zalo Zen 2.9.0.1 (Zalo 26.12.02.r1, 26.12.01 · 9 bản vá)\n\n**Zalo Zen 2.9.0.1**\n\n## ✨ Nova kính mờ\n\n- **Kính mờ**: Bật sẵn cho Nova. Muốn nền đặc thì đổi ở Kiểu nền trong tuỳ chỉnh Nova.\n- **Trong chat**: Tin nhắn trôi mờ dưới thanh trên và ô soạn, cần Android 12 trở lên.\n\n### Loom beta\n\n- [Mới] Bảng thẻ đi theo ngón tay khi vuốt, chụm hai ngón để đổi cỡ thẻ\n- [Mới] Số chưa đọc trên từng bộ lọc, chấm xanh khi người đó đang hoạt động\n- [Fix] Danh sách nhảy chỗ khi có tin mới lúc đang cuộn\n\n### Sửa lỗi\n\n- [Fix] Bản ghi âm cuộc gọi không lưu được trên một số máy Android mới\n- [Fix] Mất bản ghi cuộc gọi video khi nén lỗi\n- [Fix] Nhập mã khôi phục két làm bản ghi mới không mở được\n- [Fix] Không mở được trang cá nhân và mã QR từ ảnh đại diện của mình\n- [Fix] Khối quảng cáo ở trang Cá nhân chưa ẩn được\n\n### Thay đổi khác\n\n- **Mèo**: Đã bỏ khỏi bánh răng và ảnh đại diện\n- **Thiết lập**: Popup lần đầu gọn hơn, có hai lối Dùng ngay và Tự thiết lập\n- **Ứng dụng Zen**: Giới thiệu Zép Lào, Zenboard và ZenBook kèm nút tải bản mới nhất\n\nDành cho Zalo 26.12.02.r1 ARM64. Chọn APK chính hoặc tệp có chữ Clone để cập nhật đúng bản đang dùng.\n",
-  "download_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.9.0.1/patches-2.9.0.1.mpp",
+  "created_at": "2026-12-30T09:06:49Z",
+  "description": "Zalo Zen 2.9.0.5 (Zalo 26.12.02.r1, 26.12.01 · 9 bản vá)\n\n**Zalo Zen 2.9.0.5**\n\n## ✨ Loom mượt hơn\n\n- [Mới] Vuốt qua tab: trang kế bên trượt liền theo ngón tay\n- [Mới] Chạm vào cuộc trò chuyện: thẻ phóng to rồi mở khung chat\n- [Fix] Thanh dưới nhảy lên giữa màn hình khi gõ phím trên Fold\n- [Fix] Bảng thẻ nháy khi gập, mở máy hoặc chụm hai ngón\n- [Fix] Giờ và pin khó đọc trên nền sáng\n\n### Sửa lỗi chung\n\n- [Fix] Menu của nút + cạnh thanh tìm kiếm nằm ngoài màn hình\n- **Pin**: Nova nghỉ khi Zalo ẩn, mở lại là cập nhật ngay\n\nDành cho Zalo 26.12.02.r1 ARM64. Chọn APK chính hoặc tệp có chữ Clone để cập nhật đúng bản đang dùng.\n",
+  "download_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.9.0.5/patches-2.9.0.5.mpp",
   "signature_download_url": "",
-  "version": "2.9.0.1",
+  "version": "2.9.0.5",
   "patches": [
     {
       "name": "Chặn quảng cáo",

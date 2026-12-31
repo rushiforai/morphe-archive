@@ -11,6 +11,9 @@ version=$profile
 if [[ $profile == 8219 ]]; then version=17.82.19.ve.arm64; fi
 [[ $version =~ ^[0-9]+[.][0-9]+[.][0-9]+[.](sa|ve)[.]arm64$ ]] || fail "Use a supported Google version name"
 json="$ROOT/docs/versions/com.google.android.googlequicksearchbox/$version.json"
+if [[ $version == 17.82.19.ve.arm64 || $version == 17.82.15.ve.arm64 ]]; then
+  json="$ROOT/docs/versions/retired/com.google.android.googlequicksearchbox/$version.json"
+fi
 require_file "$json"
 [[ $3 == - ]] || require_file "$3"
 require_file "$4"

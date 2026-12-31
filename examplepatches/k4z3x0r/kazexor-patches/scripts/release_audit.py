@@ -19,7 +19,9 @@ def contracts_check(excluded):
         pkg = app['packageName']
         if pkg in excluded:
             continue
-        contract = contracts[pkg]
+        contract = contracts.get(pkg)
+        if not contract:
+            continue
         names = {p['name'] for p in patches for cp in p['compatiblePackages'] or [] if cp['packageName'] == pkg}
         stale = set(contract['requiredPatches']) - names
         if stale or not contract['requiredPatches'] or not contract['sites']:

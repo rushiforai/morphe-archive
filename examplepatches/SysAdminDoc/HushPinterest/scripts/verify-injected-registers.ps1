@@ -198,7 +198,8 @@ if ($FromDevice -or $Serial) { $adbPath = Resolve-Adb -Explicit $Adb }
 
 if ($FromDevice) {
     if (-not $Serial) { throw '-FromDevice needs -Serial so it cannot pull from somebody else''s phone.' }
-    $paths = @(& $adbPath -s $Serial shell pm path $package 2>&1 |
+    $adbTarget = Resolve-HushPinterestAdbTarget -Adb $adbPath -Serial $Serial
+    $paths = @(& $adbPath -s $adbTarget shell pm path $package 2>&1 |
         ForEach-Object { "$_" } | Where-Object { $_ -match '^package:' })
     if ($paths.Count -eq 0) { throw "Pinterest ($package) is not installed on $Serial." }
     if ($paths.Count -ne 1) {
@@ -209,7 +210,7 @@ if ($FromDevice) {
     $onDevice = ($paths[0] -replace '^package:', '').Trim()
     $PatchedApk = Join-Path $work 'patched-installed.apk'
     Write-Host "[registers] pulling $onDevice"
-    & $adbPath -s $Serial pull $onDevice $PatchedApk | Out-Null
+    & $adbPath -s $adbTarget pull $onDevice $PatchedApk | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Could not pull the installed APK from $Serial." }
 }
 

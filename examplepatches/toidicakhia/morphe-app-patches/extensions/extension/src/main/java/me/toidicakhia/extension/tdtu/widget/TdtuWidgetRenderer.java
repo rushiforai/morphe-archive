@@ -4,6 +4,7 @@
  */
 package me.toidicakhia.extension.tdtu.widget;
 
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
@@ -700,7 +701,9 @@ public final class TdtuWidgetRenderer {
         icon(view, "badge_icon", event.exam ? Icon.EXAM : Icon.CLOCK, 22,
                 event.exam ? pair(light.onTertiary, dark.onTertiary) : onPrimary);
 
-        boolean clock = c.unit == Unit.CLOCK && Build.VERSION.SDK_INT >= 24;
+        // A late redraw would let the clock run below zero, so without exact alarms the time is fixed.
+        boolean exact = TdtuWidgets.exact(ctx.getSystemService(AlarmManager.class));
+        boolean clock = c.unit == Unit.CLOCK && Build.VERSION.SDK_INT >= 24 && exact;
         // The chronometer takes the line; the content description still says starts or ends.
         show(view, "value", !(tight && clock));
         String value;
@@ -711,6 +714,8 @@ public final class TdtuWidgetRenderer {
             value = TdtuM3eStrings.format(c.running ? "widget_ends_hours" : "widget_in_hours", c.amount);
         } else if (clock) {
             value = TdtuM3eStrings.get(c.running ? "widget_ends_soon" : "widget_starts_soon");
+        } else if (!exact) {
+            value = times(event);
         } else {
             value = TdtuM3eStrings.format(c.running ? "today_minutes_left" : "widget_in_minutes", c.amount);
         }

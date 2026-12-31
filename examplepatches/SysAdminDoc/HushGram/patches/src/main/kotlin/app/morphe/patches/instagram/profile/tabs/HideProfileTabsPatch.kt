@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -20,6 +21,7 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
@@ -28,9 +30,14 @@ import app.morphe.patches.instagram.stories.seen.hashedIdGetters
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patches.instagram.misc.extension.modelUser
 
@@ -38,6 +45,10 @@ private const val PATCH = "Hide profile tabs"
 internal const val PROFILE_TABS = "$EXTENSION_PACKAGE/profile/ProfileTabs;"
 internal const val TABS_HOOK = "$PROFILE_TABS->tabs(Ljava/lang/Object;Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;"
 internal const val PROFILE_MADE = "$PROFILE_TABS->made(Ljava/lang/Object;Ljava/lang/Object;)V"
+internal const val MODEL_ID = "modelId"
+
+/** The key of a GraphQL tree's "id" field, the hash of its name, which Instagram reads a profile's ID with. */
+internal const val TREE_ID_KEY = 0xd1b
 
 private const val LIST = "Ljava/util/List;"
 private const val OBJECT = "Ljava/lang/Object;"
@@ -63,9 +74,10 @@ internal val PROFILE_TAB_KEYS = listOf(
  * method returns it, with the builder (which keeps the signed-in session) and the profile's user,
  * so a tab is dropped by its key and not by where it sits, and the extension can tell your own
  * profile by comparing the two accounts' IDs. The grid is never offered. With a single tab left
- * Instagram draws no strip, as it does for an account that only has a grid. From 459 the builder
- * takes a profile model Instagram makes from the user, so the maker tells the extension which user
- * each one came from.
+ * Instagram draws no strip, as it does for an account that only has a grid. The builder takes a
+ * profile model Instagram makes from the user (`LX/0Ake;->A01` takes a `LX/0ANb;` on 386614099), so
+ * the maker tells the extension which user each one came from. A model it lost track of has its ID
+ * read off its GraphQL tree, the way Instagram reads it ([findModelId]).
  */
 @Suppress("unused")
 val hideProfileTabsPatch = patch(
@@ -104,9 +116,17 @@ internal class TabListSite(
     val scratch: List<Int>,
     val session: String,
     val userId: String,
-    /** Where the builder takes a profile model made from the user (459 on), the maker of it; else null. */
-    val maker: ProfileMakerSite? = null,
+    /** The maker of the profile model the builder takes, made from the user. */
+    val maker: ProfileMakerSite,
+    /** How Instagram reads the ID off that model, or null when this build's read wasn't found. */
+    val modelId: ModelIdSite?,
 )
+
+/**
+ * How Instagram reads a profile's ID off the model the builder takes: the [field] of the model's
+ * [base] keeping the profile's GraphQL tree, and the tree's [getter] of a string field by its key.
+ */
+internal class ModelIdSite(val base: String, val field: String, val getter: String)
 
 /**
  * The static method making the builder's profile model from a user: its returns, each with the
@@ -121,15 +141,14 @@ internal class ProfileMakerSite(
 )
 
 /**
- * Finds the builder of a profile's tab keys: the one method taking a user, or a model of the profile
- * (459 on), and answering a list that names all four of [PROFILE_TAB_KEYS]. It has to be the only
- * one, and return in one place, with nothing jumping onto that return, since a jump keeps its
- * target on the original instruction and would skip the hook. The builder and what it takes have to
- * be in their own registers there, the builder's class has to keep one signed-in session, and the
- * user's ID has to come from the one getter its hashCode() asks. When the builder takes a profile
- * model, the code asking it for the tabs has to make that model from a user with one static method
- * ([findProfileMaker]). Fails before anything changes when any of that isn't so, since that's an
- * update this patch hasn't seen.
+ * Finds the builder of a profile's tab keys: the one method taking a model of the profile and
+ * answering a list that names all four of [PROFILE_TAB_KEYS]. It has to be the only one, and return
+ * in one place, with nothing jumping onto that return, since a jump keeps its target on the original
+ * instruction and would skip the hook. The builder and what it takes have to be in their own
+ * registers there, the builder's class has to keep one signed-in session, and the user's ID has to
+ * come from the one getter its hashCode() asks. The code asking it for the tabs has to make the model
+ * from a user with one static method ([findProfileMaker]). Fails before anything changes when any of
+ * that isn't so, since that's an update this patch hasn't seen.
  */
 internal fun findTabList(): TabListSite {
     val found = classesLoadingString(PROFILE_TAB_KEYS.last()).flatMap { holder ->
@@ -141,7 +160,7 @@ internal fun findTabList(): TabListSite {
     val (holder, builder) = found.singleOrNull()
         ?: refuse("expected one builder of a profile's tab keys, found ${found.size}")
     val profile = builder.parameterTypes.single().toString()
-    val maker = if (profile == USER) null else findProfileMaker(builder, profile)
+    val maker = findProfileMaker(builder, profile)
     val where = "${builder.definingClass}->${builder.name}"
     val code = builder.implementation?.instructions?.toList().orEmpty()
     val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
@@ -155,8 +174,9 @@ internal fun findTabList(): TabListSite {
     builder.requireParameterIntact(PATCH, 0, listOf(at))
     val self = builder.localRegisterCount()
     val user = builder.parameterRegisterNumber(0)
-    // 458's builder keeps nineteen registers, which puts this and the user past v15, where a call
-    // can't name them. Each one up there is copied to a local nothing reads at the return.
+    // A builder keeping more than sixteen registers puts this and the model past v15, where a call
+    // can't name them, so each one up there is copied to a local nothing reads at the return. 460's
+    // keeps fifteen (`LX/0Ake;->A01` on 386614099, the same on the other three), so none is.
     val read = listOf(self, user, register)
     val scratch = builder.freeLocalsAt(PATCH, at, read.count { it > 15 }, except = read)
 
@@ -191,7 +211,80 @@ internal fun findTabList(): TabListSite {
     return TabListSite(
         builder.definingClass, builder.name, builder.parameterTypes.map(CharSequence::toString), at, register,
         self, user, scratch, "${holder.type}->${session.name}:$SIGNED_IN", "$USER->$idGetter()$STRING", maker,
+        findModelIdOrWarn(profile),
     )
+}
+
+/**
+ * Finds how Instagram reads the ID off a [profile] model. On 460 the model (`LX/0ANb;` on 386614099)
+ * holds no user, only its base's GraphQL tree of the user, and Instagram reads the profile's ID with a
+ * static method taking the base whose whole body asks the tree's string getter for the "id" field by
+ * its key ([TREE_ID_KEY]): `LX/08mW;->A05(LX/07hF;)` on 386614099, which keeps it in the tree's own class
+ * on most builds and in other classes on others (two of them on 386614048). The base, its field and
+ * the tree's type have to be public for the extension to read them, and every such read has to ask the
+ * same getter of the same field.
+ */
+internal fun findModelId(profile: String): ModelIdSite {
+    val model = classDefByOrNull(profile) ?: refuse("$profile isn't in this build")
+    val base = model.superclass?.takeIf { it != OBJECT } ?: refuse("$profile has no model base")
+    val baseClass = classDefByOrNull(base) ?: refuse("$base, the base of $profile, isn't in this build")
+    val reads = baseClass.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type.startsWith("L") }.flatMap { field ->
+        classesAccessing(base, field.name, Opcode.IGET_OBJECT).flatMap { it.methods }.mapNotNull { idRead(it, base, field) }
+    }.distinctBy { "${it.first.name}->${it.second}" }
+    val (field, getter) = reads.singleOrNull()
+        ?: refuse("expected one way Instagram reads the ID off $base, found ${reads.map { "${it.first.name}->${it.second}" }}")
+    val tree = classDefByOrNull(field.type) ?: refuse("${field.type}, the tree $base keeps, isn't in this build")
+    if (!AccessFlags.PUBLIC.isSet(baseClass.accessFlags) || !AccessFlags.PUBLIC.isSet(field.accessFlags) ||
+        !AccessFlags.PUBLIC.isSet(tree.accessFlags)
+    ) {
+        refuse("$base->${field.name} isn't public, so the extension can't read the profile's ID")
+    }
+    return ModelIdSite(base, "$base->${field.name}:${field.type}", "${field.type}->$getter(I)$STRING")
+}
+
+/** [findModelId], or null with a note, so the tabs still go by the user each model was made from. */
+private fun findModelIdOrWarn(profile: String): ModelIdSite? = try {
+    findModelId(profile)
+} catch (refusal: PatchException) {
+    patchLog.info("${refusal.message}. $PATCH tells your own profile only by the user each model was made from.")
+    null
+}
+
+/**
+ * [field] and the name of the tree's getter [method] asks when its whole body is Instagram's ID read
+ * of [base]: the tree out of [field] of its one parameter and the [TREE_ID_KEY] in either order, the
+ * getter called with both, and its answer returned.
+ */
+private fun idRead(method: Method, base: String, field: Field): Pair<Field, String>? {
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != STRING ||
+        method.parameterTypes.map(CharSequence::toString) != listOf(base)
+    ) {
+        return null
+    }
+    val implementation = method.implementation ?: return null
+    val code = implementation.instructions.filter { it.opcode != Opcode.NOP }
+    if (code.size != 5) return null
+    val read = code.take(2).singleOrNull { it.opcode == Opcode.IGET_OBJECT } as? TwoRegisterInstruction ?: return null
+    val key = code.take(2).singleOrNull { (it as? NarrowLiteralInstruction)?.narrowLiteral == TREE_ID_KEY } as? OneRegisterInstruction
+        ?: return null
+    val tree = (read as ReferenceInstruction).reference as FieldReference
+    if (tree.definingClass != base || tree.name != field.name || tree.type != field.type) return null
+    if (read.registerB != implementation.registerCount - 1) return null
+    val call = code[2] as? FiveRegisterInstruction ?: return null
+    val getter = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    if (code[2].opcode != Opcode.INVOKE_INTERFACE || getter.definingClass != field.type || getter.returnType != STRING ||
+        getter.parameterTypes.map(CharSequence::toString) != listOf("I") ||
+        call.registerCount != 2 || call.registerC != read.registerA || call.registerD != key.registerA
+    ) {
+        return null
+    }
+    val answer = (code[3] as? OneRegisterInstruction)?.registerA
+    if (code[3].opcode != Opcode.MOVE_RESULT_OBJECT || code[4].opcode != Opcode.RETURN_OBJECT ||
+        (code[4] as OneRegisterInstruction).registerA != answer
+    ) {
+        return null
+    }
+    return field to getter.name
 }
 
 /**
@@ -229,8 +322,8 @@ private fun findProfileMaker(builder: Method, profile: String): ProfileMakerSite
 
 /**
  * Hands the builder, the user and the list to [TABS_HOOK] right before the builder returns the
- * list, copying any of them kept past v15 to a free local first, and returns what comes back. Writes the two readers the hook tells your own profile with:
- * the profile's ID and the signed-in account's.
+ * list, copying any of them kept past v15 to a free local first, and returns what comes back. Writes the readers the hook tells your own profile with:
+ * the user's ID, the signed-in account's, and a field of the profile model's tree by its key when [TabListSite.modelId] was found.
  */
 internal fun hideProfileTabs(site: TabListSite) {
     val extension = mutableClassDefBy(PROFILE_TABS)
@@ -240,21 +333,24 @@ internal fun hideProfileTabs(site: TabListSite) {
     } ?: refuse("$PROFILE_TABS has no static $STRING $name($OBJECT)")
     val profileId = stub("profileId")
     val viewerId = stub("viewerId")
+    val modelId = extension.methods.singleOrNull {
+        it.name == MODEL_ID && it.returnType == STRING && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT, "I")
+    } ?: refuse("$PROFILE_TABS has no static $STRING $MODEL_ID($OBJECT, int)")
     val made = PROFILE_MADE.substringAfter("->")
-    if (site.maker != null && extension.methods.none {
+    if (extension.methods.none {
             "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == made && AccessFlags.STATIC.isSet(it.accessFlags)
         }
     ) {
         refuse("$PROFILE_TABS has no static $made")
     }
 
-    site.maker?.let { maker ->
-        val method = mutableClassDefBy(maker.type).methods.single {
-            it.name == maker.name && it.parameterTypes.map(CharSequence::toString) == maker.parameters
-        }
-        for ((at, answer) in maker.returns.sortedByDescending { it.first }) {
-            method.addInstructions(at, "invoke-static { v${maker.user}, v$answer }, $PROFILE_MADE")
-        }
+    val maker = site.maker
+    val making = mutableClassDefBy(maker.type).methods.single {
+        it.name == maker.name && it.parameterTypes.map(CharSequence::toString) == maker.parameters
+    }
+    for ((at, answer) in maker.returns.sortedByDescending { it.first }) {
+        making.addInstructions(at, "invoke-static { v${maker.user}, v$answer }, $PROFILE_MADE")
     }
     val builder = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
@@ -297,4 +393,21 @@ internal fun hideProfileTabs(site: TabListSite) {
             return-object p0
         """,
     )
+    // The model's tree asked for the field keyed p1, the way Instagram reads the profile's ID off it.
+    site.modelId?.let { read ->
+        modelId.addInstructions(
+            0,
+            """
+                check-cast p0, ${read.base}
+                iget-object p0, p0, ${read.field}
+                if-nez p0, :tree
+                const/4 p0, 0x0
+                return-object p0
+                :tree
+                invoke-interface { p0, p1 }, ${read.getter}
+                move-result-object p0
+                return-object p0
+            """,
+        )
+    }
 }

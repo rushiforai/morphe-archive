@@ -1,3 +1,9 @@
+## [1.0.3](https://github.com/michalzembron/michal-morphe-patches/compare/v1.0.2...v1.0.3) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* Open Google News articles in the default browser ([08eba8a](https://github.com/michalzembron/michal-morphe-patches/commit/08eba8aff21f511ef7ea1efdbdcc59cddda7f425bdd586ab4ec8cb26823c4de9))
+
 ## [1.0.2](https://github.com/michalzembron/michal-morphe-patches/compare/v1.0.1...v1.0.2) (2026-12-27)
 
 ### 🐛 Bug Fixes

@@ -36,7 +36,7 @@ val wifiKeyRemoveAdsPatch = patch(name = "Remove ads",
             if-eqz p3, :wifikey_skip_fail
             const/16 v0, -0x9
             const-string v1, "adview is null"
-            invoke-interface {p3, v0, v1}, Lcom/halo/wk/ad/listener/WkAdListener;->onAdFailedToLoad(ILjava/lang/String;)V
+            invoke-virtual {p3, v0, v1}, Lcom/halo/wk/ad/listener/WkAdListener;->onAdFailedToLoad(ILjava/lang/String;)V
             :wifikey_skip_fail
             return-void
             """.trimIndent(),

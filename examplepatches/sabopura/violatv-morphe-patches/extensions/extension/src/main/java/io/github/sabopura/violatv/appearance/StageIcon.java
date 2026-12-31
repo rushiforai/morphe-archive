@@ -135,6 +135,15 @@ public final class StageIcon extends Drawable {
                 path.moveTo(15.8f, 14.8f);
                 path.lineTo(17, 14.8f);
                 break;
+            case Tools.CATCH_UP:
+                for (int x : new int[]{4, 11}) {
+                    path.moveTo(x, 6);
+                    path.lineTo(x + 5, 12);
+                    path.lineTo(x, 18);
+                }
+                path.moveTo(20, 5);
+                path.lineTo(20, 19);
+                break;
             case Tools.SPEED:
                 path.addArc(new RectF(4, 5, 20, 21), 135, 270);
                 path.moveTo(12, 13);

@@ -67,7 +67,9 @@ final class LandscapeSpread {
         }
     }
 
-    private static final float TRANSPORT_SCALE = 1.2f;
+    private static final float TRANSPORT_SCALE = 1.5f;
+    /** Nút lùi và tiến được đẩy ra xa nút phát thêm chừng này, tính theo bề rộng thanh tua. */
+    private static final float TRANSPORT_SPREAD = 0.1f;
 
     /** Title and bottom buttons end where the seek bar ends, the buttons on one line. */
     private static void align(ViewGroup page) {
@@ -85,6 +87,14 @@ final class LandscapeSpread {
         float left = x(edge) + edge.getPaddingLeft();
         float right = x(edge) + edge.getWidth() - edge.getPaddingRight();
 
+        View play = named(page, "play_pause");
+        for (String id : new String[] {"previous_rewind", "next_fast_forward"}) {
+            View button = named(page, id);
+            if (button == null || play == null || button.getWidth() == 0) continue;
+            float side = Math.signum(x(button) + button.getWidth() / 2f - x(play) - play.getWidth() / 2f);
+            button.setTranslationX(side * (right - left) * TRANSPORT_SPREAD);
+        }
+
         for (String id : new String[] {"title", "subtitle"}) {
             View text = named(page, id);
             if (text != null && text.getWidth() > 0) {
@@ -96,7 +106,7 @@ final class LandscapeSpread {
         View sing = visible(page, "voidhack_sing_slot", "vocal_ctrl");
         View[] row = {translations, named(page, "player_lyrics"), named(page, "media_route_button"),
                 named(page, "player_queue"), sing};
-        View anchor = sing != null ? sing : translations;
+        View anchor = translations != null ? translations : named(page, "player_lyrics");
         // The lyrics button is laid out below the transport buttons, so it sets the line.
         View line = named(page, "player_lyrics");
         if (anchor == null || line == null || line.getHeight() == 0) return;
@@ -108,8 +118,19 @@ final class LandscapeSpread {
         for (int i = 0; i < row.length; i++) {
             View button = row[i];
             if (button == null || button.getWidth() == 0) continue;
-            button.setTranslationX(first + step * i - (x(button) + button.getWidth() / 2f));
-            button.setTranslationY(middle - (y(button) + button.getHeight() / 2f));
+            float centerX = button.getWidth() / 2f, centerY = button.getHeight() / 2f;
+            // Khung Sing cao và rộng để chứa thanh trượt, còn nút nằm ở góc dưới bên phải của khung:
+            // phải căn theo chính nút đó, không theo giữa khung.
+            if (button == sing && button instanceof ViewGroup slot && slot.getChildCount() > 0) {
+                View knob = slot.getChildAt(0);
+                float size = Math.min(knob.getWidth(), knob.getHeight());
+                if (size > 0) {
+                    centerX = knob.getRight() - size / 2f;
+                    centerY = knob.getBottom() - size / 2f;
+                }
+            }
+            button.setTranslationX(first + step * i - (x(button) + centerX));
+            button.setTranslationY(middle - (y(button) + centerY));
         }
     }
 

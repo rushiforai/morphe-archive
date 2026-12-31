@@ -39,6 +39,9 @@ class HideFolderCountersFixtureTest {
             val counter = context.resolveHideFolderCounters()
             val old = ImmutableMethod.of(counter)
             assertEquals(name, stockWarnings(build), PatchLogCapture.warnings { hideFolderCountersPatch.execute(context) })
+            // Lock picked chats goes in whole: the chat, its profile and media, a forum's topics, and search.
+            assertChatScreensAsk(context, build)
+            assertChatSearchAsks(context, build)
 
             val before = old.controlBody()
             val after = counter.controlBody()
@@ -51,7 +54,7 @@ class HideFolderCountersFixtureTest {
                 assertEquals("$name: stock $i", listOf(before[i].opcode, before[i].namedRegisters(), before[i].origRef()),
                     listOf(after[i + 5].opcode, after[i + 5].namedRegisters(), after[i + 5].origRef()))
             }
-            for (flag in listOf("hideFolderCounters", "launchFolder", "hideAllChats", "hiddenChats", "sortByDate", "hiddenPasscode", "adminChats", "fitTabs", "tabIcons", "bottomTabs", "hiddenAccounts", "hiddenUnread", "chatListMenu", "chatListAvatar", "savedMediaFirst")) {
+            for (flag in listOf("hideFolderCounters", "launchFolder", "hideAllChats", "hiddenChats", "sortByDate", "hiddenPasscode", "chatLock", "adminChats", "fitTabs", "tabIcons", "bottomTabs", "hiddenAccounts", "hiddenUnread", "chatListMenu", "chatListAvatar", "savedMediaFirst")) {
                 val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == flag }.controlBody()
                 // Plus Messenger draws folder tab icons of its own and has its own tabs at the bottom, so ours stay off there.
                 val gap = when (flag) {

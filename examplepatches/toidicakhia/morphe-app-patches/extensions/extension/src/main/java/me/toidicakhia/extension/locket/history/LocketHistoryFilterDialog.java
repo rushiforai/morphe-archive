@@ -77,6 +77,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
 
     private final WeakReference<Activity> hostRef;
     private final Runnable onChanged;
+    private final Object historyPager;
     private final float d;
 
     private FrameLayout backdropView;
@@ -93,10 +94,14 @@ public final class LocketHistoryFilterDialog extends Dialog {
     }
 
     public static Dialog show(Activity hostActivity, Runnable onChanged) {
+        return show(hostActivity, onChanged, null);
+    }
+
+    static Dialog show(Activity hostActivity, Runnable onChanged, Object historyPager) {
         if (!isAlive(hostActivity)) {
             return null;
         }
-        LocketHistoryFilterDialog dialog = new LocketHistoryFilterDialog(hostActivity, onChanged);
+        LocketHistoryFilterDialog dialog = new LocketHistoryFilterDialog(hostActivity, onChanged, historyPager);
         try {
             dialog.show();
             LocketUiKit.trackDialogForLifecycle(hostActivity, dialog);
@@ -256,10 +261,11 @@ public final class LocketHistoryFilterDialog extends Dialog {
         sb.append(part);
     }
 
-    private LocketHistoryFilterDialog(Activity hostActivity, Runnable onChanged) {
+    private LocketHistoryFilterDialog(Activity hostActivity, Runnable onChanged, Object historyPager) {
         super(hostActivity, android.R.style.Theme_Translucent_NoTitleBar);
         this.hostRef = new WeakReference<>(hostActivity);
         this.onChanged = onChanged;
+        this.historyPager = historyPager;
         this.d = density(hostActivity);
         this.draftMedia = activeMedia;
         this.draftRange = activeDateRange;
@@ -355,6 +361,17 @@ public final class LocketHistoryFilterDialog extends Dialog {
             rangeRow.addView(chip);
         }
         content.addView(rangeRow);
+        if (historyPager != null) {
+            LinearLayout jumpRow = buildChipRow(activity);
+            LinearLayout.LayoutParams jumpLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            jumpLp.topMargin = dp(d, 8);
+            TextView jump = buildChip(activity, LocketStrings.t("locket.jump_to_date"), false, false);
+            jump.setMinHeight(dp(d, 48));
+            jump.setOnClickListener(v -> LocketHistoryDatePicker.show(hostRef.get(), historyPager, this::dismiss));
+            jumpRow.addView(jump);
+            content.addView(jumpRow, jumpLp);
+        }
 
         // 4. Bookmarked-only toggle & Vault shortcut
         LinearLayout bmCard = LocketBottomSheetChrome.buildCard(activity, d, COLOR_CARD_BG, COLOR_STROKE);
@@ -413,6 +430,21 @@ public final class LocketHistoryFilterDialog extends Dialog {
             }
         });
         bmCard.addView(vaultRow);
+        View exportDivider = new View(activity);
+        exportDivider.setBackgroundColor(COLOR_WHITE_08);
+        bmCard.addView(exportDivider,
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1))));
+        TextView exportRow = new TextView(activity);
+        exportRow.setText(LocketStrings.t("locket.scrapbook_export"));
+        exportRow.setTextColor(COLOR_GOLD);
+        exportRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        exportRow.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
+        exportRow.setPadding(dp(d, 14), dp(d, 12), dp(d, 14), dp(d, 12));
+        exportRow.setOnClickListener(v -> {
+            dismiss();
+            LocketHistoryScrapbook.show(hostRef.get());
+        });
+        bmCard.addView(exportRow);
         content.addView(bmCard);
 
         // 5. Clear & Apply Row

@@ -528,8 +528,14 @@ palace.plugin({
     });
     onCleanup(
       getModules(
-        (exports, id): exports is { Footer: (...args: Array<unknown>) => Node } =>
-          palace.metro.modules.get(id) === exports && definesFooter(exports),
+        Object.assign(
+          (
+            exports: unknown,
+            id: number,
+          ): exports is { Footer: (...args: Array<unknown>) => Node } =>
+            palace.metro.modules.get(id) === exports && definesFooter(exports),
+          { needs: definesFooter.needs },
+        ),
         (exports, id) => {
           onCleanup(
             instead(exports, 'Footer', (args, original) => {

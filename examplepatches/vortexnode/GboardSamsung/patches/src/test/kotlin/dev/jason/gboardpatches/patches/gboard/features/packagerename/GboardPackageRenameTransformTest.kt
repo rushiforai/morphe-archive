@@ -1064,11 +1064,16 @@ class GboardPackageRenameTransformTest {
         }
 
         val components = componentNames(manifest)
-        assertEquals(31, components.getValue("activity").size)
+        assertEquals(32, components.getValue("activity").size)
         assertEquals(22, components.getValue("service").size)
         assertEquals(12, components.getValue("receiver").size)
         assertEquals(10, components.getValue("provider").size)
         assertTrue(components.values.flatten().contains(SETTINGS_ACTIVITY_CLASS))
+        assertTrue(
+            components.values.flatten().contains(
+                "dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddActivity",
+            ),
+        )
         assertTrue(components.values.flatten().contains(SETTINGS_PROVIDER_CLASS))
     }
 

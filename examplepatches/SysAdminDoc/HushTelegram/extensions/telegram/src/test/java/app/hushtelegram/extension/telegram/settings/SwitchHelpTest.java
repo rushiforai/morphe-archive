@@ -26,7 +26,6 @@ import android.preference.PreferenceGroup;
 import android.preference.TwoStatePreference;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.ImageSpan;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -143,11 +142,8 @@ public class SwitchHelpTest {
         assertEquals("the description shows under the name", View.GONE,
                 view.findViewById(android.R.id.summary).getVisibility());
         assertEquals("the ? is read out with the name", "AMOLED black", String.valueOf(title.getContentDescription()));
-        Spanned shown = (Spanned) title.getText();
-        ImageSpan[] marks = shown.getSpans(0, shown.length(), ImageSpan.class);
-        assertEquals(1, marks.length);
-        assertTrue(marks[0].getDrawable() instanceof DescriptionInfo.Mark);
-        assertEquals("the ? isn't at the end of the name", shown.length(), shown.getSpanEnd(marks[0]));
+        assertTrue("the ? isn't at the end of the title", DescriptionInfo.marked(title));
+        assertEquals("the ? is read as part of the name", "AMOLED black", title.getText().toString());
 
         AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
         assertEquals(Switch.class.getName(), String.valueOf(info.getClassName()));
@@ -255,7 +251,7 @@ public class SwitchHelpTest {
             off.recycle();
             on.recycle();
         }
-        assertEquals(90, count);
+        assertEquals(92, count);
         assertNull(SettingPictures.view(controller.get(), Settings.HIDE_ADS.key, "Hide ads"));
         assertNull(SettingPictures.view(controller.get(), null, "Nothing"));
     }

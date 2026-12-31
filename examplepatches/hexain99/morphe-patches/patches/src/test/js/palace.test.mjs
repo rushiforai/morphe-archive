@@ -122,6 +122,57 @@ test('finders match exports and default exports, for initialized and future modu
   assert.equal(lookupModules(withProps('open')).length, 3);
 });
 
+test('a filter is asked only about the modules with the name it needs, and one without about all', () => {
+  const g = boot();
+  const { lookupModules, waitForModules, withProps } = g.palace.modules;
+  const asked = { needs: [], any: [] };
+  const filter = (seen) => (exports, id) => {
+    seen.push(id);
+    return 'open' in exports;
+  };
+  const needsOpen = Object.assign(filter(asked.needs), { needs: 'open' });
+  // Its method is inherited, and so not a name of its own.
+  class Client {
+    open() {}
+  }
+  define(g, 1, { other: 1 });
+  define(g, 2, { __esModule: true, default: new Client() });
+  define(g, 3, { open: 3 });
+
+  const waited = [];
+  waitForModules(needsOpen, (match, id) => waited.push(id));
+  [1, 2, 3].forEach(g.__r);
+  assert.deepEqual(waited, [2, 3]);
+  // Module 2 is asked about twice: its exports, then its default export, which has the name.
+  assert.deepEqual(asked.needs, [2, 2, 3]);
+
+  assert.deepEqual(lookupModules(filter(asked.any)).map(([, id]) => id), [2, 3]);
+  assert.deepEqual(asked.any, [1, 2, 2, 3]);
+  // Every function has a name and every object toString, so these tell no modules apart.
+  assert.equal(lookupModules(withProps('toString')).length, 3);
+});
+
+test('waiting finders hear of a module in the order they started, once, past one that throws', () => {
+  const g = boot();
+  const { getModules, waitForModules, withProps } = g.palace.modules;
+  const heard = [];
+  waitForModules(withProps('second'), () => {
+    heard.push('second');
+    stopLast();
+    // Finds the module at once, so it does not hear of it again.
+    getModules(withProps('first'), () => heard.push('found'));
+    throw new Error('callback bug');
+  });
+  waitForModules(() => true, () => heard.push('any'));
+  waitForModules(withProps('first'), () => heard.push('first'));
+  const stopLast = waitForModules(withProps('first'), () => heard.push('stopped'));
+
+  define(g, 1, { first: 1, second: 2 });
+  g.__r(1);
+  assert.deepEqual(heard, ['second', 'found', 'any', 'first']);
+  assert.match(errors(g).join(), /callback bug/);
+});
+
 test('loadDependent runs the one uninitialized module with all the dependencies, and no other', () => {
   const g = boot();
   const { loadDependent, withName } = g.palace.modules;

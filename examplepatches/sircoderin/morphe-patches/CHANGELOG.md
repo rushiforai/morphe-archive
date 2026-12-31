@@ -1,3 +1,21 @@
+## [1.4.0](https://github.com/sircoderin/morphe-patches/compare/v1.3.12...v1.4.0) (2026-12-30)
+
+### ✨ New Features
+
+* **openlumen:** keep the overlay tint out of screenshots ([4878344](https://github.com/sircoderin/morphe-patches/commit/4878344a88d2895baf68c903e30b1cf014b8dc1a))
+
+## [1.4.0-dev.1](https://github.com/sircoderin/morphe-patches/compare/v1.3.12...v1.4.0-dev.1) (2026-12-30)
+
+### ✨ New Features
+
+* **openlumen:** keep the overlay tint out of screenshots ([4878344](https://github.com/sircoderin/morphe-patches/commit/4878344a88d2895baf68c903e30b1cf014b8dc1a))
+
+## [1.3.12](https://github.com/sircoderin/morphe-patches/compare/v1.3.11...v1.3.12) (2026-12-30)
+
+### 🚀 Updated App Support
+
+* **twilight:** support Twilight 15.6 ([76c4112](https://github.com/sircoderin/morphe-patches/commit/76c4112411d7e01dec584746573e2eb0e4441b16))
+
 ## [1.3.11](https://github.com/sircoderin/morphe-patches/compare/v1.3.10...v1.3.11) (2026-12-21)
 
 ### 🚀 Updated App Support

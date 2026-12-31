@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorMatrix;
@@ -469,6 +470,9 @@ public final class ExpressivePlayerView extends View {
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint coverShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float cachedCoverShadowBlurPx = -1f;
+    private float cachedRectShadowBlurPx = -1f;
     private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint blurBitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final ColorMatrix blurColorMatrix = new ColorMatrix();
@@ -589,6 +593,7 @@ public final class ExpressivePlayerView extends View {
 
     public ExpressivePlayerView(Context context) {
         super(context);
+        MaterialYouColorEngine.requestHighFrameRate(this);
         this.density = context.getResources().getDisplayMetrics().density;
         this.scaledDensity = context.getResources().getDisplayMetrics().scaledDensity;
         this.syllableRenderer = new SyllableLyricsRenderer(this.density, this.scaledDensity);
@@ -712,6 +717,10 @@ public final class ExpressivePlayerView extends View {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        if (!isPreviewInstance) {
+            dev.materialtidal.extension.tidal.sheets.ExpressiveSheetsBridge.clearBackdrop(
+                    dev.materialtidal.extension.tidal.sheets.ExpressiveSheetsBridge.findSheetOf(this));
+        }
         requestApplyInsets();
         refreshReducedMotion();
         syncSystemBarsForPalette(targetPalette);
@@ -1250,6 +1259,19 @@ public final class ExpressivePlayerView extends View {
         });
     }
 
+    void setPreviewPosition(long posMs, long durMs) {
+        this.serverProgress = Math.max(0f, Math.min(1f, posMs / (float) Math.max(1L, durMs)));
+        this.progressTime = formatClockTime(posMs);
+        this.durationTime = formatClockTime(durMs);
+    }
+
+    private static String formatClockTime(long ms) {
+        long s = Math.max(0L, ms / 1000L);
+        return s >= 3600L
+                ? String.format(Locale.US, "%d:%02d:%02d", s / 3600L, (s % 3600L) / 60L, s % 60L)
+                : String.format(Locale.US, "%02d:%02d", s / 60L, s % 60L);
+    }
+
     public void syncPreviewFromMiniPlayer(
             String miniTitle,
             String miniArtist,
@@ -1261,6 +1283,7 @@ public final class ExpressivePlayerView extends View {
         boolean suppressInitialTransition = suppressNextCoverTransition;
         this.springsInitialized = false;
         ExpressivePlayerBridge.applyLatestToPreview(this);
+        ExpressivePlayerBridge.seedPosition(this, parseDurationSeconds(durationTime) > 0);
         this.favoriteFrac = this.isFavorite ? 1f : 0f;
         this.favoriteVel = 0f;
         this.shuffleFrac = this.isShuffleOn ? 1f : 0f;
@@ -1688,6 +1711,7 @@ public final class ExpressivePlayerView extends View {
             this.albumTitle = null;
             this.trackIsrc = null;
             this.trackDurationMs = 0L;
+            this.scrubHoldUntilMs = 0L;
 
             // Clear stale external/syllable lyrics & clock immediately.
             this.syllableDoc = null;
@@ -1788,11 +1812,25 @@ public final class ExpressivePlayerView extends View {
         this.playState = safePlay;
         this.repeatMode = safeRepeat;
         this.badgeText = safeBadge;
-        this.progressTime = safeProgTime;
         this.durationTime = safeDurTime;
         this.sourceName = safeSource;
-        if (!isScrubbing && SystemClock.uptimeMillis() >= scrubHoldUntilMs) {
-            this.serverProgress = Math.max(0f, Math.min(1f, newProgress));
+        float clampedNewProgress = Math.max(0f, Math.min(1f, newProgress));
+        if (isScrubbing) {
+            this.progressTime = safeProgTime;
+        } else if (SystemClock.uptimeMillis() < scrubHoldUntilMs) {
+            long durForTol = this.trackDurationMs > 0L ? this.trackDurationMs : parseDurationTextMs(safeDurTime);
+            float tol = durForTol > 0L ? Math.max(0.025f, 2500f / (float) durForTol) : 0.04f;
+            if (Math.abs(clampedNewProgress - scrubProgress) <= tol) {
+                this.serverProgress = clampedNewProgress;
+                this.progressTime = safeProgTime;
+                this.scrubHoldUntilMs = 0L;
+            } else {
+                this.serverProgress = scrubProgress;
+                this.progressTime = computeScrubbedTimeString(scrubProgress);
+            }
+        } else {
+            this.serverProgress = clampedNewProgress;
+            this.progressTime = safeProgTime;
         }
         this.isExplicit = newIsExplicit;
         this.isShuffleOn = newIsShuffleOn;
@@ -4852,7 +4890,7 @@ public final class ExpressivePlayerView extends View {
         canvas.rotate(peekTiltDeg, pCx, pCy);
         canvas.scale(peekScale, peekScale, pCx, pCy);
 
-        drawSoftRectShadow(canvas, peekCoverRect, radius, peekShadow);
+        drawCoverAmbientShadow(canvas, peekCoverRect, radius, peekShadow, lr);
 
         clipPath.reset();
         clipPath.addRoundRect(peekCoverRect, radius, radius, Path.Direction.CW);
@@ -4904,12 +4942,12 @@ public final class ExpressivePlayerView extends View {
         canvas.rotate(tiltDeg, coverCx, coverCy);
         canvas.scale(totalScale, totalScale, coverCx, coverCy);
 
-        // Soft multi-layer elevation shadow (scales down cleanly into compact header thumbnail)
+        // Smooth Gaussian ambient shadow (scales down cleanly into compact header thumbnail)
         int baseShadowAlpha = (activePalette.shadowBase >>> 24) & 0xFF;
         int morphedShadow = MaterialYouColorEngine.withAlpha(
-                activePalette.shadowBase, Math.round(baseShadowAlpha * (1f - lr * 0.65f)));
+                activePalette.shadowBase, Math.round(baseShadowAlpha * (1f - lr * 0.72f)));
 
-        drawSoftRectShadow(canvas, activeCoverRect, radius, morphedShadow);
+        drawCoverAmbientShadow(canvas, activeCoverRect, radius, morphedShadow, lr);
 
         // Artwork surface
         clipPath.reset();
@@ -5672,7 +5710,9 @@ public final class ExpressivePlayerView extends View {
         Paint.FontMetrics tfm = timePaint.getFontMetrics();
         float timeBaseline = activeMetaRect.centerY() - (tfm.ascent + tfm.descent) * 0.5f;
 
-        String shownTime = isScrubbing ? computeScrubbedTimeString(shownProgress) : progressTime;
+        String shownTime = (isScrubbing || SystemClock.uptimeMillis() < scrubHoldUntilMs)
+                ? computeScrubbedTimeString(shownProgress)
+                : progressTime;
         timePaint.setTextAlign(Paint.Align.LEFT);
         canvas.drawText(shownTime, activeSeekBarRect.left, timeBaseline, timePaint);
 
@@ -6321,7 +6361,9 @@ public final class ExpressivePlayerView extends View {
         timePaint.setColor(activePalette.secondaryText);
         Paint.FontMetrics timeFm = timePaint.getFontMetrics();
         float timeBase = activeSeekBarRect.centerY() - (timeFm.ascent + timeFm.descent) * 0.5f;
-        String shownTime = isScrubbing ? computeScrubbedTimeString(shownProgress) : progressTime;
+        String shownTime = (isScrubbing || SystemClock.uptimeMillis() < scrubHoldUntilMs)
+                ? computeScrubbedTimeString(shownProgress)
+                : progressTime;
         timePaint.setTextAlign(Paint.Align.RIGHT);
         canvas.drawText(shownTime, activeSeekBarRect.left - 6f * density, timeBase, timePaint);
         timePaint.setTextAlign(Paint.Align.LEFT);
@@ -6461,8 +6503,50 @@ public final class ExpressivePlayerView extends View {
         }
     }
 
+    /**
+     * Soft Gaussian ambient shadow under album artwork (no stepped hard-edged rectangular bands).
+     */
+    private void drawCoverAmbientShadow(Canvas canvas, RectF rect, float radius, int baseShadowColor, float lr) {
+        int baseAlpha = Math.round(((baseShadowColor >>> 24) & 0xFF) * 0.42f);
+        if (baseAlpha <= 1 || rect.width() <= 0f || rect.height() <= 0f) {
+            return;
+        }
+        float scale = 1f - 0.65f * Math.max(0f, Math.min(1f, lr));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            float blurPx = Math.max(2f, (18f * scale) * density);
+            if (Math.abs(blurPx - cachedCoverShadowBlurPx) > 0.75f) {
+                cachedCoverShadowBlurPx = blurPx;
+                coverShadowPaint.setMaskFilter(new BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL));
+            }
+            float insetX = 2.5f * scale * density;
+            float dy = 5.5f * scale * density;
+            shadowRect.set(rect.left + insetX, rect.top + dy, rect.right - insetX, rect.bottom + dy);
+            coverShadowPaint.setStyle(Paint.Style.FILL);
+            coverShadowPaint.setColor(MaterialYouColorEngine.withAlpha(baseShadowColor, baseAlpha));
+            canvas.drawRoundRect(shadowRect, radius, radius, coverShadowPaint);
+            return;
+        }
+        drawSoftRectShadow(canvas, rect, radius, MaterialYouColorEngine.withAlpha(baseShadowColor, baseAlpha));
+    }
+
     private void drawSoftRectShadow(Canvas canvas, RectF rect, float radius, int baseShadowColor) {
         int baseAlpha = (baseShadowColor >>> 24) & 0xFF;
+        if (baseAlpha <= 1) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            float blurPx = Math.max(2f, 10f * density);
+            if (Math.abs(blurPx - cachedRectShadowBlurPx) > 0.75f) {
+                cachedRectShadowBlurPx = blurPx;
+                coverShadowPaint.setMaskFilter(new BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL));
+            }
+            float dy = 3f * density;
+            shadowRect.set(rect.left + density, rect.top + dy, rect.right - density, rect.bottom + dy);
+            coverShadowPaint.setStyle(Paint.Style.FILL);
+            coverShadowPaint.setColor(MaterialYouColorEngine.withAlpha(baseShadowColor, Math.round(baseAlpha * 0.52f)));
+            canvas.drawRoundRect(shadowRect, radius, radius, coverShadowPaint);
+            return;
+        }
         float[] spreads = {8.5f, 4.8f, 2.0f};
         float[] dys = {5.0f, 3.0f, 1.4f};
         float[] factors = {0.16f, 0.24f, 0.30f};
@@ -7304,7 +7388,9 @@ public final class ExpressivePlayerView extends View {
                                 SystemClock.elapsedRealtime()
                         );
                     }
-                    scrubHoldUntilMs = SystemClock.uptimeMillis() + 400L;
+                    this.serverProgress = scrubProgress;
+                    this.progressTime = computeScrubbedTimeString(scrubProgress);
+                    scrubHoldUntilMs = SystemClock.uptimeMillis() + 900L;
                     ExpressivePlayerBridge.dispatchSeekFinished();
                     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                     startAnimationLoop();
@@ -7364,6 +7450,9 @@ public final class ExpressivePlayerView extends View {
             case MotionEvent.ACTION_CANCEL: {
                 if (isScrubbing) {
                     isScrubbing = false;
+                    this.serverProgress = scrubProgress;
+                    this.progressTime = computeScrubbedTimeString(scrubProgress);
+                    scrubHoldUntilMs = SystemClock.uptimeMillis() + 600L;
                     ExpressivePlayerBridge.dispatchSeekFinished();
                 }
                 activeHitTarget = HIT_NONE;
@@ -7690,8 +7779,10 @@ public final class ExpressivePlayerView extends View {
                 : (trackDurationMs > 0L ? trackDurationMs : parseDurationTextMs(durationTime));
         if (durMs > 0L) {
             float frac = Math.max(0f, Math.min(1f, targetMs / (float) durMs));
+            scrubProgress = frac;
             serverProgress = frac;
-            scrubHoldUntilMs = SystemClock.uptimeMillis() + 450L;
+            progressTime = computeScrubbedTimeString(frac);
+            scrubHoldUntilMs = SystemClock.uptimeMillis() + 900L;
             ExpressivePlayerBridge.dispatchSeekDragging(frac);
             ExpressivePlayerBridge.dispatchSeekFinished();
         }

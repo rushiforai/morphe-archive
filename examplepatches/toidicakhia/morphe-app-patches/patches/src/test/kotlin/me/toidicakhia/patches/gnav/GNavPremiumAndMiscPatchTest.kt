@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableExceptionHandler
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -36,6 +37,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.gnav.account.RouteSignedInElsewhereErrorMapperFingerprint
+import me.toidicakhia.patches.gnav.account.rewriteRouteSignedInElsewhereErrorCode
 import me.toidicakhia.patches.gnav.misc.clearBooleanParamAndReturn
 import me.toidicakhia.patches.gnav.misc.injectForceRoadSignDisplay
 import me.toidicakhia.patches.gnav.misc.resolveConsentGeneration
@@ -415,5 +418,58 @@ class GNavPremiumAndMiscPatchTest {
         assertEquals(Opcode.SGET_OBJECT, twoReg.implementation!!.instructions[1].opcode)
         assertEquals(Opcode.INVOKE_VIRTUAL, twoReg.implementation!!.instructions[2].opcode)
         assertEquals(Opcode.RETURN_VOID, twoReg.implementation!!.instructions[3].opcode)
+    }
+
+    @Test
+    fun `rewriteRouteSignedInElsewhereErrorCode replaces only the route sign-out code`() {
+        val method = mutableMethod(
+            returnType = "Ljava/lang/String;",
+            instructions = listOf(
+                ImmutableInstruction21c(
+                    Opcode.CONST_STRING, 0, ImmutableStringReference("ROUTING_SIGNED_IN_ELSEWHERE"),
+                ),
+                ImmutableInstruction21c(
+                    Opcode.CONST_STRING, 1, ImmutableStringReference("ROUTING_SIGN_IN_REQUIRED"),
+                ),
+                ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+            ),
+        )
+
+        assertEquals(1, rewriteRouteSignedInElsewhereErrorCode(method))
+        val insns = method.implementation!!.instructions.toList()
+        assertEquals(
+            "ROUTING_HTTP_401",
+            ((insns[0] as ReferenceInstruction).reference as StringReference).string,
+        )
+        assertEquals(
+            "ROUTING_SIGN_IN_REQUIRED",
+            ((insns[1] as ReferenceInstruction).reference as StringReference).string,
+        )
+    }
+
+    @Test
+    fun `rewriteRouteSignedInElsewhereErrorCode is zero when already neutralized`() {
+        val method = mutableMethod(
+            returnType = "Ljava/lang/String;",
+            instructions = listOf(
+                ImmutableInstruction21c(
+                    Opcode.CONST_STRING, 0, ImmutableStringReference("ROUTING_HTTP_401"),
+                ),
+                ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+            ),
+        )
+        assertEquals(0, rewriteRouteSignedInElsewhereErrorCode(method))
+    }
+
+    @Test
+    fun `RouteSignedInElsewhereErrorMapperFingerprint targets route error mapping strings`() {
+        assertEquals(
+            listOf("PREMIUM_REQUIRED", "UNAUTHORIZED", "SIGNED_IN_ELSEWHERE", "ROUTE_DAILY_LIMIT",
+                "ROUTING_SIGNED_IN_ELSEWHERE"),
+            RouteSignedInElsewhereErrorMapperFingerprint.strings,
+        )
+        assertEquals("Ljava/lang/String;", RouteSignedInElsewhereErrorMapperFingerprint.readReturnType())
+        assertEquals(listOf("I", "Ljava/lang/String;"),
+            RouteSignedInElsewhereErrorMapperFingerprint.readParameters())
     }
 }

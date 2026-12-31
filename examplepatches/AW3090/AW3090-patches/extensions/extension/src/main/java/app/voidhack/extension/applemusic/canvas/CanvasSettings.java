@@ -47,6 +47,14 @@ public final class CanvasSettings {
         preferences(c).edit().putBoolean("hold_seek", on).apply();
     }
 
+    public static boolean swipeUp(Context c) {
+        return preferences(c).getBoolean("swipe_up", false);
+    }
+
+    public static void setSwipeUp(Context c, boolean on) {
+        preferences(c).edit().putBoolean("swipe_up", on).apply();
+    }
+
     public static String text(Context c, String key) {
         return CanvasText.get((Activity) c, key);
     }
@@ -284,6 +292,10 @@ public final class CanvasSettings {
             }
         }
         jar.flush();
+        // Trình phát web của Spotify còn giữ dữ liệu phiên trong WebStorage.
+        for (String site : new String[] {"https://open.spotify.com", "https://accounts.spotify.com"}) {
+            android.webkit.WebStorage.getInstance().deleteOrigin(site);
+        }
         SpotifyToken.clear();
     }
 }

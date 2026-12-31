@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-30T02:40:00",
-  "description": "Showshin's Patches 1.25.0 — Major Local Stockfish speed boost (4-worker Lite, warm TT, 60s warm pool, 0-node forced moves, parallel Tricky pass), all-Elo CAPS2-aligned accuracy & native Game Rating row, upgraded Brilliant/Great/Tricky classifiers, and full AMOLED Black patch UI (34 patches).",
-  "download_url": "https://github.com/Showshin/Showshin-Patches/releases/download/v1.25.0/patches-1.25.0.mpp",
+  "created_at": "2026-12-30T23:59:00",
+  "description": "Showshin's Patches 1.26.1 — Customizable Move Highlights in Board colors (#12: Last move, Selected Fill/Border/Glow, King in check across v1 & v2 boards), ChessBird Game Review source (Stockfish 18 WASM, auto-import, ad-free, 3x2 chooser grid) & full-screen Web Reviews for ChessBird and Chessigma, sharper Brilliant/Great/Miss classification (4-ply PV check, Pass 2 600k Brilliant confirm), and Local Stockfish Guided Backward Chunking + CloudEval cache (34 patches).",
+  "download_url": "https://github.com/Showshin/Showshin-Patches/releases/download/v1.26.1/patches-1.26.1.mpp",
   "signature_download_url": "",
-  "version": "1.25.0"
+  "version": "1.26.1"
 }

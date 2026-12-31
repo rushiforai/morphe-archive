@@ -405,4 +405,68 @@ public final class RamblerBanglaAiAuditFixesTest {
             GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
         }
     }
+
+    @Test
+    public void switchingFromBanglaToEnglishClearsStaleSmartRepliesImmediately() {
+        FakeBundle bundle = new FakeBundle();
+        FakeDelegate delegate = new FakeDelegate(bundle);
+        bundle.onEffectiveTrue = () -> RamblerAtMentionStripRuntime.trySupplyNativeCandidatesFromDelegate(delegate, 5);
+        RecInputConn ic = new RecInputConn(app);
+        FakeImeService ime = ime(bundle, ic);
+        RamblerBanglaAiSettings.writeSmartRepliesEnabled(app, true);
+        GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "bengali_bangladesh");
+        try {
+            RamblerAtMentionStripRuntime.onInputViewStarted(ime, ime.editorInfo);
+            idle();
+            assertFalse("Bangla empty chat field should render smart replies", bundle.k.s.lastShown.isEmpty());
+            assertTrue("Bangla empty chat field should report active candidates", bundle.lastKHasCandidates);
+            int callsBefore = bundle.kCalls;
+
+            // Switching to English must refresh the strip and dismiss stale Bangla chips via K(false).
+            GboardRamblerScriptFix.setActiveGboardKeyboard("en-US", "qwerty");
+            idle();
+            assertTrue("Switching to English must trigger native strip update", bundle.kCalls > callsBefore);
+            assertFalse("Switching to English must clear Bangla AI smart replies", bundle.lastKHasCandidates);
+        } finally {
+            GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+        }
+    }
+
+    @Test
+    public void coldStartEnglishSubtypeWithPairingEnabledBlocksBanglaAiChips() {
+        RamblerBanglaAiSettings.writeSmartRepliesEnabled(app, true);
+        RamblerBanglaAiSettings.writeContextSuggestionsEnabled(app, true);
+        GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+        GboardRamblerLayoutPair.setToggleOn(app, true);
+        GboardRamblerScriptFix.jvmLayoutKind = 0;
+        android.view.inputmethod.InputMethodSubtype enSub =
+                new android.view.inputmethod.InputMethodSubtype.InputMethodSubtypeBuilder()
+                        .setSubtypeLocale("en_US").setLanguageTag("en-US").setSubtypeMode("keyboard").build();
+        android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager) app.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            try {
+                imm.setCurrentInputMethodSubtype(enSub);
+            } catch (Throwable ignored) {}
+        }
+        try {
+            if (imm != null && imm.getCurrentInputMethodSubtype() != null) {
+                assertEquals(3, GboardRamblerScriptFix.physicalSubtypeLayout3());
+                assertNull("Cold-start English subtype must not leak Bangla AI chips when EN/BN pairing is enabled",
+                        RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "", 3, false));
+                assertNull("Cold-start English subtype must not leak Bangla AI context chips",
+                        RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "আমি ভাল", 3, false));
+            }
+            GboardRamblerScriptFix.jvmLayoutKind = 3;
+            assertEquals(3, GboardRamblerScriptFix.physicalSubtypeLayout3());
+            assertNull("Physical English subtype must block smart replies even with EN/BN pairing enabled",
+                    RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "", 3, false));
+            assertNull("Physical English subtype must block context chips even with EN/BN pairing enabled",
+                    RamblerAtMentionStripRuntime.resolveBanglaAiStripCandidates(app, "আমি ভাল", 3, false));
+        } finally {
+            GboardRamblerScriptFix.jvmLayoutKind = 0;
+            GboardRamblerLayoutPair.setToggleOn(app, false);
+            GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+        }
+    }
 }

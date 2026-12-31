@@ -32,6 +32,21 @@ public final class Models {
     private Models() {
     }
 
+    /** Closes both models: open, they hold their memory. The next analysis opens them again. */
+    static synchronized void release() {
+        OrtSession b = beat, v = vocals;
+        beat = null;
+        vocals = null;
+        for (OrtSession s : new OrtSession[]{b, v}) {
+            if (s == null) continue;
+            try {
+                s.close();
+            } catch (Throwable t) {
+                Log.w(TAG, "a model did not close", t);
+            }
+        }
+    }
+
     /** The native resampler (the analysis' and the decks'), for other packages. */
     public static float[] resample(float[] x, int from, int to) {
         loadNative();

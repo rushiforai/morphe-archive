@@ -323,7 +323,8 @@ private fun BytecodePatchContext.resolveSettingsRowEntry(root: Method, revamped:
         if (body.size != 2 || body.first().opcode != Opcode.IPUT_OBJECT || body.last().opcode != Opcode.RETURN_VOID) return@mapNotNull null
         val field = body.first().settingsField() ?: return@mapNotNull null
         if (field.type != method.parameterTypes[0].toString()) return@mapNotNull null
-        val type = classDefBy(field.type)
+        // 26.49 has a setter of a plain Object; a type outside the APK is not Maps' click listener.
+        val type = classDefByOrNull(field.type) ?: return@mapNotNull null
         val callback = type.methods.singleOrNull { it.parameterTypes == listOf(PREFERENCE) && it.returnType == "Z" &&
             AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.ABSTRACT.isSet(it.accessFlags) } ?: return@mapNotNull null
         if (!AccessFlags.PUBLIC.isSet(type.accessFlags) || !AccessFlags.INTERFACE.isSet(type.accessFlags)) return@mapNotNull null

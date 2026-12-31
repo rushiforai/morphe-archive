@@ -9,10 +9,8 @@ public final class NezumiPrefs {
 
     private static final String NAME = "nezumi_settings";
     public static final String REACTION = "unlock_icon_react";
-    /** Emoji code the react button and a double tap send, e.g. {@code /-strong}; empty = Zalo's own default. */
-    public static final String DEFAULT_REACTION = "default_reaction";
-    /** Modern UI: a double tap on a text message sends the default reaction; default on. */
-    public static final String DOUBLE_TAP_REACT = "double_tap_react";
+    /** Prefix of a chat's default reaction, followed by "account:conversation"; value is an emoji code, e.g. {@code /-strong}. */
+    public static final String DEFAULT_REACTION = "default_reaction:";
     public static final String HIDE_TYPING = "hide_text_typing";
     public static final String HIDE_READ_RECEIPTS = "hide_read_receipts";
     /** Child of {@link #HIDE_READ_RECEIPTS}: whether the chat toolbar shows the Mark as read button. */
@@ -34,6 +32,24 @@ public final class NezumiPrefs {
     public static final String GROUP_NOTIFICATIONS_BY_CONVERSATION = "group_notifications_by_conversation";
     /** Hide Zalo's own prompts to update itself; default on. */
     public static final String HIDE_ZALO_UPDATE_PROMPTS = "hide_zalo_update_prompts";
+    /** Hide the "N" of every tab and the red dot of Discovery; default off. */
+    public static final String HIDE_TAB_RED_DOTS = "hide_tab_red_dots";
+    /** Hide the app review popup and the call rating screen; default off. */
+    public static final String HIDE_RATING_PROMPTS = "hide_rating_prompts";
+    /** Hide auto-added shortcuts, Official Account ads and trends in search; default off. */
+    public static final String HIDE_SEARCH_PROMOTIONS = "hide_search_promotions";
+    /** Hide friend suggestions in the Messages tab list; default off. */
+    public static final String HIDE_FRIEND_SUGGESTIONS = "hide_friend_suggestions";
+    /** Hide promotional chat tooltips and the HD photo and unfriend suggestions; default off. */
+    public static final String HIDE_CHAT_TIPS = "hide_chat_tips";
+    /** Hide the keyboard when a chat is dragged towards older messages; default off. */
+    public static final String HIDE_KEYBOARD_ON_SCROLL = "hide_keyboard_on_scroll";
+    /** Inset, rounded frame for the overlay mini chat (chat heads) in portrait; default off. */
+    public static final String COMPACT_MINI_CHAT = "compact_mini_chat";
+    /** Prefix of a chat's read-only switch, followed by account and conversation; default off. */
+    public static final String READ_ONLY_CHAT = "read_only_chat:";
+    /** Try Zalo's server for media that Zalo hides by age; default off. */
+    public static final String RETRY_EXPIRED_MEDIA = "retry_expired_media";
     /** Do not report seen Stories to Zalo; default on. */
     public static final String VIEW_STORIES_ANONYMOUSLY = "view_stories_anonymously";
     /** Record voice messages at 44.1 kHz and 128 kbps; default off. */
@@ -52,6 +68,10 @@ public final class NezumiPrefs {
     public static final String SCHEDULE_ASKED = "schedule_asked";
     /** Stop Zalo's usage tracking and Crashlytics; default on, read once per process. */
     public static final String BLOCK_TELEMETRY = "block_telemetry";
+    /** Block ad requests and the uploads of Zalo's tracking log and Google's logs; default off, read once per process. */
+    public static final String BLOCK_AD_LOG_ENDPOINTS = "block_ad_log_endpoints";
+    /** Block location, CPU, memory, phone call and backup reports made in the background; default off. */
+    public static final String BLOCK_BACKGROUND_TRACKERS = "block_background_trackers";
     public static final String HIDE_MEDIA_BOX = "hide_media_box";
     public static final String HIDE_BUSINESS_BOX = "hide_business_box";
     /** Me tab: hide the zBusiness rows, Business accounts included; default on. */
@@ -100,6 +120,8 @@ public final class NezumiPrefs {
     public static final String MODERN_UI = "modern_ui";
     /** Child of {@link #MODERN_UI}: whether the chat header shows the avatar of the contact or group; default on. */
     public static final String SHOW_HEADER_AVATAR = "show_header_avatar";
+    /** Child of {@link #MODERN_UI}: floating blocks and a menu instead of the flat chat header; default on. */
+    public static final String FLOATING_CHAT_HEADER = "floating_chat_header";
     private static final String LEGACY_MODERN_UI_HEADER = "modern_ui_header";
     private static final String LEGACY_MODERN_UI_CHAT = "modern_ui_chat";
     /*

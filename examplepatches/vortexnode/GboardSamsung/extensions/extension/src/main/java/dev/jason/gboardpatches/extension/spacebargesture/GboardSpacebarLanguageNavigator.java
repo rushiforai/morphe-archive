@@ -199,6 +199,184 @@ public final class GboardSpacebarLanguageNavigator {
         return switchByStepInternal(service, step, useRecentOrder, label);
     }
 
+    public enum SwitchResult {
+        SWITCHED,
+        ALREADY_ACTIVE,
+        NOT_FOUND,
+        FAILED
+    }
+
+    public static String normalizeLanguageTag(String tag) {
+        if (tag == null) {
+            return null;
+        }
+        String trimmed = tag.trim().replace('_', '-');
+        return trimmed.isEmpty() ? null : trimmed.toLowerCase(Locale.ROOT);
+    }
+
+    public static boolean languageTagsMatch(String first, String second, boolean exactOnly) {
+        String a = normalizeLanguageTag(first);
+        String b = normalizeLanguageTag(second);
+        if (a == null || b == null) {
+            return false;
+        }
+        if (a.equals(b)) {
+            return true;
+        }
+        if (exactOnly) {
+            return false;
+        }
+        return baseLanguageCode(a).equals(baseLanguageCode(b));
+    }
+
+    private static String baseLanguageCode(String normalizedTag) {
+        int dash = normalizedTag.indexOf('-');
+        return dash > 0 ? normalizedTag.substring(0, dash) : normalizedTag;
+    }
+
+    /**
+     * Switches strictly within Gboard's own enabled languages to the entry matching
+     * {@code targetLanguageTag} (exact BCP-47 match first, base language fallback second).
+     * Never selects an external IME.
+     */
+    public static SwitchResult switchToLanguageTag(
+            InputMethodService service, String targetLanguageTag) {
+        String normalizedTarget = normalizeLanguageTag(targetLanguageTag);
+        if (service == null || normalizedTarget == null) {
+            return SwitchResult.FAILED;
+        }
+        String currentTag = resolveCurrentLanguageTag(service);
+        if (languageTagsMatch(currentTag, normalizedTarget, true)) {
+            return SwitchResult.ALREADY_ACTIVE;
+        }
+        InputMethodManager imm = resolveInputMethodManager(service);
+        if (imm == null) {
+            return SwitchResult.FAILED;
+        }
+        InputMethodInfo gboardInfo = resolveCurrentGboardImeInfo(service, imm);
+        if (gboardInfo == null
+                || !isSameImePackage(service.getPackageName(), gboardInfo.getPackageName())) {
+            return SwitchResult.FAILED;
+        }
+        IBinder token = resolveWindowToken(service);
+
+        // Primary: Gboard's own Lpga/Lrek rotation list (supports both IMMS subtypes and
+        // Gboard-internal multi-language setups).
+        try {
+            LanguageRotationHandles handles = resolveHandles(service.getClass().getClassLoader());
+            Context appContext = service.getApplicationContext();
+            Object pgaInstance = handles.getManagerMethod.invoke(
+                    null, appContext != null ? appContext : service);
+            if (pgaInstance != null) {
+                Object rotationList = handles.rotationListField.get(pgaInstance);
+                if (rotationList != null) {
+                    GboardReflectionBackend backend = new GboardReflectionBackend(
+                            service, imm, token, gboardInfo, handles, pgaInstance, rotationList,
+                            false);
+                    SwitchResult result = switchBackendToLanguageTag(backend, normalizedTarget);
+                    if (result == SwitchResult.SWITCHED
+                            || result == SwitchResult.ALREADY_ACTIVE) {
+                        return result;
+                    }
+                }
+            }
+        } catch (Throwable throwable) {
+            logWarn("PER_APP_LANG reflection switch failed; trying IMMS fallback", throwable);
+        }
+
+        // Resilient fallback: strictly Gboard's own enabled IMMS subtypes.
+        try {
+            ImmsSubtypeListBackend fallback = new ImmsSubtypeListBackend(
+                    service, imm, token, gboardInfo);
+            return switchBackendToLanguageTag(fallback, normalizedTarget);
+        } catch (Throwable throwable) {
+            logWarn("PER_APP_LANG IMMS fallback failed", throwable);
+            return SwitchResult.FAILED;
+        }
+    }
+
+    private static <E> SwitchResult switchBackendToLanguageTag(
+            RotationSwitchBackend<E, InputMethodSubtype> backend, String normalizedTarget) {
+        String targetImeId = backend.getTargetImeId();
+        if (targetImeId == null || targetImeId.isEmpty()
+                || !isSameImePackage(
+                        backend.getServicePackageName(), backend.getTargetImePackageName())) {
+            return SwitchResult.FAILED;
+        }
+        List<E> entries = backend.getRotationEntries();
+        if (entries == null || entries.size() <= 1) {
+            return SwitchResult.NOT_FOUND;
+        }
+        E currentEntry = backend.getCurrentEntry();
+        InputMethodSubtype currentSub =
+                currentEntry == null ? null : backend.extractSubtype(currentEntry);
+        String currentTag = extractSubtypeTag(currentSub);
+        if (languageTagsMatch(currentTag, normalizedTarget, true)) {
+            return SwitchResult.ALREADY_ACTIVE;
+        }
+
+        E targetEntry = findMatchingEntry(entries, backend, normalizedTarget, true);
+        if (targetEntry == null) {
+            if (languageTagsMatch(currentTag, normalizedTarget, false)) {
+                return SwitchResult.ALREADY_ACTIVE;
+            }
+            targetEntry = findMatchingEntry(entries, backend, normalizedTarget, false);
+        }
+        if (targetEntry == null) {
+            return SwitchResult.NOT_FOUND;
+        }
+
+        InputMethodSubtype targetSubtype = backend.extractSubtype(targetEntry);
+        InputMethodSubtype verifiedSubtype =
+                targetSubtype == null ? null : backend.findEnabledGboardSubtype(targetSubtype);
+        if (verifiedSubtype == null) {
+            return backend.trySwitchInProcess(targetEntry, currentEntry)
+                    ? SwitchResult.SWITCHED
+                    : SwitchResult.FAILED;
+        }
+
+        InputMethodSubtype immCurrent = backend.getCurrentImmSubtype();
+        boolean immAlreadyAtTarget =
+                immCurrent != null && backend.subtypesEqual(immCurrent, verifiedSubtype);
+        boolean switched = false;
+        if (immAlreadyAtTarget && backend.trySwitchInProcess(targetEntry, currentEntry)) {
+            switched = true;
+        }
+        if (!switched && backend.trySwitchViaInputMethodService(targetImeId, verifiedSubtype)) {
+            switched = true;
+        }
+        if (!switched && backend.trySwitchViaGboardHelper(verifiedSubtype)) {
+            switched = true;
+        }
+        if (!switched && backend.hasWindowToken()) {
+            backend.switchViaInputMethodManager(targetImeId, verifiedSubtype);
+            switched = true;
+        }
+        if (!switched && !immAlreadyAtTarget
+                && backend.trySwitchInProcess(targetEntry, currentEntry)) {
+            switched = true;
+        }
+        return switched ? SwitchResult.SWITCHED : SwitchResult.FAILED;
+    }
+
+    private static <E> E findMatchingEntry(
+            List<E> entries,
+            RotationSwitchBackend<E, InputMethodSubtype> backend,
+            String normalizedTarget,
+            boolean exactOnly) {
+        for (E entry : entries) {
+            if (entry == null) {
+                continue;
+            }
+            InputMethodSubtype sub = backend.extractSubtype(entry);
+            String tag = extractSubtypeTag(sub);
+            if (languageTagsMatch(tag, normalizedTarget, exactOnly)) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
     static void resetInFlightStateForTesting() {
         PRODUCTION_IN_FLIGHT_TRACKER.clear();
     }

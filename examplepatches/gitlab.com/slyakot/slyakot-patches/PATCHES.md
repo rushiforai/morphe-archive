@@ -1,6 +1,50 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.9.0** (`main`) · **112 patches** across **11 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.0** (`main`) · **145 patches** across **14 apps** · back to [README](README.md)
+
+---
+
+## CBC Gem (Android TV) (ca.cbc.android.cbctv)
+
+**Supported versions:** `11.56.0.253300`
+
+| Patch | Details |
+|---|---|
+| **Block third-party trackers** | Stops CBC Gem from reporting to Facebook, Kochava, Comscore, Adobe Analytics, Conductrics, Firebase Analytics and Crashlytics, keeps Google's ad library from starting, and removes access to the advertising ID. Sign-in, watch history, resume position, favourites and notifications use CBC's own services and Airship, which are not blocked. |
+| **Clean up the home screen** | Hides the large rotating carousel at the top of CBC Gem's home screen, and lets you hide other rows or open the app on My Gem. Choose what to hide in the app: My Gem, Settings, Patch settings. On Android TV: My Gem (or Sign in), Patch settings. |
+| **Custom skip lengths** | Changes how far CBC Gem's rewind and fast-forward buttons jump, and the number shown on them. On Android TV, changes the left and right buttons on the seek bar and the remote's rewind and fast-forward buttons. 10 seconds back and 30 seconds ahead until you choose otherwise in the app: My Gem, Settings, Patch settings. On Android TV: My Gem (or Sign in), Patch settings. |
+| **Hide Premium promotions** | Hides CBC Gem's promo banners and the Premium buttons in home screen rows and the carousel. Premium programmes keep their Premium label, and you can still subscribe from My Gem. |
+| **Hide the privacy notice** | Answers CBC Gem's privacy notice with "no" to every optional use of your data instead of showing it. A choice you already made is kept, and you can still change it in the app's privacy settings. The phone app normally asks to send notifications right after the notice, so turn them on in Android's settings if you want them. |
+| **No nags** | Stops CBC Gem's rating requests, tip bubbles and reminders about optional updates. An update that CBC makes mandatory is still announced. |
+| **Playback speed** | Adds a speed button (0.5x to 2x) next to the Cast button on the CBC Gem player. The chosen speed is kept for the next episodes until the app is closed. Live streams always play at normal speed and do not show the button. On Android TV, press up while the player controls are showing. |
+| **Remove "Are you still watching?"** | Lets CBC Gem keep playing the next episode without stopping to ask if you are still watching. The Autoplay switch in the settings still works. |
+| **Remove ads** | Removes video ads in CBC Gem: ads before, during and after programmes, live TV, live events and clips, and pause ads. Each item plays from its original address. A free CBC account is still required to watch. Live streams may still contain the ads that are part of the broadcast itself. |
+| **True black OLED** | Uses pure black (#000000) for CBC Gem's page backgrounds, top and bottom bars, show and episode lists, search, settings and splash screen instead of dark grey. Cards, dialogs and text fields stay dark grey so they remain visible. |
+| **Unlock 1080p and CBC News Network** | Offers the High (1080p) video quality to free accounts and removes the app's own Premium lock from CBC News Network and other Premium programmes. A free CBC account is still required to watch. CBC's servers make the final decision and may still refuse a Premium programme. The Android TV app has no quality list, so there only the lock changes. |
+
+---
+
+## CBC Gem: Movies, TV & Live (ca.cbc.android.cbctv)
+
+**Supported versions:** `11.56.0.253300`
+
+| Patch | Details |
+|---|---|
+| **Allow screen rotation** | Lets all of CBC Gem rotate with the phone, not only the player. Your phone's rotation lock still applies. |
+| **Block third-party trackers** | Stops CBC Gem from reporting to Facebook, Kochava, Comscore, Adobe Analytics, Conductrics, Firebase Analytics and Crashlytics, keeps Google's ad library from starting, and removes access to the advertising ID. Sign-in, watch history, resume position, favourites and notifications use CBC's own services and Airship, which are not blocked. |
+| **Clean up the home screen** | Hides the large rotating carousel at the top of CBC Gem's home screen, and lets you hide other rows or open the app on My Gem. Choose what to hide in the app: My Gem, Settings, Patch settings. On Android TV: My Gem (or Sign in), Patch settings. |
+| **Custom skip lengths** | Changes how far CBC Gem's rewind and fast-forward buttons jump, and the number shown on them. On Android TV, changes the left and right buttons on the seek bar and the remote's rewind and fast-forward buttons. 10 seconds back and 30 seconds ahead until you choose otherwise in the app: My Gem, Settings, Patch settings. On Android TV: My Gem (or Sign in), Patch settings. |
+| **Hide Premium promotions** | Hides CBC Gem's promo banners and the Premium buttons in home screen rows and the carousel. Premium programmes keep their Premium label, and you can still subscribe from My Gem. |
+| **Hide the privacy notice** | Answers CBC Gem's privacy notice with "no" to every optional use of your data instead of showing it. A choice you already made is kept, and you can still change it in the app's privacy settings. The phone app normally asks to send notifications right after the notice, so turn them on in Android's settings if you want them. |
+| **No nags** | Stops CBC Gem's rating requests, tip bubbles and reminders about optional updates. An update that CBC makes mandatory is still announced. |
+| **Picture-in-picture** | Keeps a playing CBC Gem video in a small floating window, with a play/pause button, when you leave the app. Close the window to stop the video. Needs Android 8 or newer. |
+| **Playback speed** | Adds a speed button (0.5x to 2x) next to the Cast button on the CBC Gem player. The chosen speed is kept for the next episodes until the app is closed. Live streams always play at normal speed and do not show the button. On Android TV, press up while the player controls are showing. |
+| **Remember video quality** | Remembers the quality chosen in CBC Gem's player settings separately for Wi-Fi and mobile data. On Wi-Fi a chosen quality is used from the first second instead of starting blurry and ramping up; pick Automatic if your connection cannot keep up. The 1080p (High) quality appears in the list only with the separate Unlock 1080p and CBC News Network patch. |
+| **Remove "Are you still watching?"** | Lets CBC Gem keep playing the next episode without stopping to ask if you are still watching. The Autoplay switch in the settings still works. |
+| **Remove ads** | Removes video ads in CBC Gem: ads before, during and after programmes, live TV, live events and clips, and pause ads. Each item plays from its original address. A free CBC account is still required to watch. Live streams may still contain the ads that are part of the broadcast itself. |
+| **True black OLED** | Uses pure black (#000000) for CBC Gem's page backgrounds, top and bottom bars, show and episode lists, search, settings and splash screen instead of dark grey. Cards, dialogs and text fields stay dark grey so they remain visible. |
+| **Unlock 1080p and CBC News Network** | Offers the High (1080p) video quality to free accounts and removes the app's own Premium lock from CBC News Network and other Premium programmes. A free CBC account is still required to watch. CBC's servers make the final decision and may still refuse a Premium programme. The Android TV app has no quality list, so there only the lock changes. |
+| **Unlock the developer menu** | Opens CBC Gem's hidden developer menu when you tap the version number at the bottom of the settings. For the curious: some of its tools clear settings, sign you out, switch servers or crash the app on purpose. |
 
 ---
 
@@ -154,6 +198,22 @@
 | **Skip puzzle loading animation** | Opens puzzles immediately instead of revealing the board tile by tile behind a loading icon. |
 | **Skip startup animations** | Shows the home screen immediately, keeping the first-launch instructions. |
 | **True black OLED** | Uses pure black (#000000) as the window background instead of the Holo theme gradient, so pages that do not paint their own background (such as the first-launch info page) are fully black on OLED screens. The main and board pages already use pure black from the app's dark theme. |
+
+---
+
+## The Weather Network (com.pelmorex.WeatherEyeAndroid)
+
+**Supported versions:** `7.18.1.11215` `8.0.0.12544`
+
+| Patch | Details |
+|---|---|
+| **Disable telemetry &amp; tracking** | Disables telemetry, crash reporting, analytics, attribution and ad SDKs in The Weather Network 7.18.1.11215 and 8.0.0.12544: Firebase Analytics, Performance, Crashlytics and In-App Messaging, Microsoft Clarity, comScore, Kochava, location breadcrumbs, Embrace, Marfeel Compass, Amazon APS, Prebid, Nimbus, Google Mobile Ads / AdServices and the app's own GA4/telemetry reporters; removes the advertising ID/AdsServices permissions, tracking components and meta-data. Remote Config, FCM notifications, weather, maps and news/video playback are kept. |
+| **Hide subscription &amp; paywall** | Removes the Remove Ads / subscription entry points and blocks RevenueCat paywalls and the customer center in The Weather Network 7.18.1.11215 and 8.0.0.12544. In 7.18 the drawer's Remove Ads row and ad-free banner are hidden and RevenueCat is not configured. In 8.0 the settings Remove Ads row and ad-free callouts are hidden, paywall/customer-center activities close immediately, and the React Native paywall methods report NOT_PRESENTED without showing UI. Existing purchases are not granted or faked; in 7.18 RevenueCat is disabled, so use Remove ads to keep the ad-free entitlement. |
+| **No nags** | Never shows The Weather Network's in-app review/rate prompt, survey prompt, favourites primer, What's New sheet or Google Play update snackbar. In 8.0 the Rate the App, What's New, survey and favourites-primer hooks are patched directly in the Hermes bundle; marketing in-app messages are additionally disabled by "Disable telemetry &amp; tracking". |
+| **Patch settings** | Adds a "Patch settings" entry to the Weather Network Settings screen with in-app toggles for Weather-only mode (hide the News and Video tabs/surfaces and open Weather for their links; off by default), True black OLED (force dark mode and pure black backgrounds while keeping alert colours; off by default), Dark grey tiles (keep tiles visible on the black background, or turn off for pure black tiles; on by default) and, on 8.0, Sky on the home page (show the sky fading into black at the top of the home page; off by default). Toggles are saved locally and apply after tapping Restart app. |
+| **Remove ads** | Removes ads in The Weather Network 7.18.1.11215 and 8.0.0.12544: the home-screen banner, "Test Ad" and "Ad-Free" upsell, by reporting the RevenueCat "ad-free" entitlement as active. Also removes the PairIP packaging protection that otherwise stops a re-signed build from starting, and restores the app's hidden strings and native libraries. |
+| **Skip privacy consent prompt** | Skips the Didomi privacy consent notice and, when no choice is stored yet, records "disagree to all" for optional purposes so no tracking vendors are enabled. Existing choices (including changes made in the app's privacy settings) are kept. |
+| **Skip splash delay** | Opens The Weather Network 8.0.0.12544 as soon as it has loaded instead of always showing the logo for at least 1.7 seconds. Works best with "Remove ads", because the splash screen otherwise still waits for an ad. Does nothing on 7.18.1.11215. |
 
 ---
 

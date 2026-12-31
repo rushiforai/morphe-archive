@@ -222,4 +222,61 @@ public class Settings {
         // Only the dedicated patch hides accounts by default.
         return new BooleanSetting("disable_discover_people", SettingsStatus.disableDiscoverPeople, REQUIRED);
     }
+
+    // The features ported from HushGram. Their own classes read these, so the keys and defaults are theirs.
+    public static final BooleanSetting ASK_BEFORE_CALL = ported(app.hushgram.extension.instagram.settings.Settings.ASK_BEFORE_CALL, NOT_REQUIRED);
+    public static final BooleanSetting JUMP_IN_CHAT = ported(app.hushgram.extension.instagram.settings.Settings.JUMP_IN_CHAT, NOT_REQUIRED);
+    public static final BooleanSetting DOUBLE_TAP_SKIP_REELS = ported(app.hushgram.extension.instagram.settings.Settings.DOUBLE_TAP_SKIP_REELS, NOT_REQUIRED);
+    public static final BooleanSetting REEL_SKIP_ARROWS = ported(app.hushgram.extension.instagram.settings.Settings.REEL_SKIP_ARROWS, NOT_REQUIRED);
+    public static final BooleanSetting PINCH_ZOOM_REELS = ported(app.hushgram.extension.instagram.settings.Settings.PINCH_ZOOM_REELS, REQUIRED);
+    public static final BooleanSetting HIDE_AI_LABELED_REELS = ported(app.hushgram.extension.instagram.settings.Settings.HIDE_AI_LABELED_REELS, NOT_REQUIRED);
+    public static final BooleanSetting HIDE_PAID_PARTNERSHIP_REELS = ported(app.hushgram.extension.instagram.settings.Settings.HIDE_PAID_PARTNERSHIP_REELS, NOT_REQUIRED);
+    public static final BooleanSetting HIDE_LOW_VIEW_REELS = ported(app.hushgram.extension.instagram.settings.Settings.HIDE_LOW_VIEW_REELS, NOT_REQUIRED);
+    public static final BooleanSetting HIDE_CAPTION_WORD_REELS = ported(app.hushgram.extension.instagram.settings.Settings.HIDE_CAPTION_WORD_REELS, NOT_REQUIRED);
+    public static final BooleanSetting CAPTION_WORDS_AS_PATTERNS = ported(app.hushgram.extension.instagram.settings.Settings.CAPTION_WORDS_AS_PATTERNS, NOT_REQUIRED);
+    public static final BooleanSetting HIDE_SEEN_REELS = ported(app.hushgram.extension.instagram.settings.Settings.HIDE_SEEN_REELS, NOT_REQUIRED);
+    public static final BooleanSetting KEEP_REEL_SPEED = ported(app.hushgram.extension.instagram.settings.Settings.KEEP_REEL_SPEED, NOT_REQUIRED);
+    public static final BooleanSetting KEEP_PLAYING_IN_BACKGROUND = ported(app.hushgram.extension.instagram.settings.Settings.KEEP_PLAYING_IN_BACKGROUND, NOT_REQUIRED);
+    public static final BooleanSetting FEED_SEEK_BAR = ported(app.hushgram.extension.instagram.settings.Settings.FEED_SEEK_BAR, NOT_REQUIRED);
+    public static final BooleanSetting FEED_SEEK_TIME = ported(app.hushgram.extension.instagram.settings.Settings.FEED_SEEK_TIME, NOT_REQUIRED);
+    public static final BooleanSetting TAP_FEED_VIDEO_TO_PAUSE = ported(app.hushgram.extension.instagram.settings.Settings.TAP_FEED_VIDEO_TO_PAUSE, NOT_REQUIRED);
+    public static final BooleanSetting FEED_TAP_MIDDLE_ONLY = ported(app.hushgram.extension.instagram.settings.Settings.FEED_TAP_MIDDLE_ONLY, NOT_REQUIRED);
+    public static final BooleanSetting SHOW_POST_TIME = ported(app.hushgram.extension.instagram.settings.Settings.SHOW_POST_TIME, NOT_REQUIRED);
+    public static final BooleanSetting SHOW_REEL_POST_TIME = ported(app.hushgram.extension.instagram.settings.Settings.SHOW_REEL_POST_TIME, NOT_REQUIRED);
+    public static final BooleanSetting REEL_POST_TIME_AGO = ported(app.hushgram.extension.instagram.settings.Settings.REEL_POST_TIME_AGO, NOT_REQUIRED);
+    public static final BooleanSetting REEL_POST_TIME_SECONDS = ported(app.hushgram.extension.instagram.settings.Settings.REEL_POST_TIME_SECONDS, NOT_REQUIRED);
+    public static final BooleanSetting COMMENT_SEARCH = ported(app.hushgram.extension.instagram.settings.Settings.COMMENT_SEARCH, NOT_REQUIRED);
+    public static final BooleanSetting AUTO_TRANSLATE_COMMENTS = ported(app.hushgram.extension.instagram.settings.Settings.AUTO_TRANSLATE_COMMENTS, NOT_REQUIRED);
+    public static final BooleanSetting STORY_SEEK_BAR = ported(app.hushgram.extension.instagram.settings.Settings.STORY_SEEK_BAR, NOT_REQUIRED);
+    public static final BooleanSetting STORY_SEEK_TIME = ported(app.hushgram.extension.instagram.settings.Settings.STORY_SEEK_TIME, NOT_REQUIRED);
+    public static final BooleanSetting STORY_SPEED_BUTTON = ported(app.hushgram.extension.instagram.settings.Settings.STORY_SPEED_BUTTON, NOT_REQUIRED);
+    public static final BooleanSetting UPLOAD_STORIES_AT_FULL_QUALITY = ported(app.hushgram.extension.instagram.settings.Settings.UPLOAD_STORIES_AT_FULL_QUALITY, NOT_REQUIRED);
+    public static final BooleanSetting ASK_BEFORE_FOLLOW = ported(app.hushgram.extension.instagram.settings.Settings.ASK_BEFORE_FOLLOW, NOT_REQUIRED);
+    public static final BooleanSetting SENT_FOLLOW_REQUESTS = ported(app.hushgram.extension.instagram.settings.Settings.SENT_FOLLOW_REQUESTS, NOT_REQUIRED);
+    public static final BooleanSetting SHOW_HIDDEN_LIKE_COUNTS = ported(app.hushgram.extension.instagram.settings.Settings.SHOW_HIDDEN_LIKE_COUNTS, NOT_REQUIRED);
+    public static final BooleanSetting SPOOF_LOCATION = ported(app.hushgram.extension.instagram.settings.Settings.SPOOF_LOCATION, NOT_REQUIRED);
+    public static final BooleanSetting DATA_SAVER = ported(app.hushgram.extension.instagram.settings.Settings.DATA_SAVER, NOT_REQUIRED);
+    public static final BooleanSetting DATA_SAVER_MOBILE_DATA_ONLY = ported(app.hushgram.extension.instagram.settings.Settings.DATA_SAVER_MOBILE_DATA_ONLY, NOT_REQUIRED);
+    public static final BooleanSetting CLEAR_MEDIA_CACHE = ported(app.hushgram.extension.instagram.settings.Settings.CLEAR_MEDIA_CACHE, NOT_REQUIRED);
+    public static final StringSetting DOUBLE_TAP_SKIP_REELS_SECONDS = portedText(app.hushgram.extension.instagram.settings.Settings.DOUBLE_TAP_SKIP_REELS_SECONDS);
+    public static final StringSetting MIN_REEL_VIEWS = portedText(app.hushgram.extension.instagram.settings.Settings.MIN_REEL_VIEWS);
+    public static final StringSetting MIN_REEL_LIKES = portedText(app.hushgram.extension.instagram.settings.Settings.MIN_REEL_LIKES);
+    public static final StringSetting REELS_BLOCKED_WORDS = portedText(app.hushgram.extension.instagram.settings.Settings.REELS_BLOCKED_WORDS);
+    public static final StringSetting AUTO_TRANSLATE_SKIP_LANGUAGES = portedText(app.hushgram.extension.instagram.settings.Settings.AUTO_TRANSLATE_SKIP_LANGUAGES);
+    public static final StringSetting UPLOAD_VIDEO_RESOLUTION = portedText(app.hushgram.extension.instagram.settings.Settings.UPLOAD_VIDEO_RESOLUTION);
+    public static final StringSetting UPLOAD_VIDEO_BITRATE = portedText(app.hushgram.extension.instagram.settings.Settings.UPLOAD_VIDEO_BITRATE);
+    public static final StringSetting UPLOAD_PHOTO_QUALITY = portedText(app.hushgram.extension.instagram.settings.Settings.UPLOAD_PHOTO_QUALITY);
+    public static final StringSetting UPLOAD_QUALITY_APPLIES_TO = portedText(app.hushgram.extension.instagram.settings.Settings.UPLOAD_QUALITY_APPLIES_TO);
+    public static final StringSetting SPOOF_LOCATION_PLACE = portedText(app.hushgram.extension.instagram.settings.Settings.SPOOF_LOCATION_PLACE);
+    public static final StringSetting MEDIA_CACHE_LIMIT_MB = portedText(app.hushgram.extension.instagram.settings.Settings.MEDIA_CACHE_LIMIT_MB);
+
+    private static BooleanSetting ported(app.hushgram.extension.shared.settings.BooleanSetting setting, RestartPolicy restartPolicy) {
+        return new BooleanSetting(setting.key, setting.defaultValue, restartPolicy);
+    }
+
+    /** Numbers and choices are kept as text, the way the text and list rows save them. */
+    private static StringSetting portedText(app.hushgram.extension.shared.settings.Setting<?> setting) {
+        Object value = setting.defaultValue;
+        return new StringSetting(setting.key, value instanceof Enum ? ((Enum<?>) value).name() : String.valueOf(value), NOT_REQUIRED);
+    }
 }

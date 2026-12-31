@@ -34,7 +34,7 @@ import io.github.sabopura.violatv.playback.Tools;
  * Feature interface.clear_stage, the centre of the Clear Stage layout (decided 2026-11-29): the player tools a viewer
  * reaches for most sit by the chat's message box, where the thumb rests, in the height the box already takes, so the
  * chat keeps its lines. Two pinned tools (Reload and Sleep timer at first) and a More button take the box's right
- * end; More opens a sheet with every tool, and its Edit pins picks the two. A choice puts the tools in a row of their
+ * end; More opens the chosen tools and lets the viewer edit pins separately. A choice puts the tools in a row of their
  * own above the box instead. The buttons run the player's own features (see Tools) and show only while a player is on
  * the stream screen, the phone stands upright and the viewer isn't typing; then Twitch's bar is as it was. With the
  * switch off nothing is added, so the bar is Twitch's.
@@ -185,7 +185,7 @@ public final class ClearStage {
         List<String> tools = new ArrayList<>();
         if (row) {
             for (String tool : Tools.ALL) {
-                if (Tools.available(tool)) tools.add(tool);
+                if (MenuVisibility.includes(tool) && Tools.available(tool)) tools.add(tool);
             }
             if (tools.size() > count) return new ArrayList<>(tools.subList(0, count - 1));
             return tools;
@@ -196,14 +196,14 @@ public final class ClearStage {
         return tools;
     }
 
-    /** Whether the tools sheet button is needed: always in the message bar, and in a row only when more tools exist than fit. */
+    /** Whether the tools sheet button is needed: always in the message bar or when tools overflow. */
     static boolean needsMore(boolean row, int shownCount) {
         if (!row) return true;
         int total = 0;
         for (String tool : Tools.ALL) {
-            if (Tools.available(tool)) total++;
+            if (MenuVisibility.includes(tool) && Tools.available(tool)) total++;
         }
-        return total > shownCount;
+        return total == 0 || total > shownCount;
     }
 
     /** Whether any tool can be used now, so More has something to open. */
@@ -277,7 +277,7 @@ public final class ClearStage {
             addView(more, button());
         }
 
-        /** More's tap: the sheet with every tool; the buttons are read again when it goes. */
+        /** More opens the chosen tools. Read the buttons again when the sheet closes. */
         void openSheet(View tapped) {
             try {
                 StageSheet.open(tapped.getContext(), this::refresh);
@@ -502,7 +502,7 @@ public final class ClearStage {
         }
 
         /**
-         * Nocturne rounds the box as it rounds the buttons (14), in the box's own colour; Twitch's look keeps its corners
+         * Nocturne rounds the box as it rounds the buttons, in the box's own colour; Twitch's look keeps its corners
          * on the box. The box's own background comes back as soon as the buttons go (the viewer typing, too).
          */
         private void round(View box) {
@@ -510,9 +510,8 @@ public final class ClearStage {
             // Twitch sets the box's background again as its state changes: the latest one is the one to give back.
             if (!Nocturne.on() || now == null || now == rounded) return;
             if (rounded == null) {
-                rounded = new GradientDrawable();
-                rounded.setColor(colors.face);
-                rounded.setCornerRadius(colors.corner);
+                float density = getResources().getDisplayMetrics().density;
+                rounded = PlayerStyle.face(colors.face, StageColors.mix(colors.face, colors.text, .16f), 24 * density, density);
             }
             restFace = now;
             box.setBackground(rounded);

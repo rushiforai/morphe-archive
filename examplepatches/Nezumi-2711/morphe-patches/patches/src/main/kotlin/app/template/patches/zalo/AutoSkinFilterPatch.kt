@@ -43,6 +43,8 @@ val autoSkinFilterPatch = patch(
     name = "Auto skin smoothing in video calls",
     description = "Turns on Zalo's skin smoothing automatically when a 1-1 video call starts.",
 ) {
+    category("Calls")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

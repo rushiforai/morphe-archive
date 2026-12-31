@@ -2291,10 +2291,35 @@ public final class ColorOs17KeyboardRuntime {
             Object pTag = parent.getTag();
             if (pTag instanceof String s
                     && (s.startsWith(".nav_back_key") || s.startsWith(".writing-tools-back-button"))) {
+                boolean isWritingToolsBack = s.startsWith(".writing-tools-back-button");
                 String desc = resolveKeyContentDescription(img);
-                if (desc.isEmpty() || desc.contains("back") || desc.contains("close")
-                        || desc.contains("return") || desc.contains("exit")) {
+                if (!desc.isEmpty()) {
+                    if (desc.contains("edit") || desc.contains("pencil") || desc.contains("sửa")
+                            || desc.contains("chỉnh") || desc.contains("delete") || desc.contains("trash")
+                            || desc.contains("xóa") || desc.contains("xoá") || desc.contains("add")
+                            || desc.contains("thêm") || desc.contains("done") || desc.contains("xong")
+                            || desc.contains("pin") || desc.contains("ghim") || desc.contains("setting")
+                            || desc.contains("cài đặt") || desc.contains("select") || desc.contains("chọn")
+                            || desc.contains("manage") || desc.contains("quản lý")) {
+                        return false;
+                    }
+                    if (desc.contains("back") || desc.contains("quay lại") || desc.contains("trở lại")
+                            || desc.contains("navigate up") || desc.contains("close") || desc.contains("đóng")
+                            || desc.contains("return") || desc.contains("exit") || desc.contains("thoát")) {
+                        return true;
+                    }
+                    return false;
+                }
+                if (isWritingToolsBack) {
                     return true;
+                }
+                // Gboard reuses .nav_back_key style on non-back header actions (e.g. Clipboard Edit
+                // on the right). Only fall back to ICON_BACK_ARROW for left-edge buttons.
+                int screenW = img.getResources().getDisplayMetrics().widthPixels;
+                if (img.getWidth() > 0 && screenW > 0) {
+                    int[] loc = new int[2];
+                    img.getLocationOnScreen(loc);
+                    return loc[0] >= 0 && loc[0] < (screenW / 3);
                 }
             }
         }

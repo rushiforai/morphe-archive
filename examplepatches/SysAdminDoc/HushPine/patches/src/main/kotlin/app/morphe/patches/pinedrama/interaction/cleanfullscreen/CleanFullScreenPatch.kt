@@ -6,6 +6,8 @@ package app.morphe.patches.pinedrama.interaction.cleanfullscreen
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.pinedrama.interaction.looping.LANDSCAPE_AUTOPLAY_HINT
 import app.morphe.patches.pinedrama.interaction.videofit.videoFitPatch
@@ -23,13 +25,16 @@ import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
 import app.morphe.util.implementationOrPatchException
 import app.morphe.util.singleOrPatchException
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.util.MethodUtil
 
 private const val PATCH = "Clean full screen"
@@ -48,10 +53,22 @@ internal const val TITLE_CLEAN = "TITLE_CLEAN"
 /** The value it takes with nothing over the video. */
 internal const val FULL_CLEAN = "FULL_CLEAN"
 
+/** The value it takes with everything over the video, which a flash shows before going clean. */
+internal const val NO_CLEAN = "NO_CLEAN"
+
 /** What the two clear display bars call themselves in their own log, and the line they build under. */
 internal const val CLEAR_BAR = "ClearModeImmersiveBarController"
 internal const val DRAMA_CLEAR_BAR = "MiniDramaClearModeImmersiveBarController"
 internal const val CLEAR_BAR_BUILD = "createBottomView"
+
+/**
+ * The full screen viewer's cell; a real class name. While PineDrama's newer layout is switched off
+ * on its side, the cell runs its own older controls and never reaches the clean mode part.
+ */
+internal const val LANDSCAPE_CELL = "Lcom/ss/android/ugc/aweme/feed/landscape/LandscapeVideoViewCell;"
+
+/** What the older cell's hide calls itself in its own trace section. */
+internal const val ENTER_PLAY_MODE = "sendEnterPlayModeMessage"
 
 /**
  * The hint's progress handler. All it does is show the countdown over the last five seconds and
@@ -107,6 +124,88 @@ internal fun cleanModeSetterOf(start: Method): MethodReference {
         .singleOrPatchException("$PATCH: the clean mode setter ${start.definingClass}->${start.name} calls")
 }
 
+/**
+ * The view model's flash: everything over the video for three seconds, then the mode it was
+ * aimed at. Opening the viewer, each new episode, coming back from comments and a tap all ask
+ * for it. It is the view model's one step that takes nothing and reads [NO_CLEAN].
+ */
+internal fun ClassDef.controlsFlash(): Method =
+    methods.filter { it.isPlainStep() && it.readsField(NO_CLEAN) }
+        .singleOrPatchException("$PATCH: the controls flash in $type")
+
+/** The flash's end, which goes to the aimed-at mode now: the step that drops what's pending. */
+internal fun ClassDef.cleanNow(): Method =
+    methods.filter { method ->
+        method.isPlainStep() && method.implementation?.instructions?.any {
+            it.getReference<MethodReference>()?.let { called ->
+                called.definingClass == "Landroid/os/Handler;" && called.name == "removeCallbacksAndMessages"
+            } == true
+        } == true
+    }.singleOrPatchException("$PATCH: the clean-now step in $type")
+
+/**
+ * The older cell's delayed hide: the one plain step that posts a runnable to a handler with a
+ * delay. The video starting and every tap ask for it.
+ */
+internal fun ClassDef.delayedHide(): Method =
+    methods.filter { method ->
+        method.isPlainStep() && method.implementation?.instructions?.any { it.postsDelayed() } == true
+    }.singleOrPatchException("$PATCH: the delayed hide in $type")
+
+private fun Instruction.postsDelayed(): Boolean =
+    opcode == Opcode.INVOKE_STATIC && getReference<MethodReference>()?.parameterTypes
+        ?.map(CharSequence::toString) == listOf("Landroid/os/Handler;", "Ljava/lang/Runnable;", "J")
+
+/** The runnable the delayed hide posts, the only thing it builds. */
+internal fun Method.postedRunnable(): String =
+    implementationOrPatchException(PATCH).instructions
+        .filter { it.opcode == Opcode.NEW_INSTANCE }
+        .singleOrPatchException("$PATCH: what $definingClass->$name posts")
+        .getReference<TypeReference>()!!.type
+
+/** Where the older cell's video starts: the one step that takes an int and asks for the delayed hide. */
+internal fun ClassDef.playStart(hide: Method): Method =
+    methods.filter { method ->
+        method.parameterTypes.map(CharSequence::toString) == listOf("I") &&
+            method.implementation?.instructions?.any { it.calls(hide) } == true
+    }.singleOrPatchException("$PATCH: where $type starts its video")
+
+/**
+ * The older cell's play mode, which fades its title, uploader and controls out: the cell step
+ * taking a boolean that the posted runnable's [ENTER_PLAY_MODE] section calls.
+ */
+internal fun ClassDef.playModeCall(): MethodReference =
+    methods.filter { method ->
+        method.implementation?.instructions?.any {
+            it.getReference<StringReference>()?.string?.contains(ENTER_PLAY_MODE) == true
+        } == true
+    }.flatMap { method -> method.implementation!!.instructions.mapNotNull { it.getReference<MethodReference>() } }
+        .filter {
+            it.definingClass == LANDSCAPE_CELL && it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Z")
+        }
+        .distinctBy { it.name }
+        .singleOrPatchException("$PATCH: the play mode $type's $ENTER_PLAY_MODE asks for")
+
+private fun Method.isPlainStep(): Boolean =
+    name != "<init>" && parameterTypes.isEmpty() && returnType == "V" && !AccessFlags.STATIC.isSet(accessFlags)
+
+/** Whether an instruction calls [target]. */
+internal fun Instruction.calls(target: Method): Boolean =
+    getReference<MethodReference>()?.let {
+        it.definingClass == target.definingClass && MethodUtil.methodSignaturesMatch(it, target)
+    } == true
+
+/**
+ * The tap on the viewer: clean, it flashes everything, and with everything showing it goes clean.
+ * It is the one method outside the view model that reads [NO_CLEAN] and calls both steps.
+ */
+internal fun Method.isTapToggle(flash: Method, cleanNow: Method): Boolean {
+    if (definingClass == flash.definingClass || !readsField(NO_CLEAN)) return false
+    val code = implementation?.instructions ?: return false
+    return code.any { it.calls(flash) } && code.any { it.calls(cleanNow) }
+}
+
 internal fun Method.readsField(name: String): Boolean =
     implementation?.instructions?.any {
         it.opcode == Opcode.SGET_OBJECT && it.getReference<FieldReference>()?.name == name
@@ -134,7 +233,8 @@ internal fun Method.buildsClearBar(): Boolean =
 val cleanFullScreenPatch = bytecodePatch(
     name = "Clean full screen",
     description = "In PineDrama's full screen view, takes away the Up next countdown and the " +
-        "title that shows over each new episode. In clear display, the bottom bar and the " +
+        "title and uploader that show as it opens and over each new episode, so only a tap " +
+        "brings them up. In clear display, the bottom bar and the " +
         "progress bar stay hidden until you tap the video, Android's status and navigation bars " +
         "hide too, and the whole video fits the screen instead of stretching. Starts off. Turn " +
         "it on in HushPine settings > Playback.",
@@ -174,9 +274,9 @@ val cleanFullScreenPatch = bytecodePatch(
 
         // Every mode the viewer takes goes through one setter, so the title-only mode is also
         // swapped for the fully clean one there, whatever path asked for it.
-        val setter = cleanModeSetterOf(start).let { found ->
-            mutableClassDefBy(found.definingClass).methods.first { MethodUtil.methodSignaturesMatch(it, found) }
-        }
+        val found = cleanModeSetterOf(start)
+        val viewModel = mutableClassDefBy(found.definingClass)
+        val setter = viewModel.methods.first { MethodUtil.methodSignaturesMatch(it, found) }
         val mode = setter.parameterTypes.single().toString()
         setter.requireLocals(PATCH, 1)
         setter.addInstructionsWithLabels(
@@ -187,6 +287,73 @@ val cleanFullScreenPatch = bytecodePatch(
                 if-eqz v0, :morphe_keep_clean_mode
                 sget-object p1, $mode->$FULL_CLEAN:$mode
                 :morphe_keep_clean_mode
+                nop
+            """,
+        )
+
+        // Opening the viewer and each new episode flash everything over the video on the way to
+        // clean, which leaves the title and uploader up for three seconds (#15). A tap marks its
+        // own flash as it asks for it, and every other flash goes straight to its end.
+        val flash = viewModel.controlsFlash().let { step ->
+            viewModel.methods.first { MethodUtil.methodSignaturesMatch(it, step) }
+        }
+        val cleanNow = viewModel.cleanNow()
+        val toggles = mutableListOf<Method>()
+        classDefForEach { definition -> definition.methods.filterTo(toggles) { it.isTapToggle(flash, cleanNow) } }
+        val toggle = toggles.singleOrPatchException("$PATCH: the tap that flashes the viewer").let { tap ->
+            mutableClassDefBy(tap.definingClass).methods.first { MethodUtil.methodSignaturesMatch(it, tap) }
+        }
+        val tapCode = toggle.implementationOrPatchException(PATCH).instructions.toList()
+        tapCode.indices.filter { tapCode[it].calls(flash) }.asReversed().forEach { index ->
+            toggle.addInstructionsAtControlFlowLabel(index, "invoke-static {}, $EXTENSION->tapShowsControls()V")
+        }
+        val flashCode = flash.implementationOrPatchException(PATCH).instructions.toList()
+        val shown = flashCode.indexOfFirst {
+            it.opcode == Opcode.SGET_OBJECT && it.getReference<FieldReference>()?.name == NO_CLEAN
+        }
+        flash.requireLocals(PATCH, 1)
+        flash.addInstructionsWithLabels(
+            shown,
+            """
+                invoke-static {}, $EXTENSION->skipControlsFlash()Z
+                move-result v0
+                if-eqz v0, :morphe_flash
+                invoke-virtual { p0 }, ${cleanNow.definingClass}->${cleanNow.name}()V
+                return-void
+                :morphe_flash
+                nop
+            """,
+        )
+
+        // While PineDrama's newer layout is off, the viewer's cell runs its own older controls.
+        // They show as it opens and fade a few seconds after the video starts (#15), so with the
+        // switch on the start fades them at once. A tap still asks for the delayed hide.
+        val cell = mutableClassDefBy(LANDSCAPE_CELL)
+        val hide = cell.delayedHide()
+        val playMode = (classDefByOrNull(hide.postedRunnable())
+            ?: throw PatchException("$PATCH: no ${hide.postedRunnable()}")).playModeCall()
+        val playStart = cell.playStart(hide).let { found ->
+            cell.methods.first { MethodUtil.methodSignaturesMatch(it, found) }
+        }
+        val startCode = playStart.implementationOrPatchException(PATCH).instructions.toList()
+        val askedAt = startCode.indices.filter { startCode[it].calls(hide) }
+            .singleOrPatchException("$PATCH: the delayed hide in ${playStart.name}")
+        if (startCode.getOrNull(askedAt + 1)?.opcode != Opcode.RETURN_VOID) {
+            throw PatchException("$PATCH: ${playStart.name} does more after asking for the delayed hide")
+        }
+        val self = playStart.implementation!!.registerCount - 2
+        if (self > 15) throw PatchException("$PATCH: ${playStart.name} keeps this in v$self")
+        playStart.requireLocals(PATCH, 1)
+        playStart.addInstructionsAtControlFlowLabel(
+            askedAt,
+            """
+                invoke-static {}, $EXTENSION->playModeNow()Z
+                move-result v0
+                if-eqz v0, :morphe_hide_later
+                const/4 v0, 0x1
+                invoke-virtual { p0, v0 }, $LANDSCAPE_CELL->${playMode.name}(Z)V
+                return-void
+                :morphe_hide_later
                 nop
             """,
         )

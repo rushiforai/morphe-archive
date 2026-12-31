@@ -60,6 +60,8 @@ val improveCameraCapturePatch = patch(
     description = "Fixes overexposed or blurry photos from Zalo's in-app camera by taking real full-resolution photos and prioritising quality over shutter speed.",
     default = false,
 ) {
+    category("Media & files")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

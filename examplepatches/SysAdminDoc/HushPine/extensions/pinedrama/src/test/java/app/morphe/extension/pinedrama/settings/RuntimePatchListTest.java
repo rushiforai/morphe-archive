@@ -199,7 +199,7 @@ public class RuntimePatchListTest {
                 "enableNetworkRequestReport", "enableNoLoginRequirement", "enableNoScreenCaptureDetection",
                 "enableOppoPushFix", "enableRepostDiagnostics", "enableRunBesideStoreApp", "enableSavedStickers",
                 "enableSearchTabNameFix", "enableSettings", "enableStickerCreator",
-                "enableStickerRecents")), registered);
+                "enableStickerRecents", "enableTabletRotation")), registered);
     }
 
     private static List<Path> patchSources() throws Exception {

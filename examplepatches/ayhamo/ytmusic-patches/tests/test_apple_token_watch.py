@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 import unittest
+import urllib.error
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -200,6 +201,48 @@ class GetTest(unittest.TestCase):
         self.assertEqual(h["authorization"], "Bearer jwt")
         self.assertEqual(h["origin"], "https://music.apple.com")
 
+    def get_after(self, *answers):
+        """get() against these answers in turn: (its text or the error raised, the pauses slept)."""
+        left, slept = list(answers), []
+
+        def urlopen(req, timeout):
+            a = left.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return io.BytesIO(a)
+
+        with mock.patch.object(w.urllib.request, "urlopen", urlopen), mock.patch.object(w.time, "sleep", slept.append):
+            try:
+                got = w.get("https://music.apple.com/us/browse")
+            except Exception as e:
+                got = e
+        self.assertEqual(left, [])  # every answer was asked for
+        return got, slept
+
+    @staticmethod
+    def http(code):
+        return urllib.error.HTTPError("https://music.apple.com/x", code, "x", None, None)
+
+    def test_a_lost_request_is_tried_again(self):
+        for lost in (urllib.error.URLError("timed out"), TimeoutError(), ConnectionResetError()):
+            self.assertEqual(self.get_after(lost, b"ok"), ("ok", [5]))
+        self.assertEqual(self.get_after(self.http(503), self.http(503), b"ok"), ("ok", [5, 15]))
+
+    def test_three_failures_raise(self):
+        last = urllib.error.URLError("third")
+        self.assertEqual(self.get_after(urllib.error.URLError("a"), urllib.error.URLError("b"), last), (last, [5, 15]))
+        got, slept = self.get_after(self.http(500), self.http(502), self.http(503))
+        self.assertEqual((got.code, slept), (503, [5, 15]))
+
+    def test_a_4xx_raises_at_once(self):
+        for code in (404, 401):
+            got, slept = self.get_after(self.http(code))
+            self.assertEqual((got.code, slept), (code, []))
+
+    def test_asks_as_the_app_does(self):
+        java = (ROOT / "bundle/extensions/extension/src/main/java/app/ayham/extension/music/features/AppleCanvas.java").read_text(encoding="utf-8")
+        self.assertIn(f'String UA = "{w.UA}";', java)
+
 
 CATALOG_SRC = """
 public final class AppleMusicCatalog {
@@ -294,7 +337,6 @@ class CatalogTest(unittest.TestCase):
         self.assertIn("Morphe catalog: could not check (HTTP Error 403", out)
 
     def test_file_or_tag_gone_fails(self):
-        import urllib.error
         gone = urllib.error.HTTPError("https://api.github.com/x", 404, "Not Found", None, None)
         code, out, _ = self.run_main(gone)
         self.assertEqual(code, 1)

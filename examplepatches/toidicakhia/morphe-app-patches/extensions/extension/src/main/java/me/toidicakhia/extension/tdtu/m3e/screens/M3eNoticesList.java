@@ -1055,59 +1055,8 @@ final class M3eNoticesList {
                 }
             });
 
-            String bgHex = toCssHex(self.scheme.surface);
-            String fgHex = toCssHex(self.scheme.onSurface);
-            String mutedHex = toCssHex(self.scheme.onSurfaceVariant);
-            String linkHex = toCssHex(self.scheme.primary);
-            String borderHex = toCssHex(self.scheme.outlineVariant);
-            String pillBg = toCssHex(self.scheme.primaryContainer);
-            String pillFg = toCssHex(self.scheme.onPrimaryContainer);
-            String deptBg = toCssHex(self.scheme.secondaryContainer);
-            String deptFg = toCssHex(self.scheme.onSecondaryContainer);
-
-            StringBuilder metaHtml = new StringBuilder();
-            if (!isBlank(dateStr) || !isBlank(dept)) {
-                metaHtml.append("<div class='meta'>");
-                if (!isBlank(dateStr)) {
-                    metaHtml.append("<span class='pill p1'>").append(escapeHtml(dateStr)).append("</span>");
-                }
-                if (!isBlank(dept)) {
-                    metaHtml.append("<span class='pill p2'>").append(escapeHtml(dept)).append("</span>");
-                }
-                metaHtml.append("</div>");
-            }
-
-            String doc = "<!DOCTYPE html><html><head><meta charset='utf-8'/>"
-                    + "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src https:; style-src 'unsafe-inline'\"/>"
-                    + "<meta name='viewport' content='width=device-width,initial-scale=1.0'/>"
-                    + "<style>"
-                    + "*{box-sizing:border-box;}"
-                    + "body{background:" + bgHex + ";color:" + fgHex + ";margin:0;"
-                    + "padding:16px 18px " + bottomPadDp + "px 18px;"
-                    + "font-family:sans-serif;font-size:15.5px;line-height:1.62;word-wrap:break-word;}"
-                    + ".article-wrap{max-width:680px;margin:0 auto;}"
-                    + ".meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}"
-                    + ".pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}"
-                    + ".p1{background:" + pillBg + ";color:" + pillFg + ";}"
-                    + ".p2{background:" + deptBg + ";color:" + deptFg + ";}"
-                    + "h1.headline{font-size:22px;line-height:1.25;font-weight:700;letter-spacing:-0.015em;margin:0 0 16px 0;color:" + fgHex + ";}"
-                    + "a{color:" + linkHex + ";text-decoration:underline;}"
-                    + ".content, .content *{color:inherit!important;background-color:transparent!important;}"
-                    + ".content a, .content a *{color:" + linkHex + "!important;}"
-                    + ".content font{color:inherit!important;}"
-                    + "img{max-width:100%!important;height:auto!important;border-radius:14px;margin:10px 0;}"
-                    + "img.hero{max-height:240px;width:100%!important;aspect-ratio:16/9;object-fit:cover;border-radius:18px;margin:0 0 14px 0;display:block;}"
-                    + "table{max-width:100%!important;border-collapse:collapse;display:block;overflow-x:auto;margin:10px 0;}"
-                    + "td,th{border:1px solid " + borderHex + ";padding:6px 8px;color:" + fgHex + ";}"
-                    + "blockquote{margin:10px 0;padding:8px 12px;color:" + mutedHex + ";border-radius:10px;}"
-                    + "p{margin:0 0 12px 0;}"
-                    + ".content div{max-width:100%!important;}"
-                    + "</style></head><body><div class='article-wrap'>"
-                    + metaHtml
-                    + (!isBlank(headline) ? "<h1 class='headline'>" + escapeHtml(headline) + "</h1>" : "")
-                    + heroHtml
-                    + "<div class='content'>" + safeBody + "</div>"
-                    + "</div></body></html>";
+            String doc = buildReaderDocumentHtml(
+                    headline, dateStr, dept, heroImageUrl, rawBody, self.scheme, bottomPadDp);
 
             wv.loadDataWithBaseURL("about:blank", doc, "text/html", "UTF-8", null);
             self.activeWebView = wv;
@@ -1161,6 +1110,80 @@ final class M3eNoticesList {
             sv.addView(fallback, new FrameLayout.LayoutParams(M3eNoticesScreen.MATCH, M3eNoticesScreen.WRAP, Gravity.CENTER_HORIZONTAL));
             return sv;
         }
+    }
+
+    public static String buildReaderDocumentHtml(
+            String headline,
+            String dateStr,
+            String dept,
+            String heroImageUrl,
+            String rawBody,
+            M3eColorScheme scheme,
+            int bottomPadDp
+    ) {
+        M3eColorScheme cs = scheme != null
+                ? scheme
+                : M3eColorScheme.resolve(null, M3eColorScheme.SCHEME_TDTU_EXPRESSIVE, M3eColorScheme.MODE_DARK, false);
+        String safeBody = normalizeBodyHtml(rawBody);
+        String heroHtml = (!isBlank(heroImageUrl) && M3eImageLoader.isSafeImageUrl(heroImageUrl))
+                ? "<img class='hero' decoding='async' src='" + escapeHtml(heroImageUrl) + "' alt=''/>"
+                : "";
+        String bgHex = toCssHex(cs.surface);
+        String fgHex = toCssHex(cs.onSurface);
+        String mutedHex = toCssHex(cs.onSurfaceVariant);
+        String linkHex = toCssHex(cs.primary);
+        String borderHex = toCssHex(cs.outlineVariant);
+        String pillBg = toCssHex(cs.primaryContainer);
+        String pillFg = toCssHex(cs.onPrimaryContainer);
+        String deptBg = toCssHex(cs.secondaryContainer);
+        String deptFg = toCssHex(cs.onSecondaryContainer);
+
+        StringBuilder metaHtml = new StringBuilder();
+        if (!isBlank(dateStr) || !isBlank(dept)) {
+            metaHtml.append("<div class='meta'>");
+            if (!isBlank(dateStr)) {
+                metaHtml.append("<span class='pill p1'>").append(escapeHtml(dateStr)).append("</span>");
+            }
+            if (!isBlank(dept)) {
+                metaHtml.append("<span class='pill p2'>").append(escapeHtml(dept)).append("</span>");
+            }
+            metaHtml.append("</div>");
+        }
+
+        return "<!DOCTYPE html><html><head><meta charset='utf-8'/>"
+                + "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src https:; style-src 'unsafe-inline'\"/>"
+                + "<meta name='viewport' content='width=device-width,initial-scale=1.0'/>"
+                + "<style>"
+                + "*{box-sizing:border-box;}"
+                + "body{background:" + bgHex + ";color:" + fgHex + ";margin:0;"
+                + "padding:16px 18px " + bottomPadDp + "px 18px;"
+                + "font-family:sans-serif;font-size:15.5px;line-height:1.62;word-wrap:break-word;}"
+                + ".article-wrap{max-width:680px;margin:0 auto;}"
+                + ".meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}"
+                + ".pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}"
+                + ".p1{background:" + pillBg + ";color:" + pillFg + ";}"
+                + ".p2{background:" + deptBg + ";color:" + deptFg + ";}"
+                + "h1.headline{font-size:22px;line-height:1.25;font-weight:700;letter-spacing:-0.015em;margin:0 0 16px 0;color:" + fgHex + ";}"
+                + "a{color:" + linkHex + ";text-decoration:underline;}"
+                + ".content, .content *{color:inherit!important;background-color:transparent!important;background-image:none!important;}"
+                + ".content h1{font-size:17px!important;line-height:1.5!important;font-weight:600!important;margin:0 0 10px 0!important;}"
+                + ".content h2{font-size:16.5px!important;line-height:1.5!important;font-weight:600!important;margin:0 0 10px 0!important;}"
+                + ".content h3,.content h4{font-size:16px!important;line-height:1.5!important;font-weight:600!important;margin:0 0 8px 0!important;}"
+                + ".content a, .content a *{color:" + linkHex + "!important;}"
+                + ".content font{color:inherit!important;}"
+                + "img{max-width:100%!important;height:auto!important;border-radius:14px;margin:10px 0;}"
+                + "img.hero{max-height:240px;width:100%!important;aspect-ratio:16/9;object-fit:cover;border-radius:18px;margin:0 0 14px 0;display:block;}"
+                + "table{max-width:100%!important;border-collapse:collapse;display:block;overflow-x:auto;margin:10px 0;}"
+                + "td,th{border:1px solid " + borderHex + ";padding:6px 8px;color:" + fgHex + ";}"
+                + "blockquote{margin:10px 0;padding:8px 12px;color:" + mutedHex + ";border-radius:10px;}"
+                + "p{margin:0 0 12px 0;}"
+                + ".content div{max-width:100%!important;}"
+                + "</style></head><body><div class='article-wrap'>"
+                + metaHtml
+                + (!isBlank(headline) ? "<h1 class='headline'>" + escapeHtml(headline) + "</h1>" : "")
+                + heroHtml
+                + "<div class='content'>" + safeBody + "</div>"
+                + "</div></body></html>";
     }
 
     static List<TdtuM3eModels.NewsItem> mergeNewsLists(

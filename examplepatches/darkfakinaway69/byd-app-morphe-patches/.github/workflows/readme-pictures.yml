@@ -1,0 +1,45 @@
+# The README's Car info pictures, drawn by the card's own code. Started by the release script after each stable version
+# (owner, 2026-12-18), or by hand. Not part of the release.
+name: README pictures
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: readme-pictures
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: android-actions/setup-android@v3
+        with: { packages: "platform-tools" }
+      - name: Font (Google Sans, as in Maps)
+        run: |
+          pip install -q fonttools brotli pillow
+          cd "$RUNNER_TEMP" && npm pack --silent @fontsource/google-sans && tar xf fontsource-google-sans-*.tgz
+          for w in 400 500; do python3 -c "from fontTools.ttLib import TTFont as T;f=T('package/files/google-sans-latin-$w-normal.woff2');f.flavor=None;f.save('gs$w.ttf')"; done
+      - name: Draw
+        env: { FONTS: "${{ runner.temp }}", SHOTS: "${{ runner.temp }}/shots" }
+        run: |
+          mkdir -p "$SHOTS"; yes | sdkmanager --licenses > /dev/null || true
+          .github/retry.sh sh ./gradlew -p prebuilt/livecards --no-daemon --console=plain :app:testDebugUnitTest --tests '*ShotsTest*'
+          python3 .github/screenshots/place.py .github/screenshots "$SHOTS" .github/assets
+      - name: Keep
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add .github/assets
+          if ! git diff --cached --quiet; then
+            git commit -m "README pictures [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

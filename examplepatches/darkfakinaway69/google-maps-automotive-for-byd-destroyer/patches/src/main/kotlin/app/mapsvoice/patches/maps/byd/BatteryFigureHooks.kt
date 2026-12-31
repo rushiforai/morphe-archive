@@ -1,7 +1,7 @@
 package app.mapsvoice.patches.maps.byd
 
 import app.mapsvoice.patches.maps.fieldRef
-import app.mapsvoice.patches.maps.isMapsCode
+import app.mapsvoice.patches.maps.isPartOfMaps
 import app.mapsvoice.patches.maps.methodRef
 import app.mapsvoice.patches.maps.mutable
 import app.mapsvoice.patches.maps.stringRef
@@ -43,18 +43,25 @@ internal fun Method.code(): List<Instruction> = implementation?.instructions?.to
 /** The one class of Maps with a method naming [text]. */
 internal fun mapsClassNaming(text: String): ClassDef {
     val found = mutableListOf<ClassDef>()
-    classDefForEach { c -> if (isMapsCode(c.type) && c.methods.any { m -> m.code().any { it.stringRef() == text } }) found += c }
+    classDefForEach { c -> if (isPartOfMaps(c.type) && c.methods.any { m -> m.code().any { it.stringRef() == text } }) found += c }
     return found.singleOrNull() ?: throw PatchException("Expected one class naming '$text', found ${found.map { it.type }}")
 }
 
-/** The field a toString reads after its [label]. */
-private fun ClassDef.fieldAfter(label: String): FieldReference {
-    val code = methods.single { it.name == "toString" && it.parameterTypes.isEmpty() }.code()
-    val at = code.indexOfFirst { it.stringRef() == label }
-    if (at < 0) throw PatchException("$type's toString lacks '$label'")
-    return code.drop(at + 1).firstNotNullOfOrNull { i -> i.fieldRef()?.takeIf { it.definingClass == type } }
-        ?: throw PatchException("$type's toString reads no field after '$label'")
+/** The fields of a value, by the words its toString puts before each. */
+internal fun ClassDef.fieldsByLabel(): Map<String, FieldReference> {
+    val fields = mutableMapOf<String, FieldReference>()
+    var words: String? = null
+    methods.first { it.name == "toString" && it.parameterTypes.isEmpty() }.code().forEach { instruction ->
+        words = instruction.stringRef() ?: words
+        val field = instruction.fieldRef() ?: return@forEach
+        words?.takeIf { field.definingClass == type }?.let { fields.putIfAbsent(it, field) }
+    }
+    return fields
 }
+
+/** The one of them after [label]. */
+internal fun ClassDef.labelled(label: String): FieldReference =
+    fieldsByLabel()[label] ?: throw PatchException("$type names no '$label'")
 
 /** Where the percentage of a route is: how Maps' reader is asked for it, and the two fields to it. */
 internal class RouteFigure(val ask: MethodReference, val level: FieldReference, val percent: FieldReference)
@@ -62,7 +69,7 @@ internal class RouteFigure(val ask: MethodReference, val level: FieldReference, 
 internal fun passBatteryFigures(hybrid: String): RouteFigure {
     val arrival = mapsClassNaming(ARRIVAL)
     val level = mapsClassNaming(LEVEL)
-    val percent = level.fieldAfter(PERCENTAGE)
+    val percent = level.labelled(PERCENTAGE)
     val levelField = arrival.fields.filter { it.type == level.type }.singleOrNull()
         ?: throw PatchException("Expected one ${level.type} in ${arrival.type}")
 
@@ -123,7 +130,7 @@ internal fun passRangeEnd(hybrid: String) {
     val id = resourceId(ResourceType.STRING, RANGE_END).toInt()
     val found = mutableListOf<ClassDef>()
     classDefForEach { c ->
-        if (isMapsCode(c.type) && c.methods.any { m -> m.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == id } }) found += c
+        if (isPartOfMaps(c.type) && c.methods.any { m -> m.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == id } }) found += c
     }
     val marker = found.singleOrNull() ?: throw PatchException("Expected one class loading $RANGE_END, found ${found.map { it.type }}")
     val build = marker.methods.single { m -> m.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == id } }

@@ -74,9 +74,9 @@ public final class V2RayProxies {
      * paused and never goes in a settings file, since the links and the proxy's password are secrets.
      */
     static final class Stored {
-        /** The links pasted on the settings page, one a line. */
+        /** The links pasted on the settings page, one a line, sealed by {@link SecretPrefs}. */
         static final StringSetting LINKS = new StringSetting("hushtelegram_v2ray_links", "", false, false);
-        /** The local proxy: its port, user name and password, separated by spaces. */
+        /** The local proxy: its port, user name and password, separated by spaces, sealed by {@link SecretPrefs}. */
         static final StringSetting LOCAL = new StringSetting("hushtelegram_v2ray_local", "", false, false);
         /** The tg://socks link of the entry this put in Telegram's list, empty when there's none. */
         static final StringSetting ENTRY = new StringSetting("hushtelegram_v2ray_entry", "", false, false);
@@ -217,10 +217,16 @@ public final class V2RayProxies {
             }
             takeOut(store);
             Stored.RESUME.save(false);
-            Utils.runInOrderOnBackgroundThread(() -> {
+            Runnable stop = () -> {
                 stopServer();
                 Utils.runOnMainThread(V2RayProxies::changed);
-            });
+            };
+            if (!Utils.runInOrderOnBackgroundThread(stop)) {
+                // The worker's queue is full, and the switch is off: the local proxy still has to stop.
+                Thread stopping = new Thread(stop, "hushtelegram-v2ray-stop");
+                stopping.setDaemon(true);
+                stopping.start();
+            }
         } catch (Throwable failure) {
             Logger.printException(() -> "V2Ray proxy: the switch couldn't take effect", failure);
         }
@@ -238,6 +244,11 @@ public final class V2RayProxies {
             try {
                 link = startServer();
                 startFailed = false;
+                // A stop that couldn't queue behind this start may have run first: the switch decides.
+                if (!Settings.V2RAY_PROXIES.get()) {
+                    stopServer();
+                    return;
+                }
             } catch (IOException | RuntimeException failure) {
                 startFailed = true;
                 Logger.printException(() -> "V2Ray proxy: the local proxy couldn't start", failure);
@@ -268,7 +279,7 @@ public final class V2RayProxies {
     static String startServer() throws IOException {
         load();
         synchronized (V2RayProxies.class) {
-            Local local = Local.read(Stored.LOCAL.get());
+            Local local = Local.read(SecretPrefs.read(Stored.LOCAL));
             if (server != null && server.running() && local != null && server.port() == local.port) return local.link();
             if (server != null) server.stop();
             server = null;
@@ -280,7 +291,7 @@ public final class V2RayProxies {
                 try {
                     starting.start(local.port, local.user, local.pass);
                     server = starting;
-                    if (fresh || attempt > 0) Stored.LOCAL.save(local.toString());
+                    if (fresh || attempt > 0) SecretPrefs.save(Stored.LOCAL, local.toString());
                     return local.link();
                 } catch (IOException taken) {
                     starting.stop();
@@ -427,7 +438,7 @@ public final class V2RayProxies {
         if (loaded) return;
         synchronized (V2RayProxies.class) {
             if (loaded) return;
-            if (known.isEmpty()) known = V2RayLinks.parse(Stored.LINKS.get()).servers;
+            if (known.isEmpty()) known = V2RayLinks.parse(SecretPrefs.read(Stored.LINKS)).servers;
             if (answered.isEmpty()) answered = found(Stored.FOUND.get(), null);
             loaded = true;
         }
@@ -441,6 +452,8 @@ public final class V2RayProxies {
             if (tab <= 0) continue;
             try {
                 V2RayLinks.Server server = V2RayLinks.parseLink(line.substring(tab + 1));
+                // A kept answer may skip the certificate check only when the person pasted its link.
+                server.own = pasted(server.link);
                 servers.add(server);
                 if (ms != null) ms.put(server, Long.parseLong(line.substring(0, tab)));
             } catch (V2RayLinks.Skipped | RuntimeException unreadable) {
@@ -448,6 +461,14 @@ public final class V2RayProxies {
             }
         }
         return servers;
+    }
+
+    /** Whether [link] is one of the links the person pasted, as read into {@link #known}. */
+    private static boolean pasted(String link) {
+        for (V2RayLinks.Server server : known) {
+            if (server.own && server.link.equals(link)) return true;
+        }
+        return false;
     }
 
     /** The servers for the picker: those that answered, fastest first, then the rest. */
@@ -483,7 +504,7 @@ public final class V2RayProxies {
     // ---- Links ----------------------------------------------------------------------------------
 
     public static List<String> pastedLinks() {
-        return FreeProxies.lines(Stored.LINKS.get());
+        return FreeProxies.lines(SecretPrefs.read(Stored.LINKS));
     }
 
     /** The number, from 1, of the first of [lines] that isn't a link, or 0 when they all are. */
@@ -496,10 +517,43 @@ public final class V2RayProxies {
 
     /** Keeps [links] as the pasted ones in place of any before, and tests them while the switch is on. Off the main thread. */
     public static boolean saveLinks(List<String> links) {
-        if (!Stored.LINKS.saveCommitted(String.join("\n", links))) return false;
+        Set<String> removed = linksOf(V2RayLinks.parse(SecretPrefs.read(Stored.LINKS)).servers);
+        if (!SecretPrefs.saveCommitted(Stored.LINKS, String.join("\n", links))) return false;
         known = Collections.unmodifiableList(V2RayLinks.parse(String.join("\n", links)).servers);
+        removed.removeAll(linksOf(known));
+        if (!removed.isEmpty()) forget(removed);
         if (wanted()) testNow();
         return true;
+    }
+
+    private static Set<String> linksOf(List<V2RayLinks.Server> servers) {
+        Set<String> links = new LinkedHashSet<>();
+        for (V2RayLinks.Server server : servers) links.add(server.link);
+        return links;
+    }
+
+    /**
+     * Forgets the links the person took out: their times from the last test, kept or in memory, and
+     * the pick when it was one of them, so a server taken out isn't used again before the next test.
+     */
+    private static void forget(Set<String> removed) {
+        List<V2RayLinks.Server> kept = new ArrayList<>();
+        for (V2RayLinks.Server server : answered) {
+            if (!removed.contains(server.link)) kept.add(server);
+        }
+        answered = Collections.unmodifiableList(kept);
+        StringBuilder found = new StringBuilder();
+        for (String line : Stored.FOUND.get().split("\n")) {
+            int tab = line.indexOf('\t');
+            if (tab <= 0 || removed.contains(line.substring(tab + 1))) continue;
+            if (found.length() > 0) found.append('\n');
+            found.append(line);
+        }
+        Stored.FOUND.save(found.toString());
+        String pick = Stored.PICK.get();
+        for (String link : removed) {
+            if (V2RayLinks.idOf(link).equals(pick)) Stored.PICK.save("");
+        }
     }
 
     // ---- Testing the servers ---------------------------------------------------------------------
@@ -526,13 +580,13 @@ public final class V2RayProxies {
     /** One test, on a worker: every link read, up to {@link #MAX_TIMED} servers timed, and what answered kept. */
     static void test(long now) {
         Stored.TRIED_AT.save(now);
-        V2RayLinks.Found found = V2RayLinks.parse(Stored.LINKS.get());
+        V2RayLinks.Found found = V2RayLinks.parse(SecretPrefs.read(Stored.LINKS));
         int pasted = found.servers.size();
         List<String> lists = FreeProxies.ownLists();
         for (int i = 0; i < lists.size(); i++) {
             int which = i + 1;
             try {
-                V2RayLinks.Found read = V2RayLinks.parse(FreeProxies.transport.get(lists.get(i), FreeProxies.MAX_LIST,
+                V2RayLinks.Found read = V2RayLinks.fromList(FreeProxies.transport.get(lists.get(i), FreeProxies.MAX_LIST,
                         GoogleTranslate.deadline(FreeProxies.FETCH_MS)));
                 found.add(read);
                 // The list's number only: its address can hold a token of the person's.

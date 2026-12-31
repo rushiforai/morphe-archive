@@ -323,6 +323,20 @@ internal object MarketPullRefreshArrowDrawFingerprint : Fingerprint(
     returnType = "V",
 )
 
+internal object MarketPullRefreshIndicatorComposableFingerprint : Fingerprint(
+    definingClass = "Lcom/squareup/ui/market/components/pullrefresh/MarketPullRefreshIndicatorKt;",
+    filters = listOf(
+        string("com.squareup.ui.market.components.pullrefresh.MarketPullRefreshIndicator (MarketPullRefreshIndicator.kt:84)"),
+    ),
+)
+
+internal object MarketCircularProgressIndicatorDrawFingerprint : Fingerprint(
+    definingClass = "Lcom/squareup/ui/market/components/internal/CircularProgressIndicatorKt\$CircularProgressIndicator\$3\$1;",
+    name = "invoke",
+    parameters = listOf("Landroidx/compose/ui/graphics/drawscope/DrawScope;"),
+    returnType = "V",
+)
+
 internal object SwipeRefreshCircularProgressDrawFingerprint : Fingerprint(
     definingClass = "Landroidx/swiperefreshlayout/widget/CircularProgressDrawable;",
     name = "draw",

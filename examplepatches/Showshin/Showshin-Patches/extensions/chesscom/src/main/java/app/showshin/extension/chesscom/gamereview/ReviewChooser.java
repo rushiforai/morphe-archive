@@ -58,6 +58,7 @@ public final class ReviewChooser {
             case STOCKFISH: return Strings.t("Phone");
             case LAPTOP: return Strings.t("PC");
             case CHESSIGMA: return "Chessigma";
+            case CHESSBIRD: return "ChessBird";
             default: return "Lichess";
         }
     }
@@ -68,6 +69,7 @@ public final class ReviewChooser {
             case STOCKFISH: return "Stockfish";
             case LAPTOP: return "Stockfish";
             case CHESSIGMA: return "Web";
+            case CHESSBIRD: return "Web";
             default: return "Online";
         }
     }
@@ -82,6 +84,7 @@ public final class ReviewChooser {
             case STOCKFISH: return 0xFF56B4E9;
             case LAPTOP: return 0xFFA78BFA;
             case CHESSIGMA: return 0xFFF59E0B;
+            case CHESSBIRD: return 0xFF38BDF8;
             default: return 0xFFFFFFFF;
         }
     }
@@ -152,6 +155,8 @@ public final class ReviewChooser {
             }
         } else if (picked == GameReview.Mode.CHESSIGMA) {
             chessigma(activity, second, third);
+        } else if (picked == GameReview.Mode.CHESSBIRD) {
+            chessbird(activity, second, third);
         } else if (picked == GameReview.Mode.LAPTOP && !BridgeSettings.configured()) {
             askComputer(activity);
         } else {
@@ -270,6 +275,7 @@ public final class ReviewChooser {
             case CHESSCOM: return "morphe_logo_chesscom";
             case LICHESS: return "morphe_logo_lichess";
             case CHESSIGMA: return "morphe_logo_chessigma";
+            case CHESSBIRD: return "morphe_logo_chessbird";
             default: return null;
         }
     }
@@ -366,6 +372,17 @@ public final class ReviewChooser {
                     canvas.drawPath(path, stroke);
                     break;
                 }
+                case CHESSBIRD: {
+                    // Minimal bird silhouette fallback for root-mount without patched resources
+                    path.moveTo(w * 0.22f, h * 0.62f);
+                    path.quadTo(w * 0.42f, h * 0.22f, w * 0.72f, h * 0.32f);
+                    path.lineTo(w * 0.82f, h * 0.36f);
+                    path.lineTo(w * 0.70f, h * 0.44f);
+                    path.quadTo(w * 0.62f, h * 0.74f, w * 0.22f, h * 0.62f);
+                    path.close();
+                    canvas.drawPath(path, fill);
+                    break;
+                }
                 default: {
                     // Lichess-style minimal knight silhouette
                     path.moveTo(w * 0.31f, h * 0.76f);
@@ -425,6 +442,16 @@ public final class ReviewChooser {
             return;
         }
         ChessigmaActivity.open(activity, pgn);
+    }
+
+    /** Opens the game directly in ChessBird's in-app WebView and starts review automatically. */
+    private static void chessbird(Activity activity, Object second, Object third) {
+        String pgn = pgn(isReview(second) ? second : third);
+        if (pgn == null) {
+            Utils.toast(Strings.t("Couldn't read this game"));
+            return;
+        }
+        ChessBirdActivity.open(activity, pgn);
     }
 
     /** The game's PGN from the review direction, with clock times when chess.com has them. */

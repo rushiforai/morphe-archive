@@ -5,6 +5,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -201,7 +202,7 @@ internal fun ensureFacebookFeedEdgeFilterHook() {
     )
 }
 
-private fun MutableMethod.holdPoolAdFirst() {
+private fun MutableMethod.skipAdWhenEnabled(result: String = "const/4 v0, 0x0\nreturn-object v0") {
     if (implementation?.instructions?.any {
             (it as? ReferenceInstruction)?.reference?.toString() == SHOULD_HIDE_ADS
         } == true
@@ -216,8 +217,7 @@ private fun MutableMethod.holdPoolAdFirst() {
             invoke-static {}, $SHOULD_HIDE_ADS
             move-result v0
             if-eqz v0, :pool_keep
-            const/4 v0, 0x0
-            return-object v0
+            $result
         """.trimIndent(),
         ExternalLabel("pool_keep", getInstruction(0)),
     )
@@ -225,11 +225,18 @@ private fun MutableMethod.holdPoolAdFirst() {
 
 private fun hookReelsAndVideoAdPools() {
     val videoMethods = mutableListOf<MutableMethod>()
-    for (marker in listOf(POOL_NO_AD, FB_SHORTS_POOL)) {
+    // Watch and promotion slots have separate selectors from VideoHome.
+    // Never hook the base pool: it also serves organic Reels.
+    val markers = listOf(
+        POOL_NO_AD, FB_SHORTS_POOL, "FriendlyFeedSponsoredPool",
+        "WatchAdStoryPool", "FBShortsPromotionPool",
+    )
+    for (marker in markers) {
         runCatching {
             val pools = classDefByStrings(marker, StringComparisonType.EQUALS)
                 .filterNot { it.type.startsWith("Lapp/aqua/") }.toList()
             if (pools.isEmpty()) println("Aqua Facebook: no pool for $marker")
+            var matched = 0
             for (pool in pools) {
                 val candidates = mutableClassDefBy(pool.type).methods.filter { m ->
                     !AccessFlags.STATIC.isSet(m.accessFlags) &&
@@ -242,22 +249,81 @@ private fun hookReelsAndVideoAdPools() {
                 }
                 if (marker == POOL_NO_AD) videoMethods.addAll(direct)
                 val targets = candidates.filter { m ->
-                    m in direct || (marker == FB_SHORTS_POOL &&
-                        videoMethods.any { MethodUtil.methodSignaturesMatch(m, it) })
+                    m in direct || videoMethods.any { MethodUtil.methodSignaturesMatch(m, it) } ||
+                        (marker == FB_SHORTS_POOL && AccessFlags.PRIVATE.isSet(m.accessFlags) &&
+                            m.parameterTypes.size == 5 &&
+                            m.parameterTypes.takeLast(3).map { it.toString() } == listOf("Ljava/util/List;", "I", "Z") &&
+                            videoMethods.any { it.returnType == m.returnType })
                 }
-                if (targets.isEmpty()) println("Aqua Facebook: no matching ad method in ${pool.type}")
                 for (target in targets) {
-                    target.holdPoolAdFirst()
+                    target.skipAdWhenEnabled()
+                    matched++
                 }
             }
+            println("Aqua Facebook: $matched selectors for $marker")
         }.onFailure { println("Aqua Facebook: $marker hook failed: $it") }
+    }
+}
+
+// Story interstitials are inserted after the feed filter. Preserve the caller's
+// original buckets even when the ad data source has already cached a response.
+private fun hookStoryAndVideoBreaks() {
+    val source = "AdPaginatingBucketStaticInsertionDataSource."
+    val buckets = source + "getBuckets"
+    val cached = "FBStoriesAdsCachingAdDataSource"
+    val parser = "AdBucketParser.parse construct AdBucket"
+    val cachedFetch = "AdsPaginatingNetworkAdBucketFetcher"
+    val immutableList = "Lcom/google/common/collect/ImmutableList;"
+    val adBreak = "Fetch adbreak when already fetching"
+    val markers = listOf(buckets, cached, parser, cachedFetch, source + "fetchAds", source + "fetchMoreAds", adBreak)
+    for (marker in markers) {
+        var matched = 0
+        for (owner in classDefByStrings(marker, StringComparisonType.EQUALS).toList()) {
+            for (method in mutableClassDefBy(owner.type).methods) {
+                if (method.implementation?.instructions?.any {
+                        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == marker
+                    } != true || method.localRegisterCount() < 1
+                ) continue
+                val params = method.parameterTypes.map { it.toString() }
+                val session = "Lcom/facebook/auth/usersession/FbUserSession;"
+                when (marker) {
+                    buckets, cached -> {
+                        // Both providers implement the same organic-list transform.
+                        if (AccessFlags.STATIC.isSet(method.accessFlags) || params.size != 3 ||
+                            params.first() != session || !params[1].startsWith("L") ||
+                            params.last() != immutableList || method.returnType != immutableList
+                        ) continue
+                        method.skipAdWhenEnabled("return-object p3")
+                    }
+                    parser -> {
+                        // The disk reader and all three network callbacks explicitly
+                        // skip null (the native invalid-ad result) before inserting.
+                        if (params.size != 4 || params.last() != session ||
+                            classDefByOrNull(method.returnType)?.superclass != "Lcom/facebook/stories/model/StoryBucket;"
+                        ) continue
+                        method.skipAdWhenEnabled()
+                    }
+                    else -> {
+                        if (method.returnType != "V") continue
+                        if (marker == adBreak && params.firstOrNull() != session) continue
+                        if (marker != adBreak && immutableList !in params) continue
+                        if (marker == cachedFetch &&
+                            params != listOf(immutableList, "Ljava/lang/Boolean;", "Ljava/lang/Boolean;", "I")
+                        ) continue
+                        method.skipAdWhenEnabled("return-void")
+                    }
+                }
+                matched++
+            }
+        }
+        println("Aqua Facebook: $matched hooks for $marker")
     }
 }
 
 @Suppress("unused")
 val facebookHideAdsPatch = patch(
     name = "Hide Facebook ads, suggestions & Reels",
-    description = "Filters Sponsored posts (including outlined 583+ batch feed funnel), Reels/Watch video ad pools, Multi-Ads, People You May Know, Suggested Pages, Feed Reels/Stories, and provides Friends-only Focus Mode in Aqua Settings.",
+    description = "Filters Sponsored posts (including outlined 583+ batch feed funnel), Story interstitials, Reels/Watch video ad pools and ad breaks, Multi-Ads, People You May Know, Suggested Pages, Feed Reels/Stories, and provides Friends-only Focus Mode in Aqua Settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_FACEBOOK)
@@ -267,5 +333,6 @@ val facebookHideAdsPatch = patch(
         registerFacebookSetting("hideAdsRegistered")
         ensureFacebookFeedEdgeFilterHook()
         hookReelsAndVideoAdPools()
+        hookStoryAndVideoBreaks()
     }
 }

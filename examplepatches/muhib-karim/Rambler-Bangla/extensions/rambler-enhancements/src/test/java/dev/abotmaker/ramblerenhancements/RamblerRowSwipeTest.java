@@ -101,6 +101,22 @@ public final class RamblerRowSwipeTest {
     }
 
     @Test
+    public void spacebarSwipeRidmikCancelsWhenSlidBackBelowThresholdBeforeRelease() {
+        RamblerRowSwipeGesture g = new RamblerRowSwipeGesture();
+        g.beginSpacebar(0, 100f, 500f, 1000L, 600f, 100f, true);
+        assertEquals(RamblerRowSwipeGesture.MoveOutcome.SWALLOW_CONSUMED, g.onMove(0, 600f, 500f, 1080L, 2f, 16f, 300L));
+        assertTrue(g.isSpacebarSwipeReady());
+        // Slide back below 80% (480px) before finger-up: stays swallowed (no space insert) but cancels switch.
+        assertEquals(RamblerRowSwipeGesture.MoveOutcome.SWALLOW_CONSUMED, g.onMove(0, 400f, 500f, 1140L, 2f, 16f, 300L));
+        assertTrue(g.isConsumed());
+        assertFalse(g.isSpacebarSwipeReady());
+        // Sliding back past 80% re-arms the switch cleanly.
+        assertEquals(RamblerRowSwipeGesture.MoveOutcome.SWALLOW_CONSUMED, g.onMove(0, 590f, 500f, 1200L, 2f, 16f, 300L));
+        assertTrue(g.isSpacebarSwipeReady());
+        assertEquals(1, g.spacebarSwipeDirection());
+    }
+
+    @Test
     public void spacebarSwipeQuickModeTriggersAt28dpImmediatelyAndRejectsSlowDrags() {
         RamblerRowSwipeGesture g = new RamblerRowSwipeGesture();
         g.beginSpacebar(0, 100f, 500f, 1000L, 600f, 100f);

@@ -330,7 +330,7 @@ final class PlayerGestures implements ViewTreeObserver.OnPreDrawListener {
                 // Vuốt ngay trên tên bài hoặc nghệ sĩ cũng chuyển bài.
                 boolean gestures = PatchSettings.hasGestures();
                 candidate = gestures && (inside || miniCandidate || onTitle(a, startX, startY));
-                upCandidate = gestures && onNowPlaying(a);
+                upCandidate = gestures && CanvasSettings.swipeUp(a) && onNowPlaying(a);
                 side = startX < decor.getWidth() * 0.25f ? -1 : startX > decor.getWidth() * 0.75f ? 1 : 0;
                 MediaSession atDown = session.get();
                 PlaybackState stateAtDown = atDown == null ? null : atDown.getController().getPlaybackState();

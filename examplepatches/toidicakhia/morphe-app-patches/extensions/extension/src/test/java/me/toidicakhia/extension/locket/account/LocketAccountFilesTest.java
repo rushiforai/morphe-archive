@@ -61,8 +61,8 @@ public class LocketAccountFilesTest {
 
     @Test
     public void addingAnAccountStartsEmptyAndKeepsSharedSettings() throws Exception {
-        files.requestSwitch("a1", "a2");
-        assertTrue(files.applyPending());
+        files.requestSwitch("a1", "a2", "");
+        assertTrue(files.applyPending(friends -> {}));
         assertEquals(null, get("shared_prefs/auth.xml"));
         assertEquals(null, get("databases/firestore"));
         assertEquals(null, get("files/datastore/widget.pb"));
@@ -71,32 +71,32 @@ public class LocketAccountFilesTest {
         assertEquals("cache", get("cache/image"));
         assertEquals("a2", files.index().getString("active"));
         assertFalse(files.hasPending());
-        assertFalse(files.applyPending());
+        assertFalse(files.applyPending(friends -> {}));
     }
 
     @Test
     public void switchingBackRestoresEachAccount() throws Exception {
-        files.requestSwitch("a1", "a2");
-        files.applyPending();
+        files.requestSwitch("a1", "a2", "");
+        files.applyPending(friends -> {});
         put("shared_prefs/auth.xml", "second");
-        files.requestSwitch("a2", "a1");
-        files.applyPending();
+        files.requestSwitch("a2", "a1", "");
+        files.applyPending(friends -> {});
         assertEquals("first", get("shared_prefs/auth.xml"));
         assertEquals("first-widget", get("files/datastore/widget.pb"));
         assertEquals("first-db", get("databases/firestore"));
-        files.requestSwitch("a1", "a2");
-        files.applyPending();
+        files.requestSwitch("a1", "a2", "");
+        files.applyPending(friends -> {});
         assertEquals("second", get("shared_prefs/auth.xml"));
     }
 
     @Test
     public void interruptedStoreIsCompleted() throws Exception {
-        files.requestSwitch("a1", "a2");
+        files.requestSwitch("a1", "a2", "");
         // Process died after moving one file.
         File moved = new File(data, "locket_accounts/a1/shared_prefs/auth.xml");
         moved.getParentFile().mkdirs();
         assertTrue(new File(data, "shared_prefs/auth.xml").renameTo(moved));
-        files.applyPending();
+        files.applyPending(friends -> {});
         assertEquals("first", get("locket_accounts/a1/shared_prefs/auth.xml"));
         assertEquals("first-db", get("locket_accounts/a1/databases/firestore"));
         assertEquals(null, get("databases/firestore"));
@@ -106,15 +106,15 @@ public class LocketAccountFilesTest {
     public void interruptedRestoreNeverStoresTheNewAccountUnderTheOldOne() throws Exception {
         put("locket_accounts/a2/shared_prefs/auth.xml", "second");
         put("locket_accounts/a2/databases/firestore", "second-db");
-        files.requestSwitch("a1", "a2");
-        files.applyPending();
+        files.requestSwitch("a1", "a2", "");
+        files.applyPending(friends -> {});
         // Replay the state of a crash half way through the second phase.
         new File(data, "locket_accounts/a2/databases").mkdirs();
         assertTrue(new File(data, "databases/firestore")
                 .renameTo(new File(data, "locket_accounts/a2/databases/firestore")));
         put("locket_accounts/pending.json",
                 new JSONObject().put("from", "a1").put("to", "a2").put("stored", true).toString());
-        files.applyPending();
+        files.applyPending(friends -> {});
         assertEquals("second", get("shared_prefs/auth.xml"));
         assertEquals("second-db", get("databases/firestore"));
         assertEquals("first", get("locket_accounts/a1/shared_prefs/auth.xml"));
@@ -122,11 +122,11 @@ public class LocketAccountFilesTest {
 
     @Test
     public void refusesUnsafeIdsAndTheActiveAccount() throws Exception {
-        assertThrows(IOException.class, () -> files.requestSwitch("a1", "../files"));
-        assertThrows(IOException.class, () -> files.requestSwitch("a1", "a1"));
+        assertThrows(IOException.class, () -> files.requestSwitch("a1", "../files", ""));
+        assertThrows(IOException.class, () -> files.requestSwitch("a1", "a1", ""));
         assertThrows(IOException.class, () -> files.delete(".."));
-        files.requestSwitch("a1", "a2");
-        files.applyPending();
+        files.requestSwitch("a1", "a2", "");
+        files.applyPending(friends -> {});
         assertThrows(IOException.class, () -> files.delete("a2"));
         files.delete("a1");
         assertFalse(new File(data, "locket_accounts/a1").exists());
@@ -191,8 +191,8 @@ public class LocketAccountFilesTest {
         put("files/datastore/new.pb", "new-item");
         put("locket_accounts/a1/databases/firestore/child", "old-dir-entry");
 
-        files.requestSwitch("a1", "a2");
-        assertTrue(files.applyPending());
+        files.requestSwitch("a1", "a2", "");
+        assertTrue(files.applyPending(friends -> {}));
 
         assertEquals("first", get("locket_accounts/a1/shared_prefs/auth.xml"));
         assertEquals("kept", get("locket_accounts/a1/files/datastore/kept.pb"));
@@ -208,11 +208,32 @@ public class LocketAccountFilesTest {
     }
 
     @Test
+    void retryRestoresTargetWidgetFriendsWithoutSwitchingFilesBack() throws Exception {
+        files.requestSwitch("a1", "a2", "target-friend");
+        assertThrows(IllegalStateException.class,
+                () -> files.applyPending(friends -> { throw new IllegalStateException("write failed"); }));
+        assertTrue(files.hasPending());
+        put("shared_prefs/auth.xml", "second-login");
+        assertTrue(files.applyPending(friends -> assertEquals("target-friend", friends)));
+        assertEquals("second-login", get("shared_prefs/auth.xml"));
+        assertFalse(files.hasPending());
+    }
+
+    @Test
+    void widgetFriendsStayWithTheirAccount() throws Exception {
+        org.json.JSONObject first = new org.json.JSONObject();
+        org.json.JSONObject second = new org.json.JSONObject();
+        assertEquals("", LocketAccounts.swapWidgetFriends(first, second, "ann,bob"));
+        assertEquals("ann,bob", LocketAccounts.swapWidgetFriends(second, first, "cat"));
+        assertEquals("cat", LocketAccounts.swapWidgetFriends(first, second, ""));
+    }
+
+    @Test
     void collidingDirectoryReplacesExistingFileOnRetry() throws Exception {
         put("locket_accounts/a1/files/datastore", "stale-file");
 
-        files.requestSwitch("a1", "a2");
-        assertTrue(files.applyPending());
+        files.requestSwitch("a1", "a2", "");
+        assertTrue(files.applyPending(friends -> {}));
 
         assertEquals("first-widget", get("locket_accounts/a1/files/datastore/widget.pb"));
         assertFalse(new File(data, "files/datastore").exists());

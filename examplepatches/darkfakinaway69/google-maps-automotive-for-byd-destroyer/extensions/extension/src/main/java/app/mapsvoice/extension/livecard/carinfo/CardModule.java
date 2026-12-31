@@ -18,6 +18,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.function.Consumer;
 
+import app.mapsvoice.extension.maps.speed.FasterMaps;
+
 /**
  * Loads the cards drawn with Jetpack Compose (prebuilt/livecards: a small package of its own, which the patch puts in
  * Maps' assets). It gets its own class loader, which sees only itself and Android, and its own resources, so its Compose
@@ -65,7 +67,9 @@ final class CardModule {
         // The parent is Android's own class loader, not Maps'.
         ClassLoader loader = new dalvik.system.DexClassLoader(file.getPath(), null, null,
                 Activity.class.getClassLoader());
-        return loaded = new CardModule(loader, resources, info.packageName);
+        loaded = new CardModule(loader, resources, info.packageName);
+        FasterMaps.cardsLoaded(app);
+        return loaded;
     }
 
     /** Out of Maps' assets into its private storage, once for each install of Maps. */

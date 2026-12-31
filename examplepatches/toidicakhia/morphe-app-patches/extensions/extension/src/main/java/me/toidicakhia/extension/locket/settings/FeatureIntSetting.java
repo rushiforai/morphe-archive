@@ -26,7 +26,7 @@ import me.toidicakhia.extension.shared.settings.PrefsProvider;
  * Integer setting tied to a patch-applied feature id; see
  * {@link FeatureBoolSetting} for the boolean flavour.
  */
-public final class FeatureIntSetting extends IntSetting {
+public class FeatureIntSetting extends IntSetting {
 
     private final String featureId;
 

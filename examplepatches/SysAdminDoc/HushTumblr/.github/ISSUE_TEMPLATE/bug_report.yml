@@ -152,6 +152,7 @@ body:
         - Show tags on filtered posts
         - Skip review prompts
         - Spoof signature for Google sign-in
+        - Square avatars
         - Start on another tab
         - Strip photo location
         - Tags open the blog's tag search

@@ -61,8 +61,41 @@ public class StoryTrayTest {
         }
         assertEquals(stories + 1, own);
         assertEquals("Hide Create story", SettingsActivity.CONTROLS[own][1]);
-        assertEquals("inbox", SettingsActivity.CONTROLS[own][3]);
+        assertEquals("stories_notes", SettingsActivity.CONTROLS[own][3]);
         assertTrue(Settings.installed.contains(StoryTray.KEY));
         assertFalse(Settings.preferences.getBoolean(StoryTray.KEY, false));
+    }
+
+    /** #224: Only your own story and note says yes only while it's on, and never while Paused or in safe mode. */
+    @Test public void everyoneElsesTilesGoOnlyWhileTheSwitchIsOn() {
+        assertFalse(StoryTray.othersHidden());
+        assertTrue(Settings.activeAt.isEmpty());
+        Settings.preferences.edit().putBoolean(StoryTray.OTHERS_KEY, true).commit();
+        assertTrue(StoryTray.othersHidden());
+        assertTrue(Settings.activeAt.containsKey(StoryTray.OTHERS_KEY));
+        // Your own tile stays: the two switches are separate.
+        assertSame(tile, StoryTray.ownTile(tile));
+        for (String state : new String[] {"paused", "safe"}) {
+            Settings.initialize(RuntimeEnvironment.getApplication());
+            Settings.preferences.edit().clear().putBoolean(StoryTray.OTHERS_KEY, true)
+                .putBoolean("paused", state.equals("paused")).putBoolean("safe_mode", state.equals("safe")).commit();
+            CrashGuard.resetForTests();
+            CrashGuard.onProcessStart(RuntimeEnvironment.getApplication());
+            assertFalse(state, StoryTray.othersHidden());
+        }
+    }
+
+    @Test public void onlyYourOwnSitsUnderHideCreateStoryAndStartsOffAsExperimental() {
+        int create = -1, others = -1;
+        for (int i = 0; i < SettingsActivity.CONTROLS.length; i++) {
+            if (SettingsActivity.CONTROLS[i][0].equals(StoryTray.KEY)) create = i;
+            if (SettingsActivity.CONTROLS[i][0].equals(StoryTray.OTHERS_KEY)) others = i;
+        }
+        assertEquals(create + 1, others);
+        assertEquals("Only your own story and note", SettingsActivity.CONTROLS[others][1]);
+        assertEquals("stories_notes", SettingsActivity.CONTROLS[others][3]);
+        assertTrue(Settings.installed.contains(StoryTray.OTHERS_KEY));
+        assertTrue(SettingsActivity.EXPERIMENTAL.contains(StoryTray.OTHERS_KEY));
+        assertFalse(Settings.preferences.getBoolean(StoryTray.OTHERS_KEY, false));
     }
 }

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Release" src="https://img.shields.io/badge/Release-v3.0.0-F47521?style=flat-square" />
+  <img alt="Release" src="https://img.shields.io/badge/Release-v3.0.1-F47521?style=flat-square" />
   <img alt="Target App" src="https://img.shields.io/badge/Crunchyroll-3.132.2-F47521?style=flat-square&logo=crunchyroll&logoColor=white" />
   <img alt="Morphe Patcher" src="https://img.shields.io/badge/Morphe%20Patcher-2.9.0-6E56CF?style=flat-square" />
   <img alt="Patches" src="https://img.shields.io/badge/Patches-41-00B894?style=flat-square" />
@@ -128,7 +128,7 @@ https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved
 ```
 
 1. Open **Morphe Manager** and enable **Expert Mode** in Settings.
-2. Add the repository URL above under **Patch Sources** (or import `patches-3.0.0.mpp` locally).
+2. Add the repository URL above under **Patch Sources** (or import `patches-3.0.1.mpp` locally).
 3. Select a standalone **Crunchyroll `3.132.2`** APK (`com.crunchyroll.crunchyroid`).
 4. Tap **Patch**, then install.
 
@@ -216,7 +216,14 @@ Every individual feature is now exposed as its own separate toggleable Morphe pa
 
 ---
 
-## Recent Fixes & Improvements (v3.0.0)
+## Recent Fixes & Improvements (v3.0.1)
+
+- **Fixed Floating Bottom NavBar Sitting Too High (3-Button, 2-Button & Gesture Navigation)**:
+  - **3-Button / 2-Button Navigation double-inset fix:** `applyThreeButtonInsetToContent()` in `LiquidGlassNavBarHelper` previously applied `content.setPaddingBottom(rawInset)` and returned `insets` unconsumed, so Compose `MobileBottomNavigation` (`lt0/d0.smali`) added a *second* `navigationBars.bottom` `Spacer` underneath the pill (~56dp floating gap). It now consumes `WindowInsets.Type.navigationBars()` bottom (and `ignoringVisibility`) to `0` on button nav while preserving `statusBars`, `displayCutout`, `ime`, and landscape side-nav behavior.
+  - **Gesture Navigation spacing fix:** Capped `navigationBars.bottom` passed to Compose at `8dp` when Liquid Glass is active (preventing oversized OriginOS/Android gesture-bar gaps), reduced `lt0/d0.smali` bottom padding from `8dp` → `4dp`, and tightened View-based `BottomNavigationBarLayout` bottom margin from `10dp` → `6dp` (initial `12dp` → `6dp`).
+  - Result: the floating pill now sits cleanly `~4dp` above the 3-button bar and hugs right above the gesture handle bar with no wasted gap.
+
+### Previous (v3.0.0)
 
 - **True Optical Liquid Glass Redesign & 12-Style Bottom NavBar Engine**:
   - Replaced legacy blurry/dark bar rendering with true zero-smear **optical lensing** (`blur = 0`, `opacity = 8`, `depth = 84`, `reflection = 86`, `highlight = 84` via `KEY_SCHEMA_V3`), interior convex magnification + curved superellipse bezel refraction + pixel-derived RGB chromatic dispersion (`LIQUID_GLASS_AGSL`), and a **Clear ↔ Tinted** appearance slider.
@@ -321,7 +328,7 @@ Each patch removes its exact target classes in a pre-dependency step before Morp
 ```
 
 Generated outputs:
-- Patch bundle: `patches/build/libs/patches-3.0.0.mpp`
+- Patch bundle: `patches/build/libs/patches-3.0.1.mpp`
 - Patch manifest: `patches-list.json`
 
 ---
@@ -329,8 +336,8 @@ Generated outputs:
 ## Publishing on GitHub
 
 1. Create a new GitHub repository and push this project.
-2. Create a release (e.g. `v3.0.0`) and attach:
-   - `patches/build/libs/patches-3.0.0.mpp`
+2. Create a release (e.g. `v3.0.1`) and attach:
+   - `patches/build/libs/patches-3.0.1.mpp`
    - `patches-list.json`
 3. Update `patches-bundle.json` with the release `download_url`, `version`, and `created_at` timestamp.
 

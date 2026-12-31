@@ -1,0 +1,30 @@
+package e.e.a;
+import android.app.*;import android.content.*;import android.graphics.*;import android.graphics.drawable.*;import android.view.*;import android.widget.*;import org.json.*;import java.util.*;
+/** Transparent boundaries only. No production NG decision, menu, row, validation, or save implementation is stubbed. */
+class PanelUi{static int dp(Context c,int n){return Math.round(c.getResources().getDisplayMetrics().density*n);}static int ink(Context c){return 0xffedeff1;}static String tr(Context c,String j,String e,String z){return j;}
+static Button button(Context c,String s){Button b=new Button(c);b.setText(s);return b;}static LinearLayout column(Context c){LinearLayout l=new LinearLayout(c);l.setOrientation(1);return l;}static TextView text(Context c,String s,int px){TextView t=new TextView(c);t.setText(s);t.setTextSize(px);t.setTextColor(ink(c));return t;}static GradientDrawable round(Context c,int fill,int radius){GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(c,radius));return d;}static void tint(CompoundButton v){}}
+class UiDialogs{static PopupWindow popup;static boolean glassPref27(Context c,String key){return false;}static int surface(Context c){return 0xff191b1e;}static int primaryAccent(Context c){return accent(c);}static int accent(Context c){return 0xff64d5b7;}static void glassPopup24(PopupWindow p,View a){popup=p;}static void actionButton(Button b,boolean primary){b.setTextColor(primary?0xff001d17:0xff64d5b7);}static void glassCustom257(Dialog d,View r){}static Context owner(Context c){return c;}static AlertDialog.Builder builder(Context c){return new AlertDialog.Builder(c);}static void show(AlertDialog d){d.show();}static void showBuilder(AlertDialog.Builder b){b.show();}static void insetContent(View v){}}
+class ExpressiveMotion264{static boolean startEnabled(View v){return false;}static android.view.animation.Interpolator indicator(){return null;}static android.view.animation.Interpolator fastSpatial(){return null;}static android.view.animation.Interpolator fastEffects(){return null;}}
+class UiTheme191{static Context context(Context c){return c;}static void window(Dialog d){}}
+class ExpressiveControl264{static CheckBox check(Context c){return new CheckBox(c);}static Drawable action(Context c,int rgb,int radius){return PanelUi.round(c,rgb,radius);}}
+class PressFeedback{static int neutral(Context c){return 0x33ffffff;}static void apply(View v){}static void list(AbsListView v){}}
+class PlaybackSession{static void showForm(AlertDialog d){d.show();}static Context dialogContext(Activity a){return a;}}
+class MultiTabs227{static Map<Object,Object> HOSTS=new HashMap<>();static Object get(Object host,String key){return null;}}
+class SearchRange{static void picker(Context a,long seed,java.util.function.LongConsumer out){picked=out;}static java.util.function.LongConsumer picked;}
+class VideoDetails{static String session="";static boolean fail;static String cookie(){return session;}static void initializeCookies(Context c){}static JSONObject request(String url,String method,boolean auth,NetworkTask n,String...form) throws Exception{if(fail)throw new java.io.IOException("fixture rejected");return new JSONObject().put("data",new JSONObject().put("items",new JSONArray()));}}
+class QueueSession265{static Object field(Object o,String name){return null;}}
+class NetworkTask{boolean dead;void cancel(){dead=true;}boolean cancelled(){return dead;}void start(java.util.concurrent.Executor e,Runnable r){r.run();}}
+class NgCommentData{static String key(JSONObject j){return j.optString("type")+":"+j.optString("source");}static String stored(JSONArray a){return a.toString();}static String form(String a,String b){return a+b;}}
+class ListDividers191{static int color(Context c){return 0x22ffffff;}}
+class CommentNg255{static Runnable refresh=()->{};static String commands(NicoliveData.Chat c){return "";}}
+class d0{Context K;String d;}
+class NicoliveNg{SharedPreferences prefs;}class NicoliveData{static class Chat{String text,user;}}
+class NicoliveService{static NicoliveService active;NicoliveNg ng;String id;}
+class CommentListExtras{static class Follow implements Runnable{Object fragment;ListView list;CompoundButton toggle;void cancelTap(){} public void run(){}}}
+class CommentPlayback264{static void changed(CommentListExtras.Follow f,boolean v){}}
+class ContentFilter{static JSONArray records=new JSONArray();static JSONArray stored(Context c){return records;}static void save(Context c,JSONArray d){records=d;}}
+class FilterEditor110{static Map<Object,Object> SOURCES=new HashMap<>();static void edit(Activity a,JSONArray data,JSONObject o,int cat,Runnable r){FilterEditor269.edit(a,data,o,cat,r);}}
+class FilterUi110{static String category(Context c,int n){return FilterUi269.category(c,n);}static String mode(Context c,String s){return FilterUi269.mode(c,s);}}
+class UiStrings{static String translate(String s){return s;}}class SelectionUi191{static void insets(View v){}}
+class ContentFilterId193{static String label(JSONObject a){return a.optString("value");}}
+class q{public String a,b,c;q(String word,String user,String command){a=word;c=user;b=command;}}

@@ -12,7 +12,7 @@ import java.util.Map;
 import org.junit.Test;
 
 /**
- * The extension's 262468f (thebigbasel reels, 2026-12-14) on the phone: B's cue jumps (mix-file.md
+ * The extension's 262468f (measured on drawn mixes, 2026-12-14) on the phone: B's cue jumps (mix-file.md
  * rule 2, override cues.in, plan cuesIn), a looped A to the window's end (editor.md §13 rule 4), the
  * saved bars at A's playlist speed (spotify-mixes.md rule 10) and the missed takeover's line. The
  * cases of test_automix_plan.mjs and automix_engine_audit_tests.mjs the phone has the logic for.
@@ -245,7 +245,7 @@ public class CueJumpsTest {
         assertNull(Engine.cueRegion(m.out, m.out.needFrom, m.out.needTo, (a, b) -> a < 100 ? null : src.read(a, b), 263));
     }
 
-    /** bigbasel #7: B's line from 146.84 s of a 159 s song, then back to 6 s. */
+    /** A drawn mix: B's line from 146.84 s of a 159 s song, then back to 6 s. */
     @Test
     public void bsLineNearItsEndKeepsItsMixIn() {
         String near = "{\"v\":1," + LANES + ",\"beatMatch\":\"sync\",\"gridBpm\":140,\"window\":{\"out\":{\"sec\":102.6},\"in\":{\"sec\":146.84}}";
@@ -262,7 +262,7 @@ public class CueJumpsTest {
         assertTrue(String.valueOf(p.warnings), p.warnings == null || p.warnings.stream().noneMatch(w -> w.contains("too close")));
     }
 
-    /** A plan with B's cues as automix_engine_audit_tests.mjs gives them (bigbasel #8): x1.0, 17 s. */
+    /** A plan with B's cues as automix_engine_audit_tests.mjs gives them (a drawn mix): x1.0, 17 s. */
     private static Mix cueMix(double[][] cues) {
         Planner.Plan p = go(synced("[[0.5,145.8,1.714],[13,37]]")).copy();
         p.mixInTrackTime = 145.8;
@@ -402,7 +402,7 @@ public class CueJumpsTest {
     }
 
     /**
-     * editor.md §13 rule 4 (bigbasel #9, 2026-12-14): a looped A plays to the window's end. On the
+     * editor.md §13 rule 4 (a drawn mix, 2026-12-14): a looped A plays to the window's end. On the
      * phone the outgoing deck loops [mix-out, mix-out + loopSec] until its stop at the window's end;
      * it never stops where A's audio would have run out unlooped.
      */
@@ -425,8 +425,8 @@ public class CueJumpsTest {
     }
 
     /**
-     * spotify-mixes.md rule 10 (bigbasel #9): DJ mix with beat match Off between DALOONA x1.06 and
-     * Dammi Falastini x1.0397 at 104 BPM: 16 bars are 64 of A's beats at its speed; a 4-beat loop
+     * spotify-mixes.md rule 10 (a drawn mix): beat match Off between a song at x1.06 and
+     * one at x1.0397, 104 BPM: 16 bars are 64 of A's beats at its speed; a 4-beat loop
      * stays 4 of A's beats in its song seconds.
      */
     @Test

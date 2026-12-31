@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.5.0 (2026-12-30)
+
+### New features
+
+* Hide AI assistant (was Hide AI assistant banner): also takes out the AI trip planner banners in other pages and the AI "property expert" (banner, floating button and answer sheet) on hotel pages and in trip details
+* Block Expedia analytics: stops Expedia's own clickstream analytics and remote logs
+* Disable Live Updates: no check-in Live Updates notification on the lock screen and status bar (Expedia 2026.50+, Android 16), and removes the Live Updates permission
+* All three have a switch in Patch settings
+
+## 1.4.0 (2026-12-30)
+
+### New features
+
+* Supports Expedia 2026.50.0 (2026.46.0 still works). All patches apply to both.
+* Hide sponsored content also hides the new sponsored tile in the Trips list (Expedia 2026.50)
+* Allow screenshots also covers the new card verification (3-D Secure) screens in Expedia 2026.50
+
 ## 1.3.1 (2026-11-22)
 
 ### Bug fixes

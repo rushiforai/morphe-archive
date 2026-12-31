@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.livecard;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -51,7 +53,7 @@ public final class PullBar extends View {
         density = context.getResources().getDisplayMetrics().density;
         slop = ViewConfiguration.get(context).getScaledTouchSlop();
         paint.setColor(0xFF1F1F1F);
-        setContentDescription("Pull to close the card");
+        setContentDescription(t("Pull to close the card"));
     }
 
     /**

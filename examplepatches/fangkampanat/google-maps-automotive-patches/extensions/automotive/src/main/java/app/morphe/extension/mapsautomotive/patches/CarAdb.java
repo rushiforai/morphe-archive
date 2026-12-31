@@ -37,17 +37,20 @@ import java.security.Signature;
 import java.security.cert.Certificate;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.RSAKeyGenParameterSpec;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 import app.morphe.extension.shared.Utils;
 
 /**
- * MicroG-RE on the battery whitelist from the car itself (the README's Do it now step), through the car's own ADB.
+ * "Do it now": one command from the car itself, through its own ADB, for a setting Android has no screen for.
  * <p>
  * Owners turn on the head unit's wireless ADB before they install Maps Car, so adbd listens on port 5555. On BYD
  * DiLink 3 the system's battery screens do not exist, and only ADB can whitelist MicroG-RE. When the port answers,
  * the BYD MicroG-RE dialog offers "Do it now": this client connects to 127.0.0.1:5555 and runs one fixed command,
  * {@code dumpsys deviceidle whitelist +<MicroG-RE>}, then closes. The result is read back with
- * PowerManager.isIgnoringBatteryOptimizations and kept for the problem report. The BYD battery dialog uses the same
+ * PowerManager.isIgnoringBatteryOptimizations and kept for the problem report. The music card's dialog does the same
+ * with {@code cmd notification allow_listener <this app>} ({@link MusicCard}). The BYD battery dialog uses the
  * client for one read-only command, {@code base64} of BYD's trip log ({@link #readFile}): at Maps' start only quietly,
  * with a key adbd already trusts, so Android never asks.
  * <p>
@@ -77,7 +80,7 @@ public final class CarAdb {
             0x04, 0x14};
     private static final String RESULT_FILE = "morphe_gms_whitelist.json";
 
-    // One ADB session at a time: the whitelist or a trip-log read (they share the sockets and Cancel).
+    // One ADB session at a time: a Do it now or a trip-log read (they share the sockets and Cancel).
     private static final java.util.concurrent.atomic.AtomicBoolean running = new java.util.concurrent.atomic.AtomicBoolean();
     private static volatile boolean canceled;
     private static volatile Socket socket, retry;
@@ -85,7 +88,32 @@ public final class CarAdb {
     private CarAdb() {
     }
 
-    /** The one command this client runs. Plain Java. */
+    /** One "Do it now": the command, how Android says it worked, and what the dialogs say. */
+    static final class Job {
+        /** For the log. */
+        final String name;
+        final String command;
+        /** The same command for a computer, shown when it did not work here. */
+        final String adbCommand;
+        /** Whether it is done, read back from Android. Not on the main thread. */
+        final BooleanSupplier done;
+        /** The dialogs' title, the text when it worked, the sentence before the reason when not, and when to try again. */
+        final String title, worked, notYet, again;
+
+        Job(String name, String command, String adbCommand, BooleanSupplier done, String title, String worked, String notYet,
+            String again) {
+            this.name = name;
+            this.command = command;
+            this.adbCommand = adbCommand;
+            this.done = done;
+            this.title = title;
+            this.worked = worked;
+            this.notYet = notYet;
+            this.again = again;
+        }
+    }
+
+    /** MicroG-RE's whitelist command. Plain Java. */
     static String command(String gmsPackage) {
         return "dumpsys deviceidle whitelist +" + gmsPackage;
     }
@@ -100,40 +128,57 @@ public final class CarAdb {
         }
     }
 
-    /**
-     * From the BYD MicroG-RE dialog's "Do it now": a waiting dialog, the connection and the command off the main
-     * thread, then a dialog with the result ([adbCommand] is shown again when it did not work).
-     */
+    /** From the BYD MicroG-RE dialog's "Do it now" ([adbCommand] is shown again when it did not work). */
     public static void whitelist(Activity activity, String gmsPackage, String adbCommand) {
+        AppLanguage.Language language = UiDensityPatch.language(activity);
+        Context app = activity.getApplicationContext();
+        run(activity, new Job("MicroG-RE whitelist", command(gmsPackage), adbCommand, () -> whitelisted(app, gmsPackage),
+                language.choose("Morphe MicroG setting", "ตั้งค่า Morphe MicroG", "Ajuste de Morphe MicroG"),
+                language.choose("Done. Morphe MicroG is on the battery whitelist.",
+                        "เรียบร้อย Morphe MicroG อยู่ใน whitelist แบตแล้ว", "Hecho. Morphe MicroG está en la lista blanca de batería."),
+                language.choose("Morphe MicroG is not on the battery whitelist yet.",
+                        "Morphe MicroG ยังไม่อยู่ใน whitelist แบต", "Morphe MicroG aún no está en la lista blanca de batería."),
+                language.choose("Try again at the next start", "ลองอีกครั้งตอนเปิดแอปครั้งหน้า",
+                        "Vuelve a intentarlo en el próximo inicio")), attempt -> save(app, attempt), null);
+    }
+
+    /**
+     * A "Do it now": a waiting dialog, the connection and [job]'s command off the main thread, then a dialog with the
+     * result. [ended] gets the attempt off the main thread, [shown] on it before the result's dialog; null for none.
+     */
+    static void run(Activity activity, Job job, Consumer<Attempt> ended, Consumer<Attempt> shown) {
         if (activity.isFinishing() || activity.isDestroyed()) return;
-        boolean thai = UiDensityPatch.isThai(activity);
+        AppLanguage.Language language = UiDensityPatch.language(activity);
         if (!running.compareAndSet(false, true)) {
             // A trip-log read (BYD battery) holds the connection for a few seconds.
-            Toast.makeText(activity, thai ? "Maps กำลังใช้ ADB ของรถ ลองอีกครั้งในอีกสักครู่" : "Maps is using the car's ADB. Try again in a moment.",
-                    Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, language.choose("Maps is using the car's ADB. Try again in a moment.",
+                    "Maps กำลังใช้ ADB ของรถ ลองอีกครั้งในอีกสักครู่",
+                    "Maps está usando el ADB del coche. Inténtalo de nuevo en un momento."), Toast.LENGTH_LONG).show();
             return;
         }
         M3.Dialog waiting;
         try {
             waiting = new M3.Builder(activity)
-                    .setTitle(thai ? "ตั้งค่า Morphe MicroG" : "Morphe MicroG setting")
-                    .setMessage(thai
-                            ? "ถ้า Android ถามเรื่องการแก้ไขข้อบกพร่องผ่าน USB ให้ติ๊ก อนุญาตจากคอมพิวเตอร์เครื่องนี้เสมอ"
-                            + " แล้วกด อนุญาต ครั้งต่อไป Maps จะทำได้เองโดยไม่ต้องถามอีก Maps รอได้ถึง 1 นาที"
-                            : "If Android asks \"Allow USB debugging?\", tick \"Always allow from this computer\" and tap Allow."
-                            + " Next time Maps can do this without asking. Maps waits up to 1 minute.")
+                    .setTitle(job.title)
+                    .setMessage(language.choose(
+                            "If Android asks \"Allow USB debugging?\", tick \"Always allow from this computer\" and tap Allow."
+                            + " Next time Maps can do this without asking. Maps waits up to 1 minute.",
+                            "ถ้า Android ถามเรื่องการแก้ไขข้อบกพร่องผ่าน USB ให้ติ๊ก อนุญาตจากคอมพิวเตอร์เครื่องนี้เสมอ"
+                            + " แล้วกด อนุญาต ครั้งต่อไป Maps จะทำได้เองโดยไม่ต้องถามอีก Maps รอได้ถึง 1 นาที",
+                            "Si Android pregunta \"¿Permitir depuración USB?\", marca \"Permitir siempre desde este ordenador\""
+                            + " y toca Permitir. La próxima vez Maps podrá hacerlo sin preguntar. Maps espera hasta 1 minuto."))
                     .setCancelable(false)
-                    .setNegativeButton(thai ? "ยกเลิก" : "Cancel", (dialog, which) -> cancel())
+                    .setNegativeButton(language.choose("Cancel", "ยกเลิก", "Cancelar"), (dialog, which) -> cancel())
                     .show();
         } catch (RuntimeException error) {
             running.set(false);
-            ReportLog.w(TAG, "MicroG-RE whitelist not started", error);
+            ReportLog.w(TAG, job.name + " not started", error);
             return;
         }
         canceled = false;
-        Context app = activity.getApplicationContext();
         Utils.runOnBackgroundThread(() -> {
-            Attempt attempt = run(app, gmsPackage);
+            Attempt attempt = run(job);
+            if (ended != null) ended.accept(attempt);
             new Handler(Looper.getMainLooper()).post(() -> {
                 running.set(false);
                 try {
@@ -141,7 +186,8 @@ public final class CarAdb {
                 } catch (RuntimeException ignored) {
                     // The activity went away.
                 }
-                showResult(activity, attempt, adbCommand);
+                if (shown != null) shown.accept(attempt);
+                showResult(activity, job, attempt);
             });
         });
     }
@@ -154,9 +200,9 @@ public final class CarAdb {
 
     /**
      * One attempt's outcome, for the dialog, the log and the report. [result] names the step reached ("key",
-     * "connection", "no_answer" while Android asks, "command"), then "added" or "not_added"; "canceled" when the owner
-     * stopped it. [auth]: how adbd let the client in ("trusted_key", "allow", "allow_reconnect", "no_auth"); [key]:
-     * "keystore" or "memory".
+     * "connection", "no_answer" while Android asks, "command"), then "added" or "not_added" as Android says;
+     * "canceled" when the owner stopped it. [auth]: how adbd let the client in ("trusted_key", "allow",
+     * "allow_reconnect", "no_auth"); [key]: "keystore" or "memory".
      */
     static final class Attempt {
         String result = "key";
@@ -166,38 +212,36 @@ public final class CarAdb {
         /** Why the last signed connection got no CNXN (signedConnection); empty before one failed. */
         String refused = "";
         int reconnects;
-        boolean whitelisted;
+        boolean done;
         final long at = System.currentTimeMillis();
     }
 
-    private static Attempt run(Context context, String gmsPackage) {
+    private static Attempt run(Job job) {
         Attempt attempt = new Attempt();
-        String command = command(gmsPackage);
         try {
-            ReportLog.i(TAG, "MicroG-RE whitelist over the car's ADB: connecting to " + HOST + ":" + PORT);
+            ReportLog.i(TAG, job.name + " over the car's ADB: connecting to " + HOST + ":" + PORT);
             Key key = key();
             attempt.key = key.kind;
-            attempt.output = exec(key, command, attempt);
-            attempt.whitelisted = whitelisted(context, gmsPackage);
-            attempt.result = attempt.whitelisted ? "added" : "not_added";
+            attempt.output = exec(key, job.command, attempt);
+            attempt.done = job.done.getAsBoolean();
+            attempt.result = attempt.done ? "added" : "not_added";
         } catch (IOException | RuntimeException | GeneralSecurityException error) {
             if (canceled) attempt.result = "canceled";
-            ReportLog.w(TAG, "MicroG-RE whitelist over the car's ADB stopped at " + attempt.result, error);
+            ReportLog.w(TAG, job.name + " over the car's ADB stopped at " + attempt.result, error);
         } finally {
             socket = null;
             retry = null;
         }
         // Read back even after an error: Allow may have come late.
-        if (!attempt.whitelisted && whitelisted(context, gmsPackage)) {
-            attempt.whitelisted = true;
+        if (!attempt.done && job.done.getAsBoolean()) {
+            attempt.done = true;
             attempt.result = "added";
         }
-        ReportLog.i(TAG, "MicroG-RE whitelist over the car's ADB: " + attempt.result
+        ReportLog.i(TAG, job.name + " over the car's ADB: " + attempt.result
                 + (attempt.output.isEmpty() ? "" : ", output \"" + oneLine(attempt.output) + "\"")
-                + ", whitelisted " + attempt.whitelisted + ", key " + attempt.key
+                + ", key " + attempt.key
                 + (attempt.auth.isEmpty() ? "" : ", signed in by " + attempt.auth)
                 + (attempt.reconnects == 0 ? "" : ", " + attempt.reconnects + " reconnects"));
-        save(context, attempt);
         return attempt;
     }
 
@@ -242,7 +286,7 @@ public final class CarAdb {
                         .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1)
                         .build());
                 generator.generateKeyPair();
-                ReportLog.i(TAG, "MicroG-RE whitelist: Maps' ADB key made in the keystore");
+                ReportLog.i(TAG, "car ADB: Maps' key made in the keystore");
             }
             PrivateKey privateKey = (PrivateKey) store.getKey(KEY_ALIAS, null);
             Certificate certificate = store.getCertificate(KEY_ALIAS);
@@ -255,7 +299,7 @@ public final class CarAdb {
         } catch (Exception error) {
             // Quiet: a keystore that fails is not "no key yet"; the reason reaches the report.
             if (!create) throw new GeneralSecurityException("keystore unavailable: " + oneLine(String.valueOf(error)), error);
-            ReportLog.w(TAG, "MicroG-RE whitelist: no keystore key, a key in memory for this run", error);
+            ReportLog.w(TAG, "car ADB: no keystore key, a key in memory for this run", error);
             return memoryKey();
         }
     }
@@ -596,53 +640,54 @@ public final class CarAdb {
         return line.length() <= 200 ? line : line.substring(0, 199) + "…";
     }
 
-    private static void showResult(Activity activity, Attempt attempt, String adbCommand) {
+    private static void showResult(Activity activity, Job job, Attempt attempt) {
         if (activity.isFinishing() || activity.isDestroyed()) return;
-        boolean thai = UiDensityPatch.isThai(activity);
+        AppLanguage.Language language = UiDensityPatch.language(activity);
         String message;
-        if (attempt.whitelisted) {
-            message = thai ? "เรียบร้อย Morphe MicroG อยู่ใน whitelist แบตแล้ว" : "Done. Morphe MicroG is on the battery whitelist.";
+        if (attempt.done) {
+            message = job.worked;
         } else {
             String reason;
             switch (attempt.result) {
                 case "canceled":
-                    reason = thai ? "คุณยกเลิกแล้ว" : "You canceled it.";
+                    reason = language.choose("You canceled it.", "คุณยกเลิกแล้ว", "Lo has cancelado.");
                     break;
                 case "no_answer":
-                    reason = thai
-                            ? "Android ไม่ให้ Maps เข้าภายใน 1 นาที ถ้ามีคอมพิวเตอร์ต่อ ADB ของรถอยู่ ให้ตัดการเชื่อมต่อ"
-                            + " หรือติ๊ก อนุญาตจากคอมพิวเตอร์เครื่องนี้เสมอ แล้วลองใหม่"
-                            : "Android did not let Maps in within 1 minute. If a computer is connected to the car's ADB,"
-                            + " disconnect it, or tick \"Always allow from this computer\", then try again.";
+                    reason = language.choose(
+                            "Android did not let Maps in within 1 minute. If a computer is connected to the car's ADB,"
+                            + " disconnect it, or tick \"Always allow from this computer\", then try again.",
+                            "Android ไม่ให้ Maps เข้าภายใน 1 นาที ถ้ามีคอมพิวเตอร์ต่อ ADB ของรถอยู่ ให้ตัดการเชื่อมต่อ"
+                            + " หรือติ๊ก อนุญาตจากคอมพิวเตอร์เครื่องนี้เสมอ แล้วลองใหม่",
+                            "Android no dejó entrar a Maps en 1 minuto. Si hay un ordenador conectado al ADB del coche,"
+                            + " desconéctalo o marca \"Permitir siempre desde este ordenador\" y vuelve a intentarlo.");
                     break;
                 case "connection":
-                    reason = thai ? "ADB ของรถไม่ตอบ" : "The car's ADB did not answer.";
+                    reason = language.choose("The car's ADB did not answer.", "ADB ของรถไม่ตอบ", "El ADB del coche no ha respondido.");
                     break;
                 default:
-                    reason = thai ? "คำสั่งไม่สำเร็จ" : "The command did not work.";
+                    reason = language.choose("The command did not work.", "คำสั่งไม่สำเร็จ", "El comando no funcionó.");
             }
-            message = (thai ? "Morphe MicroG ยังไม่อยู่ใน whitelist แบต " : "Morphe MicroG is not on the battery whitelist yet. ") + reason
-                    + (thai ? " ลองอีกครั้งตอนเปิดแอปครั้งหน้า หรือสั่งจากคอมพิวเตอร์:\n"
-                    : " Try again at the next start, or run this from a computer:\n")
-                    + adbCommand;
+            message = job.notYet + " " + reason + " " + job.again
+                    + language.choose(", or run this from a computer:\n", " หรือสั่งจากคอมพิวเตอร์:\n",
+                    " o ejecuta esto desde un ordenador:\n") + job.adbCommand;
         }
         try {
             new M3.Builder(activity)
-                    .setTitle(thai ? "ตั้งค่า Morphe MicroG" : "Morphe MicroG setting")
+                    .setTitle(job.title)
                     .setMessage(message)
-                    .setPositiveButton(thai ? "ตกลง" : "OK", null)
+                    .setPositiveButton(language.choose("OK", "ตกลง", "Aceptar"), null)
                     .show();
         } catch (RuntimeException error) {
-            ReportLog.w(TAG, "MicroG-RE whitelist result not shown", error);
+            ReportLog.w(TAG, job.name + ": result not shown", error);
         }
     }
 
-    // The last attempt, for the problem report from any process: a small file written whole.
+    // The last MicroG-RE attempt, for the problem report from any process: a small file written whole.
     private static void save(Context context, Attempt attempt) {
         try {
             JSONObject json = new JSONObject()
                     .put("result", attempt.result)
-                    .put("whitelisted", attempt.whitelisted)
+                    .put("whitelisted", attempt.done)
                     .put("at", attempt.at)
                     .put("key", attempt.key)
                     .put("auth", attempt.auth)

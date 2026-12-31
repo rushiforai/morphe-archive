@@ -182,6 +182,15 @@ public final class EdgeMerge {
                                        String detLabel, String detSource, double detStart, double detEnd,
                                        boolean hasResult, boolean dbQuorum, int detRefs,
                                        boolean detStartTrough) {
+        return detectorFirst(winnerLabel, winnerSource, winnerStart, winnerEnd,
+                detLabel, detSource, detStart, detEnd, hasResult, dbQuorum, detRefs,
+                detStartTrough, false);
+    }
+
+    public static String detectorFirst(String winnerLabel, String winnerSource, double winnerStart, double winnerEnd,
+                                       String detLabel, String detSource, double detStart, double detEnd,
+                                       boolean hasResult, boolean dbQuorum, int detRefs,
+                                       boolean detStartTrough, boolean detProvisional) {
         if (!hasResult) return null;
         if (!isOnlineDatabase(winnerSource)) return null;
         String winnerKind = kind(winnerLabel);
@@ -192,9 +201,24 @@ public final class EdgeMerge {
                 && winnerKind.equals(kind(detLabel))
                 && Double.isFinite(detStart) && Double.isFinite(detEnd) && (detEnd > detStart);
         if (!detPresent) return DETECTOR_FIRST_KEEP;
-        if (overlapsEnough(winnerStart, winnerEnd, detStart, detEnd)) return DETECTOR_FIRST;
+        double detLen = detEnd - detStart;
+        double winLen = winnerEnd - winnerStart;
+        boolean provisionalPartial = detProvisional && !detStartTrough && "intro".equals(winnerKind)
+                && detLen < winLen * 0.68 && (winLen - detLen) >= 20.0;
+        if (overlapsEnough(winnerStart, winnerEnd, detStart, detEnd)) {
+            if (provisionalPartial) {
+                return disagree(winnerKind, detStart, detEnd, winnerStart, winnerEnd, "db",
+                        "provisional-partial");
+            }
+            return DETECTOR_FIRST;
+        }
         if (dbQuorum) return disagree(winnerKind, detStart, detEnd, winnerStart, winnerEnd, "db",
                 "db-quorum");
+        if (detProvisional && !detStartTrough && "intro".equals(winnerKind)
+                && winnerSource != null && winnerSource.contains("snapped to chapters")) {
+            return disagree(winnerKind, detStart, detEnd, winnerStart, winnerEnd, "db",
+                    "provisional-vs-chapter-db");
+        }
         if (detRefs >= STRONG_DET_REFS && detStartTrough) return disagree(winnerKind, detStart,
                 detEnd, winnerStart, winnerEnd, "detector", "strong-detector");
         return disagree(winnerKind, detStart, detEnd, winnerStart, winnerEnd, "db", "default");

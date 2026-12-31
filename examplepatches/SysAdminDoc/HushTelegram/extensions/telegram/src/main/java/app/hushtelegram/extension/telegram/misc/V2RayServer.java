@@ -187,6 +187,8 @@ final class V2RayServer {
                 IOException last = null;
                 List<V2RayLinks.Server> tries = servers.get();
                 for (int i = 0; i < tries.size() && i < TRIES && dialed == null; i++) {
+                    // Stopped or closed while the last server was dialed: nobody is left to carry.
+                    if (closed || stopped) return;
                     try {
                         dialed = V2RayDialer.dial(tries.get(i));
                         server = tries.get(i);

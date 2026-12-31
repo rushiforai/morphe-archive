@@ -29,8 +29,8 @@ private const val PARAMETERS = "Landroidx/work/WorkerParameters;"
 @Suppress("unused")
 val localAndWebDavBackupPatch = patch(
     name = "Local and WebDAV backups",
-    description = "Adds file import, export and manual HTTPS WebDAV transfers to Backup and restore. " +
-        "Restoring replaces local planner data. No Google account required.",
+    description = "Adds local file backups and automatic one-way WebDAV sync. Choose a sender or a read-only receiver, " +
+        "a background interval and whether to upload after edits. Receiving replaces local data.",
     default = false
 ) {
     compatibleWith(schoolPlanner)
@@ -119,6 +119,8 @@ val localAndWebDavBackupPatch = patch(
             invoke-virtual {v0, p1, v1}, Lio/realm/internal/OsSharedRealm;->writeCopy(${FILE}[B)V
             return-void
         """)
+
+        addWebDavSync(realm.classDef)
 
         // Submit a separate request to the same WorkManager and LiveData that
         // the activity already observes. Never mutate the Drive folder or login state.

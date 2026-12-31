@@ -1,48 +1,37 @@
 package app.mapsvoice.patches.maps.byd
 
 import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
-import app.mapsvoice.patches.settings.addToBydSettings
-import app.mapsvoice.patches.maps.fieldRef
-import app.mapsvoice.patches.maps.isMapsCode
+import app.mapsvoice.patches.maps.arguments
+import app.mapsvoice.patches.maps.callInstead
+import app.mapsvoice.patches.maps.fillIn
 import app.mapsvoice.patches.maps.key
 import app.mapsvoice.patches.maps.mapsMethodsWhere
 import app.mapsvoice.patches.maps.methodRef
 import app.mapsvoice.patches.maps.mutable
 import app.mapsvoice.patches.maps.stringRef
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.mapsvoice.patches.maps.written
+import app.mapsvoice.patches.settings.addToBydSettings
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.smali.ExternalLabel
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.ClassDef
-import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.util.MethodUtil
 import java.util.logging.Logger
 
-// BYD GPS stability. Based on fangkampanat's "BYD GPS interval" and "BYD location flicker fix"
-// (github.com/fangkampanat/google-maps-automotive-patches, GPL-3.0); thanks to him for finding both problems.
+// BYD GPS stability: two questions Maps has for Android's LocationManager go to BydGps instead.
 //
-// - GPS rate: Maps' location wrapper (the one method that calls LocationManager.requestLocationUpdates with a
-//   provider, an interval, a listener and a looper) asks BydGps for the interval of every request, whichever part of
-//   Maps makes it. BydGps asks at the rate the car's GPS really delivers (DiLink 3: 500 ms; other BYD head units:
-//   measured), not Maps' 100 ms.
-// - Location flicker: Maps' location lockout controller keeps PROVIDERS_CHANGED and MODE_CHANGED in a static set; its
-//   receiver first asks BydGps, which holds a location-off broadcast back for up to 3 s.
+// - "Tell me the position every ... ms" (requestLocationUpdates): BydGps asks for it at the rate the car's GPS really
+//   delivers (DiLink 3: 500 ms; other BYD head units: measured), not at Maps' 100 ms.
+// - "Is location on?" (isLocationEnabled): BydGps does not say no before location has been off for 3 s. Maps asks it in
+//   one place, the check that decides on its "Turn on location" screen, among other things that can keep Maps from working. That
+//   check writes its findings into bug reports as "currentLockouts". It has no parameters, so BydGps can also run it again.
 // Anything not found fails the patch, so it never half-applies.
 
 private const val BYD_GPS = "Lapp/mapsvoice/extension/maps/byd/BydGps;"
-private const val REQUEST_UPDATES =
-    "Landroid/location/LocationManager;->requestLocationUpdates(Ljava/lang/String;JFLandroid/location/LocationListener;Landroid/os/Looper;)V"
-private val wrapperParameters =
-    listOf("Ljava/lang/String;", "J", "Landroid/location/LocationListener;", "Landroid/os/Looper;")
-private const val PROVIDERS_CHANGED = "android.location.PROVIDERS_CHANGED"
-private const val MODE_CHANGED = "android.location.MODE_CHANGED"
-private const val BROADCAST_RECEIVER = "Landroid/content/BroadcastReceiver;"
-private val onReceiveParameters = listOf("Landroid/content/Context;", "Landroid/content/Intent;")
+private const val MANAGER = "Landroid/location/LocationManager;"
+private const val HOW_OFTEN = "Ljava/lang/String;JFLandroid/location/LocationListener;Landroid/os/Looper;"
+private const val REQUEST = "$MANAGER->requestLocationUpdates($HOW_OFTEN)V"
+private const val IS_ON = "$MANAGER->isLocationEnabled()Z"
+private const val FINDINGS = "  currentLockouts: "
 
 private val logger = Logger.getLogger("app.mapsvoice.patches.maps.byd.BydGpsPatch")
 
@@ -52,97 +41,57 @@ val bydGpsPatch = patch(
     description = "Fixes two GPS problems of BYD head units in Google Maps Automotive: Maps asks for GPS at the rate " +
         "the car really gives it (every 500 ms on DiLink 3, measured on other BYDs) instead of every 100 ms, and " +
         "BYD's brief location off/on flips no longer flash Maps' \"Turn on location\" screen. Works with the BYD " +
-        "Destroyer 05, Dolphin and Seal. Based on fangkampanat's BYD GPS interval and BYD location flicker fix.",
+        "Destroyer 05, Dolphin and Seal.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
 
     execute {
         addToBydSettings(BYD_GPS)
-        val wrapper = hookGpsRate()
-        val (receiver, controller) = hookLocationFlicker()
-        logger.info("BYD GPS stability: GPS rate in $wrapper; location flicker in $receiver (controller $controller)")
+        logger.info("BYD GPS stability: positions asked in ${askAtCarsRate()}; location checked in ${bePatient()}")
     }
 }
 
-// ---- GPS rate ----
-
-private fun hookGpsRate(): String {
-    val wrappers = mapsMethodsWhere { it.methodRef()?.key() == REQUEST_UPDATES }.filter { (_, m) ->
-        m.returnType == "V" && !AccessFlags.STATIC.isSet(m.accessFlags) &&
-            m.parameterTypes.map(CharSequence::toString) == wrapperParameters &&
-            m.implementation!!.instructions.count { it.methodRef()?.key() == REQUEST_UPDATES } == 1
-    }
-    val (classDef, method) = wrappers.singleOrNull()
-        ?: throw PatchException("Expected one location request wrapper, found ${wrappers.map { it.first.type }}")
-    // p0 this, p1 provider, p2-p3 interval.
-    mutable(classDef, method).addInstructions(
-        0,
-        """
-            invoke-static/range { p1 .. p3 }, $BYD_GPS->interval(Ljava/lang/String;J)J
-            move-result-wide p2
-        """,
-    )
-    return "${classDef.type}->${method.name}"
-}
-
-// ---- Location flicker ----
-
-private fun hookLocationFlicker(): Pair<String, String> {
-    val (controller, actions) = lockoutController()
-    val receivers = mutableListOf<Pair<ClassDef, Method>>()
-    classDefForEach { classDef ->
-        if (classDef.superclass != BROADCAST_RECEIVER || !isMapsCode(classDef.type)) return@classDefForEach
-        classDef.methods.filter {
-            it.name == "onReceive" && it.returnType == "V" && it.implementation != null &&
-                it.parameterTypes.map(CharSequence::toString) == onReceiveParameters
-        }.forEach { m ->
-            val code = m.implementation!!.instructions
-            val readsActions = code.any { i ->
-                i.opcode == Opcode.SGET_OBJECT && i.fieldRef()?.let { it.definingClass == actions.definingClass && it.name == actions.name } == true
+private fun askAtCarsRate(): String {
+    val requests = mapsMethodsWhere { it.methodRef()?.key() == REQUEST }
+    if (requests.isEmpty()) throw PatchException("Maps does not ask for positions")
+    requests.forEach { (owner, method) ->
+        val changed = mutable(owner, method)
+        method.implementation!!.instructions.forEachIndexed { at, call ->
+            if (call.methodRef()?.key() == REQUEST) {
+                changed.replaceInstruction(at, callInstead(call, "$BYD_GPS->request($MANAGER$HOW_OFTEN)V"))
             }
-            val recomputes = code.count { i ->
-                i.opcode == Opcode.INVOKE_VIRTUAL && i.methodRef()?.let {
-                    it.definingClass == controller && it.parameterTypes.isEmpty() && it.returnType == "V"
-                } == true
-            } == 1
-            if (readsActions && recomputes) receivers += classDef to m
         }
     }
-    val (classDef, method) = receivers.singleOrNull()
-        ?: throw PatchException("Expected one location lockout receiver, found ${receivers.map { it.first.type }}")
-    val first = method.implementation!!.instructions.first()
-    // The receiver starts by loading the action set, writing a register it has not read: it holds the answer.
-    if (first.opcode != Opcode.SGET_OBJECT) throw PatchException("${classDef.type}.onReceive starts unexpectedly")
-    val answer = (first as OneRegisterInstruction).registerA
-    val receiver = mutable(classDef, method)
-    receiver.addInstructionsWithLabels(
-        0,
-        """
-            invoke-static { p0, p1, p2 }, $BYD_GPS->holdLocationOff($BROADCAST_RECEIVER${onReceiveParameters.joinToString("")})Z
-            move-result v$answer
-            if-eqz v$answer, :maps_handles_it
-            return-void
-        """,
-        ExternalLabel("maps_handles_it", receiver.implementation!!.instructions[0]),
-    )
-    return classDef.type to controller
+    return requests.joinToString { "${it.second}" }
 }
 
-/** The class whose static initializer stores PROVIDERS_CHANGED and MODE_CHANGED (one after the other) in its field. */
-private fun lockoutController(): Pair<String, FieldReference> {
-    val found = mutableListOf<Pair<String, FieldReference>>()
-    classDefForEach { classDef ->
-        if (!isMapsCode(classDef.type)) return@classDefForEach
-        val code = classDef.methods.firstOrNull { it.name == "<clinit>" }?.implementation?.instructions?.toList()
-            ?: return@classDefForEach
-        val providers = code.indexOfFirst { it.stringRef() == PROVIDERS_CHANGED }
-        if (providers < 0 || code.getOrNull(providers + 1)?.stringRef() != MODE_CHANGED) return@classDefForEach
-        val store = (providers + 2 until minOf(code.size, providers + 6)).firstOrNull { code[it].opcode == Opcode.SPUT_OBJECT }
-            ?: return@classDefForEach
-        val field = code[store].fieldRef() ?: return@classDefForEach
-        if (field.definingClass == classDef.type) found += classDef.type to field
+private fun bePatient(): String {
+    val checker = mapsMethodsWhere { it.stringRef() == FINDINGS }.map { it.first }.singleOrNull()
+        ?: throw PatchException("Maps' check for its \"Turn on location\" screen not found")
+    val check = checker.methods.singleOrNull { method ->
+        method.implementation?.instructions?.any { it.methodRef()?.key() == IS_ON } == true
+    } ?: throw PatchException("${checker.type} does not ask in one place whether location is on")
+    if (check.parameterTypes.isNotEmpty() || check.returnType != "V") throw PatchException("$check can't be run again")
+
+    val code = check.implementation!!.instructions.toList()
+    val at = code.indices.singleOrNull { code[it].methodRef()?.key() == IS_ON }
+        ?: throw PatchException("$check asks more than once whether location is on")
+    val manager = code[at].arguments.single()
+    val self = check.implementation!!.registerCount - MethodUtil.getParameterRegisterCount(check)
+    if (manager > 15 || self > 15 || code.take(at).any { it.written == self }) {
+        throw PatchException("$check: unexpected registers where it asks whether location is on")
     }
-    return found.singleOrNull()
-        ?: throw PatchException("Expected one location lockout controller, found ${found.map { it.first }}")
+    mutable(checker, check).replaceInstruction(
+        at, "invoke-static { v$manager, v$self }, $BYD_GPS->locationOn(${MANAGER}Ljava/lang/Object;)Z",
+    )
+    fillIn(
+        BYD_GPS, "lookAgain", locals = 0,
+        """
+            check-cast p0, ${checker.type}
+            invoke-virtual { p0 }, $check
+            return-void
+        """,
+    )
+    return "$check"
 }

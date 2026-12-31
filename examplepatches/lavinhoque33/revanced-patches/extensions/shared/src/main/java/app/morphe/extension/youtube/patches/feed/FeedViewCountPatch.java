@@ -64,10 +64,9 @@ import app.morphe.extension.youtube.settings.Settings;
  * The independent feed subtitle switches change only the visible text. The badge still uses
  * the original count when it is hidden from a subtitle. No request is made.
  * <p>
- * The same text is used by other lists too, such as the videos of a playlist, where no badge is
- * shown. So the view count is removed from below the title only for the texts of the components
- * that show the badge, known by the Litho path of the text. A path is known when the badge is shown
- * on a card whose text still shows the view count. Other texts keep their view count.
+ * Some Litho cards, including recommendations below the player, receive an element whose subtitle
+ * was already edited before the text was created. They share the original count with native cards
+ * through the video ID.
  */
 @SuppressWarnings("unused")
 public final class FeedViewCountPatch {
@@ -904,7 +903,6 @@ public final class FeedViewCountPatch {
      * @return The view count that the element of the video has in a part of its own, such as "171K" with the
      *         play icon next to it, or null. It is used only for a card that shows a duration and has a thumbnail
      *         to draw the badge on: not for a live video or another badge, and not if no thumbnail is placed.
-     *         The text of the part is not changed, so the card keeps showing it.
      */
     @Nullable
     private static String findElementViewCount(@Nullable String videoId, CardInfo info,
@@ -913,6 +911,17 @@ public final class FeedViewCountPatch {
                 || (info.durationText != null && !FeedVideoCardsPatch.isDurationText(info.durationText))) {
             return null;
         }
+        return elementBadgeCount(videoId, HIDE_SUBTITLE_VIEWS);
+    }
+
+    @Nullable
+    static String elementBadgeCount(String videoId, boolean hideViews) {
+        // NativeFeedMetadata runs before the Litho element analyzer, which sees only the remaining parts.
+        if (hideViews) {
+            String original = NativeFeedMetadata.count(videoId);
+            if (original != null) return original;
+        }
+
         return shortenViewCount(FeedElementViewCounts.get(videoId));
     }
 

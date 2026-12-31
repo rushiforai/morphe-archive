@@ -105,29 +105,39 @@ public final class GboardToolbarRoundChipsRuntime {
         boolean liquidGlassActive = false;
         try {
             liquidGlassActive = GboardLiquidGlassSettings.isEnabled(softKeyView.getContext());
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
+            logError("liquidGlass check failed", failure);
         }
         try {
             boolean enabled = !liquidGlassActive && settingEnabledPredicate.test(softKeyView);
             applyToSoftKeyView(softKeyView, enabled);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
             // Decorative toolbar chips must never disrupt key binding or keyboard stability.
+            logError("applyToSoftKeyView failed", failure);
         }
         try {
             boolean menuEnabled = !liquidGlassActive && menuGridEnabledPredicate.test(softKeyView);
             applyMenuGridToSoftKeyView(softKeyView, menuEnabled);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
             // Decorative menu grid chip must never disrupt key binding or keyboard stability.
+            logError("applyMenuGridToSoftKeyView failed", failure);
         }
         try {
             GboardTextShortcutsRuntime.onSoftKeyBound(softKeyView);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
+            logError("textShortcuts onSoftKeyBound failed", failure);
         }
         try {
             GboardSmoothSuggestionsRuntime.afterSoftKeyBind(softKeyView);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
             // Smooth suggestion animations must never disrupt key binding.
+            logError("smoothSuggestions afterSoftKeyBind failed", failure);
         }
+    }
+
+    private static void logError(String message, Throwable failure) {
+        dev.jason.gboardpatches.extension.diagnostics.GboardLogManager
+                .logError("ToolbarRoundChips", message, failure);
     }
 
     /** Immediately removes or re-applies chips when the user toggles the setting. */

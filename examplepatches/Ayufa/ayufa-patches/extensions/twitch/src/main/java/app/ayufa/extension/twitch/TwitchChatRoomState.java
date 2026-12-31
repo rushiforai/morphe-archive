@@ -72,13 +72,10 @@ public final class TwitchChatRoomState {
     private static final int TEXT_SECONDARY = 0xFFADADB8;
     private static final int ACCENT_PURPLE = 0xFF9146FF;
 
-    private static final String[] BLOCKING_KEYWORDS = {
-            "ログイン", "log in", "login", "sign in", "ban", "ブロック", "タイムアウト", "timeout"
-    };
-
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Map<View, NativeBannerController> CONTROLLERS = new WeakHashMap<View, NativeBannerController>();
     private static final List<WeakReference<RootWatcher>> ACTIVE_WATCHERS = new ArrayList<WeakReference<RootWatcher>>();
+    private static final ThreadLocal<Object> PENDING_RESTRICTION_HOST = new ThreadLocal<Object>();
 
     // Latest parsed IRC ROOMSTATE tags for the active live channel.
     private static final Object STATE_LOCK = new Object();
@@ -202,6 +199,12 @@ public final class TwitchChatRoomState {
 
         String roomId = clean.get("room-id");
         if (roomId == null) roomId = "";
+        if (!roomId.isEmpty()) {
+            try {
+                SevenTvEmotes.setChannel(roomId);
+            } catch (Throwable ignored) {
+            }
+        }
 
         synchronized (STATE_LOCK) {
             boolean roomChanged = !roomId.isEmpty() && !roomId.equals(currentRoomId);
@@ -492,7 +495,33 @@ public final class TwitchChatRoomState {
     }
 
     /**
-     * Bytecode hook: called at the end of Twitch's native chat restriction label renderer.
+     * Bytecode hook: called at the entry of Twitch's native chat restriction label renderer.
+     * The renderer reuses its "this" register, so the host must be captured before that happens.
+     */
+    public static void beginRestriction(Object host) {
+        if (host == null) return;
+        try {
+            PENDING_RESTRICTION_HOST.set(host);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Bytecode hook: called on every return of Twitch's native chat restriction label renderer.
+     */
+    public static void endRestriction() {
+        try {
+            Object host = PENDING_RESTRICTION_HOST.get();
+            PENDING_RESTRICTION_HOST.remove();
+            if (host != null) {
+                onRestrictionRendered(host);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Bytecode hook: called after Twitch's native chat restriction label renderer updated the label.
      */
     public static void onRestrictionRendered(final Object host) {
         if (host == null) return;
@@ -535,6 +564,7 @@ public final class TwitchChatRoomState {
         if (host instanceof View) {
             return pickStripView((View) host);
         }
+        List<View> fields = new ArrayList<View>(4);
         View candidate = null;
         Class<?> cls = host.getClass();
         while (cls != null && cls != Object.class) {
@@ -545,11 +575,9 @@ public final class TwitchChatRoomState {
                         Object v = f.get(host);
                         if (v instanceof View) {
                             View view = (View) v;
-                            if (!containsEditText(view)) {
-                                String t = collectText(view);
-                                if (!t.isEmpty()) return pickStripView(view);
-                                if (candidate == null) candidate = view;
-                            }
+                            if (containsEditText(view)) continue;
+                            fields.add(view);
+                            if (candidate == null) candidate = view;
                         }
                     } catch (Throwable ignored) {
                     }
@@ -557,7 +585,37 @@ public final class TwitchChatRoomState {
             }
             cls = cls.getSuperclass();
         }
-        return candidate != null ? pickStripView(candidate) : null;
+        View textView = null;
+        for (int i = 0; i < fields.size(); i++) {
+            View view = fields.get(i);
+            if (!collectText(view).isEmpty()) {
+                textView = view;
+                break;
+            }
+        }
+        if (textView == null) {
+            return candidate != null ? pickStripView(candidate) : null;
+        }
+        // The renderer exposes both the inner TextView and the label container. Hide the outermost
+        // field view that owns the text so the native background/icon strip disappears as well.
+        View best = textView;
+        for (int i = 0; i < fields.size(); i++) {
+            View view = fields.get(i);
+            if (view != best && isAncestor(view, best)) {
+                best = view;
+            }
+        }
+        return best;
+    }
+
+    private static boolean isAncestor(View ancestor, View child) {
+        if (ancestor == null || child == null) return false;
+        ViewParent p = child.getParent();
+        while (p instanceof View) {
+            if (p == ancestor) return true;
+            p = p.getParent();
+        }
+        return false;
     }
 
     private static View pickStripView(View view) {
@@ -586,7 +644,6 @@ public final class TwitchChatRoomState {
         if (banner == null || containsEditText(banner)) return;
         if (OVERLAY_TAG.equals(banner.getTag())) return;
         String text = collectText(banner);
-        if (text.isEmpty() || isBlockingPrompt(text)) return;
 
         NativeBannerController controller;
         synchronized (CONTROLLERS) {
@@ -598,15 +655,6 @@ public final class TwitchChatRoomState {
             }
         }
         controller.onTextVisible(text);
-    }
-
-    private static boolean isBlockingPrompt(String text) {
-        if (text == null) return false;
-        String lower = text.toLowerCase(Locale.ROOT);
-        for (String kw : BLOCKING_KEYWORDS) {
-            if (lower.contains(kw)) return true;
-        }
-        return false;
     }
 
     private static boolean containsEditText(View v) {
@@ -664,6 +712,7 @@ public final class TwitchChatRoomState {
         private String lastText = "";
         private int originalLayoutHeight = ViewGroup.LayoutParams.WRAP_CONTENT;
         private boolean tucked = false;
+        private boolean suppressed = false;
         private boolean animating = false;
         private boolean timerScheduled = false;
         private ValueAnimator currentAnimator;
@@ -681,27 +730,34 @@ public final class TwitchChatRoomState {
         }
 
         void onTextVisible(String text) {
-            if (text == null || text.isEmpty()) return;
-            if (text.equals(lastText) && (animating || tucked)) {
-                if (animating) return;
+            // All native restriction labels are suppressed; the mod's own room-state notice
+            // (which includes slow mode and other room restrictions) replaces them.
+            lastText = text == null ? "" : text;
+            if (!suppressed || banner.getVisibility() != View.GONE) {
+                suppress();
+            }
+        }
+
+        private void suppress() {
+            try {
+                if (currentAnimator != null) {
+                    currentAnimator.cancel();
+                    currentAnimator = null;
+                }
+                animating = false;
+                tucked = true;
+                suppressed = true;
+                MAIN.removeCallbacks(tuckRunnable);
+                timerScheduled = false;
+                banner.setAlpha(0f);
                 ViewGroup.LayoutParams lp = banner.getLayoutParams();
-                if (lp != null && lp.height != 0) {
+                if (lp != null) {
+                    if (lp.height > 0) originalLayoutHeight = lp.height;
                     lp.height = 0;
                     banner.setLayoutParams(lp);
                 }
-                banner.setAlpha(0f);
-                return;
-            }
-            if (!text.equals(lastText)) {
-                lastText = text;
-                tucked = false;
-                timerScheduled = false;
-                MAIN.removeCallbacks(tuckRunnable);
-                restore();
-            }
-            if (!tucked && !timerScheduled && banner.isShown() && banner.getHeight() > 0) {
-                timerScheduled = true;
-                MAIN.postDelayed(tuckRunnable, SHOW_DURATION_MS);
+                banner.setVisibility(View.GONE);
+            } catch (Throwable ignored) {
             }
         }
 
@@ -710,6 +766,8 @@ public final class TwitchChatRoomState {
             timerScheduled = false;
             tucked = false;
             lastText = "";
+            // Keep a suppressed (slow-mode) banner hidden until non-slow text arrives; otherwise
+            // it would flash briefly when the view is re-attached / a new stream starts.
             restore();
         }
 
@@ -1298,28 +1356,39 @@ public final class TwitchChatRoomState {
         private void collapseEmptyPaidPinnedBand(View paidPinnedContainer) {
             if (!(paidPinnedContainer instanceof ViewGroup)) return;
             ViewGroup paidPinned = (ViewGroup) paidPinnedContainer;
-            boolean hasContent = hasVisiblePinnedContent(paidPinned);
-            ViewGroup.LayoutParams lp = paidPinned.getLayoutParams();
-            if (lp == null) return;
-
+            // Ignore the container's own visibility here: this method is what hides it.
+            boolean hasContent = hasVisiblePinnedContent(paidPinned, true);
             if (!hasContent) {
-                if (lp.height != 0) {
-                    savedPaidPinnedHeight = lp.height;
+                // The paid-pinned container has layout_height=0dp with weight=1, so collapsing its
+                // height does nothing. Twitch keeps the inner pinned_cheer carousel visible with an
+                // empty RecyclerView (6dp vertical margins + background_base), which draws a 12dp
+                // gray band above chat while Drops highlights or pinned cheer state are active.
+                // Hide the whole container while it has no real content and restore it when content
+                // arrives.
+                if (paidPinned.getVisibility() != View.GONE) {
+                    paidPinned.setVisibility(View.GONE);
                     paidPinnedCollapsed = true;
-                    lp.height = 0;
-                    paidPinned.setLayoutParams(lp);
                 }
             } else if (paidPinnedCollapsed) {
                 paidPinnedCollapsed = false;
-                if (lp.height == 0) {
-                    lp.height = savedPaidPinnedHeight;
-                    paidPinned.setLayoutParams(lp);
+                if (paidPinned.getVisibility() == View.GONE) {
+                    paidPinned.setVisibility(View.VISIBLE);
                 }
             }
         }
 
         private static boolean hasVisiblePinnedContent(View view) {
-            if (view == null || view.getVisibility() != View.VISIBLE) return false;
+            return hasVisiblePinnedContent(view, true);
+        }
+
+        private static boolean hasVisiblePinnedContent(View view, boolean isRoot) {
+            if (view == null) return false;
+            // Normally respect every view's own visibility (a hidden subtree never counts as
+            // content). The paid-pinned root is the one exception: collapseEmptyPaidPinnedBand
+            // hides that container itself, so when checking it we ignore only the root's own
+            // visibility and still walk its descendants (Twitch sets visibility on the inner
+            // pinned_cheer root, which keeps hiding/showing correctly).
+            if (!isRoot && view.getVisibility() != View.VISIBLE) return false;
             if (view instanceof TextView) {
                 if (view instanceof EditText) return false;
                 CharSequence text = ((TextView) view).getText();
@@ -1335,7 +1404,7 @@ public final class TwitchChatRoomState {
                     return true;
                 }
                 for (int i = 0; i < group.getChildCount(); i++) {
-                    if (hasVisiblePinnedContent(group.getChildAt(i))) return true;
+                    if (hasVisiblePinnedContent(group.getChildAt(i), false)) return true;
                 }
                 return false;
             }
@@ -1344,9 +1413,10 @@ public final class TwitchChatRoomState {
         }
 
         private static boolean hasVisibleHeaderContent(ViewGroup group) {
+            if (group == null || !group.isShown()) return false;
             for (int i = 0; i < group.getChildCount(); i++) {
                 View child = group.getChildAt(i);
-                if (child.getVisibility() != View.VISIBLE) continue;
+                if (!child.isShown()) continue;
                 if (child instanceof TextView) {
                     CharSequence t = ((TextView) child).getText();
                     if (t != null && t.toString().trim().length() > 0) return true;

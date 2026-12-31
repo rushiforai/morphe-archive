@@ -42,7 +42,9 @@ public final class GboardAccessPointVisibilityRuntime {
         try {
             Object rawItems = GboardReflect.getField(view, "a");
             if (!(rawItems instanceof List<?> items)) return;
-            View editButton = view.findViewById(ACCESS_POINTS_PANEL_EDIT_BUTTON_ID);
+            Object fieldButton = null;
+            try { fieldButton = GboardReflect.getField(view, "f"); } catch (Throwable ignored) { }
+            View editButton = fieldButton instanceof View v ? v : view.findViewById(ACCESS_POINTS_PANEL_EDIT_BUTTON_ID);
             if (editButton == null) return;
             boolean visible = !items.isEmpty();
             if (visible) {

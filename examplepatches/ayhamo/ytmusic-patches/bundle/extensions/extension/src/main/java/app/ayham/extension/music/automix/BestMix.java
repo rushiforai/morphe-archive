@@ -30,6 +30,11 @@ public final class BestMix {
     static final int MAX_MOVE = 3;
     /** Rule 4: a song after another copy of itself (the same video twice, or the playing song again). */
     static final double SAME_SONG = 1000;
+    /**
+     * Rule 4: a pair with a saved mix, so far under every other cost that no saving elsewhere splits it
+     * (at -1 the search, which moves 3 songs at most, left some of them split).
+     */
+    static final double SAVED = -30;
     /** Rule 6: the planner's answers as costs. */
     static final double CLEAN = 0, WARNED = 4, LADDER = 4, BRIDGE = 8, FADE = 12, HANDOFF = 20, FAILED = 40;
     static final double VOCAL_SUNG = 0.25, MIN_VOCAL_COVER_SEC = 10;
@@ -87,6 +92,19 @@ public final class BestMix {
         double cost(String fromKey, String toKey) throws Exception;
     }
 
+    /** Rule 4: whether the user has a saved mix for a pair (isMix), one way only. */
+    public interface SavedPair {
+        boolean has(String fromKey, String toKey);
+    }
+
+    /**
+     * Rule 4: an override that is a mix of its own: a preset or a place, not "No transition", nor only a
+     * length, a beat match or a song's speed.
+     */
+    static boolean isMix(MixOverride o) {
+        return o != null && !o.noTransition() && (o.preset != null || o.out != null || o.in != null);
+    }
+
     /** Apple's analysis of a song: its audio-analysis attributes (apple-analysis.md rule 2) and Apple's length. */
     public static final class Apple {
         public final Map<String, Object> attributes;
@@ -116,6 +134,8 @@ public final class BestMix {
         public String refused;
         public int[] order;
         public int sorted, planned, beatMatched;
+        /** Rule 8: the pairs next to each other with a saved mix. */
+        public int saved;
     }
 
     // ---- rule 3: summaries ----
@@ -337,7 +357,7 @@ public final class BestMix {
     /** Rule 6: a plan as a cost (null: the planner failed). */
     static double planned(Planner.Plan p) {
         if (p == null) return FAILED;
-        if (p.fallback || p.handoff) return HANDOFF;
+        if (p.fallback || p.handoff && !p.segue) return HANDOFF;   // (a change as radio does it: as the filter mix it is picked over)
         if (p.bridge) return BRIDGE;
         // v2's mixes for pairs it can't beatmatch: not on the beat, whatever their style says
         if ("crossfade".equals(p.style) || "filter".equals(p.style) || "echo".equals(p.shape)) return FADE;
@@ -383,6 +403,17 @@ public final class BestMix {
                 double cb = prev < 0 ? start[left.get(bi)] : pair[prev][left.get(bi)];
                 if (c < cb) bi = k;   // a tie: the one earlier in the queue
             }
+            // a row of saved mixes is entered at its first song: entered in the middle, optimize's moves
+            // (3 songs at most) can't always join its parts again
+            if ((prev < 0 ? start[left.get(bi)] : pair[prev][left.get(bi)]) != SAVED) {
+                java.util.Set<Integer> seen = new java.util.HashSet<>();
+                seen.add(bi);
+                for (int lead = bi; lead >= 0; ) {
+                    lead = -1;
+                    for (int k = 0; k < left.size() && lead < 0; k++) if (!seen.contains(k) && pair[left.get(k)][left.get(bi)] == SAVED) lead = k;
+                    if (lead >= 0) seen.add(bi = lead);
+                }
+            }
             prev = left.remove(bi);
             order[n] = prev;
         }
@@ -394,6 +425,7 @@ public final class BestMix {
         int[] order = seed != null ? seed.clone() : nearest(start, pair);
         double best = pathCost(order, start, pair);
         int n = order.length;
+        int[] scratch = new int[n];   // each move tried is laid out here: a long queue tries very many
         for (boolean improved = true; improved; ) {
             improved = false;
             search:
@@ -401,10 +433,12 @@ public final class BestMix {
                 for (int from = 0; from + len <= n; from++) {
                     for (int to = 0; to + len <= n; to++) {
                         if (to == from) continue;
-                        int[] c = move(order, from, len, to);
-                        double cost = pathCost(c, start, pair);
+                        move(order, from, len, to, scratch);
+                        double cost = pathCost(scratch, start, pair);
                         if (cost + 1e-9 < best) {
-                            order = c;
+                            int[] was = order;
+                            order = scratch;
+                            scratch = was;
                             best = cost;
                             improved = true;
                             break search;
@@ -416,16 +450,15 @@ public final class BestMix {
         return order;
     }
 
-    /** The block of [len] at [from] taken out and put back at [to] (an index in what is left). */
-    private static int[] move(int[] order, int from, int len, int to) {
-        List<Integer> c = new ArrayList<>();
-        for (int v : order) c.add(v);
-        List<Integer> block = new ArrayList<>(c.subList(from, from + len));
-        c.subList(from, from + len).clear();
-        c.addAll(to, block);
-        int[] out = new int[c.size()];
-        for (int i = 0; i < out.length; i++) out[i] = c.get(i);
-        return out;
+    /** The block of [len] at [from] taken out and put back at [to] (an index in what is left), into [out]. */
+    static void move(int[] order, int from, int len, int to, int[] out) {
+        int a = Math.min(from, to), b = Math.max(from, to);
+        System.arraycopy(order, 0, out, 0, a);
+        System.arraycopy(order, from, out, to, len);
+        // what the block passes over moves the other way
+        if (to < from) System.arraycopy(order, to, out, to + len, from - to);
+        else System.arraycopy(order, from + len, out, from, to - from);
+        System.arraycopy(order, b + len, out, b + len, order.length - b - len);
     }
 
     // ---- rules 2, 5, 6: the sort ----
@@ -433,8 +466,9 @@ public final class BestMix {
     /**
      * The new order of the upcoming songs (queue order, the first 50 used; any further ones stay
      * after them). before: the playing song (null: none). planPair: null to keep the prediction.
+     * saved: the pairs with a saved mix, never planned (null: none).
      */
-    public static Result sortQueue(List<Song> songs, Song before, PlanPair planPair) {
+    public static Result sortQueue(List<Song> songs, Song before, PlanPair planPair, SavedPair saved) {
         List<Song> list = songs.subList(0, Math.min(MAX_SONGS, songs.size()));
         Result r = new Result();
         int withSummary = 0;
@@ -452,13 +486,15 @@ public final class BestMix {
                 continue;
             }
             // a song with no summary keeps its place and splits the runs
-            if (!run.isEmpty()) for (int k : sortRun(run, prev, list, planPair, r)) order.add(k);
+            if (!run.isEmpty()) for (int k : sortRun(run, prev, list, planPair, saved, r)) order.add(k);
             run.clear();
             if (s != null) {
                 order.add(i);
                 prev = s;
             }
         }
+        // rule 8: songs without a summary count too
+        for (int k = 0; k < order.size(); k++) if (saved(saved, k > 0 ? list.get(order.get(k - 1)) : before, list.get(order.get(k)))) r.saved++;
         for (int i = MAX_SONGS; i < songs.size(); i++) order.add(i);
         r.order = new int[order.size()];
         for (int i = 0; i < r.order.length; i++) r.order[i] = order.get(i);
@@ -489,9 +525,10 @@ public final class BestMix {
     /**
      * Rule 9.2 (best-mix.js pickBlock): the drawn songs with no summary get their share of [n] (rounded);
      * the rest of the block is the drawn songs with a summary chained from [before], each next one the
-     * cheapest left by rule 4 (too few of them: more songs with no summary). Drawn n or fewer: all.
+     * cheapest left by rule 4, a saved mix first (too few of them: more songs with no summary). Drawn n
+     * or fewer: all.
      */
-    public static Block pickBlock(List<Song> drawn, Song before, int n) {
+    public static Block pickBlock(List<Song> drawn, Song before, int n, SavedPair saved) {
         List<Integer> blind = new ArrayList<>(), judged = new ArrayList<>();
         for (int i = 0; i < drawn.size(); i++) (drawn.get(i).summary != null ? judged : blind).add(i);
         if (drawn.size() <= n) {
@@ -508,11 +545,23 @@ public final class BestMix {
             double bestCost = Double.POSITIVE_INFINITY;
             for (int k = 0; k < left.size(); k++) {
                 Song s = drawn.get(left.get(k));
-                double c = same(cur, s) ? SAME_SONG : cur != null && cur.summary != null ? predict(cur.summary.tail, s.summary.head) : 0;
+                double c = same(cur, s) ? SAME_SONG : saved(saved, cur, s) ? SAVED : cur != null && cur.summary != null ? predict(cur.summary.tail, s.summary.head) : 0;
                 if (c < bestCost) {
                     bestCost = c;
                     best = k;
                 }
+            }
+            // a song another drawn one leads into by a saved mix: that one first, so the mix isn't cut in half
+            java.util.Set<Integer> seen = new java.util.HashSet<>();
+            seen.add(best);
+            while (saved != null && !saved(saved, cur, drawn.get(left.get(best)))) {
+                int lead = -1;
+                for (int k = 0; k < left.size() && lead < 0; k++) {
+                    Song s = drawn.get(left.get(k));
+                    if (!seen.contains(k) && !same(cur, s) && saved(saved, s, drawn.get(left.get(best)))) lead = k;
+                }
+                if (lead < 0) break;
+                seen.add(best = lead);
             }
             int i = left.remove(best);
             take.add(i);
@@ -530,17 +579,22 @@ public final class BestMix {
         return a != null && b != null && a.key != null && a.key.equals(b.key);
     }
 
-    private static int[] sortRun(List<Integer> run, Song prev, List<Song> list, PlanPair planPair, Result stats) {
+    /** Rule 4: whether [a] into [b] has a saved mix; never a song into another copy of itself. */
+    private static boolean saved(SavedPair saved, Song a, Song b) {
+        return saved != null && a != null && a.key != null && b.key != null && !same(a, b) && saved.has(a.key, b.key);
+    }
+
+    private static int[] sortRun(List<Integer> run, Song prev, List<Song> list, PlanPair planPair, SavedPair saved, Result stats) {
         int n = run.size();
         double[] start = new double[n];
         double[][] pair = new double[n][n];
         for (int i = 0; i < n; i++) {
             Song a = list.get(run.get(i));
             Summary si = a.summary;
-            start[i] = same(prev, a) ? SAME_SONG : prev != null && prev.summary != null ? predict(prev.summary.tail, si.head) : 0;
+            start[i] = same(prev, a) ? SAME_SONG : saved(saved, prev, a) ? SAVED : prev != null && prev.summary != null ? predict(prev.summary.tail, si.head) : 0;
             for (int j = 0; j < n; j++) {
                 Song b = list.get(run.get(j));
-                pair[i][j] = i == j ? Double.POSITIVE_INFINITY : same(a, b) ? SAME_SONG : predict(si.tail, b.summary.head);
+                pair[i][j] = i == j ? Double.POSITIVE_INFINITY : same(a, b) ? SAME_SONG : saved(saved, a, b) ? SAVED : predict(si.tail, b.summary.head);
             }
         }
         int[] order = optimize(start, pair, null);
@@ -553,8 +607,9 @@ public final class BestMix {
                 for (int k = 0; k < n; k++) {
                     int from = k > 0 ? order[k - 1] : -1, to = order[k];
                     Song fromSong = from < 0 ? prev : list.get(run.get(from)), toSong = list.get(run.get(to));
-                    // two copies of one song are never planned: the planner would mix a song into itself
-                    if (done.containsKey(id(from, to)) || fromSong == null || !fromSong.plannable || !toSong.plannable || same(fromSong, toSong)) continue;
+                    // two copies of one song are never planned: the planner would mix a song into itself; nor a pair with a saved mix
+                    if (done.containsKey(id(from, to)) || fromSong == null || !fromSong.plannable || !toSong.plannable || same(fromSong, toSong)
+                            || saved(saved, fromSong, toSong)) continue;
                     pending.add(new int[]{from, to});
                 }
                 if (pending.isEmpty()) break;
@@ -598,7 +653,7 @@ public final class BestMix {
 
     /** Rule 8's line for a sort that moved songs. */
     public static String said(Result r) {
-        return "Best Mix: " + r.sorted + " songs sorted, " + r.planned + " pairs checked by the planner (" + r.beatMatched + " mix on the beat)";
+        return "Best Mix: " + r.sorted + " songs sorted, " + (r.saved > 0 ? r.saved + " with your saved mix, " : "") + r.planned + " pairs checked by the planner (" + r.beatMatched + " mix on the beat)";
     }
 
     // ---- rule 9: it keeps going ----

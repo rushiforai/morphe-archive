@@ -92,6 +92,7 @@ final class TestHarness {
         MobileSpeedCameras.MAP_BUTTON = true;
         MobileSpeedCameras.NAV = true;
         MobileSpeedCameras.FILTER_REDLIGHT = false;
+        MobileSpeedCameras.MOBILE_ONLY = false;
         MobileSpeedCameras.POLICE = false;
         MobileSpeedCameras.DEBUG_HUD = false;
         MobileSpeedCameras.WATCHER = false;

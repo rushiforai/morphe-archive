@@ -61,6 +61,7 @@ public final class LocalAsrService extends Service {
     private final ArrayDeque<float[]> pendingFinals = new ArrayDeque<>(4);
     private float[] pendingPartial;
     private boolean pendingRecap;
+    private volatile long streamRevision;
 
     private volatile String activeModelPath = "";
     private volatile File activeVadFile;
@@ -72,7 +73,8 @@ public final class LocalAsrService extends Service {
     private volatile boolean runningPartial;
 
     private ParcelFileDescriptor readPipe;
-    private IBinder callback;
+    private IBinder callback; // Owns the session and its death recipient.
+    private IBinder streamCallback; // Receives new work after a reset. Guarded by queueLock.
     private IBinder.DeathRecipient deathRecipient;
     private final AtomicLong sessionGen = new AtomicLong(0L);
     private final AtomicLong captionSeq = new AtomicLong(0L);
@@ -86,11 +88,9 @@ public final class LocalAsrService extends Service {
     };
 
     void unloadIfIdle() {
-        synchronized (sessionLock) {
-            if (sessionActive || GLOBAL_ACTIVE.get() > 0) return;
-            LocalAsrEngine.close();
+        if (LocalAsrEngine.closeIfIdle(() -> !sessionActive && GLOBAL_ACTIVE.get() == 0)) {
+            Log.i(Guard.TAG, "LocalAsrService unloaded idle model");
         }
-        Log.i(Guard.TAG, "LocalAsrService unloaded idle model");
     }
 
     private final Binder binder = new Binder() {
@@ -128,6 +128,7 @@ public final class LocalAsrService extends Service {
             if (code == TX_REQUEST_RECAP) {
                 data.enforceInterface(DESCRIPTOR);
                 synchronized (queueLock) {
+                    if (!sessionActive || streamCallback == null) return false;
                     pendingRecap = true;
                     if (runningPartial) LocalAsrEngine.requestAbort();
                     queueLock.notifyAll();
@@ -137,12 +138,16 @@ public final class LocalAsrService extends Service {
             }
             if (code == TX_RESET_STREAM) {
                 data.enforceInterface(DESCRIPTOR);
-                LocalAsrEngine.resetVad();
-                chunker.reset();
                 synchronized (queueLock) {
+                    if (!sessionActive) return false;
+                    streamRevision++;
+                    streamCallback = data.readStrongBinder();
+                    LocalAsrEngine.resetVad();
+                    chunker.reset();
                     pendingFinals.clear();
                     pendingPartial = null;
-                    if (runningPartial) LocalAsrEngine.requestAbort();
+                    pendingRecap = false;
+                    LocalAsrEngine.requestAbort();
                 }
                 reply.writeNoException();
                 return true;
@@ -200,6 +205,7 @@ public final class LocalAsrService extends Service {
             chunker.reset();
             chunker.setEmitPartials(emitPartials);
             synchronized (queueLock) {
+                streamCallback = cb;
                 pendingFinals.clear();
                 pendingPartial = null;
                 pendingRecap = false;
@@ -208,7 +214,7 @@ public final class LocalAsrService extends Service {
             if (cb != null) {
                 IBinder.DeathRecipient dr = () -> {
                     synchronized (sessionLock) {
-                        stopSessionLocked(true);
+                        if (callback == cb) stopSessionLocked(true);
                     }
                 };
                 try {
@@ -230,7 +236,7 @@ public final class LocalAsrService extends Service {
             sessionActive = true;
             GLOBAL_ACTIVE.incrementAndGet();
 
-            startWorker(gen);
+            startWorker(gen, cb);
             startReader(pipe[0], gen);
             return pipe[1];
         }
@@ -248,31 +254,31 @@ public final class LocalAsrService extends Service {
             byte[] buf = new byte[1600]; // 50 ms of 16 kHz mono PCM16
             try (InputStream in = pipeInput.apply(pfd)) {
                 while (sessionActive && sessionGen.get() == myGen) {
+                    long revision = streamRevision;
                     int n = in.read(buf);
                     if (n < 0) break;
                     if (n == 0) continue;
-                    List<AudioChunker.Chunk> chunks = chunker.feedPcm16Le(buf, n);
-                    if (!chunks.isEmpty()) {
-                        synchronized (queueLock) {
-                            for (AudioChunker.Chunk c : chunks) {
-                                if (c.isFinal) {
-                                    while (pendingFinals.size() >= 3) pendingFinals.removeFirst();
-                                    pendingFinals.addLast(c.samples);
-                                    pendingPartial = null;
-                                } else {
-                                    pendingPartial = c.samples;
-                                }
+                    synchronized (queueLock) {
+                        if (sessionGen.get() != myGen || revision != streamRevision) continue;
+                        List<AudioChunker.Chunk> chunks = chunker.feedPcm16Le(buf, n);
+                        for (AudioChunker.Chunk c : chunks) {
+                            if (c.isFinal) {
+                                while (pendingFinals.size() >= 3) pendingFinals.removeFirst();
+                                pendingFinals.addLast(c.samples);
+                                pendingPartial = null;
+                            } else {
+                                pendingPartial = c.samples;
                             }
-                            queueLock.notifyAll();
                         }
+                        if (!chunks.isEmpty()) queueLock.notifyAll();
                     }
                 }
             } catch (Throwable ignored) {
             } finally {
-                if (sessionActive && sessionGen.get() == myGen) {
-                    AudioChunker.Chunk tail = chunker.flushPending();
-                    if (tail != null) {
-                        synchronized (queueLock) {
+                synchronized (queueLock) {
+                    if (sessionActive && sessionGen.get() == myGen) {
+                        AudioChunker.Chunk tail = chunker.flushPending();
+                        if (tail != null) {
                             pendingFinals.addLast(tail.samples);
                             queueLock.notifyAll();
                         }
@@ -284,27 +290,29 @@ public final class LocalAsrService extends Service {
         t.start();
     }
 
-    private void startWorker(long myGen) {
+    private void startWorker(long myGen, IBinder recipient) {
         Thread t = new Thread(() -> {
             try {
                 File modelFile = new File(activeModelPath);
                 if (!modelFile.isFile()) {
-                    sendState(callback, STATE_NO_MODEL, "No model");
+                    failSession(myGen, STATE_NO_MODEL, "No model");
                     return;
                 }
                 if (!LocalAsrEngine.isLoaded()) {
-                    sendState(callback, STATE_LOADING, modelFile.getName());
+                    sendState(recipient, STATE_LOADING, modelFile.getName());
                 }
                 if (!LocalAsrEngine.ensureOpen(modelFile, activeThreads)) {
-                    sendState(callback, STATE_ERROR, "Failed to open model");
+                    failSession(myGen, STATE_ERROR, "Failed to open model");
                     return;
                 }
                 tryOpenVad();
                 if (sessionGen.get() != myGen) return;
-                sendState(callback, STATE_RUNNING, modelFile.getName());
+                sendState(recipient, STATE_RUNNING, modelFile.getName());
 
                 while (sessionGen.get() == myGen) {
                     boolean doRecap = false;
+                    IBinder output;
+                    long revision;
                     float[] pcm = null;
                     boolean isFinal = false;
 
@@ -313,6 +321,8 @@ public final class LocalAsrService extends Service {
                             AsrClient.waitLocked(queueLock, 250L);
                         }
                         if (sessionGen.get() != myGen) break;
+                        revision = streamRevision;
+                        output = streamCallback;
                         if (pendingRecap) {
                             doRecap = true;
                             pendingRecap = false;
@@ -327,21 +337,42 @@ public final class LocalAsrService extends Service {
                     }
 
                     if (doRecap) {
-                        runRecap();
+                        try {
+                            runRecap(output, revision);
+                        } catch (Throwable failed) {
+                            if (revision == streamRevision) sendRecap(output, "", 0L, "ENGINE_ERROR");
+                        }
                     } else if (pcm != null) {
-                        runChunk(pcm, isFinal);
+                        try {
+                            runChunk(output, revision, pcm, isFinal);
+                        } catch (Throwable failed) {
+                            Log.w(Guard.TAG, "Could not transcribe an audio chunk");
+                        }
                     }
                 }
             } catch (Throwable error) {
                 Log.e(Guard.TAG, "LocalAsrService worker error: " + error);
-                sendState(callback, STATE_ERROR, String.valueOf(error.getMessage()));
+                failSession(myGen, STATE_ERROR, String.valueOf(error.getMessage()));
             }
         }, "ViolaTV asr-worker");
         t.setDaemon(true);
         t.start();
     }
 
-    private void runChunk(float[] pcm, boolean isFinal) {
+    /** A model that failed to start cannot service recaps. Retire its pipe before reporting the failure. */
+    private void failSession(long myGen, int state, String detail) {
+        IBinder recipient;
+        synchronized (sessionLock) {
+            if (sessionGen.get() != myGen) return;
+            synchronized (queueLock) {
+                recipient = streamCallback;
+            }
+            stopSessionLocked(true);
+        }
+        sendState(recipient, state, detail);
+    }
+
+    private void runChunk(IBinder recipient, long revision, float[] pcm, boolean isFinal) {
         runningPartial = !isFinal;
         String raw;
         try {
@@ -350,14 +381,13 @@ public final class LocalAsrService extends Service {
             runningPartial = false;
         }
         String cleaned = AudioChunker.sanitizeText(raw);
-        if (cleaned.isEmpty()) return;
-        sendCaption(callback, cleaned, isFinal, captionSeq.incrementAndGet());
+        if (cleaned.isEmpty() || revision != streamRevision) return;
+        sendCaption(recipient, cleaned, isFinal, captionSeq.incrementAndGet());
     }
 
-    private void runRecap() {
+    private void runRecap(IBinder cb, long revision) {
         float[] samples = chunker.snapshotRecap(30);
-        IBinder cb = callback;
-        if (cb == null) return;
+        if (cb == null || revision != streamRevision) return;
         if (samples.length == 0) {
             sendRecap(cb, "", 0L, "NO_AUDIO");
             return;
@@ -371,7 +401,7 @@ public final class LocalAsrService extends Service {
         String cleaned = AudioChunker.sanitizeText(raw);
         long audioMs = (samples.length * 1000L) / AudioChunker.SAMPLE_RATE;
         Log.i(Guard.TAG, "LocalAsrService recap audioMs=" + audioMs + " elapsedMs=" + elapsed + " chars=" + cleaned.length());
-        sendRecap(cb, cleaned, audioMs, raw == null ? "ENGINE_ERROR" : "");
+        if (revision == streamRevision) sendRecap(cb, cleaned, audioMs, raw == null ? "ENGINE_ERROR" : "");
     }
 
     private void stopSessionLocked(boolean scheduleUnload) {
@@ -380,8 +410,8 @@ public final class LocalAsrService extends Service {
         sessionGen.incrementAndGet();
         if (wasActive) {
             GLOBAL_ACTIVE.decrementAndGet();
+            LocalAsrEngine.requestAbort();
         }
-        LocalAsrEngine.requestAbort();
 
         IBinder cb = callback;
         IBinder.DeathRecipient dr = deathRecipient;
@@ -404,6 +434,8 @@ public final class LocalAsrService extends Service {
         }
 
         synchronized (queueLock) {
+            streamRevision++;
+            streamCallback = null;
             pendingFinals.clear();
             pendingPartial = null;
             pendingRecap = false;
@@ -435,49 +467,41 @@ public final class LocalAsrService extends Service {
             stopSessionLocked(false);
         }
         mainHandler.removeCallbacks(idleUnload);
-        if (GLOBAL_ACTIVE.get() == 0) {
-            LocalAsrEngine.close();
-        }
+        // nativeClose waits for the in-flight decode. Keep the service thread free to bind a new player.
+        idleUnload.run();
         super.onDestroy();
     }
 
     private static void sendState(IBinder cb, int state, String detail) {
-        if (cb == null) return;
-        Parcel data = parcelObtain.get();
-        try {
-            data.writeInterfaceToken(CB_DESCRIPTOR);
+        send(cb, CB_ON_STATE, data -> {
             data.writeInt(state);
             data.writeString(detail);
-            cb.transact(CB_ON_STATE, data, null, IBinder.FLAG_ONEWAY);
-        } catch (Throwable ignored) {
-        } finally {
-            data.recycle();
-        }
+        });
     }
 
     private static void sendCaption(IBinder cb, String text, boolean isFinal, long seq) {
+        send(cb, CB_ON_CAPTION, data -> {
+            data.writeString(text);
+            data.writeInt(isFinal ? 1 : 0);
+            data.writeLong(seq);
+        });
+    }
+
+    private static void sendRecap(IBinder cb, String text, long durationMs, String error) {
+        send(cb, CB_ON_RECAP, data -> {
+            data.writeString(text);
+            data.writeLong(durationMs);
+            data.writeString(error);
+        });
+    }
+
+    private static void send(IBinder cb, int code, java.util.function.Consumer<Parcel> write) {
         if (cb == null) return;
         Parcel data = parcelObtain.get();
         try {
             data.writeInterfaceToken(CB_DESCRIPTOR);
-            data.writeString(text);
-            data.writeInt(isFinal ? 1 : 0);
-            data.writeLong(seq);
-            cb.transact(CB_ON_CAPTION, data, null, IBinder.FLAG_ONEWAY);
-        } catch (Throwable ignored) {
-        } finally {
-            data.recycle();
-        }
-    }
-
-    private static void sendRecap(IBinder cb, String text, long durationMs, String error) {
-        Parcel data = parcelObtain.get();
-        try {
-            data.writeInterfaceToken(CB_DESCRIPTOR);
-            data.writeString(text);
-            data.writeLong(durationMs);
-            data.writeString(error);
-            cb.transact(CB_ON_RECAP, data, null, IBinder.FLAG_ONEWAY);
+            write.accept(data);
+            cb.transact(code, data, null, IBinder.FLAG_ONEWAY);
         } catch (Throwable ignored) {
         } finally {
             data.recycle();

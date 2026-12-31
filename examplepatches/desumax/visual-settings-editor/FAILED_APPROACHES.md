@@ -6,6 +6,31 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-30 · calling the jump at the opening fixed after films on an emulator that shows its gesture bar (0.1.57)
+- **What happened:** the menu's growth from 95% was a real cause and is gone, but Max still saw the jump on his phone with 0.1.57. No film on the emulator showed one, with his screen size, text size and slowed motions too.
+- **Likely cause (not yet seen on the phone):** his phone hides the gesture bar. Its window says the bar is there, 132 px high, and then that it takes no room. The emulator's bar is always there. With 132 px taken for
+  250 ms the emulator showed the whole menu squeezed up and back. Or its status bar (120 px, the cutout 103) is told late: 17 px up and back, simulated too.
+- **Rule:** the menu fits its cards to the page's height, so any passing change of the bars' room moves everything. Compare a film's frames by eye as well: the script that looks for shifts misses a menu of another size.
+
+## 2026-12-30 · ending the menu's start growth early to stop the jump at the opening (app-post.js)
+- **Tried:** `finish()` on every running transition right before `ready()`. The page's own numbers were right and the check passed, yet the texts still stood 1 px off for 0.15 s in every film.
+- **Cause:** the WebView had drawn the menu at 95% of its size and kept showing that drawing until the sharp one was ready. Only a film shows it, no number in the page does.
+- **Then:** switching the transition off in app-post.js worked in Chromium 1228 and the emulator's WebView, not in 1243 (GitHub's checks), where the `inapp` class starts it at once. It is off
+  before that class now (app-pre.js). The checks on the PC ran with the older browser: Playwright 1.61.1, GitHub 1.63.0.
+- **Rule:** what must stand still when it is first seen must never have been drawn at another size. Compare the frames of a film with its last frame.
+
+## 2026-12-30 · a page kept at opacity 0 until the app shows it (app-post.js)
+- **What happened:** the browser draws nothing ahead at opacity 0, so every card was drawn for the first time during the growth. At .01, under a cover in the ground's colour, it is drawn ahead.
+
+## 2026-12-30 · comparing the page loaded ahead with Morphe's screen before using it (EarlyPage.java)
+- **What happened:** with a language chosen in Morphe, that screen has another language than YouTube's settings, so the page was made on every visit and thrown away at every tap.
+- **Rule:** a page that has not run knows no language, theme or setting. A configuration change drops it; nothing else has to match.
+
+## 2026-12-29 · joining the page's scripts and nothing else (L-53)
+- **What happened:** one file was slower than the 94 modules (19 ms at full speed, 280 at a quarter), joined plainly and with esbuild alike.
+- **Cause:** `document.fonts.ready` read while the script runs makes Chromium collect a stack trace, and for that it parses the whole script again. In a small module nobody notices.
+- **Rule:** read it in a microtask (branch `claude/faster-opening`). Time openings without Playwright attached: its connection causes the same second parse.
+
 ## 2026-12-29 · asking keyboard.js whether the keyboard is up, for the page's art (`artKb`, layout.js)
 - **Tried:** `kbUp` instead of layout.js's own guess (a lower page and a focused field).
 - **What happened:** `dec24-the-coloured-background...` failed: `kbUp` leaves the search field out on purpose, the art must not.
@@ -444,6 +469,11 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **Tried:** what sped up Glass (a colour written only on the boxes that paint it) for the card colours of the other two designs, 68 selectors; and keeping packed bullet lists.
 - **Why not:** a part named by a changed rule costs about four times one that only inherits, so naming hundreds gives the gain back. Bullets: nothing measurable.
 - **Rule:** hand a changing colour out by rule only where few parts use it. And "it cannot be avoided" (L-26) needs the test too: stub the work out and measure the ceiling.
+
+## 2026-12-29 · the menu's picture put on by a posted message (figures: OPTIMIZATION_LEDGER.md L-50)
+- **Tried:** reading the kept picture in the background and putting it on from the main thread's queue when read (31 ms).
+- **Why it failed:** Android's opening motion starts with the screen's first frame, and the next frame came only after the editor's window was made: an empty screen for 0.7 s all the same.
+- **Rule:** what must be seen from the start is set in `onPreDraw` of the first frame.
 
 ## 2026-12-25 · timing with the page's own 60 Hz assumption
 - **Tried:** all preparation was checked in the headless shell, which runs at 60 Hz.

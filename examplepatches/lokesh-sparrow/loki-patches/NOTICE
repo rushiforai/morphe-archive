@@ -91,3 +91,10 @@ trademarks belong to its owner (LinkedIn, Splitwise, Truecaller, and the
 developer of Doc Scanner) and are not covered by this licence or by this
 NOTICE. Nothing here grants permission to distribute a modified copy of any
 of these apps.
+
+4. Code from other projects
+---------------------------
+
+"Hide AI (Google Photos)" and "Hide promos (Google Photos)" are adapted from
+bearinmind patches by bearinmindcat
+(https://github.com/bearinmindcat/morphe-patches), GPL-3.0.

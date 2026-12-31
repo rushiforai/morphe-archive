@@ -82,7 +82,7 @@ public final class GboardTypingStatsSettingsFeature
                             GboardTypingStatsSettings.resetAll(ctx);
                             GboardPatchesSettingsContract.refresh(host);
                         })
-                        .setNegativeButton(android.R.string.cancel, null)
+                        .setNegativeButton(text(ctx, R.string.gboard_patches_dialog_cancel), null)
                         .show());
 
         return new GboardPatchesSettingsContract.Screen(

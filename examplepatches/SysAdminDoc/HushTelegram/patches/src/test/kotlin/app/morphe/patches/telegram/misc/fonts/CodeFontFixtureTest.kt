@@ -115,7 +115,8 @@ class CodeFontFixtureTest {
         }
     }
 
-    private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+    // The emoji classes let Use system emoji resolve too, outside the snapshot of what code changes.
+    private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + hosts(build) + emojiClassDefs(build))
 
     private fun snapshot(build: File, c: BytecodePatchContext): Map<String, Method> = hosts(build)
         .flatMap { c.tgMutableClassDefBy(it.type).methods }.associate { it.toString() to ImmutableMethod.of(it) }

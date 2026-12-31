@@ -1,0 +1,11 @@
+--- e/e/a/QueueSession265.smali
++++ e/e/a/QueueSession265.smali
+@@ -424,6 +424,8 @@
+     iput-boolean p1, p0, Le/e/a/QueueSession265$State;->playing:Z
+ 
+     invoke-static {p0, p2}, Le/e/a/QueueSession265;->publish(Le/e/a/QueueSession265$State;Z)V
++
++    invoke-static {p0}, Le/e/a/WatchStats268;->bound(Le/e/a/QueueSession265$State;)V
+ 
+     invoke-static {}, Le/e/a/QueueDialog265;->changed()V
+ 

@@ -26,6 +26,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.reels.partnership.fillStub
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -64,6 +65,17 @@ internal const val SHEET_HAS_ENTRY = "$SYSTEM_PHOTO_PICKER->sheetHasEntry(ILjava
 internal const val SHEET_LABEL = "$SYSTEM_PHOTO_PICKER->sheetLabel(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;"
 internal const val SHEET_ICON = "$SYSTEM_PHOTO_PICKER->sheetIcon(Ljava/lang/Integer;Ljava/lang/Object;)Ljava/lang/Integer;"
 internal const val SHEET_PICK = "$SYSTEM_PHOTO_PICKER->sheetPick(II)Z"
+internal const val CAMERA_SHEET = "$SYSTEM_PHOTO_PICKER->cameraSheet(Ljava/lang/Object;)V"
+internal const val ARM_CAMERA_SHEET = "$SYSTEM_PHOTO_PICKER->armCameraSheet(Ljava/lang/Object;I)V"
+internal const val POST_TAB_SHEET = "$SYSTEM_PHOTO_PICKER->postTabSheet(Ljava/lang/Object;I)V"
+internal const val POST_TAB_RESULT = "$SYSTEM_PHOTO_PICKER->postTabResult(Ljava/lang/Object;IILandroid/content/Intent;)V"
+
+/**
+ * The request code the camera's POST tab starts the picker with, so the pick comes back to the tab
+ * itself. Instagram's handlers on the tab and its base fragment take only codes of their own
+ * (9, 0x2573 and 0x2712 on 386614099), so this one passes through them untouched.
+ */
+internal const val POST_TAB_REQUEST = 0x4847
 internal const val SYSTEM_PHOTO_PICKER_STATUS = "systemPhotoPicker"
 
 /** The package Instagram's outside gallery entry looks for, loaded by the factory that builds the entry. */
@@ -125,6 +137,20 @@ private const val CASE_REACH = 40
  * the row with the picker's label and icon, and the controller's album pick, handed that row, starts
  * the picker from the gallery's fragment under that request code (so the same result handler imports
  * the pick) and closes the sheet without switching albums.
+ *
+ * The camera (+ on Home) has a gallery tray of its own, which opens the same sheet from a case of a
+ * lambda. Right before that sheet call the camera's gallery is handed to a stub the patch fills in,
+ * which arms the sheet with the fragment and request code the camera's own outside gallery launch
+ * starts from (its result handler imports such a pick too), so the sheet lists the picker there as well.
+ *
+ * The camera's POST tab under the shutter is another fragment, a child of the camera's, and a tap on
+ * its album name opens the sheet from that fragment's own tap handler (the same handler as in the old
+ * MediaCaptureActivity). Its own import of an outside pick needs a file it made first and an activity
+ * the camera isn't, and the camera's handler takes a pick into the story gallery, which the POST tab
+ * never shows. So first thing in that tap handler the tab is handed to the extension with a request
+ * code of the patch's own, and the sheet is armed with the tab itself under it. First thing in the
+ * tab's result handler the result goes to the extension too, which hands a pick under that code to
+ * Instagram's post flow. Without a parent fragment, the sheet keeps Instagram's rows.
  */
 @Suppress("unused")
 val systemPhotoPickerPatch = patch(
@@ -141,8 +167,12 @@ val systemPhotoPickerPatch = patch(
         requireStatusMethod(SYSTEM_PHOTO_PICKER_STATUS)
         val sites = findPickerSites()
         val sheet = findSheetSites(sites)
+        val camera = findCameraSheetSites(sites)
+        val postTab = findPostTabSheetSites(sites, camera)
         hookPickerSites(sites)
         hookSheetSites(sheet)
+        hookCameraSheetSites(camera)
+        hookPostTabSheetSites(postTab)
         enableStatus(SYSTEM_PHOTO_PICKER_STATUS)
     }
 }
@@ -639,6 +669,171 @@ internal fun hookSheetSites(sites: SheetSites) {
             ExternalLabel("dismiss", getInstruction(sites.dismissAt)),
         )
     }
+}
+
+/**
+ * Where the camera's gallery opens the album sheet: [method], a case of a lambda loading
+ * "draftsTabView", calls the sheet at [sheetCallAt] on the controller it read off the [gallery] in
+ * [galleryRegister]. The gallery starts an outside gallery from its [fragmentField] with [request].
+ */
+internal class CameraSheetSites(
+    val method: Method,
+    val sheetCallAt: Int,
+    val galleryRegister: Int,
+    val gallery: String,
+    val fragmentField: FieldReference,
+    val request: Int,
+)
+
+internal fun findCameraSheetSites(sites: PickerSites): CameraSheetSites {
+    val sheetCall = sites.opener.code()[sites.sheetCallAt].methodRef()
+        ?: refuse("${sites.opener.text()} opens the album sheet with no call")
+    fun Instruction.opensSheet() = methodRef()?.toString() == sheetCall.toString()
+
+    // The camera's gallery (0EYD on 386614099) opens the album menu or the sheet from one case of a
+    // merged lambda (0D8c), which loads "draftsTabView" for its own null check. It's the one method
+    // besides the post gallery's opener that loads it and calls the sheet.
+    val methods = classesLoadingString(DRAFTS_TAB_VIEW).flatMap { it.methods }.filter { method ->
+        method != sites.opener && loadsString(method, DRAFTS_TAB_VIEW) && method.code().any { it.opensSheet() }
+    }
+    val method = methods.singleOrNull() ?: refuse("expected one camera gallery opening the album sheet, found ${methods.size}")
+    val code = method.code()
+    val calls = code.indices.filter { code[it].opensSheet() }
+    val sheetCallAt = calls.singleOrNull() ?: refuse("expected ${method.text()} to open the album sheet once, found ${calls.size}")
+    if (sheetCallAt in method.jumpTargets()) refuse("something in ${method.text()} jumps to its album sheet call")
+
+    // The controller is read off the gallery's field, and neither register changes before the call.
+    val controller = code[sheetCallAt].argumentRegisters().firstOrNull() ?: refuse("${method.text()} opens the sheet on no controller")
+    val read = (sheetCallAt - 1 downTo 0).firstOrNull { code[it].writesRegister(controller) }
+        ?: refuse("${method.text()} never reads the sheet's controller")
+    val controllerField = code[read].takeIf { it.opcode == Opcode.IGET_OBJECT }?.fieldRef()
+        ?: refuse("${method.text()} doesn't read the sheet's controller off its gallery")
+    val galleryRegister = (code[read] as TwoRegisterInstruction).registerB
+    if ((read + 1 until sheetCallAt).any { code[it].writesRegister(galleryRegister) || code[it].writesRegister(controller) }) {
+        refuse("${method.text()} writes over its gallery or the controller before opening the sheet")
+    }
+    val gallery = controllerField.definingClass
+
+    // The gallery's own launch of an outside gallery (0EYD.A05): Instagram's launcher handed a
+    // fragment read off the gallery and a constant request code.
+    val handed = (classDefByOrNull(gallery) ?: refuse("this build has no $gallery")).methods.flatMap { owner ->
+        val body = owner.code()
+        body.indices.filter { body[it].methodRef()?.isLauncher() == true }.mapNotNull { at ->
+            val (fragmentRegister, requestRegister) = body[at].argumentRegisters().let { it.getOrNull(1) to it.getOrNull(2) }
+            fun lastWrite(register: Int?) = (at - 1 downTo 0).firstOrNull { register != null && body[it].writesRegister(register) }?.let { body[it] }
+            val field = lastWrite(fragmentRegister)?.takeIf { it.opcode == Opcode.IGET_OBJECT }?.fieldRef()?.takeIf { it.definingClass == gallery }
+            val request = (lastWrite(requestRegister) as? NarrowLiteralInstruction)?.narrowLiteral
+            if (field == null || request == null) null else field.text() to (field to request)
+        }
+    }.distinctBy { "${it.first}:${it.second.second}" }.map { it.second }
+    val (fragmentField, request) = handed.singleOrNull()
+        ?: refuse("expected $gallery to start one outside gallery from a fragment of its own, found ${handed.size}")
+    return CameraSheetSites(method, sheetCallAt, galleryRegister, gallery, fragmentField, request)
+}
+
+/**
+ * Hands the camera's gallery to the extension right before it opens the album sheet, and fills in
+ * the extension's stub that arms the sheet with the gallery's fragment and request code.
+ */
+internal fun hookCameraSheetSites(sites: CameraSheetSites) {
+    val gallery = sites.galleryRegister
+    mutable(sites.method).addInstructions(sites.sheetCallAt, "invoke-static/range { v$gallery .. v$gallery }, $CAMERA_SHEET")
+    fillStub(
+        SYSTEM_PHOTO_PICKER, "cameraSheet", "V", 3,
+        """
+            instance-of v0, p0, ${sites.gallery}
+            if-eqz v0, :other
+            check-cast p0, ${sites.gallery}
+            iget-object v0, p0, ${sites.fragmentField.text()}
+            const v1, ${sites.request}
+            invoke-static { v0, v1 }, $ARM_CAMERA_SHEET
+            :other
+            return-void
+        """,
+    )
+}
+
+/**
+ * Where the album name's tap on a capture screen's POST tab opens the album sheet: [methods], each an
+ * instance tap handler taking the tapped view, which opens the sheet itself, and [results], the
+ * result handler (onActivityResult) of each one's class, in the same order. The sheet is armed with
+ * the tab and [request], the patch's own code, so the pick comes back to that result handler.
+ */
+internal class PostTabSheetSites(
+    val methods: List<Method>,
+    val results: List<Method>,
+    val request: Int,
+)
+
+internal fun findPostTabSheetSites(sites: PickerSites, camera: CameraSheetSites): PostTabSheetSites {
+    val sheetCall = sites.opener.code()[sites.sheetCallAt].methodRef()
+        ?: refuse("${sites.opener.text()} opens the album sheet with no call")
+
+    // The album name's tap handler on the camera's POST tab (0AlG on 386614099) and on the older
+    // MediaCaptureActivity's (MediaCaptureFragment): the two implementations of one tap interface,
+    // each handed the tapped view and the touch, opening the album menu or the sheet itself. The
+    // post gallery's opener and the camera's gallery tray have hooks of their own.
+    val methods = classesCalling(
+        sheetCall.definingClass, sheetCall.name, sheetCall.parameterTypes.map(Any::toString), sheetCall.returnType,
+    ).flatMap { it.methods }.filter { method ->
+        val parameters = method.parameterTypes.map(Any::toString)
+        method != sites.opener && method != camera.method &&
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && parameters.size == 2 &&
+            parameters[0] == VIEW && parameters[1].startsWith("L") &&
+            method.code().any { it.methodRef()?.toString() == sheetCall.toString() }
+    }
+    if (methods.isEmpty()) refuse("found no album name tap on a capture screen opening the album sheet")
+    for (method in methods) {
+        // The hook goes in first thing: the sheet is built inside the tap, and nothing may jump over it.
+        if (0 in method.jumpTargets()) refuse("something in ${method.text()} jumps to its start")
+        if (method.localRegisterCount() < 1) refuse("${method.text()} has no local for the request code")
+        if (method.firstParameterRegister() > 15) refuse("${method.text()} keeps its fragment past v15")
+    }
+    // The pick comes back to the tab's own result handler, the class's one onActivityResult; its
+    // hook goes in first thing too, where nothing may jump.
+    val results = methods.map { method ->
+        val handler = classDefByOrNull(method.definingClass)?.methods?.singleOrNull {
+            it.name == "onActivityResult" && it.returnType == "V" && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.parameterTypes.map(Any::toString) == listOf("I", "I", INTENT) && it.implementation != null
+        } ?: refuse("${method.definingClass} has no result handler for the picker's pick")
+        if (0 in handler.jumpTargets()) refuse("something in ${handler.text()} jumps to its start")
+        handler
+    }
+    // The extension reads the tap handler's parent fragment and the tab's activity by name.
+    val fragment = classDefByOrNull(FRAGMENT) ?: refuse("this build has no $FRAGMENT")
+    for (getter in listOf("getParentFragment" to FRAGMENT, "getActivity" to "Landroidx/fragment/app/FragmentActivity;")) {
+        if (fragment.methods.none { it.name == getter.first && it.parameterTypes.isEmpty() && it.returnType == getter.second &&
+                AccessFlags.PUBLIC.isSet(it.accessFlags) }) {
+            refuse("$FRAGMENT has no public ${getter.first}()")
+        }
+    }
+    return PostTabSheetSites(methods, results, POST_TAB_REQUEST)
+}
+
+/**
+ * Hands each POST tab's tap handler, first thing, to the extension with the patch's request code,
+ * so the album sheet the tap opens is armed with the tab itself, and each tab's result handler, first
+ * thing, with the result, so a pick under that code goes on to the post flow.
+ */
+internal fun hookPostTabSheetSites(sites: PostTabSheetSites) {
+    for (method in sites.methods) {
+        mutable(method).addInstructions(
+            0,
+            """
+                const v0, ${sites.request}
+                invoke-static { p0, v0 }, $POST_TAB_SHEET
+            """,
+        )
+    }
+    for (handler in sites.results) {
+        mutable(handler).addInstructions(0, "invoke-static/range { p0 .. p3 }, $POST_TAB_RESULT")
+    }
+}
+
+/** Whether this instruction writes [register], either half of a wide value included. */
+private fun Instruction.writesRegister(register: Int): Boolean {
+    val written = (this as? OneRegisterInstruction)?.registerA ?: return false
+    return opcode.setsRegister() && written == register || opcode.setsWideRegister() && written + 1 == register
 }
 
 private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)

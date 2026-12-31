@@ -58,6 +58,11 @@ public final class BlockAuthorOverlay {
     // miss is a like or a follow on somebody's video.
     private static final int BUTTON_SIZE_DP = 48;
     private static final int BUTTON_GAP_DP = 8;
+
+    /** How big the buttons on videos are, which Paused video buttons matches. */
+    public static int buttonSizeDp() {
+        return BUTTON_SIZE_DP;
+    }
     private static final long UNDO_VISIBLE_MS = 6_000L;
     private static final long BLOCK_UNDO_VISIBLE_MS = 2_000L;
 

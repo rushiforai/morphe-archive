@@ -37,6 +37,12 @@ final class GboardClipboardGridRuntime {
                     clipboardEnabled
                             && GboardClipboardSettings.readClipboardClearAllButton(prefs),
                     support);
+            GboardClipboardSearchButton.sync(
+                    recycler,
+                    context,
+                    clipboardEnabled
+                            && GboardClipboardSettings.readClipboardSearchButton(prefs),
+                    support);
             GboardClipboardBackspaceButton.sync(
                     recycler,
                     context,

@@ -46,7 +46,7 @@ final class Situations {
         }
     }
 
-    static List<Note> find(List<Live> channels, String[] games, String[] words, boolean together, Seen seen) {
+    static List<Note> find(List<Live> channels, String[] games, String[] words, boolean together, Seen seen, int limit) {
         List<Note> notes = new ArrayList<>();
         Map<String, List<Live>> playing = new LinkedHashMap<>();
         for (Live channel : channels) {
@@ -57,11 +57,13 @@ final class Situations {
                 String shown = channel.gameName();
                 notes.add(new Note("g|" + channel.stream, GAME, channel.login, channel.name + " is playing " + shown,
                         channel.name + " が " + shown + " を配信中", channel.title, channel.title));
+                if (notes.size() == limit) return notes;
             }
             String word = word(words, channel.title);
             if (word != null && seen.first("w|" + channel.stream + "|" + word.toLowerCase(Locale.ROOT))) {
                 notes.add(new Note("w|" + channel.stream, WORD, channel.login, channel.name + ": “" + word + "” in the title",
                         channel.name + " の題に「" + word + "」", channel.title, channel.title));
+                if (notes.size() == limit) return notes;
             }
         }
         if (!together) playing.clear();
@@ -79,8 +81,9 @@ final class Situations {
             notes.add(new Note("t|" + game.getKey(), TOGETHER, with.get(0).login, names(with, " and ", ", ") + " are playing " + shown,
                     names(with, " と ", "、") + " が " + shown + " を配信中",
                     with.size() + " of your favorites, at the same time", "お気に入りの " + with.size() + " 人が同じゲーム"));
+            if (notes.size() == limit) return notes;
         }
-        return notes.size() > MOST ? new ArrayList<>(notes.subList(0, MOST)) : notes;
+        return notes;
     }
 
     /** Whether [channel]'s game is one of [games], by its name or the one in the viewer's language. */

@@ -51,7 +51,7 @@ module.exports = [{
         const ric = window.requestIdleCallback; window.requestIdleCallback = (f, o) => ric(d => { idle = true; const m = moving(), was = work; try { f(d); } finally { idle = false; if (m) held += work - was; else after += work - was; } }, o);
         for (const [o, k] of [[Element.prototype, "getBoundingClientRect"], [Element.prototype, "insertAdjacentHTML"], [window, "getComputedStyle"]]) { const f = o[k]; o[k] = function (...a) { if (idle) work++; return f.apply(this, a); }; }
         // one long motion in the list, as a fold's, with the cards drawn anew at its start
-        renderList(); const a = $("list").animate([{ opacity: .99 }, { opacity: 1 }], 2200);
+        readyClear(); renderList(); const a = $("list").animate([{ opacity: .99 }, { opacity: 1 }], 2200);
         $("app").dispatchEvent(new Event("scroll")); await a.finished; const during = held; await new Promise(y => setTimeout(y, 2500));
         return { during, after };
       });

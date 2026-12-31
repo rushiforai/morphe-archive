@@ -76,8 +76,12 @@ Prebuilt `.mpp` bundles are published on [GitHub Releases](https://github.com/K1
 | :--- | :--- | :--- | :--- |
 | `Add settings` | Adds Vetra settings inside Instagram with full EN/TR localization | On | Piko + Melo + Vetra |
 | `App lock` | Guards Instagram behind fingerprint, face, or screen lock with configurable re-lock timeout and hidden recent-apps preview (toggle off by default in Security) | On | [HazyArc14](https://github.com/HazyArc14) / [PilaScat](https://github.com/PilaScat) ([piko#2245](https://github.com/crimera/piko/pull/2245), [#2318](https://github.com/crimera/piko/pull/2318)) + [Hushfeed](https://github.com/SysAdminDoc/hushfeed) |
+| `Ask before a call` | Asks you to confirm before a call starts from a chat (toggle in Direct Messages); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
+| `Ask before a follow` | Asks you to confirm before a follow button follows someone (toggle in Profile); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
 | `Change app icon` | Changes the launcher icon | On | Piko |
 | `Change like animation` | Selects from built-in like animations | On | Piko |
+| `Chat history tools` | Jumps to the first message or a date from the top of a chat (toggle in Direct Messages); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
+| `Clear the media cache` | Deletes Instagram's saved copies of photos and videos past a size you pick, or right away (toggle in System); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
 | `Clone` | Changes package name (`com.instagram.android.vetra`) and app name (`Vetra Instagram`) for side-by-side install | Off | Piko + Vetra |
 | `Copy comment` | Adds buttons to copy comments and commenter usernames on posts and reels | On | Piko |
 | `Custom color for Notes text & bubble` | Adds custom text and thought-bubble color swatches directly inside the Notes Bubble Editor color pager. **Higher account risk:** sends custom color values to Instagram servers | On *(toggle off by default in Vetra Settings)* | [ViictorNunes](https://github.com/ViictorNunes) ([piko#2088](https://github.com/crimera/piko/pull/2088)) + Melo |
@@ -87,6 +91,7 @@ Prebuilt `.mpp` bundles are published on [GitHub Releases](https://github.com/K1
 | `Customise story ring size` | Customizes story ring dimensions | On | Piko |
 | `Customise story timestamp` | Customizes story timestamp display | On | Piko |
 | `Customize navigation bar` | Reorders or hides tabs in the bottom navigation bar | On | Piko |
+| `Data saver` | Loads smaller photos and starts videos at the lowest quality, optionally only on mobile data (toggle in System); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
 | `Disable Play Store updates` | Sets manifest `versionCode` to max int to block Play Store overwrites | On | Piko |
 | `Disable Reels scrolling` | Disables endless vertical scrolling in Reels | On | Piko |
 | `Disable ads` | Hides sponsored ads | On | Piko |
@@ -104,6 +109,7 @@ Prebuilt `.mpp` bundles are published on [GitHub Releases](https://github.com/K1
 | `Disable typing status` | Hides the typing indicator in DMs | On | Piko |
 | `Disable video autoplay` | Disables automatic video playback | On | Piko |
 | `Don't reply on comment tap` | Prevents tapping a comment row from opening the reply composer (Reply button unchanged; toggle off by default in Posts) | On | [HushGram](https://github.com/SysAdminDoc/HushGram) |
+| `Double tap to skip on Reels` | Double tap the left or right side of a reel to go 10 seconds back or ahead (toggle in Reels); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
 | `Download media` | Downloads posts, reels, stories, and highlights | On | Piko |
 | `Download voice message` | Enables downloading DM voice messages | On | Piko |
 | `External downloader` | Forwards post links to an external downloader app | On | Piko |
@@ -114,6 +120,9 @@ Prebuilt `.mpp` bundles are published on [GitHub Releases](https://github.com/K1
 | `Friendship status indicator` | Shows follow-back indicators on profiles and lists | On | Piko |
 | `Glass navigation bar` | iOS 26 Liquid Glass floating pill, dual-layer AGSL optics, DM header glass buttons & progressive top blur, Home/Explore header blur, Reels live top-edge sampling, iOS swipe/settings animations, and legacy fallback | On | [southstar21](https://github.com/southstar21dev/southstar21-patches) + [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) + Melo + Vetra |
 | `Hidden chats` | Moves selected DM threads into a separate inbox | On | Piko |
+| `Hide AI-labeled reels` | Leaves out reels that carry Instagram's own AI label (toggle in Reels); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
+| `Hide paid partnership Reels` | Leaves out reels labeled as a paid partnership or boosted (toggle in Reels); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
+| `Hide reels by caption words` | Leaves out reels whose caption holds a word from your list or is in a language you pick (toggle in Reels); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
 | `Hide Reels comment bar` | Hides the comment bar at the bottom of Reels | On | Piko |
 | `Hide Reels follow button` | Hides the follow button on Reels | On | Piko |
 | `Hide feed posts` | Filters feed post types | On | Piko |
@@ -122,6 +131,8 @@ Prebuilt `.mpp` bundles are published on [GitHub Releases](https://github.com/K1
 | `Hide Meta AI` | Removes Meta AI across search bars, DMs, home top bar, reels menus, share sheet, profile, stories, feed, and restyle credits | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Piko |
 | `Hide like buttons` | Hides like buttons on selected surfaces | On | Piko |
 | `Hide notes tray` | Hides the DM notes tray | On | Piko |
+| `Hide reels with few views` | Leaves out reels outside the view, like, comment, share and age limits you pick (toggle in Reels); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
+| `Hide reels you've seen` | Leaves out reels you've already watched (toggle in Reels); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
 | `Hide reshare button` | Hides the reshare button on posts and reels | On | Piko |
 | `Hide save buttons` | Hides save buttons on selected surfaces | On | Piko |
 | `Hide share button` | Hides share buttons on selected surfaces | On | Piko |
@@ -133,6 +144,8 @@ Prebuilt `.mpp` bundles are published on [GitHub Releases](https://github.com/K1
 | `Improve image viewing` | Requests full-resolution image variants | On | Piko |
 | `Inbox lock` | Guards the DM inbox behind biometric or device lock | On | Piko |
 | `Keep a seek bar on Reels` | Shows seek bar on all Reels including short and photo-with-music reels, with timestamp label, button/vertical-swipe pass-through, and placement/touch options | On | [HushGram](https://github.com/SysAdminDoc/HushGram) |
+| `Keep playing in the background` | Keeps a video playing with sound when you leave Instagram or turn the screen off (toggle in System); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
+| `Keep the reel speed` | Keeps a locked 2x speed on for the next reels (toggle in Reels); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
 | `Limit feed to following profiles` | Restricts the home feed to followed profiles | On | Piko |
 | `Loop story` | Loops the current story instead of advancing | On | Piko |
 | `Make ephemeral media permanent` | Preserves unexpired view-once/replayable media as permanent | On | Piko |
@@ -142,6 +155,7 @@ Prebuilt `.mpp` bundles are published on [GitHub Releases](https://github.com/K1
 | `More options on profile` | Adds extra copy/download actions on profiles | On | Piko |
 | `Open links externally` | Opens links in the default system browser | On | Piko |
 | `Pause Reels watch history` | Stops reporting Reels watch time | On | Piko |
+| `Pinch to zoom on Reels` | Zooms into a playing reel with two fingers (toggle in Reels); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
 | `Recommended flags` | Curated MobileConfig flag presets | On | Piko |
 | `Reels comfort` | Adds left/right edge brightness & volume swipe gestures, long-press clean view, and Reels auto-scroll with live toggles in Vetra Settings | On | Vetra |
 | `Remove empty bottom space` | Removes extra bottom padding under the navigation bar | On | Piko |
@@ -152,11 +166,23 @@ Prebuilt `.mpp` bundles are published on [GitHub Releases](https://github.com/K1
 | `Save Instants` | Archives viewed Instants locally with anonymous NUX demo filtering and thumbnail prefetching | On | Piko + Vetra |
 | `Save deleted messages` | Stores incoming DMs locally with deleted-message inbox and inline chat retention | On | Piko + [kuntal-devrat](https://github.com/kuntal-devrat) ([piko#2539](https://github.com/crimera/piko/pull/2539)) |
 | `Save media comment` | Adds a download button to media comments | On | Piko |
+| `Search comments` | Adds a search box above a post's comments (toggle in Posts); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
+| `Seek bar on feed videos` | Adds a draggable bar to videos in the feed, with an optional time label (toggle in Posts); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
+| `Seek bar on stories` | Adds a draggable bar to video stories, with an optional time label (toggle in Story); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
 | `Send keyboard GIFs` | Sends GIFs from system keyboards directly in DMs | On | Piko |
+| `Sent follow requests` | Lists the accounts you've asked to follow that haven't accepted yet (toggle in Profile); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
+| `Show a post's exact time` | Shows the date and time of a post instead of how long ago it was (toggle in Posts); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
+| `Show a reel's exact time` | Adds the date and time under a reel's author (toggle in Reels); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
+| `Show hidden like counts` | Shows like counts their owner hid, when Instagram's reply still has them (toggle in Posts); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
+| `Speed button on stories` | Adds a 1.5x / 2x speed button to video stories (toggle in Story); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
+| `Spoof location` | Tells Instagram your phone is at a place you pick (toggle in System); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
 | `Swipe through a chat's photos and posts` | Lets you swipe between a chat's photos and shared posts without backing out to the thread | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Melo |
 | `Swipe through a chat's reels` | Lets you swipe continuously through reels shared inside a DM thread (toggle off by default in Direct Messages) | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Melo |
+| `Tap a feed video to pause it` | Pauses a feed video in place instead of opening it in Reels (toggle in Posts); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
 | `Theme` | Material You and AMOLED theming | On | Piko |
+| `Translate comments automatically` | Translates comments and captions Instagram offers to translate (toggle in Posts); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
 | `Unlock developer options` | Unlocks Instagram Developer Options via long-press on the home icon | On | Piko |
+| `Upload stories at full quality` | Posts video stories at 1080p and a higher bitrate (toggle in Story); off by default | On | [HushGram](https://github.com/SysAdminDoc/HushGram) + Vetra |
 | `View DMs anonymously` | Prevents sending read receipts in DMs | On | Piko |
 | `View live anonymously` | Prevents joining viewer lists in Livestreams | On | Piko |
 | `View stories anonymously` | Prevents appearing in story viewer lists | On | Piko |
@@ -177,6 +203,13 @@ Requires JDK 17+, Android SDK (`local.properties` with `sdk.dir=...` or `ANDROID
 ```
 
 The built bundle is written to `patches/build/libs/patches-<version>.mpp`.
+
+To try the patches on another Instagram version (needs Python 3.12+, [morphe-desktop](https://github.com/MorpheApp/morphe-desktop) and a keystore, see the paths at the top of `scripts/vetra.py`):
+
+```bash
+python scripts/port-instagram.py <new .apkm>            # report in build/port/<version>/report.md
+python scripts/port-instagram.py <new .apkm> --accept   # move the project once the report is clean
+```
 
 ## Attribution & License
 

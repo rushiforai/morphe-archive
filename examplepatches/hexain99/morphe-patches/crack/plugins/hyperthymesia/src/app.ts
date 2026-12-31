@@ -6,6 +6,8 @@ import type { Asker } from './ask/asker.ts';
 import { createComposer } from './compose/composer.ts';
 import type { Composer } from './compose/composer.ts';
 import { limitOf, LIST_BUDGET, noteOf } from './compose/preview.ts';
+import { lastReplies } from './compose/recall.ts';
+import type { SceneDeps } from './compose/scene.ts';
 import { createStandingOrder } from './compose/standing.ts';
 import { createWeighFound } from './compose/found.ts';
 import { createPrompts } from './prompts.ts';
@@ -58,6 +60,7 @@ import type { RoomView } from './store/view.ts';
 import { aiHelpers } from '../../ai/src/api.ts';
 import type { Agent, Ai, AiFeature } from '../../ai/src/api.ts';
 import type { UserFiles } from '../../lib/user-files.ts';
+import { lastOfPlayer } from '../../lib/crack-chat.ts';
 import { errorMessage } from '../../lib/util.ts';
 
 /** A chat whose memories are on this device, whether or not Crack still has the chat. */
@@ -213,6 +216,8 @@ export interface App {
 
 /** How many of the newest messages a reroll reads to find the player's message it answers. */
 const REROLL_READ = 6;
+/** How many of the newest messages the continuity check reads: a page, which holds what recall searched also behind a reply's rerolls. */
+const CHECK_READ = 20;
 /** How often a pin is tried again when something else moved the room's head meanwhile. */
 const PIN_ATTEMPTS = 3;
 
@@ -440,13 +445,14 @@ export function createApp(
           notice: platform.notice,
         })
       : undefined;
+  const ordering: SceneDeps['ai'] | undefined = deciding && {
+    decide: (state, questions, options) =>
+      deciding.decide(state, questions, { ...options, feature: featureRef('order') }),
+  };
   const standing =
-    deciding &&
+    ordering &&
     createStandingOrder({
-      ai: {
-        decide: (state, questions, options) =>
-          deciding.decide(state, questions, { ...options, feature: featureRef('order') }),
-      },
+      ai: ordering,
       credential: ordersWith,
       limit: () => limitOf(LIST_BUDGET, inReply.common()),
       prompt: () => prompts.of('list'),
@@ -473,12 +479,9 @@ export function createApp(
     replies: (chatId) => replyRecalls.given(chatId),
     orders: (chatId) => ordersWith(chatId) !== undefined,
     weigh:
-      deciding &&
+      ordering &&
       createWeighFound({
-        ai: {
-          decide: (state, questions, options) =>
-            deciding.decide(state, questions, { ...options, feature: featureRef('order') }),
-        },
+        ai: ordering,
         credential: ordersWith,
         prompt: () => prompts.of('list'),
         warn,
@@ -503,6 +506,23 @@ export function createApp(
       near: semantic && ((entries, texts) => semantic.passages(entries, texts)),
       semantic: semantic && (() => semantic.on()),
       view: sessions.view,
+      async before(chatId, messageId) {
+        const recent = reader ? await reader.recent(chatId, CHECK_READ) : [];
+        const at = recent.findIndex((turn) => turn.id === messageId);
+        if (at < 0) {
+          return null;
+        }
+        const turnId = recent[at].parentTurnId;
+        // A reroll stands next to the replies it replaced, which are no earlier replies.
+        const before = recent
+          .slice(0, at)
+          .filter((turn) => !turnId || turn.parentTurnId !== turnId);
+        const { id, content } = before[lastOfPlayer(before)] ?? { content: '' };
+        return {
+          message: (id && messages?.typed(storyRoom(chatId), id, content)) ?? content,
+          earlier: replyRecalls.given(chatId) ? lastReplies(before) : [],
+        };
+      },
       warn,
       log: platform.log || (() => {}),
     });

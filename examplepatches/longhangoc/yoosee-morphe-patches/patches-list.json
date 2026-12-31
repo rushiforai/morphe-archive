@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "patches": [
     {
       "name": "Block Yoosee Ad & Sensors Tracking",
@@ -176,7 +176,7 @@
     },
     {
       "name": "Yoosee Camera & Player Enhancements",
-      "description": "Removes the Yoosee logo watermark from camera snapshots/recordings, keeps the screen awake while viewing cameras, and removes FLAG_SECURE screenshot restrictions. Controlled from in-app Mod Settings.",
+      "description": "Removes the Yoosee logo watermark from camera snapshots/recordings, controls hardware video decoding (Live & SD playback), keeps the screen awake while viewing cameras, and removes FLAG_SECURE screenshot restrictions. Controlled from in-app Mod Settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -203,7 +203,7 @@
     },
     {
       "name": "Yoosee Fast Start",
-      "description": "Removes ad/tracking startup providers from AndroidManifest.xml, skips ad SDK & eager WebView pre-initialization on launch, and removes the forced 500ms splash screen delay for faster startup and lower RAM usage.",
+      "description": "Removes ad/tracking startup providers from AndroidManifest.xml, skips ad SDK initialization on launch, and removes the forced 500ms splash screen delay for faster startup and lower RAM usage.",
       "default": true,
       "category": null,
       "compatiblePackages": [

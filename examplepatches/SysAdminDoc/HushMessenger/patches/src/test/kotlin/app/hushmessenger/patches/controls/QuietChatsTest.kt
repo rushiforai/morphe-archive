@@ -7,6 +7,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -33,6 +34,8 @@ private const val LOUD_CHAT_CALL = "$SETTINGS->loudChat(Ljava/lang/Object;)V"
 private const val LOG_QUIET_CALL = "$SETTINGS->logQuietChats()Z"
 private const val DROP_QUIET_CALL = "$SETTINGS->dropQuiet(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Z"
 private const val UNSENT_RECALL_CALL = "$SETTINGS->unsentRecall(Ljava/lang/String;)Z"
+private const val WATCH_CALL = "$SETTINGS->watchNewMessages()Z"
+private const val UNSENT_NOTIFIED_CALL = "$SETTINGS->unsentNotified(Ljava/lang/String;)V"
 private const val MUTE_ANSWER = "move-result v0\nif-nez v0, :inbox"
 private const val THREAD_KEY_READ = "iget-object v1, p0, $THREAD_LEVEL_RESULT->A01:$THREAD_KEY_TYPE"
 private const val MERGED_KEY_READ = "iget-object v1, p0, $MERGED_THREAD_CHECK->A09:Ljava/lang/Object;\ncheck-cast v1, $THREAD_KEY_TYPE"
@@ -264,8 +267,8 @@ class QuietChatsTest {
     }
 
     /**
-     * At the top of the new-message method: the switch, the notification's message, the unsent check, then the chat, id
-     * and sender's name go to the extension, and a quiet chat's notification returns before anything goes up.
+     * At the top of the new-message method: the gate, the notification's message, the unsent check, the switch, then
+     * the chat, id and sender's name go to the extension, and a quiet chat's notification returns before anything goes up.
      */
     @Test fun theDropHandsTheQuietMessageOverBeforeAnythingElse() {
         val classes = messageLogFixture() + quietSenderFixture()
@@ -275,25 +278,54 @@ class QuietChatsTest {
         val before = method.code()
         injectControl("message_log", mapOf(QUIET_LOG_DROP to listOf(method)))
         val code = method.code()
-        val stock = 22
-        assertEquals(LOG_QUIET_CALL, code[0].ref())
+        val stock = 27
+        assertEquals(WATCH_CALL, code[0].ref())
         assertEquals(Opcode.MOVE_OBJECT_FROM16, code[3].opcode)
         // p2, the notification, in a ten-register method.
         assertEquals(0 to 9, (code[3] as TwoRegisterInstruction).let { it.registerA to it.registerB })
         assertEquals(NOTIFICATION_MESSAGE, code[4].ref())
         assertEquals(log.unsentCheck, code[6].ref())
-        assertEquals(listOf(log.threadKeyField, log.messageIdField, SENDER_FIELD), (9..11).map { code[it].ref() })
-        assertEquals(NAME_FIELD, code[13].ref())
-        assertEquals(log.secretField, code[15].ref())
-        assertEquals(DROP_QUIET_CALL, code[18].ref())
-        assertEquals(Opcode.RETURN_VOID, code[21].opcode)
-        for (exit in listOf(2, 5, 8, 20)) assertEquals(stock, code.branchTarget(exit), "exit $exit")
-        assertEquals(17, code.branchTarget(12))
-        assertEquals(17, code.branchTarget(14))
-        assertEquals(18, code.branchTarget(16))
+        assertEquals(LOG_QUIET_CALL, code[9].ref())
+        assertEquals(listOf(log.threadKeyField, log.messageIdField, SENDER_FIELD), (12..14).map { code[it].ref() })
+        assertEquals(NAME_FIELD, code[16].ref())
+        assertEquals(log.secretField, code[18].ref())
+        assertEquals(DROP_QUIET_CALL, code[21].ref())
+        assertEquals(Opcode.RETURN_VOID, code[24].opcode)
+        for (exit in listOf(2, 5, 11, 23)) assertEquals(stock, code.branchTarget(exit), "exit $exit")
+        assertEquals(25, code.branchTarget(8))
+        assertEquals(20, code.branchTarget(15))
+        assertEquals(20, code.branchTarget(17))
+        assertEquals(21, code.branchTarget(19))
         assertEquals(before, code.drop(stock))
         injectControl("message_log", mapOf(QUIET_LOG_DROP to listOf(method)))
         assertEquals(code, method.code())
+    }
+
+    /**
+     * #377: Messenger only reaches its recaller or its unsend clear when it finds the unsent message among the ones it
+     * showed with a notification still up. A quiet chat's message was dropped before that, and an Android-blocked or
+     * swiped-away notification isn't up, so those unsends ended at "recall not found" and the log never marked them.
+     * Every unsend now hands its id to the log at the top, before Log chats that don't notify is even asked, and then
+     * goes on into Messenger's own code.
+     */
+    @Test fun everyUnsendReachesTheLogBeforeMessengerLooksForItsNotification() {
+        val classes = messageLogFixture() + quietSenderFixture()
+        validateControls(findControls(classes), setOf(QUIET_LOG_DROP))
+        val log = messageLogContract!!
+        val method = quietDropOf(classes)
+        val before = method.code()
+        injectControl("message_log", mapOf(QUIET_LOG_DROP to listOf(method)))
+        val code = method.code()
+        val unsent = code.indexOfFirst { it.ref() == log.unsentCheck }
+        val branch = code.branchTarget(unsent + 2)
+        assertEquals(Opcode.IF_NEZ, code[unsent + 2].opcode)
+        assertEquals(log.messageIdField, code[branch].ref())
+        assertEquals(UNSENT_NOTIFIED_CALL, code[branch + 1].ref())
+        assertEquals((code[branch] as TwoRegisterInstruction).registerA, (code[branch + 1] as FiveRegisterInstruction).registerC)
+        // The handover falls straight into Messenger's own code, which still recalls a notification that's up.
+        assertEquals(before, code.drop(branch + 2))
+        assertTrue(code.indexOfFirst { it.ref() == LOG_QUIET_CALL } > unsent, "the quiet switch comes after the unsend")
+        assertEquals(WATCH_CALL, code[0].ref())
     }
 
     // On every supported build the drop and the unsend clear are the same method, so each must leave the other's site be.
@@ -305,10 +337,11 @@ class QuietChatsTest {
             val before = method.code()
             for (hook in order) injectControl("message_log", mapOf(hook to listOf(method)))
             val code = method.code()
-            assertEquals(LOG_QUIET_CALL, code[0].ref(), "$order")
+            assertEquals(WATCH_CALL, code[0].ref(), "$order")
             assertEquals(1, code.count { it.ref() == DROP_QUIET_CALL }, "$order")
+            assertEquals(1, code.count { it.ref() == UNSENT_NOTIFIED_CALL }, "$order")
             assertEquals(1, code.count { it.ref() == UNSENT_RECALL_CALL }, "$order")
-            assertEquals(before.size + 22 + 5, code.size, "$order")
+            assertEquals(before.size + 27 + 5, code.size, "$order")
         }
     }
 
@@ -386,9 +419,10 @@ class QuietChatsTest {
                 method.injectQuietLogDrop()
                 if (!clearFirst && shared) method.injectUnsentClear()
                 val after = method.code()
-                assertEquals(LOG_QUIET_CALL, after[0].ref(), code)
-                assertEquals(DROP_QUIET_CALL, after[18].ref(), code)
-                assertEquals(quiet.senderField, after[11].ref(), code)
+                assertEquals(WATCH_CALL, after[0].ref(), code)
+                assertEquals(DROP_QUIET_CALL, after[21].ref(), code)
+                assertEquals(quiet.senderField, after[14].ref(), code)
+                assertEquals(UNSENT_NOTIFIED_CALL, after[26].ref(), code)
                 if (shared) assertEquals(1, after.count { it.ref() == UNSENT_RECALL_CALL }, code)
             }
             reset()

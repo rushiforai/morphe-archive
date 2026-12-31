@@ -28,7 +28,7 @@ internal const val VTVGO_ORIGINAL_CERT_SHA1 = "4a659e758c7170c3a2252f21fac6362df
 @Suppress("unused")
 val vtvgoMicroGSupportPatch = patch(
     name = "MicroG-RE support",
-    description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
+    description = "Redirects Google Play Services and Credential Manager to MicroG (Morphe MicroG 8 / MicroG-RE, or a custom GmsCore vendor group ID) " +
         "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
         "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
     default = false,

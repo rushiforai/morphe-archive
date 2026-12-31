@@ -97,6 +97,9 @@ val settingsPagesPatch = patch(
             ExternalLabel("usual", click.getInstruction(0)),
         )
 
+        var packageName = ""
+        document("AndroidManifest.xml").use { packageName = it.documentElement.getAttribute("package") }
+
         document("res/xml/customization_preferences.xml").use { xml ->
             val root = xml.documentElement
             val all = root.getElementsByTagName("*")
@@ -130,6 +133,19 @@ val settingsPagesPatch = patch(
                 row.setAppAttribute("iconSpaceReserved", "false")
                 root.insertBefore(row, after)
             }
+
+            // Sidebar settings, right after Theme. Opens the same screen as the bar options.
+            val sidebar = xml.createElement("androidx.preference.Preference")
+            sidebar.setAttribute("android:key", "fxmods_sidebar")
+            sidebar.setAttribute("android:title", "Sidebar")
+            sidebar.setAttribute("android:summary", "On or off, side and messages")
+            sidebar.setAppAttribute("iconSpaceReserved", "false")
+            val intent = xml.createElement("intent")
+            intent.setAttribute("android:action", "sidebar")
+            intent.setAttribute("android:targetPackage", packageName)
+            intent.setAttribute("android:targetClass", PICKER)
+            sidebar.appendChild(intent)
+            root.insertBefore(sidebar, group("/preferences_theme").nextSibling)
         }
     }
 }

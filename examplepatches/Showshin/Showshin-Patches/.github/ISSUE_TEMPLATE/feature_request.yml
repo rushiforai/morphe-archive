@@ -1,0 +1,27 @@
+name: Feature Request
+description: Suggest a new patch, QoL improvement, or review enhancement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to add or improve?
+      placeholder: Describe the feature or improvement clearly.
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why is it useful?
+      placeholder: Optional context, screenshots, or reference links.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: fair-play
+    attributes:
+      label: Fair-play check
+      options:
+        - label: This request does not provide engine assistance or automation during live games against human opponents.
+          required: true

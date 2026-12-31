@@ -150,7 +150,11 @@ public final class ExpressiveScaffoldBridge {
         if (view instanceof ExpressiveNavbarView) {
             ExpressiveNavbarView nav = (ExpressiveNavbarView) view;
             activeNavbarRef = new WeakReference<>(nav);
+            if (!ExpressiveMiniPlayerExpandOverlayView.isOverlayActive()) {
+                nav.resetPullUpTransform();
+            }
             applyTabState(nav, latestTabState);
+            CompactDockController.syncSourceViewAlphas();
             nav.post(() -> ExpressiveProgressiveBlurOverlayView.attachFromScaffoldDescendant(nav));
         }
     }
@@ -167,6 +171,7 @@ public final class ExpressiveScaffoldBridge {
             ExpressiveMiniPlayerView mp = (ExpressiveMiniPlayerView) view;
             activeMiniPlayerRef = new WeakReference<>(mp);
             applyMiniState(mp, latestMiniState);
+            CompactDockController.syncSourceViewAlphas();
         }
     }
 
@@ -186,8 +191,17 @@ public final class ExpressiveScaffoldBridge {
                 }
                 mp.invalidate();
             }
+            CompactDockController.onConfigChanged();
             ExpressiveProgressiveBlurOverlayView.invalidateActive();
         });
+    }
+
+    static ExpressiveNavbarView getActiveNavbarView() {
+        return activeNavbarRef.get();
+    }
+
+    static ExpressiveMiniPlayerView getActiveMiniPlayerView() {
+        return activeMiniPlayerRef.get();
     }
 
     private static void applyTabStateOnUiThread(ExpressiveNavbarView view, Object state) {
@@ -469,6 +483,7 @@ public final class ExpressiveScaffoldBridge {
         if (nav != null) {
             nav.onMiniPlayerPresenceChanged(visible);
         }
+        CompactDockController.onMiniPlayerPresenceChanged(visible);
         ExpressiveProgressiveBlurOverlayView.invalidateActive();
     }
 

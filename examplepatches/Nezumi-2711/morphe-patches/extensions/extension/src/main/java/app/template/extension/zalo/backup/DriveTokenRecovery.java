@@ -1,6 +1,7 @@
 package app.template.extension.zalo.backup;
 
 import android.accounts.Account;
+import android.accounts.AccountManager;
 import android.app.ActivityManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -21,7 +22,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 
+import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -44,6 +47,9 @@ import app.template.extension.zalo.shared.ZaloEnv;
  *   <li>retries states 1, 3 and 4 with a forced refresh (token cleared and fetched again), off the main thread;</li>
  *   <li>for state 2, posts a notification that opens microG's consent screen directly;</li>
  *   <li>wakes microG before each getToken when it is in the stopped state (see {@link #wakeMicroGIfStopped});</li>
+ *   <li>when the ROM refuses Zalo's bind to microG while Zalo is in the background, asks microG for the token
+ *       through AccountManager, where the system does the binding;</li>
+ *   <li>refreshes a token that still failed once Zalo is opened (see {@link #onResumed});</li>
  *   <li>when microG stays stopped and the refresh keeps failing, posts a notification that opens microG.</li>
  * </ul>
  *
@@ -68,6 +74,9 @@ public final class DriveTokenRecovery {
      */
     private static final String GET_TOKEN_SERVICE = String.join(".", "com.google.android.gms.auth", "GetToken");
     private static final long WAKE_TIMEOUT_MS = 5_000L;
+    private static final long ACCOUNT_MANAGER_TIMEOUT_MS = 30_000L;
+    private static final String KEY_REFRESH_PENDING = "refresh_pending";
+    private static final long FOREGROUND_RETRY_INTERVAL_MS = 60_000L;
     private static final long NOTIFY_INTERVAL_MS = 6 * 60 * 60 * 1000L;
 
     private static final String GMS_PACKAGE = "com.google.android.gms";
@@ -75,6 +84,8 @@ public final class DriveTokenRecovery {
     private static volatile Method refreshMethod;
     private static volatile Method getTokenMethod;
     private static volatile Method gmsPathMethod;
+    /** Main thread only. */
+    private static long lastForegroundRetry;
 
     private DriveTokenRecovery() { }
 
@@ -101,23 +112,112 @@ public final class DriveTokenRecovery {
         return null;
     }
 
+    /** Replaced by the Drive patch with the class whose static method returns Zalo's Drive token repository. */
+    static String tokenRepositoryHolderClass() {
+        return null;
+    }
+
+    /** Replaced by the Drive patch with the name of that static method. */
+    static String tokenRepositoryHolderMethod() {
+        return null;
+    }
+
+    /** Replaced by the Drive patch with the name of the repository's (forceRefresh: Z)String token getter. */
+    static String tokenGetterMethod() {
+        return null;
+    }
+
+    /**
+     * Replacement for GoogleAuthUtil.clearToken in Zalo's Drive token refresher. microG's own clearToken only makes
+     * this call; making it here needs no bind, which a ROM may refuse while Zalo is in the background.
+     */
+    public static void clearToken(Context context, String token) {
+        AccountManager.get(context).invalidateAuthToken(MicroG.accountType(), token);
+    }
+
+    /**
+     * Zalo came to the foreground: refresh a token whose last refresh failed. Zalo stores the failure and stops
+     * media backup until a refresh succeeds or the user signs in again. The flag is saved because Zalo's process
+     * is often gone by the time the user opens it. Never throws.
+     */
+    public static void onResumed(Context context) {
+        try {
+            if (!isPatched()) return;
+            SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            if (!prefs.getBoolean(KEY_REFRESH_PENDING, false)) return;
+            long now = SystemClock.elapsedRealtime();
+            if (lastForegroundRetry != 0 && now - lastForegroundRetry < FOREGROUND_RETRY_INTERVAL_MS) return;
+            lastForegroundRetry = now;
+            new Thread(DriveTokenRecovery::refreshStoredToken, "nezumi-drive-token").start();
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "foreground token refresh not started", failure);
+        }
+    }
+
+    /** Calls Zalo's token getter, which refreshes through {@link #refresh} and stores the new token and state. */
+    private static void refreshStoredToken() {
+        try {
+            Method holder = Class.forName(tokenRepositoryHolderClass(), true, DriveTokenRecovery.class.getClassLoader())
+                .getDeclaredMethod(tokenRepositoryHolderMethod());
+            holder.setAccessible(true);
+            Object repository = holder.invoke(null);
+            Method getter = repository.getClass().getDeclaredMethod(tokenGetterMethod(), boolean.class);
+            getter.setAccessible(true);
+            NezumiLog.i(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "Zalo opened, refreshing the Drive token that failed");
+            getter.invoke(repository, false);
+        } catch (Throwable failure) {
+            NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "foreground token refresh failed", failure);
+        }
+    }
+
+    private static void setRefreshPending(boolean pending) {
+        Context context = ZaloEnv.appContext(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG);
+        if (context == null) return;
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_REFRESH_PENDING, pending).apply();
+    }
+
+    /** GoogleAuthUtil's error when bindService returned false, as opposed to a network or account error. */
+    static boolean isBindRefused(Throwable failure) {
+        return failure instanceof IOException && "Could not bind to service.".equals(failure.getMessage());
+    }
+
+    /**
+     * Asks microG for the token through AccountManager. The system binds microG's authenticator, so a ROM that
+     * refuses a background Zalo's own bind does not get in the way. Null when that gave no token either.
+     */
+    private static String tokenFromAccountManager(Context context, Account account, String scope) {
+        try {
+            Bundle result = AccountManager.get(context)
+                .getAuthToken(account, scope, null, false, null, null)
+                .getResult(ACCOUNT_MANAGER_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            String token = result.getString(AccountManager.KEY_AUTHTOKEN);
+            boolean found = token != null && !token.isEmpty();
+            NezumiLog.i(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "Drive token through AccountManager: "
+                + (found ? "ok" : result.containsKey(AccountManager.KEY_INTENT) ? "needs consent" : "none"));
+            return found ? token : null;
+        } catch (Exception failure) {
+            NezumiLog.w(Patch.REPLACE_GOOGLE_SERVICES_VIA_MICROG, TAG, "Drive token through AccountManager failed", failure);
+            return null;
+        }
+    }
+
     /**
      * Replacement for the GoogleAuthUtil getToken(Context, Account, String) calls in Zalo's Drive token
-     * refresher. Calls the original and rethrows its exception unchanged, so Zalo maps it to the same state
-     * as before; the only addition is a bug-log line describing the failure, which Zalo itself swallows.
+     * refresher. Calls the original; when its bind to microG is refused, tries AccountManager. Any other exception
+     * is logged, because Zalo swallows it, and rethrown unchanged, so Zalo maps it to the same state as before.
      */
     public static String getToken(Context context, Account account, String scope) throws Throwable {
-        return callGetToken(context, account, new Object[] {context, account, scope},
+        return callGetToken(context, account, scope, new Object[] {context, account, scope},
             Context.class, Account.class, String.class);
     }
 
     /** Same as {@link #getToken(Context, Account, String)} for the getToken(Context, Account, String, Bundle) overload. */
     public static String getToken(Context context, Account account, String scope, Bundle extras) throws Throwable {
-        return callGetToken(context, account, new Object[] {context, account, scope, extras},
+        return callGetToken(context, account, scope, new Object[] {context, account, scope, extras},
             Context.class, Account.class, String.class, Bundle.class);
     }
 
-    private static String callGetToken(Context context, Account account, Object[] args, Class<?>... types)
+    private static String callGetToken(Context context, Account account, String scope, Object[] args, Class<?>... types)
         throws Throwable {
         Method method = getTokenMethod;
         if (method == null || method.getParameterTypes().length != types.length) {
@@ -140,6 +240,8 @@ public final class DriveTokenRecovery {
         } catch (InvocationTargetException e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             logTokenFailure(context, account, cause);
+            String token = isBindRefused(cause) ? tokenFromAccountManager(context, account, scope) : null;
+            if (token != null) return token;
             throw cause;
         }
     }
@@ -291,6 +393,7 @@ public final class DriveTokenRecovery {
                 }
             }
             if (failed) logRefreshOutcome(state, retries);
+            setRefreshPending(state > STATE_OK && state != STATE_NEEDS_USER);
             if (state == STATE_OK) {
                 cancelConsentNotification();
             } else if (state == STATE_NEEDS_USER) {

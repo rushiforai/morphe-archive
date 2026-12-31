@@ -43,9 +43,10 @@ final class PlayerPreview extends PreviewFrame {
         float right = box.right - dp(12);
         for (int i = 0; i < ICONS.length; i++) {
             Drawable icon = hidden(CHECKS[i]) ? null : style.icon(ICONS[i], Features.ICON_PLAY, 0xFFFFFFFF);
-            if (icon != null) icon.setBounds(Math.round(right - dp(24)), Math.round(box.top + dp(40)), Math.round(right), Math.round(box.top + dp(64)));
-            if (icon != null) icon.draw(canvas);
-            right -= icon != null ? dp(40) : 0;
+            if (icon == null) continue;
+            icon.setBounds(Math.round(right - dp(24)), Math.round(box.top + dp(40)), Math.round(right), Math.round(box.top + dp(64)));
+            icon.draw(canvas);
+            right -= dp(40);
         }
     }
 }

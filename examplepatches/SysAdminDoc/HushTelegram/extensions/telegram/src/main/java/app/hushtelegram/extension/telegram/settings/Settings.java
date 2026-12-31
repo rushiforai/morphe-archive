@@ -19,9 +19,11 @@ import app.hushtelegram.extension.shared.Logger;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.settings.BaseSettings;
 import app.hushtelegram.extension.shared.settings.BooleanSetting;
+import app.hushtelegram.extension.shared.settings.HushTelegramPause;
 import app.hushtelegram.extension.shared.settings.IntegerSetting;
 import app.hushtelegram.extension.shared.settings.Setting;
 import app.hushtelegram.extension.shared.settings.StringSetting;
+import app.hushtelegram.extension.telegram.misc.AppPasscode;
 
 /**
  * The switches behind the hooks that ask before they act.
@@ -211,6 +213,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting FORWARD_DATES =
             new BooleanSetting("hushtelegram_forward_dates", FALSE);
 
+    /** A channel post also shows how many times it was forwarded, after its view count ({@link app.hushtelegram.extension.telegram.misc.ForwardCounts}). */
+    public static final BooleanSetting FORWARD_COUNTS =
+            new BooleanSetting("hushtelegram_forward_counts", FALSE);
+
     /** File sizes on photos, videos and GIFs, and after the length of voice messages, round videos and music ({@link app.hushtelegram.extension.telegram.misc.MediaSizes}, #169). */
     public static final BooleanSetting MEDIA_SIZES =
             new BooleanSetting("hushtelegram_media_sizes", FALSE);
@@ -343,6 +349,14 @@ public class Settings extends BaseSettings {
             new IntegerSetting("hushtelegram_chat_list_banner_zoom", 100).withRange(100, 200);
 
     /**
+     * Each screen's title and subtitle in the middle of the top bar when they fit there without
+     * running under the back arrow or the buttons ({@link app.hushtelegram.extension.telegram.misc.CenteredTitle}).
+     * A bar keeps the place it laid its title out at until it lays out again, so a change waits for a restart.
+     */
+    public static final BooleanSetting CENTERED_TITLES =
+            new BooleanSetting("hushtelegram_centered_titles", FALSE, true);
+
+    /**
      * Medium, italic, extra bold, condensed and monospace text in the phone's own font instead of
      * Telegram's bundled Roboto files. Telegram keeps the faces it loaded, so a change waits for a restart.
      */
@@ -365,6 +379,14 @@ public class Settings extends BaseSettings {
      */
     public static final StringSetting CODE_FONT =
             new StringSetting("hushtelegram_code_font", "", true);
+
+    /**
+     * Telegram's emoji pictures drawn from the phone's own emoji font, in messages, the chat list,
+     * the message box, the emoji keyboard and reactions ({@link app.hushtelegram.extension.telegram.misc.SystemEmoji}).
+     * Telegram keeps every picture it loaded for the rest of the process, so a change waits for a restart.
+     */
+    public static final BooleanSetting USE_SYSTEM_EMOJI =
+            new BooleanSetting("hushtelegram_use_system_emoji", FALSE, true);
 
     /**
      * Pure black backgrounds for Telegram's built-in Night and Dark themes. Telegram keeps the colors
@@ -490,6 +512,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_pause_background_video", FALSE);
 
     /**
+     * A video only watched in the viewer stops downloading once the viewer closes or moves on, unless
+     * someone asked for its download ({@link app.hushtelegram.extension.telegram.misc.VideoDownloads},
+     * #184).
+     */
+    public static final BooleanSetting STOP_VIDEO_DOWNLOADS =
+            new BooleanSetting("hushtelegram_stop_video_downloads", FALSE);
+
+    /**
      * Videos open in the viewer without sound until a volume key gives that video its sound (#61).
      */
     public static final BooleanSetting VIDEO_STARTS_SILENT =
@@ -600,6 +630,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_locked_voice_guard", FALSE);
 
     /**
+     * A tap on the music of somebody's profile opens the player on what's already playing instead
+     * of replacing it. With nothing playing the profile's track starts as usual ({@link app.hushtelegram.extension.telegram.misc.ProfileMusic}).
+     */
+    public static final BooleanSetting PROFILE_MUSIC_KEEPS_PLAYING =
+            new BooleanSetting("hushtelegram_profile_music_keeps_playing", FALSE);
+
+    /**
      * The voice changer (#79): empty records voice messages as they are, otherwise one of
      * {@link app.hushtelegram.extension.telegram.misc.VoiceChanger#PRESETS}. Each recording keeps
      * the voice it started with.
@@ -663,6 +700,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDDEN_CHATS_PASSCODE =
             new BooleanSetting("hushtelegram_hidden_chats_lock", FALSE);
 
+    /**
+     * Chats locked from the chat list's long press menu ask for Telegram's app passcode before they
+     * open ({@link app.hushtelegram.extension.telegram.misc.ChatLock}). The locked chats themselves
+     * stay on this phone, outside the settings.
+     */
+    public static final BooleanSetting CHAT_LOCK =
+            new BooleanSetting("hushtelegram_chat_lock", FALSE);
+
     /** The side menu gets an Administrators row that limits the chat list to the chats you manage. */
     public static final BooleanSetting ADMIN_CHATS =
             new BooleanSetting("hushtelegram_admin_chats", FALSE);
@@ -700,6 +745,25 @@ public class Settings extends BaseSettings {
     /** The list of hidden accounts and the switch that hides them ask for Telegram's app passcode first. */
     public static final BooleanSetting HIDDEN_ACCOUNTS_LOCK =
             new BooleanSetting("hushtelegram_hidden_accounts_lock", FALSE);
+
+    static {
+        // The marker file and safe mode pause without anyone giving Telegram's passcode, so what only
+        // that passcode may open stays shut through them. Locked chats keep asking, or stay closed when
+        // the question is what crashed (ChatLock). Hidden chats and accounts can't hide without their
+        // own code running, so they step aside only when the last crash went through it.
+        Setting.keepWhenPausedIf(() -> HushTelegramPause.pausedWithoutPasscode() && AppPasscode.isSet(), CHAT_LOCK);
+        Setting.keepWhenPausedIf(() -> HIDDEN_CHATS_PASSCODE.savedValue()
+                && holdsThroughPause("HiddenChats"), HIDDEN_CHATS);
+        Setting.keepWhenPausedIf(() -> HIDDEN_ACCOUNTS_LOCK.savedValue()
+                && holdsThroughPause("HiddenAccounts"), HIDE_ACCOUNTS);
+    }
+
+    /** Whether a hiding feature whose code is [own] holds through a pause nobody gave the passcode for. */
+    private static boolean holdsThroughPause(String own) {
+        return HushTelegramPause.pausedWithoutPasscode()
+                && !HushTelegramPause.lastCrashWentThrough(own)
+                && AppPasscode.isSet();
+    }
 
     /** With the date order on, the chat with the oldest last message comes first instead of the newest. */
     public static final BooleanSetting SORT_OLDEST_FIRST =
@@ -1039,6 +1103,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting KEEP_TIMED_MEDIA =
             new BooleanSetting("hushtelegram_keep_timed_media", FALSE);
+
+    /**
+     * Opening kept view-once or timed media tells the sender it was opened whenever read receipts go
+     * out, and Mark as opened also sends that message's read receipt while Ghost mode holds it (#82).
+     * Both act only on media {@link #KEEP_TIMED_MEDIA} kept, so the row waits for that switch.
+     */
+    public static final BooleanSetting KEEP_TIMED_OPENED =
+            new BooleanSetting("hushtelegram_timed_opened_with_reads", FALSE, Setting.parent(KEEP_TIMED_MEDIA));
 
     /**
      * Messages in secret chats stay on this phone when their self-destruct timer runs out (#82). The

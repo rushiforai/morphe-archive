@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Forsigh's patches / Les patchs de Forsigh
+    url: https://github.com/Forsigh/waze-patches/issues
+    about: Theme, ads, audio, lanes and everything that is not about cameras / Tout ce qui ne concerne pas les radars

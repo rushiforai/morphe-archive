@@ -33,6 +33,7 @@ INCLUDE_APP_ICONS = True
 # The "universal" entry is the icon of the universal patches.
 #
 ICON_OVERRIDES = {
+    "com.visualworld.cloudsmart": ".github/assets/apps/com.visualworld.cloudsmart.png",
     "com.facebook.katana": ".github/assets/apps/com.facebook.katana.png",
     "com.soundcloud.android": ".github/assets/apps/com.soundcloud.android.png",
     "com.tuya.smart": ".github/assets/apps/com.tuya.smart.png",

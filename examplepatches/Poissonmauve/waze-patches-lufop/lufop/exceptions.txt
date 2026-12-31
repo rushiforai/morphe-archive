@@ -1,0 +1,7 @@
+# LE SEUL FICHIER À MODIFIER pour choisir les pays où Blitzer.de reste en pause.
+# Ajouter ou enlever un code (deux lettres, séparés par des espaces), puis « Commit changes » : la nouvelle
+# version est construite, testée et proposée par Morphe Manager en quelques minutes. Liste vide = aucune pause.
+#
+# Liste de départ : les pays où avertir un conducteur des contrôles de vitesse est interdit (vérifié en décembre
+# 2026) : Suisse, Liechtenstein, Allemagne, France, Irlande, Chypre, Slovaquie, Macédoine du Nord.
+# Qui modifie cette liste vérifie la loi du pays et en assume la responsabilité.

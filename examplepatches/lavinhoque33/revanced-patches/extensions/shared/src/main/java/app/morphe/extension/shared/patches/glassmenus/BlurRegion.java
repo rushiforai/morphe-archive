@@ -64,7 +64,7 @@ import app.morphe.extension.shared.utils.Utils;
  * copy would hold the view itself, and the glass would frost its own picture.
  */
 @RequiresApi(Build.VERSION_CODES.S)
-final class BlurRegion {
+final class BlurRegion implements GlassVideoSnapshot {
     private static final int MAX_COPY_EDGE = 768;
     private static final int MAX_LOCAL_EDGE = 4096;
     /** A copy that has not landed by then is treated as lost and the stock fill returns. */
@@ -103,15 +103,21 @@ final class BlurRegion {
     private int offsetX;
     private int offsetY;
     @Nullable private RenderNode recorded;
+    @Nullable private RenderEffect sampleBlur;
+    private float sampleRadiusX;
+    private float sampleRadiusY;
     @Nullable private GlassBackdrop localBackdrop;
     @Nullable private RenderNode fadingOut;
     private long fadeStartedAt;
     private long fadeDurationMs;
+    private float previousAlpha;
+    private boolean followScheduled;
     /** Where the player's video shows in the window, when the snapshot includes its picture. */
     @Nullable private Rect playerArea;
     @Nullable private GlassVideoTone.VideoSample videoSample;
     /** True while the last snapshot of the video differed from the one before it. */
     private boolean videoMoving;
+    private boolean wasMoving;
     private int videoTraceLines;
 
     @Nullable
@@ -281,12 +287,18 @@ final class BlurRegion {
         return true;
     }
 
-    /**
-     * Asks for the next snapshot as soon as the last one has landed on a video that changed, so exactly one copy is
-     * in flight while the video moves. A video that stands still ends the chain, and the refresh timer resumes it.
-     */
+    /** Pace from copy start, not completion. A slow copy can be followed immediately on the next traversal. */
     void followVideo() {
-        if (useWindowSnapshot && videoMoving && !pending && hasLiveVideo()) refreshRequested = true;
+        if (!useWindowSnapshot || pending || !hasLiveVideo()) return;
+
+        long wait = rate.followDelayMs(videoMoving, wasMoving, requestedAt, SystemClock.uptimeMillis());
+        if (wait < 0) return;
+        if (wait == 0) {
+            refreshRequested = true;
+        } else if (!followScheduled) {
+            followScheduled = true;
+            target.postInvalidateDelayed(wait);
+        }
     }
 
     /**
@@ -357,6 +369,7 @@ final class BlurRegion {
     }
 
     private void requestCopy() {
+        followScheduled = false;
         attemptedPanel.set(requestedPanel);
         refreshRequested = false;
         Rect sample = new Rect();
@@ -398,11 +411,13 @@ final class BlurRegion {
         }
 
         pending = false;
-        videoMoving = false;
+        boolean movingBeforeCopy = videoMoving;
+        videoMoving = wasMoving = false;
         if (result == PixelCopy.SUCCESS && copyIsCurrent(copy.sample, copy.requestGeneration)
                 && !dropsPicturelessSnapshot(rate, copy.videoFailed, playerArea != null)) {
             try {
                 recordCopy(copy);
+                wasMoving = movingBeforeCopy;
             } catch (RuntimeException ex) {
                 bitmap.recycle();
                 if (video != null) video.recycle();
@@ -513,9 +528,14 @@ final class BlurRegion {
         // Downsample the RenderEffect and its working surface as well as the source.
         RenderNode node = new RenderNode(name);
         node.setPosition(0, 0, width, height);
-        node.setRenderEffect(RenderEffect.createBlurEffect(
-                (float) radius * width / sample.width(), (float) radius * height / sample.height(),
-                Shader.TileMode.CLAMP));
+        float x = (float) radius * width / sample.width();
+        float y = (float) radius * height / sample.height();
+        if (sampleBlur == null || sampleRadiusX != x || sampleRadiusY != y) {
+            sampleBlur = RenderEffect.createBlurEffect(x, y, Shader.TileMode.CLAMP);
+            sampleRadiusX = x;
+            sampleRadiusY = y;
+        }
+        node.setRenderEffect(sampleBlur);
         return node;
     }
 
@@ -654,15 +674,59 @@ final class BlurRegion {
 
     /** Draws the backdrop. True while a snapshot is still fading in, so the caller must draw another frame. */
     boolean draw(Canvas canvas) {
-        return draw(canvas, true);
+        return drawSnapshot(canvas, true, true);
+    }
+
+    @Override
+    public Object picture() {
+        return recorded;
+    }
+
+    @Override
+    public Object previousPicture() {
+        return fadingOut;
+    }
+
+    @Override
+    public int left() {
+        return offsetX;
+    }
+
+    @Override
+    public int top() {
+        return offsetY;
+    }
+
+    @Override
+    public float previousAlpha() {
+        return previousAlpha;
+    }
+
+    boolean advanceFade() {
+        if (fadingOut == null) {
+            previousAlpha = 0;
+            return false;
+        }
+
+        previousAlpha = 1f - (SystemClock.uptimeMillis() - fadeStartedAt) / (float) fadeDurationMs;
+        if (previousAlpha > 0) return true;
+
+        fadingOut = null;
+        previousAlpha = 0;
+        return false;
+    }
+
+    @Override
+    public void accept(Canvas canvas) {
+        drawSnapshot(canvas, false, false);
     }
 
     /** A refracting lens also samples the padding just outside the panel. */
     boolean drawUnclipped(Canvas canvas) {
-        return draw(canvas, false);
+        return drawSnapshot(canvas, false, true);
     }
 
-    private boolean draw(Canvas canvas, boolean clip) {
+    private boolean drawSnapshot(Canvas canvas, boolean clip, boolean blend) {
         RenderNode node = recorded;
         if (node == null || !node.hasDisplayList()) return false;
 
@@ -680,25 +744,18 @@ final class BlurRegion {
         }
         canvas.translate(offsetX, offsetY);
         canvas.scale((float) copiedArea.width() / node.getWidth(), (float) copiedArea.height() / node.getHeight());
-        boolean fading = drawCrossfade(canvas, node);
+        boolean fading = blend && advanceFade();
+        if (fading) {
+            canvas.drawRenderNode(fadingOut);
+            int layer = canvas.saveLayerAlpha(0, 0, node.getWidth(), node.getHeight(),
+                    Math.round((1f - previousAlpha) * 255f));
+            canvas.drawRenderNode(node);
+            canvas.restoreToCount(layer);
+        } else {
+            canvas.drawRenderNode(node);
+        }
         canvas.restoreToCount(save);
         return fading;
-    }
-
-    private boolean drawCrossfade(Canvas canvas, RenderNode node) {
-        RenderNode previous = fadingOut;
-        float progress = previous == null ? 1f : (SystemClock.uptimeMillis() - fadeStartedAt) / (float) fadeDurationMs;
-        if (previous == null || progress >= 1f) {
-            fadingOut = null;
-            canvas.drawRenderNode(node);
-            return false;
-        }
-
-        canvas.drawRenderNode(previous);
-        int layer = canvas.saveLayerAlpha(0, 0, node.getWidth(), node.getHeight(), Math.round(progress * 255f));
-        canvas.drawRenderNode(node);
-        canvas.restoreToCount(layer);
-        return true;
     }
 
     /** True while the snapshot includes the video that plays behind the panel, or within the blur's reach of it. */
@@ -732,10 +789,11 @@ final class BlurRegion {
 
     void clear() {
         generation++;
+        followScheduled = false;
         renderVersion++;
         pending = false;
         refreshRequested = false;
-        videoMoving = false;
+        videoMoving = wasMoving = false;
         requestedPanel.setEmpty();
         attemptedPanel.setEmpty();
         copiedArea.setEmpty();

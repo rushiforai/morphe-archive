@@ -1,6 +1,7 @@
 package io.github.sabopura.violatv.playback;
 
 import android.content.Context;
+import android.os.SystemClock;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -101,7 +102,7 @@ final class MutedParts {
             }
             long position = PlayerEvents.positionOf(media);
             long previous = last;
-            long now = System.currentTimeMillis();
+            long now = SystemClock.elapsedRealtime();
             long since = now - lastAt;
             last = position;
             lastAt = now;
@@ -138,7 +139,7 @@ final class MutedParts {
 
     /** Asks for [id]'s parts, unless it is being asked for or failed a moment ago. */
     static void ask(String id) {
-        if (id.equals(asking) || id.equals(failedVideo) && System.currentTimeMillis() - failedAt < RETRY_MILLIS) return;
+        if (id.equals(asking) || id.equals(failedVideo) && SystemClock.elapsedRealtime() - failedAt < RETRY_MILLIS) return;
         asking = id;
         Gql.ask(FEATURE, QUERY, "id", id, MutedParts::read, parts -> {
             // An answer for a video left meanwhile keeps its parts, and leaves the ask of the one on screen waiting.
@@ -147,7 +148,7 @@ final class MutedParts {
         }, () -> {
             if (id.equals(asking)) asking = null;
             failedVideo = id;
-            failedAt = System.currentTimeMillis();
+            failedAt = SystemClock.elapsedRealtime();
         });
     }
 

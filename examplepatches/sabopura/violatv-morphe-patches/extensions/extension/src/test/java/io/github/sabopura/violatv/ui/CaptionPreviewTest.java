@@ -23,7 +23,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Switches;
 
 public class CaptionPreviewTest {

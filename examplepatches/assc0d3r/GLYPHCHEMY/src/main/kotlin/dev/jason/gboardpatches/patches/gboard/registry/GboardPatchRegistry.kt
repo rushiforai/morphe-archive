@@ -278,7 +278,7 @@ val gboardTypingStatsPatch = gboardPublicResourcePatch(
     featureId = "typing_stats",
     name = "Typing Statistics & Typo Analyze",
     description = "Inspired by Samsung Keys Cafe: local typing statistics dashboard (WPM speed, word count, accuracy %, Today/7-day toggle), visual mini-keyboard Typo Analyze heatmap (Typo vs Expected), Top-3 frequent typos, and a quick-access tile in the toolbar grid. Strictly privacy-first: never logs typed text and auto-pauses in passwords and Incognito mode.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboardCompatibility18_8_3())
 
@@ -356,7 +356,7 @@ val gboardCircleToSearchEnterKeyPatch = gboardPublicResourcePatch(
     featureId = "circle_to_search_enter_key",
     name = "Circle to Search Enter Key",
     description = "Replace the newline key with a familiar Search button when typing follow-up queries in Google Circle to Search so you can submit with one tap.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboardCompatibility18_8_3())
 
@@ -371,7 +371,7 @@ val gboardTopRowNumberHintsPatch = gboardPublicResourcePatch(
     featureId = "top_row_number_hints",
     name = "Hide Top Row Number Hints",
     description = "Hide 0-9 digit hints on the top letter row while keeping all other symbol hints on the keyboard unchanged.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboardCompatibility18_8_3())
 
@@ -404,7 +404,7 @@ val gboardShiftCaseCyclingPatch = gboardPublicResourcePatch(
     featureId = "shift_case_cycling",
     name = "Shift Case Cycling",
     description = "Cycle the case of selected text by tapping Shift: lowercase, Capitalized, UPPERCASE. Keep selection when you cycle. Off by default.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboardCompatibility18_8_3())
 
@@ -595,7 +595,7 @@ val gboardSpaceSwipeLanguagePatch = gboardPublicResourcePatch(
     name = "Swipe Space to Switch Language",
     description = "在空白鍵上左右滑動切換鍵盤語言，而不是移動游標。\n" +
         "Swipe left or right on the space bar to switch keyboard language instead of moving the cursor.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
@@ -1564,10 +1564,13 @@ val gboardCustomSettingsPatch = gboardDirectResourcePatch(
 val gboardSignatureBypassPatch = gboardPublicResourcePatch(
     featureId = "add_gboard_signature_bypass",
     name = "Add Gboard Signature Bypass",
-    description = "Force Gboard's own signature whitelist checks to pass.",
+    description = "Bypass Gboard's own APK signature whitelist so a patched, re-signed " +
+        "Gboard can use features that verify the signer, such as themes.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardSignatureBypassBytecodePatch)
 }
 
 @Suppress("unused")
@@ -1576,7 +1579,7 @@ val gboardTypingLayoutFlagsPatch = resourcePatch(
     description = "Typing and layout flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches:\n" +
         "Manual capitals are protected, physical-keyboard auto-capitalization is on, and Emoji " +
         "Kitchen suggestions stay out of the typing strip.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboardCompatibility18_8_3())
 
@@ -1593,7 +1596,7 @@ val gboardClutterFlagsPatch = resourcePatch(
         "bin0culars/bin0culars-patches:\n" +
         "A plain-text paste chip, no Rambler voice clips kept for training, and Gboard tips, " +
         "promos, banners and tooltips turned off.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboardCompatibility18_8_3())
 
@@ -1609,7 +1612,7 @@ val gboardVoiceFlagsPatch = resourcePatch(
     description = "Voice and Rambler flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches:\n" +
         "Calmer Rambler animations, no Rambler promos or survey, voice auto-punctuation and end " +
         "beep, and an Enter key on the voice toolbar.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboardCompatibility18_8_3())
 
@@ -1625,7 +1628,7 @@ val gboardFullKeyboardOptionPatch = resourcePatch(
     description = "Gboard's own option for a full keyboard with Esc, Tab, Ctrl and arrow keys, " +
         "which it hides behind the enable_pk_simulator flag. Ported from " +
         "bin0culars/bin0culars-patches.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboardCompatibility18_8_3())
 

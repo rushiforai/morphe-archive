@@ -92,13 +92,13 @@ const CONSENT_NOTE =
   '입력창 위의 기억을 [OOC 기억] 블록으로 붙여 보내고, 답변이 시작되면 원래 메시지로 되돌립니다.';
 const IN_REPLY_LABEL = 'AI의 직전 답변에 붙이기';
 const IN_REPLY_NOTE =
-  '기억을 내 메시지가 아니라 AI의 직전 답변 뒤에 붙입니다. 메시지 글자 수를 쓰지 않고 두 배까지 붙이며, 답변이 시작되면 지웁니다.';
+  '기억을 내 메시지가 아니라 AI의 직전 답변 뒤에 붙입니다. 메시지 글자 수를 쓰지 않고 두 배까지 붙이며, 답변이 시작되면 지웁니다. 직전 답변이 없거나 자리가 모자라면 원래 한도로 내 메시지에 붙입니다.';
 const ORDER_LABEL = '판단 모델로 필요한 기억부터 붙이기';
 const ORDER_NOTE =
   '붙일 기억이 넘치면 지금 장면에 필요한 기억부터 붙입니다. 답변이 끝나거나 입력을 멈출 때 최근 메시지 여섯 개와 쓰던 메시지, 그 기억을 판단 모델로 보냅니다.';
 const REPLY_RECALL_LABEL = 'AI 답변으로도 기억 찾기';
 const REPLY_RECALL_NOTE =
-  'AI의 최근 답변 두 개에 나온 말로도 기억을 찾아, 자리가 되는 만큼 붙입니다.';
+  'AI의 최근 답변 두 개에 나온 말로도 기억을 찾아, 자리가 되는 만큼 붙입니다. 끄면 쓰는 글에 나온 인물의 호칭·말투만 붙습니다.';
 const REPLY_RECALL_SEMANTIC = {
   device: '의미 검색을 쓰는 동안에는 두 답변과 뜻이 가까운 기억을 이 기기에서 찾습니다.',
   cloud:
@@ -106,12 +106,12 @@ const REPLY_RECALL_SEMANTIC = {
 };
 const REPLY_CHECK_LABEL = '답변을 기억과 대조';
 const REPLY_CHECK_NOTE =
-  '답변이 끝나면 기억과 어긋나는지 판단 모델로 확인해 ‘연속성 확인’을 보여 줍니다. 답변은 고치지 않습니다.';
+  '답변이 끝나면 기억과 어긋나는지 판단 모델로 확인해 ‘연속성 확인’을 보여 줍니다. 대조할 기억은 답변과 내 메시지로 찾고, ‘AI 답변으로도 기억 찾기’를 켜면 그 전 답변 두 개로도 찾습니다. 답변은 고치지 않습니다.';
 const REPLY_CHECK_SEMANTIC = {
   device:
-    '의미 검색을 쓰는 동안에는 답변의 문장마다 뜻이 가장 가까운 기억을 이 기기에서 찾아 대조합니다.',
+    '의미 검색을 쓰는 동안에는 대조할 기억을 낱말 대신 뜻이 가까운 것으로 이 기기에서 찾습니다.',
   cloud:
-    '의미 검색을 쓰는 동안에는 답변의 문장을 클라우드 모델의 AI 연결로 보내, 문장마다 뜻이 가장 가까운 기억을 찾아 대조합니다.',
+    '의미 검색을 쓰는 동안에는 기억을 찾는 데 쓰는 답변과 내 메시지를 클라우드 모델의 AI 연결로 보내, 뜻이 가까운 기억을 찾습니다.',
 };
 const REPLY_CHECK_LACKS = {
   ai: 'AI 플러그인이 없는 앱이라 쓸 수 없습니다.',
@@ -130,9 +130,9 @@ const LEARN_NOW_TITLE = '지금 배우기';
 const REVIEW_TITLE = '기존 기억 다시 살펴보기';
 const REVIEW_ACTION = '다시 살펴보기';
 const REVIEW_NOTE =
-  '이 채팅에서 배운 기억을 AI가 처음부터 모두 읽고, 이야기가 바꾼 인물의 문장과 늘 붙는 기억을 정리합니다. 대화 메시지를 다시 배우지는 않아, 기억에 없는 일은 되살리지 못합니다. 직접 고친 문장과 직접 정한 목록은 그대로 둡니다.';
+  '이 채팅에서 배운 기억을 AI가 처음부터 모두 읽고, 이야기가 바꾼 인물의 문장과 늘 붙는 기억을 정리합니다. 호칭·말투를 저장하지 않던 때의 대화는 다시 읽어 누가 누구를 어떻게 부르는지 채웁니다. 그 밖에 기억에 없는 일은 되살리지 못합니다. 직접 고친 문장과 직접 정한 목록은 그대로 둡니다.';
 const REVIEW_COST =
-  '기억 100개마다 한 번 요청합니다. 에이전트 학습을 켰다면 AI가 끝낼 때까지 요청이 더 늘 수 있습니다.';
+  '기억 100개마다 한 번, 호칭·말투를 채울 대화는 약 4만 자마다 한 번 요청합니다. 에이전트 학습을 켰다면 AI가 끝낼 때까지 요청이 더 늘 수 있습니다.';
 const HOLD_BACK_LABEL = '지금 배우기에서 최근 제외(턴)';
 const DECIDER_LABEL = '판단 모델 연결';
 const DECIDER_NOTE =
@@ -146,6 +146,9 @@ const COLLECTIONS_TITLE = '규칙 모음';
 const MEMORY_TITLE = '이 채팅이 기억하는 것';
 const CURRENT_LABEL = '지금 상태';
 const STANDING_TITLE = '늘 붙는 기억';
+const SPEECH_TITLE = '호칭·말투';
+const SPEECH_NOTE =
+  '인물이 서로를 부르는 말과 말투입니다. 쓰는 글에서 찾은 인물의 것만 붙고, ‘AI 답변으로도 기억 찾기’를 켜면 AI의 최근 답변 두 개에서도 인물을 찾습니다. 찾지 못한 인물의 것은 자리가 남아도 붙지 않습니다. 자리는 늘 붙는 기억과 따로 300자, AI의 직전 답변에 붙이면 600자이고, 넘치면 자동으로 떠올린 기억과 자리를 나눕니다.';
 const PIN_ACTION = '늘 붙이기';
 const UNLIST_ACTION = '목록에서 빼기';
 const STANDING_NOTE =
@@ -158,7 +161,7 @@ const SEMANTIC_NOTE =
   '모델을 켜면 자동으로 떠올릴 기억을 낱말 대신 뜻이 가까운 것으로만 찾습니다. 아직 준비되지 않은 기억은 찾지 않고, 모델이 멈추거나 답하지 못하면 아무 기억도 떠올리지 않습니다. 모든 채팅이 같은 모델을 씁니다. 내려받은 모델은 이 기기에서만 돌아가고, 클라우드 모델은 채팅의 기억과, 잠시 멈춘 뒤의 쓰는 글을 그 모델의 AI 연결로 보냅니다. ‘AI 답변으로도 기억 찾기’나 ‘답변을 기억과 대조’를 켜면 AI의 답변도 보냅니다.';
 const STRICTNESS_LABEL = '기억을 떠올리는 기준';
 const STRICTNESS_NOTE =
-  '메시지나 AI 답변과 뜻이 얼마나 가까운 기억까지 떠올릴지 정합니다. ‘답변을 기억과 대조’도 이 기준을 따라, 엄격할수록 대조할 문장이 줄어듭니다. 모든 채팅에 적용됩니다.';
+  '메시지나 AI 답변과 뜻이 얼마나 가까운 기억까지 떠올릴지 정합니다. ‘답변을 기억과 대조’도 이 기준을 따라, 엄격할수록 대조할 기억이 줄어듭니다. 모든 채팅에 적용됩니다.';
 /** Each strictness as its stop on the slider reads, and what it does. */
 const STRICTNESS_WORDS: Record<Strictness, [label: string, effect: string]> = {
   loosest: [
@@ -207,9 +210,9 @@ const PROMPT_PAGES: Record<
   replies: {
     title: '답변 대조 프롬프트',
     text: criteriaText(CONTRADICTION),
-    use: '답변의 문장이 기억과 어긋나는지 판단 모델이 정하는 기준입니다. ‘답변을 기억과 대조’를 켰을 때 씁니다.',
+    use: '답변이 기억과 어긋나는지 판단 모델이 정하는 기준입니다. ‘답변을 기억과 대조’를 켰을 때 씁니다.',
     fixed:
-      '판단 모델은 어긋나는지를 예나 아니요로만 답합니다. 기억과 답변의 문장, 그 앞뒤, 내 메시지는 항상 함께 보냅니다.',
+      '판단 모델은 어긋나는지를 예나 아니요로만 답합니다. 기억과 내 메시지, 그리고 답변의 문장과 그 앞뒤나 답변 전체는 항상 함께 보냅니다.',
     example: '예: 말투나 호칭이 기억과 달라도 어긋난 것으로 봐 줘.',
   },
   note: {
@@ -416,6 +419,7 @@ function reviewedText(done: ReviewReport): string {
   }
   const did = [
     done.characters && `인물 문장 ${done.characters}개를 고쳐 썼습니다.`,
+    done.addresses && `호칭·말투 ${done.addresses}개를 대화에서 찾아 저장했습니다.`,
     done.added && `늘 붙는 기억에 ${done.added}개를 넣었습니다.`,
     done.removed && `늘 붙는 기억에서 ${done.removed}개를 뺐습니다.`,
   ].filter(Boolean);
@@ -1258,6 +1262,7 @@ const PREDICATES: Record<string, string> = {
   held_by: '가진 사람',
   located_in: '있는 곳',
   relationship: '관계',
+  address: SPEECH_TITLE,
 };
 const EDITED = '직접 고침';
 const CUE_KINDS: Record<string, string> = {
@@ -1453,14 +1458,18 @@ function Memory(props: MemoryParams & { navigation: Navigation }) {
       memoryEditScreen.open({ app, chatId, revision: entry.revision });
     }
   };
-  const standing = state && !focus && !filtered && !query.trim() ? state.view.standing : [];
+  const sections = state && !focus && !filtered && !query.trim() ? state.view : null;
+  const standing = sections?.standing ?? [];
+  const speech = sections?.speech ?? [];
   const shown =
     state &&
     (focus
       ? [...state.view.entries, ...state.closed].filter((entry) => entry.nodeId === focus)
       : query.trim()
         ? state.view.find(query)
-        : state.view.entries.filter((entry) => !standing.includes(entry)));
+        : state.view.entries.filter(
+            (entry) => !standing.includes(entry) && !speech.includes(entry),
+          ));
   const remove = (entry: Entry) =>
     act(
       () => app.amend(chatId, [{ from: entry.revision, put: null }], 'delete').finally(reload),
@@ -1565,6 +1574,12 @@ function Memory(props: MemoryParams & { navigation: Navigation }) {
           {standing.map((entry, index) =>
             rowOf(entry, index, LISTED_BY[learnedOf(state.view, entry.revision).known?.list || '']),
           )}
+        </Section>
+      ) : null}
+      {speech.length ? (
+        <Section title={SPEECH_TITLE}>
+          <Note text={SPEECH_NOTE} />
+          {speech.map((entry, index) => rowOf(entry, index))}
         </Section>
       ) : null}
       <Section>

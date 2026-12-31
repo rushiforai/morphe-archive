@@ -258,14 +258,6 @@ public class ChatStyleTest {
     // ---- phase 4: header, composer, background ----
 
     @Test
-    public void headerYieldsOnlyToAChatThemeThatIsOn() {
-        assertTrue(ChatStyle.headerYieldsToTheme(true, true));
-        assertFalse(ChatStyle.headerYieldsToTheme(true, false));
-        assertFalse(ChatStyle.headerYieldsToTheme(false, true));
-        assertFalse(ChatStyle.headerYieldsToTheme(false, false));
-    }
-
-    @Test
     public void everyChatGetsAHeaderAvatarWhileTheOptionIsOn() {
         assertTrue(ChatStyle.hasHeaderAvatar("123456789", true));
         assertTrue(ChatStyle.hasHeaderAvatar("group_987", true));

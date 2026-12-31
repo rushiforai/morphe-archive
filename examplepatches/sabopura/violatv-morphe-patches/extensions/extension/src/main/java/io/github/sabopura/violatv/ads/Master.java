@@ -28,6 +28,10 @@ final class Master {
             this.bandwidth = bandwidth;
             this.codec = codec == null ? "" : codec;
         }
+
+        boolean audioOnly() {
+            return "audio_only".equals(video);
+        }
     }
 
     final List<Variant> variants = new ArrayList<>();
@@ -42,10 +46,25 @@ final class Master {
             if (line.startsWith("#EXT-X-STREAM-INF:")) {
                 info = line;
             } else if (info != null && !line.isEmpty() && !line.startsWith("#")) {
-                master.variants.add(new Variant(line.trim(), group(VIDEO, info, ""), Integer.parseInt(group(RESOLUTION, info, "0")),
-                        Long.parseLong(group(BANDWIDTH, info, "0")), videoCodec(group(CODECS, info, ""))));
+                try {
+                    master.variants.add(new Variant(line.trim(), group(VIDEO, info, ""), Integer.parseInt(group(RESOLUTION, info, "0")),
+                            Long.parseLong(group(BANDWIDTH, info, "0")), videoCodec(group(CODECS, info, ""))));
+                } catch (NumberFormatException invalidVariant) {
+                    // A bad resolution or bandwidth belongs to this rendition alone.
+                }
                 info = null;
             }
+        }
+        return master;
+    }
+
+    static Master fromProxy(String text, String url) {
+        Master master = read(text);
+        for (int i = master.variants.size() - 1; i >= 0; i--) {
+            Variant v = master.variants.get(i);
+            String resolved = PlaylistProxy.variantUrl(v.url, url);
+            if (resolved == null) master.variants.remove(i);
+            else if (!resolved.equals(v.url)) master.variants.set(i, new Variant(resolved, v.video, v.height, v.bandwidth, v.codec));
         }
         return master;
     }
@@ -79,6 +98,7 @@ final class Master {
     private Variant pick(Variant wanted, boolean matchCodec) {
         Variant best = null;
         for (Variant variant : variants) {
+            if (variant.audioOnly() != wanted.audioOnly()) continue;
             if (matchCodec && !sameCodec(wanted.codec, variant.codec)) continue;
             if (!wanted.video.isEmpty() && variant.video.equals(wanted.video)) return variant;
             if (variant.height == 0) continue;

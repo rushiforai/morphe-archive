@@ -30,6 +30,8 @@ val sendVideosInHighQualityPatch = patch(
         "bitrate to stay within Zalo's size limit. Off by default.",
     default = true,
 ) {
+    category("Media & files")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

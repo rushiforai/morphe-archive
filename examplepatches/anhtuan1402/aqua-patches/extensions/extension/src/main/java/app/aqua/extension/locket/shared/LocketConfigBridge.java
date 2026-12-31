@@ -27,6 +27,9 @@ public final class LocketConfigBridge {
     public static void applyConfigConstants(Map<String, String> map) {
         if (map == null) return;
         try {
+            if (LocketSettings.captionPatchRegistered() && LocketSettings.getBool("studio_music", true)) {
+                map.put("android_music_caption_send_enabled", "true");
+            }
             if (LocketSettings.isGoldUnlocked()) {
                 map.put("android_gold_subscription_override", "true");
                 map.put("android_upsell_features", "{}");

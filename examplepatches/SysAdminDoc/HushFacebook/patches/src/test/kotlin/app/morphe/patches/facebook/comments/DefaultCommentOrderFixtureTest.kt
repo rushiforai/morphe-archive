@@ -7,6 +7,10 @@ package app.morphe.patches.facebook.comments
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patches.facebook.downloads.video.MENU
+import app.morphe.patches.facebook.downloads.video.VIEW
+import app.morphe.patches.facebook.downloads.video.VideoFeedStoryMenuFingerprint
+import app.morphe.patches.facebook.downloads.video.postMenuSlice
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.namesString
@@ -21,9 +25,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.util.MethodUtil
 import java.io.File
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 /**
@@ -33,8 +40,9 @@ import org.junit.Test
  * the order-change request from a copy of the sheet's FeedbackParams; one sort menu header is
  * built by the comment section's renderer and filed under its key; the three tokens the extension
  * asks for are in the build; and the patch, run on those classes, asks the extension first in the
- * constructor and tells it first in the handler and the header. Reads the fixture bundles from
- * HUSHFACEBOOK_FIXTURE_DIR and skips without it.
+ * constructor and tells it first in the handler and the header, and hands a post's three-dot menu
+ * to the extension's Comment order row right after Facebook fills it (#794). Reads the fixture
+ * bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class DefaultCommentOrderFixtureTest {
     private val feedbackParams = "Lcom/facebook/ufiservices/flyout/params/FeedbackParams;"
@@ -70,6 +78,12 @@ class DefaultCommentOrderFixtureTest {
             }
         val models = FixtureDex.classes(bundle, getters.map { it.definingClass }.toSet()).values
         return Getters(interfaceGetters(models, getters), holders + models)
+    }
+
+    @Before
+    @After
+    fun forgetTheLastMatch() {
+        VideoFeedStoryMenuFingerprint.clearMatch()
     }
 
     private fun makesFeedbackParams(method: Method): Boolean = method.body().any {
@@ -190,8 +204,23 @@ class DefaultCommentOrderFixtureTest {
                     .forEach { owners[it.type] = it }
                 owners[headerClass.type] = headerClass
                 owners[pageOwner.type] = pageOwner
+                forgetTheLastMatch()
+                val postMenu = postMenuSlice(bundle)
+                postMenu.classes.forEach { owners.putIfAbsent(it.type, it) }
                 val context = PatchContexts.of(owners.values + ExtensionDex.classDef(SETTINGS_STATUS))
                 defaultCommentOrderPatch.execute(context)
+
+                // ---- Comment order in post menus (#794): a helper right after Facebook fills a post menu
+                val creator = context.mutableClassDefBy(postMenu.site.definingClass)
+                val menuHelper = creator.methods.single { it.name == COMMENT_ORDER_MENU_HELPER }
+                assertEquals("$name: the menu helper takes the menu, the view and the props",
+                    listOf(MENU, VIEW, postMenu.props), menuHelper.parameters())
+                val patchedSite = creator.methods.single { MethodUtil.methodSignaturesMatch(it, postMenu.site) }.body()
+                assertEquals("$name: the post menu calls the helper right after Facebook fills it", COMMENT_ORDER_MENU_HELPER,
+                    ((patchedSite[postMenu.callIndex + 1] as ReferenceInstruction).reference as MethodReference).name)
+                val addRow = menuHelper.body().single { it.opcode == Opcode.INVOKE_STATIC_RANGE }
+                assertEquals("$name: the extension's row", ADD_COMMENT_ORDER_ITEM,
+                    (addRow as ReferenceInstruction).reference.toString())
 
                 val patchedPage = context.mutableClassDefBy(pageOwner.type).methods.single {
                     it.name == pageBuilder.name && it.parameters() == pageBuilder.parameters()

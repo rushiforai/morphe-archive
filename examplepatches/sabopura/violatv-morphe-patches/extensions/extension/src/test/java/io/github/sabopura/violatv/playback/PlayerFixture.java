@@ -17,7 +17,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -160,23 +159,11 @@ final class PlayerFixture implements AutoCloseable {
     }
 
     static Object read(Class<?> owner, String name) {
-        try {
-            Field field = owner.getDeclaredField(name);
-            field.setAccessible(true);
-            return field.get(null);
-        } catch (ReflectiveOperationException missing) {
-            throw new AssertionError(missing);
-        }
+        return Fields.read(owner, name);
     }
 
     static void write(Class<?> owner, String name, Object value) {
-        try {
-            Field field = owner.getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(null, value);
-        } catch (ReflectiveOperationException missing) {
-            throw new AssertionError(missing);
-        }
+        Fields.write(owner, name, value);
     }
 
     @Override

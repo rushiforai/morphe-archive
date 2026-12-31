@@ -9,7 +9,8 @@ import app.morphe.patcher.patch.patch
 /**
  * Small changes to Crack's tabs, story pages, chat modes, chat images, notifications, daily attendance,
  * presses after a scroll, and launcher icon, each with a setting in the app's settings, and the web
- * checkout in the Cracker shop and the fix for comments posted several times, which have none.
+ * checkout in the Cracker shop and the fixes for comments posted several times and for an empty sheet
+ * over the chat input on foldables, which have none.
  *
  * The Palace plugin `qol` in `crack/plugins` does the work, and `third-tab` that of the tab in 쿠지's
  * place, whose setting `qol` shows. The seasonal launcher aliases, such as

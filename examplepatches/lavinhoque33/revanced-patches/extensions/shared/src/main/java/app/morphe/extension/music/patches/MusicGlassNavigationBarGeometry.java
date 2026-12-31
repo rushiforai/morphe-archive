@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavin33, 2026-12-04.
  */
 
@@ -18,6 +19,37 @@ final class MusicGlassNavigationBarGeometry {
     static final float CORNER_RADIUS_FRACTION_ROUND = 0.5f;
 
     private MusicGlassNavigationBarGeometry() {
+    }
+
+    /** Track each edge independently: the app can replace just the bottom inset on rotation. */
+    static final class Padding {
+        private int written;
+        private int extra;
+
+        int applied(int current) {
+            return current == written ? extra : 0;
+        }
+
+        int update(int current, int spacing) {
+            int base = current - applied(current);
+            extra = spacing;
+            written = base + spacing;
+            return written;
+        }
+    }
+
+    static boolean isHorizontal(int width, int height, int addedPadding) {
+        // The extra room must not turn a short horizontal bar into a rail on the next measure.
+        return height > addedPadding && width > 2 * (height - addedPadding);
+    }
+
+    static int glassTopPadding(int base, int gap, boolean mergeConfigured) {
+        // Never change the measured bar height mid-drag when the merged card temporarily separates.
+        return mergeConfigured ? base : base + gap;
+    }
+
+    static int glassBottomPadding(int neededRoom, int belowButtons, int belowBar, int spacing) {
+        return Math.max(0, neededRoom - belowButtons - belowBar) + spacing;
     }
 
     static float getCornerRadiusFraction(boolean round) {

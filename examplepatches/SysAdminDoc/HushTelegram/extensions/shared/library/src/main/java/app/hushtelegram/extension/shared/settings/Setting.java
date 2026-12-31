@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 import app.hushtelegram.extension.shared.Logger;
 import app.hushtelegram.extension.shared.StringRef;
@@ -210,6 +211,9 @@ public abstract class Setting<T> {
     /** HushTelegram's own state rather than a change to Telegram: it keeps its value while paused. */
     private volatile boolean keptWhenPaused;
 
+    /** Keeps this setting's value through a pause while it answers yes. */
+    @Nullable private volatile BooleanSupplier keptWhilePausedIf;
+
     /** Whether this process runs with HushTelegram paused. */
     public static boolean isPaused() {
         return pausedForProcess;
@@ -228,8 +232,27 @@ public abstract class Setting<T> {
         for (Setting<?> setting : settings) setting.keptWhenPaused = true;
     }
 
+    /**
+     * Keeps [settings] answering their value through a pause for as long as [rule] says so, for a
+     * lock that only Telegram's passcode may lift. A rule that throws counts as no.
+     */
+    public static void keepWhenPausedIf(BooleanSupplier rule, Setting<?>... settings) {
+        for (Setting<?> setting : settings) setting.keptWhilePausedIf = rule;
+    }
+
     public boolean isKeptWhenPaused() {
         return keptWhenPaused;
+    }
+
+    private boolean keptByRule() {
+        BooleanSupplier rule = keptWhilePausedIf;
+        if (rule == null) return false;
+        try {
+            return rule.getAsBoolean();
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Could not tell whether " + key + " holds through the pause", failure);
+            return false;
+        }
     }
 
     public Setting(String key, T defaultValue) {
@@ -492,10 +515,12 @@ public abstract class Setting<T> {
     /**
      * What the setting says now, which is what every hook reads. While HushTelegram is paused, a
      * setting that changes Telegram answers {@link #pausedValue()}; the saved value is untouched.
+     * A setting {@link #keepWhenPausedIf} covers keeps its value while its rule holds.
      */
     @NonNull
     public final T get() {
-        return pausedForProcess && !keptWhenPaused ? pausedValue() : value;
+        if (!pausedForProcess || keptWhenPaused || keptByRule()) return value;
+        return pausedValue();
     }
 
     /**

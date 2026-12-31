@@ -248,6 +248,8 @@ val lockChatsPatch = patch(
     description = "Locks individual chats behind your fingerprint or screen lock, with a Lock chat row in chat info. Locked chats stay open until you leave Zalo.",
     default = true,
 ) {
+    category("Privacy & security")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",
@@ -256,7 +258,7 @@ val lockChatsPatch = patch(
         targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
-    dependsOn(chatInfoRowsPatch)
+    dependsOn(nativeSignaturePatch, chatInfoRowsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

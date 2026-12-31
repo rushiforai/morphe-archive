@@ -1,6 +1,5 @@
 package io.github.sabopura.violatv.playback;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -10,45 +9,25 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
-import java.lang.reflect.Field;
-import java.util.Arrays;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
-import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /**
  * The route decision, RN background player cleanup, and native StreamPreloader recovery with the switch on, off, and on error.
  */
-public class NativePlayerTest {
+public class NativePlayerTest extends Switches.TestCase {
     private static final Object REACT_NATIVE = "Route";
 
     static final class ChannelNameOnlyFallbackStreamModel {
-    }
-
-    @Before
-    @After
-    public void reset() throws ReflectiveOperationException {
-        Field failed = Guard.class.getDeclaredField("FAILED");
-        failed.setAccessible(true);
-        Arrays.fill((boolean[]) failed.get(null), false);
-        switches(Features.DEFAULT_ON.clone());
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
     }
 
     @Test
@@ -58,33 +37,31 @@ public class NativePlayerTest {
     }
 
     @Test
-    public void offTwitchsDecisionStands() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.PLAYBACK_NATIVE_PLAYER] = false;
-        switches(values);
+    public void offTwitchsDecisionStands() {
+        Switches.defaultsWithOff(Features.PLAYBACK_NATIVE_PLAYER);
         assertSame(REACT_NATIVE, NativePlayer.route(REACT_NATIVE));
         assertFalse(NativePlayer.skipRnPreload());
     }
 
     @Test
-    public void aFailureKeepsTwitchsDecisionAndStopsTheFeature() throws ReflectiveOperationException {
+    public void aFailureKeepsTwitchsDecisionAndStopsTheFeature() {
         assertTrue(Features.CORE_SELF_REPAIR < Features.PLAYBACK_NATIVE_PLAYER);
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.PLAYBACK_NATIVE_PLAYER));
+        Switches.truncateAt(Features.PLAYBACK_NATIVE_PLAYER);
         assertSame(REACT_NATIVE, NativePlayer.route(REACT_NATIVE));
-        switches(Features.DEFAULT_ON.clone());
+        Switches.replace(Features.DEFAULT_ON.clone());
         assertTrue(Guard.failed(Features.PLAYBACK_NATIVE_PLAYER));
         assertSame(REACT_NATIVE, NativePlayer.route(REACT_NATIVE));
         assertFalse(NativePlayer.skipRnPreload());
 
         reset();
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.PLAYBACK_NATIVE_PLAYER));
+        Switches.truncateAt(Features.PLAYBACK_NATIVE_PLAYER);
         assertFalse(NativePlayer.skipRnPreload());
-        switches(Features.DEFAULT_ON.clone());
+        Switches.replace(Features.DEFAULT_ON.clone());
         assertTrue(Guard.failed(Features.PLAYBACK_NATIVE_PLAYER));
     }
 
     @Test
-    public void routingStopsRnFeedAndPreloadPlayersAndSanitizesStaleNativePreloads() throws ReflectiveOperationException {
+    public void routingStopsRnFeedAndPreloadPlayersAndSanitizesStaleNativePreloads() {
         // Empty bridge stubs return safe defaults before patching.
         assertNull(NativePlayer.feedRegistry());
         NativePlayer.pauseFeedPlayer(null);
@@ -152,10 +129,10 @@ public class NativePlayerTest {
             // While feature is off, emitPreloadState passes fallbackLoaded untouched.
             boolean[] offValues = Features.DEFAULT_ON.clone();
             offValues[Features.PLAYBACK_NATIVE_PLAYER] = false;
-            switches(offValues);
+            Switches.replace(offValues);
             NativePlayer.emitPreloadState(subject, fallbackLoaded);
             bridges.verify(() -> NativePlayer.subjectOnNext(subject, fallbackLoaded), times(1));
-            switches(Features.DEFAULT_ON.clone());
+            Switches.replace(Features.DEFAULT_ON.clone());
 
             // Twitch's own exception inside subjectOnNext propagates once without tripping Guard; ViolaTV error trips Guard.
             IllegalStateException rxErr = new IllegalStateException("rx");
@@ -262,12 +239,12 @@ public class NativePlayerTest {
             assertSame(obsActive, NativePlayer.readTokenPreload(presenter, tokenObservers, "tok_live"));
             bridges.when(() -> NativePlayer.preloaderOfPresenter(presenter)).thenReturn(preloader);
 
-            switches(offValues);
+            Switches.replace(offValues);
             tokenObservers.put("tok_off", obsOrphan);
             observers.put("ch_off", obsOrphan);
             assertSame(obsOrphan, NativePlayer.readStreamPreload(preloader, observers, "ch_off"));
             assertSame(obsOrphan, NativePlayer.readTokenPreload(presenter, tokenObservers, "tok_off"));
-            switches(Features.DEFAULT_ON.clone());
+            Switches.replace(Features.DEFAULT_ON.clone());
 
             // Null key handling & pre-read vs post-read error handling (S10 contract).
             ConcurrentHashMap<?, ?> mockMap = mock(ConcurrentHashMap.class);

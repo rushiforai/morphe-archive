@@ -22,6 +22,11 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * who turned ads off. Nothing is fetched, so nothing is drawn, counted as seen or reported as
  * clicked.
  *
+ * <p>Plus Messenger also loads ads of its own from Google's ad SDK: banners at the top of the chat
+ * list, a chat and its settings pages, and native ads at a channel's end, between its posts and in
+ * the chat list. Each loader asks this class first too, and while the switch is on none is asked
+ * for. Nothing here touches Plus's ad-free purchase or its reward for watching an ad.
+ *
  * <p>With the switch off a sponsored account shows above the results again. Telegram draws an Ad
  * badge on its row but leaves it out of what a screen reader gets, so {@link #rowText} puts it in.
  */
@@ -51,6 +56,25 @@ public final class Ads {
      */
     public static boolean skipSearchAds() {
         return skip("search ads request skipped");
+    }
+
+    /**
+     * Plus Messenger only. Injected at the start of Plus's banner loader, and in the two settings
+     * pages that keep a strip for a banner right where they decide to. True means no banner is
+     * asked for: the loader hides its box and tells its screen, as Plus does when a banner comes
+     * back empty, and the pages leave the strip out. Never throws.
+     */
+    public static boolean skipPlusBanner() {
+        return skip("Plus banner ad skipped");
+    }
+
+    /**
+     * Plus Messenger only. Injected at the start of Plus's native ad loaders, the one for a
+     * channel's end and between its posts and the one for the chat list. True means the load never
+     * starts, so no ad row fills. Never throws.
+     */
+    public static boolean skipPlusNativeAd() {
+        return skip("Plus native ad skipped");
     }
 
     /**

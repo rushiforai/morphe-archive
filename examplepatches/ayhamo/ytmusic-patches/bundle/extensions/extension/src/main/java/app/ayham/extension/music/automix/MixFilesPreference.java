@@ -20,9 +20,11 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The settings' "Mix files" (spec/automix/mix-file.md rule 9): Import… a mix file (.json) (a saved
@@ -155,7 +157,10 @@ public class MixFilesPreference extends Preference {
             for (String c : m.changes) b.append("\n  ").append(c);
         }
         if (!p.add.isEmpty()) b.append("\n\n(").append(p.add.size()).append(p.add.size() == 1 ? " new pair is" : " new pairs are").append(" added either way.)");
-        if (gone(a)) return;
+        if (gone(a)) {
+            dropParts(a);
+            return;
+        }
         new AlertDialog.Builder(a, THEME)
                 .setTitle("Replace saved mixes?")
                 .setMessage(b.toString())
@@ -174,6 +179,11 @@ public class MixFilesPreference extends Preference {
         List<MixFile.Mix> go = new ArrayList<>(p.add);
         if (replace) go.addAll(p.replace);
         new Thread(() -> {
+            // the file's voice and drum parts, but for the pairs whose saved mix stays: they keep their own
+            Set<String> skip = new HashSet<>();
+            if (!replace) for (MixFile.Mix m : p.replace) skip.add(m.key);
+            int parts = MixParts.take(a.getApplicationContext(), skip);
+            if (parts > 0) r.notes.add("voice and drum parts for " + parts + (parts == 1 ? " mix" : " mixes"));
             List<String> keys = new ArrayList<>(go.size());
             List<MixOverride> ovs = new ArrayList<>(go.size());
             for (MixFile.Mix m : go) {
@@ -472,16 +482,20 @@ public class MixFilesPreference extends Preference {
                     if (why == null) {
                         try {
                             r = MixFile.read(text);
-                            if (parts[0] > 0) r.notes.add("voice and drum parts for " + parts[0] + (parts[0] == 1 ? " mix" : " mixes"));
                         } catch (Throwable t) {
                             Log.w(TAG, "import failed", t);
                             why = "Not imported: the file could not be read.";
                         }
                     }
+                    // no parts for this import: what waits is a refused file's, or an import's that was never answered
+                    if (why != null || r.refused != null || parts[0] == 0) MixParts.take(a.getApplicationContext(), null);
                     String said = why;
                     MixFile.Read read = r;
                     a.runOnUiThread(() -> {
-                        if (gone(a)) return;
+                        if (gone(a)) {
+                            dropParts(a);
+                            return;
+                        }
                         if (said != null) p.say(a, said);
                         else p.imported(a, read);
                     });
@@ -506,7 +520,13 @@ public class MixFilesPreference extends Preference {
 
     }
 
-    /** The mix file inside a .zip, its parts kept in the app. */
+    /** The parts set aside for an import whose screen is gone. */
+    private static void dropParts(Context c) {
+        Context app = c.getApplicationContext();
+        new Thread(() -> MixParts.take(app, null), "MixFiles-import").start();
+    }
+
+    /** The mix file inside a .zip, its parts set aside in the app until the import is saved (MixParts.take). */
     private static String unzipped(Context c, InputStream in, int[] parts) throws java.io.IOException {
         java.io.File f = java.io.File.createTempFile("mix-parts", ".zip", c.getCacheDir());
         try {

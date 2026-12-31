@@ -47,7 +47,9 @@ final class BlendSearch {
     private static final double MAX_SEC = 34, MAX_LOST_SEC = 24, MAX_IN_SEC = 60, PAST_END_SEC = 0.25;
     private static final double SECTION_START = 0.6, SECTION_END = 0.4, ON_FULL_ENERGY = 0.4, ON_FIRST_DOWNBEAT = 0.3;
     private static final double BOTH_SING = 5, NO_BASS = 0.2, NO_BASS_FREE_SEC = 2, AFTER_SEC = 8, BASS = 0.3;
-    private static final double LOST = 0.03, LOST_FREE_SEC = 6, SKIPPED = 0.03, SKIPPED_FREE_SEC = 16, FAR = 0.1, FAR_SEC = 30, CUT_VOICE = 0.3;
+    private static final double LOST = 0.03, LOST_FREE_SEC = 6, SKIPPED = 0.03, SKIPPED_FREE_SEC = 16, FAR = 0.1, FAR_SEC = 30, CUT_VOICE = 0.6;
+    /** The next song's singing before the mix-in, lost: each second after the first. */
+    private static final double SINGING_SKIPPED = 0.06, SINGING_FREE_SEC = 1;
     private static final double STEP = 0.1;
 
     static final Planner.Memo<List<Spot>> KEPT = new Planner.Memo<>();
@@ -163,7 +165,8 @@ final class BlendSearch {
         double clash = known >= span / STEP / 2 ? both / (double) known : 0;
         if (clash > Planner.V2_CLASH_MAX) return null;
         double total = score - BOTH_SING * clash - NO_BASS * Math.max(0, gap - NO_BASS_FREE_SEC) - (apart ? BOTH_FULL * full * STEP : 0)
-                - SKIPPED * Math.max(0, in - first - SKIPPED_FREE_SEC) - FAR * Math.max(0, in - FAR_SEC);
+                - SKIPPED * Math.max(0, in - first - SKIPPED_FREE_SEC) - FAR * Math.max(0, in - FAR_SEC)
+                - SINGING_SKIPPED * Math.max(0, b.sungBefore(in) - SINGING_FREE_SEC);
         return new Spot(bars, out, in, clash, gap, Math.round(total * 1e6) / 1e6);
     }
 
@@ -186,6 +189,8 @@ final class BlendSearch {
     /** A song in steps of 0.1 s: sung or not, or not known, whether it has bass and whether it is near its usual level. */
     private static final class Song {
         private final byte[] voice;
+        /** The seconds sung before each step. */
+        private final float[] sungSec;
         private final boolean[] bass, full;
 
         Song(Analysis a, double[][] spans, double sec, double level) {
@@ -199,6 +204,12 @@ final class BlendSearch {
                 bass[i] = Planner.or0(Planner.bassMean(a, i * STEP, i * STEP + STEP)) >= BASS;
                 full[i] = Planner.or0(Planner.ampMean(a, i * STEP, i * STEP + STEP)) > FULL * level;
             }
+            sungSec = new float[n + 1];
+            for (int i = 0; i < n; i++) sungSec[i + 1] = (float) (sungSec[i] + (voice[i] > 0 ? STEP : 0));
+        }
+
+        double sungBefore(double t) {
+            return sungSec[(int) Planner.clamp(Math.round(t / STEP), 0, voice.length)];
         }
 
         /** (past the song's end it is silent, and known to be) */

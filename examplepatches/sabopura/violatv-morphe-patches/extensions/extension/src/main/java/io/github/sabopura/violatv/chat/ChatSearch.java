@@ -43,6 +43,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import io.github.sabopura.violatv.appearance.PlayerStyle;
+import io.github.sabopura.violatv.appearance.Nocturne;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.ScreenDialogs;
@@ -551,6 +553,11 @@ public final class ChatSearch {
             field.setTextColor(text);
             field.setHintTextColor(dim);
             field.setHint(japanese ? "言葉か名前" : "Words or a name");
+            if (Nocturne.on()) {
+                field.setBackground(PlayerStyle.search(context));
+                field.setPadding(dp(18), dp(8), dp(18), dp(8));
+                field.setMinHeight(dp(48));
+            }
             field.addTextChangedListener(typing);
             top.addView(field, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             count = label(12);

@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import java.lang.reflect.Field;
+import java.util.Locale;
 
 /**
  * Hides the Google sign-in option on builds whose certificate is not registered in the app's
@@ -25,7 +26,10 @@ import java.lang.reflect.Field;
 public final class GoogleSignInNotice {
     private static final String TAG = "WitcherGoogleSignIn";
     private static final String CREDIT = "Patched by Catsmoker";
-    private static final String HINT =
+    private static final String HINT_EN =
+            "Use email sign-in or continue as a guest. "
+                    + "Google sign-in is not available in this build.";
+    private static final String HINT_AR =
             "استخدم تسجيل الدخول بالبريد الإلكتروني أو المتابعة كزائر. "
                     + "تسجيل الدخول بجوجل غير متاح في هذا الإصدار.";
 
@@ -68,8 +72,19 @@ public final class GoogleSignInNotice {
         return null;
     }
 
-    private static CharSequence brandedSubtitle() {
-        SpannableString text = new SpannableString(CREDIT + String.valueOf((char) 10) + HINT);
+    private static boolean isArabic(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            if (ch >= 0x0600 && ch <= 0x06FF) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static CharSequence brandedSubtitle(boolean arabic) {
+        String hint = arabic ? HINT_AR : HINT_EN;
+        SpannableString text = new SpannableString(CREDIT + String.valueOf((char) 10) + hint);
         text.setSpan(new RelativeSizeSpan(1.15f), 0, CREDIT.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         text.setSpan(new ForegroundColorSpan(Color.WHITE), 0, CREDIT.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -87,13 +102,16 @@ public final class GoogleSignInNotice {
             if (child instanceof TextView) {
                 CharSequence text = ((TextView) child).getText();
                 String value = text == null ? "" : text.toString().trim();
-                if (value.equals("أو")) {
+                String lower = value.toLowerCase(Locale.ROOT);
+                if (value.equals("أو") || lower.equals("or")) {
                     child.setVisibility(View.GONE);
-                } else if (value.contains("مرحبًا") || value.contains("مرحبا")) {
+                } else if (value.contains("مرحبًا") || value.contains("مرحبا")
+                        || lower.equals("welcome")) {
                     child.setVisibility(View.GONE);
                 } else if (value.contains("سجّل دخولك") || value.contains("سجل دخولك")
-                        || value.contains("استخدم تسجيل الدخول")) {
-                    ((TextView) child).setText(brandedSubtitle());
+                        || value.contains("استخدم تسجيل الدخول")
+                        || lower.contains("sign in or create an account")) {
+                    ((TextView) child).setText(brandedSubtitle(isArabic(value)));
                 }
             }
             if (child instanceof ViewGroup) {

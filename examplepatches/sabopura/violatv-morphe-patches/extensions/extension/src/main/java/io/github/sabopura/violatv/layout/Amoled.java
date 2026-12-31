@@ -51,7 +51,7 @@ public final class Amoled {
         ScreenWatch.add(app, Amoled::paint);
     }
 
-    static void paint(Activity activity, View decor) {
+    public static void paint(Activity activity, View decor) {
         try {
             if (!on() || !dark(activity)) {
                 restore(activity);
@@ -124,9 +124,9 @@ public final class Amoled {
         if (bar != null && activity.getWindow().getNavigationBarColor() == Color.BLACK) activity.getWindow().setNavigationBarColor(bar);
     }
 
-    /** The colour that stands in for [color]: black for the two darkest greys and Nocturne's screen, near black for the third. */
+    /** Keep the chat veil translucent when painting the screen black. */
     static int black(int color) {
-        if (color == GREY_1 || color == GREY_2 || color == Nocturne.BG) return Color.BLACK;
+        if (color == GREY_1 || color == GREY_2 || color == Nocturne.BG || color == Nocturne.CHAT_VEIL) return color & 0xFF000000;
         if (color == GREY_3) return NEAR_BLACK;
         return color;
     }

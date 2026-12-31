@@ -286,7 +286,8 @@ internal fun patchXiaomiDirectBleTransport(method: MutableMethod, symbols: Xiaom
         )
     }
 
-    val localRegLimit = minOf(16, impl.registerCount - 1)
+    val localRegLimit = minOf(16, impl.registerCount - method.parameterTypes.size)
+    val registerLimit = minOf(16, impl.registerCount)
     if (localRegLimit < 5) {
         throw PatchException(
             "Expected at least 5 local 4-bit registers in ${method.definingClass}->${method.name}, found limit $localRegLimit (total=${impl.registerCount})",
@@ -337,19 +338,33 @@ internal fun patchXiaomiDirectBleTransport(method: MutableMethod, symbols: Xiaom
     val touchedBeforeBroker = collectTouchedRegisters(insns, brokerStrIdx)
     val reservedRegs = setOf(fallbackMatch.ctxReg, settingsReg, deviceIdReg,
         fallbackMatch.destReg, fallbackMatch.scratchReg)
-    // Choose a local register untouched on every path up to "broker:" so ART verification remains
+    // Prefer a local register untouched on every path up to "broker:" so ART verification remains
     // consistent across all switch arms and no later read can observe an uninitialized register.
+    // When every local is used before "broker:" (G Navigation 3.2 keeps 13 locals and uses all of them
+    // in its switch arms), fall back to a local that is dead at the insertion point (not live-in there)
+    // and that the fallback switch arm does not overwrite before the injected lookup consumes it.
+    // Otherwise the address value would be clobbered by the switch dispatch (e.g. by move-result on
+    // the enum ordinal register).
     val addrReg = (0 until localRegLimit).firstOrNull { reg ->
         reg !in touchedBeforeBroker && reg !in reservedRegs
+    } ?: run {
+        val liveAtInsertion = computeLiveness(insns, impl.tryBlocks).liveIn[deviceIdGetIdx]
+        val writtenBeforeUse = registersWrittenOnPathsTo(insns, impl.tryBlocks, deviceIdGetIdx, fallbackIdx + 2)
+        (0 until localRegLimit).firstOrNull { reg ->
+            reg !in liveAtInsertion && reg !in reservedRegs && reg !in writtenBeforeUse
+        }
     } ?: throw PatchException(
         "No free local register (< $localRegLimit) available for Xiaomi BLE address in ${method.definingClass}->${method.name}",
     )
 
     val allUsedRegs = listOf(fallbackMatch.ctxReg, settingsReg, deviceIdReg, fallbackMatch.destReg,
         fallbackMatch.scratchReg, addrReg)
-    if (allUsedRegs.any { it !in 0 until localRegLimit }) {
+    val outOfRange = allUsedRegs.any { it !in 0 until registerLimit } ||
+        listOf(settingsReg, deviceIdReg, fallbackMatch.destReg, fallbackMatch.scratchReg, addrReg)
+            .any { it !in 0 until localRegLimit }
+    if (outOfRange) {
         throw PatchException(
-            "Registers must be in 0 until $localRegLimit in ${method.definingClass}->${method.name}, found $allUsedRegs",
+            "Registers must be in 0 until $registerLimit (locals 0 until $localRegLimit) in ${method.definingClass}->${method.name}, found $allUsedRegs",
         )
     }
     if (setOf(fallbackMatch.ctxReg, deviceIdReg, fallbackMatch.destReg, fallbackMatch.scratchReg, addrReg).size != 5

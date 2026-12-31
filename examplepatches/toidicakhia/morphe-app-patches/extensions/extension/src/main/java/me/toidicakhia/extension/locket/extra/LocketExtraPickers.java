@@ -38,14 +38,17 @@ import me.toidicakhia.extension.locket.LocketLocale;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.camera.LocketAlwaysOnFlash;
+import me.toidicakhia.extension.locket.camera.LocketBrightnessBoost;
 import me.toidicakhia.extension.locket.camera.LocketFilmStyle;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.debug.LocketStorageCleaner;
 import me.toidicakhia.extension.locket.friends.LocketFriendExtras;
 import me.toidicakhia.extension.locket.privacy.LocketAccountPrivacy;
+import me.toidicakhia.extension.locket.settings.FeatureIntSetting;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketOptionPickerDialog;
 import me.toidicakhia.extension.locket.ui.LocketTheme;
+import me.toidicakhia.extension.locket.ui.LocketUiDensity;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /** Option pickers and modal child dialogs opened from Locket Extra rows. */
@@ -80,6 +83,38 @@ final class LocketExtraPickers {
             self.subtitles.showRestartBanner();
         });
         self.showTrackedChildDialog(new LocketOptionPickerDialog(host, self.theme, b.build(), null));
+    }
+
+    static String uiDensityLabel(int choice) {
+        return switch (choice) {
+            case LocketUiDensity.SYSTEM -> LocketStrings.t("locket.system");
+            case LocketUiDensity.COMPACT -> LocketStrings.t("locket.ui_density_compact");
+            default -> LocketStrings.t("locket.ui_density_dpi", choice);
+        };
+    }
+
+    void showUiDensityPicker(Activity host, TextView chip) {
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder(LocketStrings.t("locket.ui_density"))
+                .subtitle(LocketStrings.t("locket.applies_after_restarting_locket"))
+                .kind(LocketOptionPickerDialog.InputKind.NUMERIC)
+                .range(LocketUiDensity.MIN_CUSTOM_DPI, LocketUiDensity.MAX_CUSTOM_DPI)
+                .unit("DPI")
+                .currentValue(Integer.toString(LocketUiDensity.savedChoice()))
+                .defaultValue(Integer.toString(LocketUiDensity.SYSTEM))
+                .addPreset(uiDensityLabel(LocketUiDensity.SYSTEM), Integer.toString(LocketUiDensity.SYSTEM))
+                .addPreset(uiDensityLabel(LocketUiDensity.COMPACT), Integer.toString(LocketUiDensity.COMPACT),
+                        LocketStrings.t("locket.ui_density_compact_description"))
+                .onSave(value -> {
+                    int choice = Integer.parseInt(value);
+                    if (choice != LocketUiDensity.savedChoice()) {
+                        LocketSettings.UI_DENSITY.set(host, choice);
+                        LocketPreferences.flush(host);
+                        chip.setText(uiDensityLabel(choice));
+                        self.subtitles.showRestartBanner();
+                    }
+                })
+                .build();
+        self.showTrackedChildDialog(new LocketOptionPickerDialog(host, self.theme, spec, null));
     }
 
     void showFontPicker(Activity host) {
@@ -197,6 +232,35 @@ final class LocketExtraPickers {
                     if (chip != null) {
                         chip.setText(self.fmt.formatZoomStopsChip());
                     }
+                })
+                .build();
+        self.showTrackedChildDialog(new LocketOptionPickerDialog(host, self.theme, spec, null));
+    }
+
+    void showCameraBrightnessPicker(Activity host, TextView chip) {
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder(
+                LocketStrings.t("locket.camera_brightness_percent"))
+                .subtitle(LocketStrings.t("locket.camera_brightness_percent_description"))
+                .kind(LocketOptionPickerDialog.InputKind.NUMERIC)
+                .range(LocketSettings.CAMERA_BRIGHTNESS_PERCENT.min(), LocketSettings.CAMERA_BRIGHTNESS_PERCENT.max())
+                .unit("%")
+                .currentValue(Integer.toString(LocketSettings.CAMERA_BRIGHTNESS_PERCENT.get()))
+                .defaultValue(Integer.toString(LocketSettings.CAMERA_BRIGHTNESS_PERCENT.defaultValue()))
+                .addPreset("50%", "50")
+                .addPreset("75%", "75")
+                .addPreset("100%", "100")
+                .onSave(val -> {
+                    LocketSettings.CAMERA_BRIGHTNESS_PERCENT.set(host, Integer.parseInt(val));
+                    LocketPreferences.flush(host);
+                    if (chip != null) chip.setText(LocketSettings.CAMERA_BRIGHTNESS_PERCENT.get() + "%");
+                    LocketBrightnessBoost.apply(host);
+                })
+                .onReset(() -> {
+                    LocketSettings.CAMERA_BRIGHTNESS_PERCENT.set(host,
+                            LocketSettings.CAMERA_BRIGHTNESS_PERCENT.defaultValue());
+                    LocketPreferences.flush(host);
+                    if (chip != null) chip.setText(LocketSettings.CAMERA_BRIGHTNESS_PERCENT.get() + "%");
+                    LocketBrightnessBoost.apply(host);
                 })
                 .build();
         self.showTrackedChildDialog(new LocketOptionPickerDialog(host, self.theme, spec, null));
@@ -459,6 +523,21 @@ final class LocketExtraPickers {
         self.showTrackedChildDialog(new LocketOptionPickerDialog(host, self.theme, spec, onSaved));
     }
 
+    void showWidgetDimmingLevelPicker(Activity host, String title, FeatureIntSetting setting, Runnable onSaved) {
+        LocketOptionPickerDialog.Spec spec = new LocketOptionPickerDialog.Spec.Builder(title)
+                .kind(LocketOptionPickerDialog.InputKind.NUMERIC)
+                .range(setting.min(), setting.max())
+                .unit("%")
+                .currentValue(Integer.toString(setting.get()))
+                .defaultValue(Integer.toString(setting.defaultValue()))
+                .onSave(value -> {
+                    setting.set(host, Integer.parseInt(value));
+                    self.fmt.notifyWidgetChanged(host);
+                })
+                .build();
+        self.showTrackedChildDialog(new LocketOptionPickerDialog(host, self.theme, spec, onSaved));
+    }
+
     void showFriendNicknamesSheet(Activity host) {
         self.showTrackedChildDialog(
                 new LocketExtraDialog.SimpleModalSheet(host, self.theme, LocketStrings.t("locket.friend_nicknames"), LocketStrings.t("locket.set_or_remove_custom_display_nicknames"), true) {
@@ -584,7 +663,11 @@ final class LocketExtraPickers {
                                 return;
                             }
                             LocketSettings.setWidgetNightHours(a, start, end);
-                            LocketPreferences.flush(a);
+                            if (LocketSettings.WIDGET_NIGHT_DIMMING.isActive()) {
+                                self.fmt.notifyWidgetChanged(a);
+                            } else {
+                                LocketPreferences.flush(a);
+                            }
                             if (onSaved != null) {
                                 onSaved.run();
                             }
@@ -618,7 +701,7 @@ final class LocketExtraPickers {
 
     void addDisplayLanguageRow(Activity host, LinearLayout card) {
         String current = LocketSettings.DISPLAY_LANGUAGE.get();
-        self.ui.addModeChoiceRow(
+        TextView chip = self.ui.addModeChoiceRow(
                 card,
                 "ic_settings",
                 LocketTheme.COLOR_GOLD,
@@ -628,6 +711,9 @@ final class LocketExtraPickers {
                 null,
                 LocketStrings.languageLabel(current),
                 () -> showDisplayLanguagePicker(host));
+        self.search.registerSearchEntry(LocketExtraFormat.rowFromChip(chip), null,
+                "display language locale translation english vietnamese", "", LocketExtraDialog.FilterCategory.MASTER,
+                () -> !LocketSettings.DISPLAY_LANGUAGE.defaultValue().equals(LocketSettings.DISPLAY_LANGUAGE.get()));
     }
 
     private void showDisplayLanguagePicker(Activity host) {

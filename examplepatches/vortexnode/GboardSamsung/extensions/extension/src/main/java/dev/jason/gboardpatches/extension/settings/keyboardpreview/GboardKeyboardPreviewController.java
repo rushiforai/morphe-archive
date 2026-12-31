@@ -55,6 +55,7 @@ public final class GboardKeyboardPreviewController {
     private final int accentColor;
     private final int iconColor;
     private ImageButton launcher;
+    private int extraBottomOffsetPx;
 
     public GboardKeyboardPreviewController(Activity activity,
             Supplier<List<String>> targetPackageNames,
@@ -73,6 +74,7 @@ public final class GboardKeyboardPreviewController {
         runSafely("attach keyboard preview", () -> {
             if (root == null || launcher != null) return;
             launcher = buildLauncher();
+            launcher.setTranslationY(-extraBottomOffsetPx);
             root.addView(launcher, launcherLayoutParams(0, 0));
         });
     }
@@ -81,6 +83,36 @@ public final class GboardKeyboardPreviewController {
         runSafely("update keyboard preview insets", () -> {
             if (launcher != null) {
                 launcher.setLayoutParams(launcherLayoutParams(rightInset, bottomInset));
+            }
+        });
+    }
+
+    public void setExtraBottomOffset(int offsetPx, boolean animate) {
+        runSafely("update keyboard preview bottom offset", () -> {
+            int target = Math.max(0, offsetPx);
+            if (extraBottomOffsetPx == target && launcher != null
+                    && Math.abs(launcher.getTranslationY() - (-target)) < 0.5f) {
+                return;
+            }
+            extraBottomOffsetPx = target;
+            if (launcher == null) return;
+            launcher.animate().cancel();
+            if (animate) {
+                launcher.animate()
+                        .translationY(-target)
+                        .setDuration(220L)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                        .start();
+            } else {
+                launcher.setTranslationY(-target);
+            }
+        });
+    }
+
+    public void setVisible(boolean visible) {
+        runSafely("update keyboard preview visibility", () -> {
+            if (launcher != null) {
+                launcher.setVisibility(visible ? android.view.View.VISIBLE : android.view.View.GONE);
             }
         });
     }
@@ -97,6 +129,7 @@ public final class GboardKeyboardPreviewController {
     public void detach() {
         runSafely("detach keyboard preview", () -> {
             if (launcher != null && launcher.getParent() instanceof ViewGroup) {
+                launcher.animate().cancel();
                 ((ViewGroup) launcher.getParent()).removeView(launcher);
             }
             launcher = null;

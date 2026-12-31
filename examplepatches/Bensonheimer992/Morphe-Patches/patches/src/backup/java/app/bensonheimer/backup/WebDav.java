@@ -10,7 +10,7 @@ import java.net.URI;
 import java.net.URL;
 import javax.net.ssl.HttpsURLConnection;
 
-final class WebDav {
+final class WebDav implements SyncTransfer.Remote {
     private final URL file;
     private final String authorization;
 
@@ -41,24 +41,26 @@ final class WebDav {
         return connection;
     }
 
-    // The confirmation applies to this exact server version. Refuse an unconditional PUT.
-    String currentVersion() throws IOException {
+    private static String tag(HttpsURLConnection connection) {
+        String value = connection.getHeaderField("ETag");
+        return value != null && value.matches("\"[^\"\\r\\n]*\"") ? value : null;
+    }
+
+    @Override public String currentVersion() throws IOException {
         HttpsURLConnection connection = connect("HEAD");
         try {
             int code = connection.getResponseCode();
             if (code == 404) return null;
             if (code != 200) throw failure(code);
-            String tag = connection.getHeaderField("ETag");
-            if (tag == null || !tag.matches("\"[^\"\\r\\n]*\"")) {
-                throw new IOException("Server has no strong ETag. Upload to a new file URL.");
-            }
+            String tag = tag(connection);
+            if (tag == null) throw new IOException("WebDAV sync requires strong ETags.");
             return tag;
         } finally {
             connection.disconnect();
         }
     }
 
-    void upload(File source, String version) throws IOException {
+    @Override public String upload(File source, String version) throws IOException {
         BackupFiles.check(source);
         HttpsURLConnection connection = connect("PUT");
         try {
@@ -72,19 +74,30 @@ final class WebDav {
             }
             int code = connection.getResponseCode();
             if (code != 200 && code != 201 && code != 204) throw failure(code);
+            return tag(connection);
         } finally {
             connection.disconnect();
         }
     }
 
-    void download(File target) throws IOException {
+    @Override public String download(File target, String previous) throws IOException {
         HttpsURLConnection connection = connect("GET");
         try {
-            if (connection.getResponseCode() != 200) throw failure(connection.getResponseCode());
+            if (previous != null) connection.setRequestProperty("If-None-Match", previous);
+            int code = connection.getResponseCode();
+            if (code == 304 && previous != null) return null;
+            if (code != 200) throw failure(code);
+            String tag = tag(connection);
+            if (tag == null) throw new IOException("WebDAV sync requires strong ETags.");
+            if (tag.equals(previous)) return null;
+            int length = connection.getContentLength();
+            if (length > BackupFiles.LIMIT) throw new IOException("Planner exceeds 128 MiB.");
             try (InputStream in = connection.getInputStream(); OutputStream out = new FileOutputStream(target)) {
                 BackupFiles.copy(in, out);
             }
+            if (length >= 0 && target.length() != length) throw new IOException("Incomplete WebDAV download.");
             BackupFiles.check(target);
+            return tag;
         } finally {
             connection.disconnect();
         }
@@ -93,9 +106,9 @@ final class WebDav {
     private static IOException failure(int status) {
         switch (status) {
             case 401: case 403: return new IOException("Check the username, app password and file permissions.");
-            case 404: return new IOException("Backup not found. Check the WebDAV file URL.");
+            case 404: return new IOException("Planner not found. Sync the sender first.");
             case 409: return new IOException("Create the parent folder on the server first.");
-            case 412: return new IOException("Server file changed. Check the latest backup before uploading again.");
+            case 412: return SyncTransfer.conflict();
             default: return new IOException("WebDAV returned HTTP " + status + ". Check the direct file URL.");
         }
     }

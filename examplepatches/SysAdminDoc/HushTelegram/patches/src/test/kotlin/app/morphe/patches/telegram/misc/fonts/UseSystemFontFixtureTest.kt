@@ -199,7 +199,8 @@ class UseSystemFontFixtureTest {
         }
     }
 
-    private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+    // The emoji classes let Use system emoji resolve too, outside the state the font hooks are checked against.
+    private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + hosts(build) + emojiClassDefs(build))
 
     /** Methods that build a face from Wallet's own font file, counted off the build's dex rather than the patch. */
     private fun walletBuilds(build: File) = hosts(build).flatMap { it.methods }.count { method ->

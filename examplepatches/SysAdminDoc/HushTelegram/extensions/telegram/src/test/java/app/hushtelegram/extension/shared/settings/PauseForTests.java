@@ -22,8 +22,20 @@ public final class PauseForTests {
         HushTelegramPause.pauseForTests(why);
     }
 
+    /** Resumes, and forgets any crash [crashedIn] or [locksCrashed] put on record. */
     public static void resume() {
         HushTelegramPause.pauseForTests(HushTelegramPause.Reason.NONE);
+        HushTelegramPause.crashForTests(false);
+    }
+
+    /** The crash before this start went through HushTelegram's [classes], by simple name. */
+    public static void crashedIn(String... classes) {
+        HushTelegramPause.crashForTests(false, classes);
+    }
+
+    /** A start paused without the passcode that held the locks crashed young. */
+    public static void locksCrashed() {
+        HushTelegramPause.crashForTests(true);
     }
 
     /** Runs [probe] inside the next first-of-process pause decision, or nothing when null. */

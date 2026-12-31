@@ -19,7 +19,8 @@ val hideSponsoredContentPatch = bytecodePatch(
     name = "Hide sponsored content",
     description = "Hides the ads Expedia shows for its advertisers: the sponsored banners, video showcases, " +
             "partner galleries and sponsored listings on the home screen, the sponsored carousels and galleries " +
-            "on hotel and other product pages, and the partner gallery in trip details. Can be switched off in " +
+            "on hotel and other product pages, the sponsored tile in the Trips list and the partner gallery in trip " +
+            "details. Can be switched off in " +
             "Patch settings.",
     default = true
 ) {
@@ -49,6 +50,11 @@ val hideSponsoredContentPatch = bytecodePatch(
         for (component in listOf("SponsoredTravelCarouselAd", "SponsoredContextualCarouselAd", "SponsoredPartnerGalleryAd")) {
             methodOf("$PRODUCT_ADS$component;", "isEnabled").filterBooleanReturns("showSponsored")
         }
+
+        // Trips list: the sponsored tile (added in Expedia 2026.50). Older versions don't have it.
+        mutableClassDefByOrNull("Lcom/expedia/trips/template/block/catalog/TripSponsoredTileBlock;")
+            ?.methods?.single { it.name == "compose" && it.returnType == "V" }
+            ?.returnEarlyIfOn(KEY)
 
         // Trip details: the partner gallery block.
         methodsOf("Lcom/expedia/tripitemdetails/components/SponsoredContentPartnerGalleryBlockComposer;", "Compose")

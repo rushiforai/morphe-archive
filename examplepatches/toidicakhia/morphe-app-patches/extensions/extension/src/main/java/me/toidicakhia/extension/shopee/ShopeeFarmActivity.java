@@ -185,18 +185,28 @@ public class ShopeeFarmActivity extends Activity {
     ) {
         PendingIntent pending = alarmIntent(context, action, requestCode);
         manager.cancel(pending);
-        if (!enabled || !ShopeeFarmFeatures.isDailyScheduleEnabled(context)) return;
-
         SharedPreferences p = prefs(context);
+        if (!enabled || !ShopeeFarmFeatures.isDailyScheduleEnabled(context)) {
+            p.edit().remove(plannedKey(action)).apply();
+            return;
+        }
+
         long now = System.currentTimeMillis();
         TimeZone zone = ShopeeFarmDailyPolicy.zoneFor(context.getPackageName());
-        long triggerAt = ShopeeFarmDailyPolicy.next(
+        long triggerAt = ShopeeFarmDailyPolicy.trigger(
                 now,
+                p.getLong(plannedKey(action), 0L),
                 p.getInt(hourKey, 9),
                 p.getInt(minuteKey, 0),
                 zone
         );
+        p.edit().putLong(plannedKey(action), triggerAt).apply();
         manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
+    }
+
+    /** The time of the alarm that is set and not delivered yet. */
+    private static String plannedKey(String action) {
+        return "planned." + action;
     }
 
     static void schedule(Context context) {
@@ -232,7 +242,11 @@ public class ShopeeFarmActivity extends Activity {
         if (!isAuto && !isReminder) return;
 
         SharedPreferences p = prefs(context);
-        if (isAuto ? !p.getBoolean("autoDaily", false) : !p.getBoolean("reminder", false)) {
+        long planned = p.getLong(plannedKey(action), 0L);
+        TimeZone zone = ShopeeFarmDailyPolicy.zoneFor(context.getPackageName());
+        p.edit().remove(plannedKey(action)).apply();
+        if (!ShopeeFarmDailyPolicy.isDeliveryDue(System.currentTimeMillis(), planned, zone)
+                || (isAuto ? !p.getBoolean("autoDaily", false) : !p.getBoolean("reminder", false))) {
             rescheduleSingle(context, isAuto);
             return;
         }

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T23:47:31Z",
+  "created_at": "2026-12-31T01:23:25Z",
   "description": "App patches for use with Morphe",
-  "download_url": "https://github.com/70ny0/morphe-patches/releases/download/v1.5.0/patches-1.5.0.mpp",
+  "download_url": "https://github.com/70ny0/morphe-patches/releases/download/v1.5.1/patches-1.5.1.mpp",
   "signature_download_url": "",
-  "version": "1.5.0"
+  "version": "1.5.1"
 }

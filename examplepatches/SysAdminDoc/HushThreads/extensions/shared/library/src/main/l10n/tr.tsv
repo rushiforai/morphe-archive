@@ -219,7 +219,7 @@ Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to 
 Hide the Instagram button	Instagram düğmesini gizle
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	Kendi profilinin ve başkalarının profillerinin üstündeki Instagram düğmesini kaldırır. Değişikliği görmek için Threads'i yeniden başlat.
 Hide the Create group button	Grup oluştur düğmesini gizle
-Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	Paylaşım sayfasında iki veya daha fazla kişi seçtiğinde yalnızca Ayrı olarak gönder çıkar, Grup oluştur çıkmaz. Mesajlarından yine grup başlatabilirsin.
+The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.	Paylaşım sayfasında Grup oluştur artık çıkmaz, ne arama kutusunun yanında ne de iki veya daha fazla kişi seçtiğinde Ayrı olarak gönder'in altında. Mesajlarından yine grup başlatabilirsin.
 # context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
 Hide suggested people when sharing	Paylaşırken önerilen kişileri gizle
 The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	Paylaşım sayfası yalnızca mevcut sohbetlerini gösterir, Threads'in önerdiği kişileri göstermez. Aramayla yine herkesi bulabilirsin.

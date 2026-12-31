@@ -79,11 +79,24 @@ val playerFeaturesPatch = patch(
         // through PlayerScreen.systemUi, which leaves the hiding bits out while our sideways layout
         // has the bars shown (videos and portrait: as YT asked).
         val sysUi = "Landroid/view/View;->setSystemUiVisibility(I)V"
+        val padRef = Regex("""^Landroid/[^;]+;->setPadding\(IIII\)V$""")
+        // One pass over the app finds the classes of all three rewrites below. The method's name is
+        // compared first: building the whole reference's text for every call is slow.
         val owners = mutableSetOf<String>()
+        val padOwners = mutableSetOf<String>()
+        val sessionCallbacks = mutableSetOf<String>()
         classDefForEach { c ->
-            if (!c.type.startsWith("Lapp/")) c.methods.forEach { m ->
+            if (c.type.startsWith("Lapp/")) return@classDefForEach
+            if (c.superclass == "Landroid/media/session/MediaSession\$Callback;") sessionCallbacks += c.type
+            c.methods.forEach { m ->
                 m.implementation?.instructions?.forEach { i ->
-                    if (i.opcode.isVirtualCall() && (i as ReferenceInstruction).reference.toString() == sysUi) owners += c.type
+                    if (i.opcode.isVirtualCall()) {
+                        val ref = (i as ReferenceInstruction).reference as? MethodReference
+                        when (ref?.name) {
+                            "setSystemUiVisibility" -> if (ref.toString() == sysUi) owners += c.type
+                            "setPadding" -> if (padRef.matches(ref.toString())) padOwners += c.type
+                        }
+                    }
                 }
             }
         }
@@ -104,15 +117,6 @@ val playerFeaturesPatch = patch(
 
         // YT drops the navigation bar's padding on its main layout while the player is up; each setPadding
         // call goes through SystemBars.padding, which keeps that one at least the bar's width.
-        val padRef = Regex("""^Landroid/[^;]+;->setPadding\(IIII\)V$""")
-        val padOwners = mutableSetOf<String>()
-        classDefForEach { c ->
-            if (!c.type.startsWith("Lapp/")) c.methods.forEach { m ->
-                m.implementation?.instructions?.forEach { i ->
-                    if (i.opcode.isVirtualCall() && padRef.matches((i as ReferenceInstruction).reference.toString())) padOwners += c.type
-                }
-            }
-        }
         var padded = 0
         padOwners.forEach { type ->
             mutableClassDefBy(type).methods.forEach { m ->
@@ -130,10 +134,6 @@ val playerFeaturesPatch = patch(
 
         // Automix: a pause from the notification, a headset or the car, as the system hands it to YT's session.
         // While a song loads YT shows it nowhere else.
-        val sessionCallbacks = mutableSetOf<String>()
-        classDefForEach { c ->
-            if (!c.type.startsWith("Lapp/") && c.superclass == "Landroid/media/session/MediaSession\$Callback;") sessionCallbacks += c.type
-        }
         var pauses = 0
         sessionCallbacks.forEach { type ->
             mutableClassDefBy(type).methods.forEach { m ->

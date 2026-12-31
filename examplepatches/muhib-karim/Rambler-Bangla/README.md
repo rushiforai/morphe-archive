@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="Rambler Bangla v44.4.13 — Voice-first Bangla typing for Gboard" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="Rambler Bangla v44.4.14 — Voice-first Bangla typing for Gboard" width="100%"></p>
 
 <h1 align="center">Bangla typing that feels natural.</h1>
 
@@ -23,7 +23,7 @@
   <a href="https://buymeacoffee.com/muhib.karim"><img src="docs/badge-coffee.svg" alt="Buy Me a Coffee"></a>
 </p>
 
-> **v44.4.13** · Gboard 18.5.4 · arm64-v8a · verified on Android 15 · GPL-3.0
+> **v44.4.14** · Gboard 18.5.4 · arm64-v8a · verified on Android 15 · GPL-3.0
 > Core Bangla typing runs on your phone with no account, no API key, no telemetry, and no required model downloads.
 
 Rambler Bangla installs alongside stock Gboard as its own app. It turns natural Bangla speech into clean, punctuated text, keeps English words and brands where they belong, and adds a floating Voice Orb plus practical keyboard tools that stay out of your way.
@@ -36,8 +36,8 @@ Installs side by side with stock Gboard as **Rambler Bangla** using its own <spa
 
 | Method | Best for | How to install |
 | --- | --- | --- |
-| **Signed APK** | One-tap setup | Download `RamblerBangla-v44.4.13-gboard-18.5.4-arm64-v8a.apk` from **[GitHub Releases](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)**. Future updates verify `SHA256SUMS.txt` in **Settings → About → App updates**. |
-| **Morphe Manager** | Patching your own Gboard | **[Add this patch source](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard)**, choose Gboard `18.5.4.993608717-release-arm64-v8a`, and tap **Patch**. Prebuilt bundle: `patches-44.4.13.mpp` on Releases. |
+| **Signed APK** | One-tap setup | Download `RamblerBangla-v44.4.14-gboard-18.5.4-arm64-v8a.apk` from **[GitHub Releases](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)**. Future updates verify `SHA256SUMS.txt` in **Settings → About → App updates**. |
+| **Morphe Manager** | Patching your own Gboard | **[Add this patch source](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard)**, choose Gboard `18.5.4.993608717-release-arm64-v8a`, and tap **Patch**. Prebuilt bundle: `patches-44.4.14.mpp` on Releases. |
 | **Obtainium** | Automatic updates | **[One-tap add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.aidev2024.ramblerbangla%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmuhib-karim%2FRambler-Bangla%22%2C%22author%22%3A%22muhib-karim%22%2C%22name%22%3A%22Rambler%20Bangla%22%7D)**, or add the repository URL in Obtainium. |
 
 **Compatibility:** Gboard 18.5.4 on `arm64-v8a`, verified on Android 15. After installing, enable Rambler Bangla in Android's keyboard settings and choose **Rambler+** under **Settings → Voice typing**.
@@ -97,8 +97,9 @@ Open **Patches → Layout & Toolbar → Keyboard Layouts → Bangla ZWNJ/ZWJ Key
 
 ## Roadmap
 
-**Current release: [v44.4.13](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.4.13)** — the latest production release for Gboard 18.5.4.
+**Current release: [v44.4.14](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.4.14)** — the latest production release for Gboard 18.5.4.
 
+- **v44.4.14 — Spoof Version & past-10-issue hardening:** Adds opt-in **Spoof Version** (`default = false`) to suppress Play Store updates when patching the original Gboard package name; fixes single-page toolbar edit-button reconciliation, Bangla AI chip clearing on English switch, anchored SwiftKey Smart Space Trim, broader Bangla voice conjunct repairs, cached Akkhor marker lookup, and Ridmik spacebar swipe cancel-on-backtrack.
 - **v44.4.13 — Latest Morphe Manager support:** Self-patching with Morphe Manager 2.14 and Patcher 2.10 now succeeds; helper methods with exception handlers accept Patcher-supplied try/catch metadata while keeping older Morphe Manager compatibility.
 - **v44.4.12 — Theme-matched Bangla keyboards:** The Bangla and Akkhor keyboards now follow your active Gboard theme, matching English instead of falling back to stock teal.
 - **v44.4.11 — A calmer Bangla layout:** The ZWNJ/ZWJ key is hidden by default, giving the Spacebar its full width, with a working toggle in settings.
@@ -142,7 +143,7 @@ flowchart LR
     VERIFY --> OUT[/"Signed APK or patch bundle"/]
 ```
 
-Rambler Bangla is built on Morphe 2.6 with 70 focused patches plus extension runtimes for the on-device Bangla engine, Voice Orb, clipboard tools, themes, and updates. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full blueprint and [`patches-list.json`](patches-list.json) for the patch inventory.
+Rambler Bangla is built on Morphe 2.6 with 71 focused patches plus extension runtimes for the on-device Bangla engine, Voice Orb, clipboard tools, themes, and updates. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full blueprint and [`patches-list.json`](patches-list.json) for the patch inventory.
 
 ### Device-free CI
 
@@ -174,6 +175,6 @@ This **source-only** git repository contains **zero APKs**, DEX dumps, model wei
 
 ### Included Patches
 
-Rambler Bangla includes 70 focused patches plus the on-device extension runtime. The full inventory lives in [`patches-list.json`](patches-list.json). Representative public patches include `Long-Press Editing Shortcuts`, `Enable OCR / Scan Text`, `Use Bluetooth Microphone`, `Latin Globe Key Ignore Interval`, `Advanced Voice Typing`, `Package Rename`, `Second Toolbar Row`, `Frosted Glass`, and `Snippets & Scripts`.
+Rambler Bangla includes 71 focused patches plus the on-device extension runtime. The full inventory lives in [`patches-list.json`](patches-list.json). Representative public patches include `Long-Press Editing Shortcuts`, `Enable OCR / Scan Text`, `Use Bluetooth Microphone`, `Latin Globe Key Ignore Interval`, `Advanced Voice Typing`, `Package Rename`, `Second Toolbar Row`, `Frosted Glass`, and `Snippets & Scripts`.
 
 </details>

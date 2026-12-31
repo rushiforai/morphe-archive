@@ -1,3 +1,9 @@
+## [1.4.1](https://github.com/longhangoc/yoosee-morphe-patches/compare/v1.4.0...v1.4.1) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **yoosee:** fix HW decode hook, duplicate push permission, WebView multi-process safety, Debug dialogs & translator bugs ([1eab8bf](https://github.com/longhangoc/yoosee-morphe-patches/commit/1eab8bf2e53e1c7f478876746d4199eaea9a7f07))
+
 ## [1.4.0](https://github.com/longhangoc/yoosee-morphe-patches/compare/v1.3.1...v1.4.0) (2026-12-29)
 
 ### ✨ New Features

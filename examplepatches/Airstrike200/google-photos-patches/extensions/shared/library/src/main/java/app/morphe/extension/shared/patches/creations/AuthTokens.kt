@@ -5,6 +5,7 @@ import android.accounts.AccountManager
 import android.content.Context
 import android.os.Bundle
 import app.morphe.extension.shared.Logger
+import app.morphe.extension.shared.patches.GmsCoreSupportPatch
 import java.util.concurrent.TimeUnit
 
 /** OAuth tokens for Google Photos media downloads, from the account Photos has active. */
@@ -12,8 +13,9 @@ internal object AuthTokens {
     private const val TIMEOUT_SECONDS = 4L
     private const val NO_ACTIVE_ACCOUNT = -99
     private const val GOOGLE_ACCOUNT = "com.google"
-    private const val MICROG_ACCOUNT = "app.revanced"
-    private val ACCOUNT_TYPES = listOf(MICROG_ACCOUNT, GOOGLE_ACCOUNT)
+    private val accountTypes
+        get() = listOf(GmsCoreSupportPatch.accountType(), GOOGLE_ACCOUNT)
+
     private val SCOPES =
         listOf(
             "oauth2:https://www.googleapis.com/auth/photos",
@@ -36,15 +38,15 @@ internal object AuthTokens {
         }
         runCatching {
             val manager = AccountManager.get(ctx)
-            manager.invalidateAuthToken(GOOGLE_ACCOUNT, token)
-            manager.invalidateAuthToken(MICROG_ACCOUNT, token)
+            accountTypes.forEach { manager.invalidateAuthToken(it, token) }
         }
     }
 
     private fun fetch(context: Context, preferredAccountName: String?): String? {
         val manager = AccountManager.get(context)
         val accounts =
-            ACCOUNT_TYPES.asSequence()
+            accountTypes
+                .asSequence()
                 .map { type -> manager.getAccountsByType(type).toList() }
                 .firstOrNull { it.isNotEmpty() }
                 .orEmpty()

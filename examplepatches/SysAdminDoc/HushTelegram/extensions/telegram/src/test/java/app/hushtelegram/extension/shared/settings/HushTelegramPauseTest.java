@@ -57,6 +57,8 @@ public class HushTelegramPauseTest {
         streak = new File(context.getFilesDir(), HushTelegramPause.CRASH_STREAK_NAME);
         record.delete();
         streak.delete();
+        new File(context.getFilesDir(), HushTelegramPause.CRASH_TRAIL_NAME).delete();
+        new File(context.getFilesDir(), HushTelegramPause.LOCKS_CRASHED_NAME).delete();
         File marker = HushTelegramPause.markerFile(context);
         if (marker != null) marker.delete();
         BaseSettings.SAFE_MODE.save(false);
@@ -135,6 +137,68 @@ public class HushTelegramPauseTest {
         HushTelegramPause.resetForTests();
         HushTelegramPause.onProcessStart(context);
         assertEquals(HushTelegramPause.Reason.CRASH_LOOP, HushTelegramPause.reason());
+    }
+
+    /**
+     * A crash leaves behind which of HushTelegram's own classes it went through, so the next start
+     * can tell a lock's own code from the rest. Turning HushTelegram back on forgets it.
+     */
+    @Test public void aCrashLeavesTheHushTelegramCodeItWentThroughForTheNextStart() {
+        start(null);
+        Throwable crash = new IllegalStateException("the question");
+        crash.setStackTrace(new StackTraceElement[] {
+                new StackTraceElement("android.app.Dialog", "show", "Dialog.java", 1),
+                new StackTraceElement("app.hushtelegram.extension.telegram.settings.PasscodePrompt", "ask", "PasscodePrompt.java", 2),
+                new StackTraceElement("app.hushtelegram.extension.telegram.misc.ChatLock$Screens", "onActivityResumed", "ChatLock.java", 3),
+                new StackTraceElement("org.telegram.ui.LaunchActivity", "onResume", "LaunchActivity.java", 4)});
+        HushTelegramPause.recordCrash(new RuntimeException("wrapped", crash));
+        start("4101 1000 crashed");
+        assertTrue(HushTelegramPause.lastCrashWentThrough("PasscodePrompt"));
+        assertTrue("a nested class counts as its own", HushTelegramPause.lastCrashWentThrough("HiddenChats", "ChatLock"));
+        assertFalse(HushTelegramPause.lastCrashWentThrough("HiddenChats", "LaunchActivity"));
+
+        HushTelegramPause.turnBackOn(context);
+        start(null);
+        assertFalse(HushTelegramPause.lastCrashWentThrough("PasscodePrompt"));
+    }
+
+    /**
+     * A start paused from the marker file holds the locks only Telegram's passcode may lift. If that
+     * start crashed in its first minute, the next one lets them go, so they can't keep a crash loop
+     * going, and turning HushTelegram back on starts over.
+     */
+    @Test public void aStartThatHeldTheLocksThroughAPauseAndCrashedLetsThemGo() throws Exception {
+        File marker = HushTelegramPause.markerFile(context);
+        assertTrue(marker.getParentFile().exists() || marker.getParentFile().mkdirs());
+        assertTrue(marker.createNewFile());
+        start(null);
+        assertTrue(HushTelegramPause.pausedWithoutPasscode());
+        assertFalse(HushTelegramPause.locksCrashedWhilePaused());
+
+        // A start that ended without a crash leaves them held.
+        HushTelegramPause.resetForTests();
+        HushTelegramPause.onProcessStart(context);
+        assertFalse(HushTelegramPause.locksCrashedWhilePaused());
+
+        // This one crashes in its first minute.
+        HushTelegramPause.markCrash();
+        HushTelegramPause.resetForTests();
+        HushTelegramPause.onProcessStart(context);
+        assertTrue(HushTelegramPause.locksCrashedWhilePaused());
+        HushTelegramPause.resetForTests();
+        HushTelegramPause.onProcessStart(context);
+        assertTrue("it stays let go while paused", HushTelegramPause.locksCrashedWhilePaused());
+
+        assertEquals(HushTelegramPause.Reason.NONE, HushTelegramPause.turnBackOn(context));
+        start(null);
+        assertFalse(HushTelegramPause.pausedWithoutPasscode());
+        assertFalse(HushTelegramPause.locksCrashedWhilePaused());
+
+        // The switch's pause took the passcode where a lock asks for it, so it holds nothing.
+        BaseSettings.PAUSED.save(true);
+        start(null);
+        assertEquals(HushTelegramPause.Reason.SWITCH, HushTelegramPause.reason());
+        assertFalse(HushTelegramPause.pausedWithoutPasscode());
     }
 
     @Test public void anExceptionAHandlerSwallowedDoesNotEndTheStart() {

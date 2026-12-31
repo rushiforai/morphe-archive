@@ -28,6 +28,8 @@ import java.util.Locale;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Patched;
+import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.MemoryPreferences;
 import io.github.sabopura.violatv.core.Switches;
 import io.github.sabopura.violatv.danmaku.DanmakuButton;
 
@@ -63,6 +65,8 @@ public class ToolsTest {
     public void withoutAPlayerOnTheStreamScreenNoToolShows() {
         assertFalse(Tools.playerOnScreen());
         assertNull(Tools.player());
+        assertNull(Tools.presenter());
+        assertFalse(Tools.samePlayer(null, null));
         for (String tool : Tools.ALL) assertFalse(tool, Tools.available(tool));
         assertNull(Tools.gear());
         // A player out of the window, or outside the stream screen's video container, is not on screen.
@@ -72,6 +76,27 @@ public class ToolsTest {
         when(loose.isAttachedToWindow()).thenReturn(false);
         assertFalse(Tools.playerOnScreen());
         assertNull(Tools.control("mute_button"));
+    }
+
+    @Test
+    public void onlyFeaturesWithARequiredSwitchAreEnabledByMenuEditing() {
+        for (String tool : Tools.ALL) assertTrue(tool, Tools.supported(tool));
+        fixture.appliedWithout("playback.mute_lock");
+        assertFalse(Tools.supported(Tools.MUTE));
+        assertFalse(Tools.supported(Tools.LOCK));
+        assertTrue(Tools.supported(Tools.QUALITY));
+        Guard.failed(Features.PLAYBACK_SPEED, new IllegalStateException());
+        assertFalse(Tools.supported(Tools.CATCH_UP));
+        assertFalse(Tools.supported(Tools.SPEED));
+        for (String tool : new String[]{Tools.RELOAD, Tools.SLEEP, Tools.AUDIO_ONLY, Tools.QUALITY, Tools.DANMAKU}) {
+            assertEquals(tool, -1, Tools.prerequisite(tool));
+        }
+        assertEquals(Features.PLAYBACK_LIVE_CAPTIONS, Tools.prerequisite(Tools.CAPTIONS));
+        assertEquals(Features.PLAYBACK_VOD_CHAPTERS, Tools.prerequisite(Tools.CHAPTERS));
+        assertEquals(Features.PLAYBACK_SPEED, Tools.prerequisite(Tools.CATCH_UP));
+        assertEquals(Features.PLAYBACK_SPEED, Tools.prerequisite(Tools.SPEED));
+        assertEquals(Features.PLAYBACK_MUTE_LOCK, Tools.prerequisite(Tools.MUTE));
+        assertEquals(Features.PLAYBACK_MUTE_LOCK, Tools.prerequisite(Tools.LOCK));
     }
 
     @Test
@@ -125,7 +150,7 @@ public class ToolsTest {
     @Test
     public void namesAndStatesInBothLanguages() {
         fixture.onScreen(player, view, media, 0);
-        String[] titles = {"Quality", "Audio", "Captions", "Reload", "Sleep", "Danmaku", "Speed", "Mute", "Lock", "Chapters"};
+        String[] titles = {"Quality", "Audio", "Captions", "Reload", "Sleep", "Danmaku", "Speed", "Mute", "Lock", "Chapters", "Catch up"};
         for (int i = 0; i < Tools.ALL.length; i++) assertEquals(titles[i], Tools.title(Tools.ALL[i]));
         assertEquals("unknown", Tools.title("unknown"));
         assertEquals("Off", Tools.state(Tools.AUDIO_ONLY));
@@ -144,7 +169,7 @@ public class ToolsTest {
         assertTrue(Tools.flips(Tools.MUTE));
         assertFalse(Tools.flips(Tools.RELOAD));
         Locale.setDefault(Locale.JAPANESE);
-        String[] japanese = {"画質", "音声のみ", "字幕", "再読み込み", "スリープ", "弾幕", "速度", "消音", "ロック", "チャプター"};
+        String[] japanese = {"画質", "音声のみ", "字幕", "再読み込み", "スリープ", "弾幕", "速度", "消音", "ロック", "チャプター", "追いつく"};
         for (int i = 0; i < Tools.ALL.length; i++) assertEquals(japanese[i], Tools.title(Tools.ALL[i]));
         assertEquals("オフ", Tools.state(Tools.AUDIO_ONLY));
         assertEquals("オン", Tools.state(Tools.CAPTIONS));
@@ -183,6 +208,90 @@ public class ToolsTest {
         assertFalse(Tools.active(Tools.RELOAD));
     }
 
+    @Test public void catchUpIsBoundedAndRespectsTheChosenLiveDelay() {
+        Switches.set(Features.PLAYBACK_KEEP_LATENCY, false);
+        fixture.onScreen(player, view, media, 120_000);
+        fixture.events.when(() -> PlayerEvents.latencyOf(media)).thenReturn(5_000L);
+        assertFalse(Tools.available(Tools.CATCH_UP));
+        fixture.onScreen(player, view, media, 0);
+        fixture.events.when(() -> PlayerEvents.rateOf(player)).thenReturn(1f);
+        assertTrue(Tools.available(Tools.CATCH_UP));
+        assertEquals("5s behind", Tools.state(Tools.CATCH_UP));
+        assertEquals(Features.PLAYBACK_SPEED, Tools.featureOf(Tools.CATCH_UP));
+        try (MockedStatic<android.os.SystemClock> clock = mockStatic(android.os.SystemClock.class)) {
+            Tools.tap(Tools.CATCH_UP, view);
+            fixture.events.verify(() -> PlayerEvents.setRate(player, 1.5f));
+            fixture.events.when(() -> PlayerEvents.rateOf(player)).thenReturn(1.5f);
+            assertFalse(Tools.available(Tools.CATCH_UP));
+            Speed.tick(player, view);
+            fixture.events.verify(() -> PlayerEvents.setRate(player, 1f), never());
+            fixture.events.when(() -> PlayerEvents.latencyOf(media)).thenReturn(2_000L);
+            Speed.tick(player, view);
+            fixture.events.verify(() -> PlayerEvents.setRate(player, 1f));
+
+            Switches.set(Features.PLAYBACK_KEEP_LATENCY, true);
+            Switches.choose(Features.CHOICE_PLAYBACK_KEEP_LATENCY_SECONDS, "6");
+            fixture.events.when(() -> PlayerEvents.rateOf(player)).thenReturn(1f);
+            fixture.events.when(() -> PlayerEvents.latencyOf(media)).thenReturn(8_999L);
+            assertFalse(Tools.available(Tools.CATCH_UP));
+            fixture.events.when(() -> PlayerEvents.latencyOf(media)).thenReturn(9_000L);
+            Tools.tap(Tools.CATCH_UP, view);
+            fixture.events.when(() -> PlayerEvents.rateOf(player)).thenReturn(1.5f);
+            clock.when(android.os.SystemClock::uptimeMillis).thenReturn(60_000L);
+            Speed.tick(player, view);
+            fixture.events.verify(() -> PlayerEvents.setRate(player, 1f), org.mockito.Mockito.times(2));
+            Speed.catchUp();
+            fixture.events.when(() -> PlayerEvents.latencyOf(media)).thenReturn(6_000L);
+            Speed.tick(player, view);
+            fixture.events.verify(() -> PlayerEvents.setRate(player, 1f), org.mockito.Mockito.times(3));
+            Speed.catchUp();
+            Speed.set(player, 1.5f);
+            Speed.tick(player, view);
+            fixture.events.verify(() -> PlayerEvents.setRate(player, 1f), org.mockito.Mockito.times(3));
+            fixture.events.verify(() -> PlayerEvents.retry(player, 0, true), never());
+        }
+    }
+
+    @Test public void directQualityUsesFreshVideoChoicesAndNeverTouchesTheNextStream() {
+        fixture.onScreen(player, view, media, 0);
+        View gear = button(GEAR);
+        Object a = new Object(), b = new Object(), audioOnly = new Object();
+        try (MockedStatic<AudioOnly> audio = mockStatic(AudioOnly.class, CALLS_REAL_METHODS);
+             MockedStatic<PickSheet> sheet = mockStatic(PickSheet.class)) {
+            audio.when(AudioOnly::active).thenReturn(false);
+            audio.when(() -> AudioOnly.quality(media)).thenReturn(a);
+            audio.when(() -> AudioOnly.name(a)).thenReturn("1080p60");
+            audio.when(() -> AudioOnly.name(b)).thenReturn("720p60");
+            audio.when(() -> AudioOnly.height(a)).thenReturn(1080);
+            audio.when(() -> AudioOnly.height(b)).thenReturn(720);
+            java.util.Set<Object> choices = new java.util.LinkedHashSet<>(java.util.Arrays.asList(b, a, null, audioOnly));
+            audio.when(() -> AudioOnly.qualities(media)).thenReturn(choices);
+            Tools.tap(Tools.QUALITY, view);
+            verify(gear, never()).performClick();
+            org.mockito.ArgumentCaptor<PickSheet.Picked> pick = org.mockito.ArgumentCaptor.forClass(PickSheet.Picked.class);
+            sheet.verify(() -> PickSheet.show(eq(view.getContext()), eq(Features.PLAYBACK_AUDIO_ONLY), eq("Quality"),
+                    eq(new String[]{"Auto", "1080p60", "720p60"}), eq(1), pick.capture()));
+            PickSheet.Picked choose = pick.getValue();
+            choose.picked(2);
+            audio.verify(() -> AudioOnly.setAutoQuality(media, false));
+            audio.verify(() -> AudioOnly.setQuality(media, b, true));
+            choose.picked(0);
+            audio.verify(() -> AudioOnly.setAutoQuality(media, true));
+            choices.remove(b);
+            choose.picked(2);
+            audio.verify(() -> AudioOnly.setQuality(media, b, true));
+            choices.remove(a);
+            assertFalse(QuickQuality.show(view));
+            audio.when(() -> AudioOnly.setAutoQuality(media, true)).thenThrow(new IllegalStateException("released"));
+            fixture.onScreen(new Object(), view, new Object(), 0);
+            choose.picked(0);
+            assertFalse(Guard.failed(Features.PLAYBACK_AUDIO_ONLY));
+            fixture.onScreen(player, view, media, 0);
+            choose.picked(0);
+            assertTrue(Guard.failed(Features.PLAYBACK_AUDIO_ONLY));
+        }
+    }
+
     @Test
     public void theQualityIsReadWhereAudioOnlyCanReadIt() {
         fixture.onScreen(player, view, media, 0);
@@ -202,6 +311,59 @@ public class ToolsTest {
             assertNull(Tools.state(Tools.QUALITY));
             assertTrue("quality is Clear Stage's own", Guard.failed(Features.INTERFACE_CLEAR_STAGE));
         }
+    }
+
+    @Test
+    public void speedAndDanmakuTapsPreserveTheStoredOpacity() {
+        fixture.onScreen(player, view, media, 0);
+        assertSame(player, Tools.presenter());
+        assertTrue(Tools.samePlayer(view, player));
+        assertFalse(Tools.samePlayer(view, null));
+        assertFalse(Tools.samePlayer(null, player));
+        assertFalse(Tools.samePlayer(fixture.view(), player));
+        assertFalse(Tools.samePlayer(view, new Object()));
+        Object before = PlayerFixture.read(Settings.class, "preferences");
+        PlayerFixture.write(Settings.class, "preferences", new MemoryPreferences());
+        try (MockedStatic<PickSheet> sheets = mockStatic(PickSheet.class)) {
+            org.junit.Assert.assertArrayEquals(new String[]{"0.5x", "0.75x", "1x", "1.25x", "1.5x", "1.75x", "2x"}, Tools.speeds());
+            for (int i = 0; i < Speed.RATES.length; i++) {
+                Tools.adjustSpeed(view, player, i);
+                float rate = Speed.RATES[i];
+                fixture.events.verify(() -> PlayerEvents.setRate(player, rate));
+            }
+            sheets.verifyNoInteractions();
+            Settings.choose(fixture.context, Features.CHOICE_DANMAKU_CHAT_OPACITY, "100");
+            Switches.set(Features.DANMAKU_CHAT, false);
+            Tools.tap(Tools.DANMAKU, view);
+            assertTrue(Settings.switched(Features.DANMAKU_CHAT));
+            assertEquals("100", Settings.choice(Features.CHOICE_DANMAKU_CHAT_OPACITY));
+            Tools.tap(Tools.DANMAKU, view);
+            assertFalse(Settings.switched(Features.DANMAKU_CHAT));
+            assertEquals("100", Settings.choice(Features.CHOICE_DANMAKU_CHAT_OPACITY));
+            Switches.pause(true);
+            Tools.tap(Tools.DANMAKU, view);
+            assertFalse(Settings.switched(Features.DANMAKU_CHAT));
+            Switches.pause(false);
+            // The same View reused by a new presenter must not receive a stale adjustment.
+            Object nextPresenter = new Object();
+            fixture.onScreen(nextPresenter, view, new Object(), 0);
+            assertFalse(Tools.samePlayer(view, player));
+            assertTrue(Tools.samePlayer(view, nextPresenter));
+            Tools.adjustSpeed(view, player, 6);
+            fixture.events.verify(() -> PlayerEvents.setRate(nextPresenter, Speed.RATES[6]), never());
+            assertEquals("100", Settings.choice(Features.CHOICE_DANMAKU_CHAT_OPACITY));
+        } finally {
+            PlayerFixture.write(Settings.class, "preferences", before);
+        }
+    }
+
+    @Test
+    public void adjustmentFailureOnlyStopsItsOwnFeature() {
+        fixture.onScreen(player, view, media, 0);
+        Switches.set(Features.PLAYBACK_SPEED, true);
+        Tools.adjustSpeed(view, player, 100);
+        assertTrue(Guard.failed(Features.PLAYBACK_SPEED));
+        assertFalse(Guard.failed(Features.INTERFACE_CLEAR_STAGE));
     }
 
     @Test

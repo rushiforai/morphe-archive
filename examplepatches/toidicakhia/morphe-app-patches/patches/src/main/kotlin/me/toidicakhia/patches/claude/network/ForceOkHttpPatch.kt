@@ -14,21 +14,21 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 /**
  * The delegated-property reader behind Claude's internal-settings holder.
  *
- * Every internal flag is its own `Lj02/g` delegate stored in a field on
- * `Lj02/h`, and reads through `B(owner)`; when the holder's provider
+ * Every internal flag is its own `Lj03/g` delegate stored in a field on
+ * `Lj03/h`, and reads through `B(owner)`; when the holder's provider
  * reports "not internal", the constructor default is returned instead of
  * the GrowthBook value. The delegate holds a synthetic back-reference to
- * the holder in `Lj02/g;->L`, so comparing the receiver against the
+ * the holder in `Lj03/g;->L`, so comparing the receiver against the
  * holder field is an exact identity check.
  */
-internal object InternalSettingsFlagValueFingerprint : Fingerprint(definingClass = "Lj02/g;", name = "B",
+internal object InternalSettingsFlagValueFingerprint : Fingerprint(definingClass = "Lj03/g;", name = "B",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 private fun forceInternalFlagSmali(delegateField: String, label: String): String =
     """
-        iget-object v0, p0, Lj02/g;->L:Lj02/h;
-        iget-object v0, v0, Lj02/h;->$delegateField:Lj02/g;
+        iget-object v0, p0, Lj03/g;->L:Lj03/h;
+        iget-object v0, v0, Lj03/h;->$delegateField:Lj03/g;
         if-ne p0, v0, :not_forced_$label
         sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
         return-object v0

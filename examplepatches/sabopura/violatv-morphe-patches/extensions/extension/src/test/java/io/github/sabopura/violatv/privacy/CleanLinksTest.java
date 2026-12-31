@@ -10,34 +10,14 @@ import static org.mockito.Mockito.when;
 
 import android.content.Intent;
 
-import java.lang.reflect.Field;
-import java.util.Arrays;
-
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
-import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /** Tracking parameters leave shared links; everything else, such as a VOD's start time, stays. */
-public class CleanLinksTest {
-    @Before
-    @After
-    public void reset() throws ReflectiveOperationException {
-        Field failed = Guard.class.getDeclaredField("FAILED");
-        failed.setAccessible(true);
-        Arrays.fill((boolean[]) failed.get(null), false);
-        switches(Features.DEFAULT_ON.clone());
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
-    }
-
+public class CleanLinksTest extends Switches.TestCase {
     @Test
     public void aStreamLinkLosesItsShareMarker() {
         assertEquals("https://www.twitch.tv/some_channel", CleanLinks.link("https://www.twitch.tv/some_channel?sr=a"));
@@ -72,17 +52,15 @@ public class CleanLinksTest {
     }
 
     @Test
-    public void offOrFailedLinksStayAsTwitchMadeThem() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.PRIVACY_CLEAN_LINKS] = false;
-        switches(values);
+    public void offOrFailedLinksStayAsTwitchMadeThem() {
+        Switches.defaultsWithOff(Features.PRIVACY_CLEAN_LINKS);
         assertEquals("https://www.twitch.tv/x?sr=a", CleanLinks.link("https://www.twitch.tv/x?sr=a"));
         assertEquals("https://www.twitch.tv/x?sr=a", CleanLinks.text("https://www.twitch.tv/x?sr=a"));
         Intent intent = mock(Intent.class);
         CleanLinks.putExtra(intent, Intent.EXTRA_TEXT, "https://www.twitch.tv/x?sr=a");
         verify(intent).putExtra(Intent.EXTRA_TEXT, "https://www.twitch.tv/x?sr=a");
         assertTrue(Features.CORE_SELF_REPAIR < Features.PRIVACY_CLEAN_LINKS);
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.PRIVACY_CLEAN_LINKS));
+        Switches.truncateAt(Features.PRIVACY_CLEAN_LINKS);
         assertEquals("u", CleanLinks.link("u"));
         assertEquals("t", CleanLinks.text("t"));
         CleanLinks.putExtra(intent, Intent.EXTRA_TEXT, "v");

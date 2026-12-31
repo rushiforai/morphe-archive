@@ -1,5 +1,6 @@
 package io.github.sabopura.violatv.ads;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -16,6 +17,10 @@ final class Playlist {
     private static final Pattern MEDIA_SEQUENCE = Pattern.compile("^#EXT-X-MEDIA-SEQUENCE:(\\d+)");
     private static final Pattern LIVE_SEQUENCE = Pattern.compile("^#EXT-X-TWITCH-LIVE-SEQUENCE:(\\d+)");
     private static final Pattern DISCONTINUITY_SEQUENCE = Pattern.compile("^#EXT-X-DISCONTINUITY-SEQUENCE:(\\d+)");
+    private static final String SECONDS = "(\\d{1,12}(?:\\.\\d{1,9})?)";
+    private static final Pattern DURATION = Pattern.compile("^#EXTINF:" + SECONDS + "(?:,|$)");
+    private static final Pattern TOTAL = Pattern.compile("#EXT-X-TWITCH-TOTAL-SECS:" + SECONDS);
+    private static final Pattern ELAPSED = Pattern.compile("#EXT-X-TWITCH-ELAPSED-SECS:" + SECONDS);
     private static final Pattern CLASS = Pattern.compile("CLASS=\"([^\"]*)\"");
     private static final Pattern SOURCE = Pattern.compile("X-TV-TWITCH-STREAM-SOURCE=\"([^\"]*)\"");
     /** Cues of an ad, which no longer hold once the ad is gone from what is served. */
@@ -46,6 +51,14 @@ final class Playlist {
     final List<String> head = new ArrayList<>();
     final List<String> tail = new ArrayList<>();
     final List<Segment> segments = new ArrayList<>();
+    /** The session's HLS counter before Twitch's live anchors are applied. */
+    long mediaSequence;
+    /** A corrected live anchor can conceal a new ad under a previously played program number. */
+    long correctedAdMedia = -1;
+    /** Applied only to the HLS counter, never to program numbers or timestamps. */
+    long mediaOffset;
+    /** A player already using our numbering can opt out before the next break. */
+    boolean allowAdHints;
     /** The discontinuities Twitch's own playlist says have left it. */
     long discontinuities;
     /** Whether Twitch marked the stream as ended (#EXT-X-ENDLIST). */
@@ -69,7 +82,6 @@ final class Playlist {
      */
     static Playlist read(String text) {
         Playlist playlist = new Playlist();
-        long media = 0;
         List<long[]> anchors = new ArrayList<>();
         List<String> pending = new ArrayList<>();
         String title = "";
@@ -78,7 +90,7 @@ final class Playlist {
             if (line.isEmpty()) continue;
             if (line.equals("#EXT-X-ENDLIST")) playlist.ended = true;
             Matcher found = MEDIA_SEQUENCE.matcher(line);
-            if (found.find()) media = Long.parseLong(found.group(1));
+            if (found.find()) playlist.mediaSequence = Long.parseLong(found.group(1));
             found = LIVE_SEQUENCE.matcher(line);
             if (found.find()) {
                 anchors.add(new long[] {playlist.segments.size(), Long.parseLong(found.group(1))});
@@ -101,7 +113,7 @@ final class Playlist {
                 int comma = line.indexOf(',');
                 title = comma < 0 ? "" : line.substring(comma + 1).trim();
             } else if (!line.startsWith("#")) {
-                playlist.segments.add(new Segment(media + playlist.segments.size(), title, pending));
+                playlist.segments.add(new Segment(playlist.mediaSequence + playlist.segments.size(), title, pending));
                 pending = new ArrayList<>();
                 title = "";
             }
@@ -116,6 +128,17 @@ final class Playlist {
             Segment segment = playlist.segments.get(i);
             segment.sequence = from[1] + (i - from[0]);
             segment.numbered = true;
+            // A second anchor can put the resumed program behind the provisional ad counter.
+            // Count just that overlapping pod back from the live anchor, as for a preroll.
+            if (i > 0 && i == from[0] && segment.title.startsWith("live")) {
+                long next = segment.sequence;
+                for (int j = i - 1; j >= 0; j--) {
+                    Segment ad = playlist.segments.get(j);
+                    if (!ad.ad() || ad.sequence < next) break;
+                    playlist.correctedAdMedia = Math.max(playlist.correctedAdMedia, playlist.mediaSequence + j);
+                    ad.sequence = --next;
+                }
+            }
         }
         return playlist;
     }
@@ -132,13 +155,28 @@ final class Playlist {
         return adAfter(Long.MIN_VALUE);
     }
 
+    /** IVS fetches hints immediately, before the corresponding EXTINF arrives. Keep the low-latency
+     * program hints preceding a new ad pod, but not the pod's metadata, discontinuity or ad URIs. */
+    int programTail() {
+        if (!ended && !segments.isEmpty() && !segments.get(segments.size() - 1).ad()) {
+            for (int i = 0; i < tail.size(); i++) {
+                String line = tail.get(i);
+                if (isStitchedAdCue(line) || (line.contains("CLASS=\"twitch-stream-source\"") && dropped(line, true, false))) {
+                    if (i > 0 && tail.get(i - 1).equals("#EXT-X-DISCONTINUITY")) return i - 1;
+                    return i;
+                }
+            }
+        }
+        return tail.size();
+    }
+
     /**
      * Whether this playlist carries live segments ready to serve from [first] and past [served]: either no ads at all
      * (with at least one segment at or past [first]), or its ad break has already ended and numbered live segments
      * follow its last ad (while old ad segments leave the 30s HLS window).
      */
     boolean cleanAfter(long first, long served) {
-        return cleanPast(first, Math.max(lastAd(), served));
+        return cleanPast(Math.max(first, served), Math.max(lastAd(), served));
     }
 
     /** As [cleanAfter], for an already-open session reloading between 2s segment ticks (when last() still equals served). */
@@ -154,6 +192,56 @@ final class Playlist {
             if (segment.sequence > past && segment.sequence >= first) return true;
         }
         return false;
+    }
+
+    /** Preserve the actual next program segment when the same update also appends an ad pod.
+     * Only a contiguous, timed live run can extend the picture already handed to the player. */
+    boolean keepBeforeAds(long after) {
+        if (ended || after < 0 || segments.isEmpty()) return false;
+        int cut = programEnd();
+        if (cut == 0 || cut == segments.size()) return false;
+        long next = after + 1;
+        for (int i = 0; i < cut; i++) {
+            Segment segment = segments.get(i);
+            if (segment.sequence <= after) continue;
+            if (segment.sequence != next || !segment.numbered || !segment.title.startsWith("live")
+                    || programDateTime(segment) == null) return false;
+            next++;
+        }
+        if (next == after + 1) return false;
+        cutAt(cut);
+        return true;
+    }
+
+    /** The primary's ENDLIST is authoritative even if the only remaining segments are ads. */
+    void finishProgram() {
+        cutAt(programEnd());
+        tail.add("#EXT-X-ENDLIST");
+    }
+
+    private int programEnd() {
+        int cut = segments.size();
+        while (cut > 0 && segments.get(cut - 1).ad()) cut--;
+        return cut;
+    }
+
+    private void cutAt(int cut) {
+        BigDecimal removed = BigDecimal.ZERO;
+        for (int i = cut; i < segments.size(); i++) {
+            for (String line : segments.get(i).lines) {
+                Matcher duration = DURATION.matcher(line);
+                if (duration.find()) removed = removed.add(new BigDecimal(duration.group(1)));
+            }
+        }
+        segments.subList(cut, segments.size()).clear();
+        tail.clear();
+        for (int i = 0; i < head.size(); i++) {
+            Matcher total = TOTAL.matcher(head.get(i));
+            if (total.matches()) {
+                BigDecimal end = new BigDecimal(total.group(1)).subtract(removed);
+                head.set(i, "#EXT-X-TWITCH-TOTAL-SECS:" + end.max(BigDecimal.ZERO).toPlainString());
+            }
+        }
     }
 
     /** The number of the last ad segment, or -1. */
@@ -203,15 +291,23 @@ final class Playlist {
         List<Segment> kept = new ArrayList<>();
         String carriedMap = null;
         String carriedAdCue = null;
+        BigDecimal trimmed = BigDecimal.ZERO;
         for (Segment segment : segments) {
             if (segment.sequence >= first) {
                 kept.add(segment);
             } else {
+                BigDecimal duration = null;
                 for (String line : segment.lines) {
                     if (line.equals("#EXT-X-DISCONTINUITY")) carriedMap = null;
                     else if (line.startsWith("#EXT-X-MAP:") && !(withoutAds && segment.ad())) carriedMap = line;
                     else if (!withoutAds && segment.ad() && isStitchedAdCue(line)) carriedAdCue = line;
+                    else if (line.startsWith("#EXTINF:")) {
+                        Matcher time = DURATION.matcher(line);
+                        if (time.find()) duration = new BigDecimal(time.group(1));
+                    }
                 }
+                // ELAPSED is the time of the first segment. A missing duration makes the whole offset unknown.
+                if (kept.isEmpty() && trimmed != null) trimmed = duration == null ? null : trimmed.add(duration);
                 if (!segment.ad()) carriedAdCue = null;
             }
         }
@@ -225,13 +321,17 @@ final class Playlist {
         StringBuilder out = new StringBuilder();
         for (String line : head) {
             if (line.startsWith("#EXT-X-MEDIA-SEQUENCE:")) {
-                out.append("#EXT-X-MEDIA-SEQUENCE:").append(start).append('\n');
+                out.append("#EXT-X-MEDIA-SEQUENCE:").append(start + mediaOffset).append('\n');
                 if (gone > 0) out.append("#EXT-X-DISCONTINUITY-SEQUENCE:").append(gone).append('\n');
                 // The stream's number of the first segment, which a preroll's playlist has only further down.
                 if (!kept.isEmpty() && kept.get(0).numbered) out.append("#EXT-X-TWITCH-LIVE-SEQUENCE:").append(start).append('\n');
                 continue;
             }
             if (line.startsWith("#EXT-X-TWITCH-LIVE-SEQUENCE:")) continue;
+            if (!kept.isEmpty() && trimmed != null && trimmed.signum() > 0) {
+                Matcher elapsed = ELAPSED.matcher(line);
+                if (elapsed.matches()) line = line.substring(0, elapsed.start(1)) + new BigDecimal(elapsed.group(1)).add(trimmed).toPlainString();
+            }
             if (!dropped(line, withoutAds, foreign)) out.append(line).append('\n');
         }
         boolean emitMap = carriedMap != null;
@@ -249,7 +349,10 @@ final class Playlist {
                             .append("\",END-ON-NEXT=YES,X-TV-TWITCH-STREAM-SOURCE=\"live\"\n");
                 }
             }
-            if (breaks.contains(segment.sequence)) out.append("#EXT-X-DISCONTINUITY\n");
+            // A fallback can join the main stream exactly at Twitch's own boundary.
+            if (breaks.contains(segment.sequence) && (withoutAds || !hasDiscontinuity(segment))) {
+                out.append("#EXT-X-DISCONTINUITY\n");
+            }
             if (emitMap) {
                 if (mapLine(segment) == null && !hasDiscontinuity(segment)) out.append(carriedMap).append('\n');
                 emitMap = false;
@@ -259,8 +362,10 @@ final class Playlist {
                 if (!dropped(line, withoutAds, foreign)) out.append(line).append('\n');
             }
         }
-        for (String line : tail) {
-            if (!dropped(line, withoutAds, foreign)) out.append(line).append('\n');
+        int limit = withoutAds && !allowAdHints ? programTail() : tail.size();
+        for (int i = 0; i < limit; i++) {
+            String line = tail.get(i);
+            if (!dropped(line, withoutAds && !allowAdHints, foreign)) out.append(line).append('\n');
         }
         return out.toString();
     }
@@ -276,6 +381,22 @@ final class Playlist {
     static boolean hasDiscontinuity(Segment segment) {
         for (String line : segment.lines) {
             if (line.equals("#EXT-X-DISCONTINUITY")) return true;
+        }
+        return false;
+    }
+
+    /** A preview can be handed over only while its last segment is identifiable as program. */
+    String liveEdgeTime() {
+        if (ended || segments.isEmpty()) return null;
+        Segment edge = segments.get(segments.size() - 1);
+        String time = programDateTime(edge);
+        return edge.numbered && edge.title.startsWith("live") && time != null && !time.isEmpty() ? time : null;
+    }
+
+    boolean sameProgram(long number, String time) {
+        for (Segment segment : segments) {
+            if (segment.sequence == number && segment.numbered && segment.title.startsWith("live")
+                    && time.equals(programDateTime(segment))) return true;
         }
         return false;
     }

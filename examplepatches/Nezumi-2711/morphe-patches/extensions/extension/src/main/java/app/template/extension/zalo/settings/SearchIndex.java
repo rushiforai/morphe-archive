@@ -284,13 +284,22 @@ public final class SearchIndex {
         add(93, "remove_photo_metadata", "shield", "Xóa thông tin ẩn trong ảnh khi gửi", "Remove photo metadata when sending", NezumiSettingsPage.FEATURE_PHOTO_METADATA, Location.CHAT);
         add(94, "send_videos_in_high_quality", "video_ads", "Gửi video chất lượng cao", "Send videos in high quality", NezumiSettingsPage.FEATURE_VIDEO_QUALITY, Location.CHAT);
         add(95, "block_telemetry", "shield", "Chặn theo dõi sử dụng", "Block telemetry", NezumiSettingsPage.FEATURE_TELEMETRY, Location.GENERAL);
+        add(112, "block_ad_log_endpoints", "shield", "Chặn máy chủ quảng cáo và nhật ký", "Block ad and log servers", NezumiSettingsPage.FEATURE_TELEMETRY, Location.GENERAL);
+        add(111, "block_background_trackers", "shield", "Chặn theo dõi chạy nền", "Block background trackers", NezumiSettingsPage.FEATURE_BACKGROUND_TRACKERS, Location.GENERAL);
         add(96, "translate_with_google", "translate", "Dịch tin nhắn bằng Google", "Translate messages with Google", NezumiSettingsPage.FEATURE_TRANSLATE, Location.CHAT);
         add(97, "translate_language", "translate", "Dịch sang", "Translate into", NezumiSettingsPage.FEATURE_TRANSLATE, Location.CHAT);
         add(98, "schedule_messages", "calendar", "Hẹn giờ gửi tin nhắn", "Schedule messages", NezumiSettingsPage.FEATURE_SCHEDULE, Location.CHAT);
         add(99, "scheduled_list", "clock", "Tin đã hẹn", "Scheduled messages", NezumiSettingsPage.FEATURE_SCHEDULE, Location.CHAT);
-        add(100, "default_reaction", "face_smile", "Biểu tượng cảm xúc mặc định", "Default reaction", NezumiSettingsPage.FEATURE_REACTION, Location.CHAT);
-        add(101, "double_tap_react", "face_smile", "Nhấn đúp để thả cảm xúc", "Double-tap to react", NezumiSettingsPage.FEATURE_MODERN_UI, Location.APPEARANCE);
         add(102, "show_header_avatar", "user_circle", "Hiện avatar trên đầu đoạn chat", "Show avatar in chat header", NezumiSettingsPage.FEATURE_MODERN_UI, Location.APPEARANCE);
+        add(109, "floating_chat_header", "chat", "Header chat nổi", "Floating chat header", NezumiSettingsPage.FEATURE_MODERN_UI, Location.APPEARANCE);
+        add(103, "retry_expired_media", "retry", "Thử tải lại media hết hạn", "Retry expired media", NezumiSettingsPage.FEATURE_RETRY_EXPIRED_MEDIA, Location.CHAT);
+        add(104, "hide_tab_red_dots", "nav_tabs", "Ẩn chấm đỏ quảng bá trên tab", "Hide promotional tab dots", NezumiSettingsPage.FEATURE_TAB_DOTS, Location.APPEARANCE);
+        add(105, "hide_rating_prompts", "hide", "Ẩn lời mời đánh giá", "Hide rating prompts", NezumiSettingsPage.FEATURE_RATING_PROMPTS, Location.GENERAL);
+        add(106, "hide_search_promotions", "search", "Ẩn quảng bá trong tìm kiếm", "Hide promotions in search", NezumiSettingsPage.FEATURE_SEARCH_PROMOTIONS, Location.GENERAL);
+        add(107, "hide_friend_suggestions", "contact_list", "Ẩn gợi ý kết bạn", "Hide friend suggestions", NezumiSettingsPage.FEATURE_FRIEND_SUGGESTIONS, Location.MESSAGES);
+        add(108, "hide_chat_tips", "chat_block", "Ẩn gợi ý trong trò chuyện", "Hide chat tips", NezumiSettingsPage.FEATURE_CHAT_TIPS, Location.CHAT);
+        add(110, "hide_keyboard_on_scroll", "hide", "Ẩn bàn phím khi cuộn", "Hide keyboard on scroll", NezumiSettingsPage.FEATURE_KEYBOARD_ON_SCROLL, Location.CHAT);
+        add(113, "compact_mini_chat", "chat", "Mini chat nhỏ gọn", "Compact mini chat", NezumiSettingsPage.FEATURE_COMPACT_MINI_CHAT, Location.CHAT);
         add(79, "feed_zalo_video", "video_ads", "Ẩn Zalo Video trong Nhật ký", "Hide Zalo Video in feed", NezumiSettingsPage.FEATURE_FEED_ZALO_VIDEO, Location.FEED);
     }
 

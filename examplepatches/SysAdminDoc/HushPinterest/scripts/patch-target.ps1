@@ -115,6 +115,25 @@ function Get-PatchTarget {
     }
 }
 
+function Get-DeclaredPatchTargets {
+    <#
+    .SYNOPSIS
+        The one package the catalog declares, in the shape the shared Hush release driver reads:
+        Get-PatchTarget's versions and codes, plus every patch name.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)][object]$PatchList)
+
+    $target = Get-PatchTarget -PatchList $PatchList
+    [pscustomobject]@{
+        PackageName = $target.PackageName
+        PackageVersion = $target.PackageVersion
+        PackageVersions = [string[]]@($target.PackageVersions)
+        PackageVersionCodes = $target.PackageVersionCodes
+        PatchNames = [string[]]@($PatchList.patches | ForEach-Object { [string]$_.name })
+    }
+}
+
 function Test-DeclaredBuild {
     <#
     .SYNOPSIS

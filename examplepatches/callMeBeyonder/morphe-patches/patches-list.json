@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.48.0",
+  "version": "1.51.0",
   "patches": [
     {
       "name": "Bypass PairIP checks",
@@ -1075,6 +1075,37 @@
       "options": []
     },
     {
+      "name": "Unlock Day One Premium",
+      "description": "Unlocks the client-side Day One Premium gates: sets the subscription tier to Gold, enables every feature entitlement with unlimited limits, turns on every remote feature flag (including AI/Labs flags and per-feature Superwall entitlements), and unlocks the pre-login tier. Day One's server-issued entitlement is unchanged, so features the server validates per account (AI summaries, daily chat, sync/backup) may still be refused for a free account.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.dayoneapp.dayone",
+          "name": "Day One",
+          "description": null,
+          "apkFileType": "XAPK_REQUIRED",
+          "appIconColor": "#44C0FF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2026.25",
+              "versionCodes": {
+                "ARM64_V8A": 730,
+                "ARMEABI_V7A": 730,
+                "X86_64": 730,
+                "X86": 730
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Gravl Pro",
       "description": "Unlocks Gravl Pro (including the macros-pro entitlement) by forcing the RevenueCat entitlement checks, the paywall state flows and the cached paywall flag to true.",
       "default": true,
@@ -1352,13 +1383,18 @@
           "packageName": "com.joincarbon.nutrition",
           "name": "Carbon",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS_REQUIRED",
           "appIconColor": "#1B1F3B",
           "signatures": null,
           "targets": [
             {
-              "version": "2.77.6010",
-              "versionCodes": null,
+              "version": "2.78.6162",
+              "versionCodes": {
+                "ARM64_V8A": 1633629448,
+                "ARMEABI_V7A": 1633629448,
+                "X86_64": 1633629448,
+                "X86": 1633629448
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -1555,6 +1591,37 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks RP Diet premium access by rewriting the client-side subscription gates in the Hermes bytecode bundle: the onboarding `showSubscribeModal` check that routes to the Subscribe screen, the `validateSubscription` thunk that throws `SubExpiredError` for accounts without a diet subscription, and the periodic `PurchaseManager.check` validator. The stock bundle is verified before patching and the bundle's SHA-1 trailer is refreshed. Server-side account data and Google Play Billing are not affected.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rp.rpdiet",
+          "name": "RP Diet",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#EC0915",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.58.10",
+              "versionCodes": {
+                "ARM64_V8A": 3443,
+                "ARMEABI_V7A": 3443,
+                "X86_64": 3443,
+                "X86": 3443
+              },
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]

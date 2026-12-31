@@ -798,7 +798,7 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
         bar.addView(countPill);
 
         View clearBtn = ui.buildIconTouchButton("ic_close_v2", LocketTheme.COLOR_WHITE_60, LocketTheme.COLOR_WHITE_08,
-                theme.dp(24), theme.dp(11), LocketStrings.t("locket.clear_search"), () -> search.clearSearch(true));
+                theme.dp(24), theme.dp(11), LocketStrings.t("locket.clear_search"), () -> search.clearSearch(false));
         clearBtn.setVisibility(View.GONE);
         this.searchClearBtn = clearBtn;
         bar.addView(clearBtn);
@@ -1004,7 +1004,6 @@ public final class LocketExtraDialog extends LocketBaseSheetDialog {
             activeCategory = FilterCategory.ALL;
             refreshCategoryChipStyles();
             search.clearSearch(true);
-            search.applySearchFilter("", true);
         });
         this.emptySearchBtn = clearBtn;
         card.addView(clearBtn);

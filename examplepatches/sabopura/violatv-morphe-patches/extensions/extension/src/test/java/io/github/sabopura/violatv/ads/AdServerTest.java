@@ -5,16 +5,13 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import org.junit.After;
@@ -24,7 +21,7 @@ import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
-import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /** The requests React Native's fetch and Retrofit send: refused for Twitch's ad server while on. */
 public class AdServerTest {
@@ -33,12 +30,9 @@ public class AdServerTest {
 
     @Before
     @After
-    public void reset() throws ReflectiveOperationException {
-        Field failed = Guard.class.getDeclaredField("FAILED");
-        failed.setAccessible(true);
-        Arrays.fill((boolean[]) failed.get(null), false);
-        switches(Features.DEFAULT_ON.clone());
-        io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS);
+    public void reset() {
+        Switches.resetFlags();
+        Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS);
     }
 
     @Test
@@ -66,12 +60,6 @@ public class AdServerTest {
         assertNull("a broken escape", AdServer.parameter("https://edge.ads.twitch.tv/ads?chan=%zz", "chan"));
     }
 
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
-    }
-
     /** The URL the hook passes on to the request builder. */
     private static String sent(String url) {
         List<String> given = new ArrayList<>();
@@ -95,16 +83,14 @@ public class AdServerTest {
     }
 
     @Test
-    public void offAdRequestsAreSentAsTheyWere() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.ADS_AD_SERVER] = false;
-        switches(values);
+    public void offAdRequestsAreSentAsTheyWere() {
+        Switches.defaultsWithOff(Features.ADS_AD_SERVER);
         assertEquals(AD, sent(AD));
     }
 
     @Test
-    public void aFailureSendsTheRequestAsItWas() throws ReflectiveOperationException {
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.ADS_AD_SERVER));
+    public void aFailureSendsTheRequestAsItWas() {
+        Switches.truncateAt(Features.ADS_AD_SERVER);
         assertEquals(AD, sent(AD));
         assertTrue(Guard.failed(Features.ADS_AD_SERVER));
     }
@@ -142,16 +128,14 @@ public class AdServerTest {
     }
 
     @Test
-    public void retrofitOffAdRequestsAreSent() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.ADS_AD_SERVER] = false;
-        switches(values);
+    public void retrofitOffAdRequestsAreSent() {
+        Switches.defaultsWithOff(Features.ADS_AD_SERVER);
         assertFalse(refused(described(AD)));
     }
 
     @Test
-    public void retrofitAFailureSendsTheRequest() throws ReflectiveOperationException {
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.ADS_AD_SERVER));
+    public void retrofitAFailureSendsTheRequest() {
+        Switches.truncateAt(Features.ADS_AD_SERVER);
         assertFalse(refused(described(AD)));
         assertTrue(Guard.failed(Features.ADS_AD_SERVER));
     }
@@ -183,13 +167,25 @@ public class AdServerTest {
         assertFalse(refused(described("https://vaes.amazon-adsystem.com/ads?chan=cohhcarnage&vtype=live")));
         assertTrue(refused(described("https://vaes.amazon-adsystem.com/ads?chan=cohhcarnage&vtype=archive")));
         assertTrue(refused(described("https://vaes.amazon-adsystem.com/ads")));
-        try {
-            boolean[] off = Features.DEFAULT_ON.clone();
-            off[Features.ADS_AD_SERVER] = false;
-            switches(off);
-            assertEquals("https://vaes.amazon-adsystem.com/ads", sent("https://vaes.amazon-adsystem.com/ads"));
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
-        }
+        Switches.defaultsWithOff(Features.ADS_AD_SERVER);
+        assertEquals("https://vaes.amazon-adsystem.com/ads", sent("https://vaes.amazon-adsystem.com/ads"));
+    }
+
+    @Test
+    public void onlyNativeLiveAdRequestsForTheSupportedChannelPass() throws Exception {
+        SupportTest.support("CohhCarnage");
+        String endpoint = "https://edge.ads.twitch.tv/2018-01-01/ads?aid=x&pj=";
+        String live = java.net.URLEncoder.encode("{\"chan\":\"cohhcarnage\",\"vod_type\":\"live\",\"adunit\":\"android_csai\"}", "UTF-8");
+        assertFalse(refused(described(endpoint + live)));
+        assertTrue(refused(described(endpoint + live.replace("cohhcarnage", "other"))));
+        assertTrue(refused(described(endpoint + live.replace("live", "archive"))));
+        assertTrue(refused(described(endpoint + live.replace("android_csai", "display"))));
+        assertTrue(refused(described(endpoint.replace("/ads?", "/vod-ads?") + live)));
+        assertTrue(refused(described(endpoint + "%7Bbad")));
+        assertTrue(refused(described(endpoint + live.replace("cohhcarnage", "1"))));
+        String bounded = live + "+".repeat(16 * 1024 - java.net.URLDecoder.decode(live, "UTF-8").length());
+        assertFalse(refused(described(endpoint + bounded)));
+        assertTrue(refused(described(endpoint + bounded + "+")));
+        assertFalse(Guard.failed(Features.ADS_AD_SERVER));
     }
 }

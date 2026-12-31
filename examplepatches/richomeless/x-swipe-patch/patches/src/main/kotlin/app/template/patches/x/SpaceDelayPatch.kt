@@ -64,7 +64,7 @@ private fun MutableClass.addSendHook(method: MutableMethod, returnHeld: String) 
 @Suppress("unused")
 val spaceMicSyncPatch = patch(
     name = "Sync Spaces mic with audio",
-    description = "Experimental: when listening to a Space, mic on/off changes appear when the matching audio is heard.",
+    description = "When listening to a Space, mic on/off changes appear when the matching audio is heard.",
     default = true
 ) {
     category("Spaces")
@@ -74,23 +74,40 @@ val spaceMicSyncPatch = patch(
     dependsOn(xExtensionPatch)
 
     execute {
-        // The stream metadata carries the time it was sent.
+        // The stream metadata carries the time it was sent. The callback is
+        // com.x.spaces.audio.c.b(media3/common/c1) in X 12.53.0-prod.01 and
+        // c.c(media3/common/b1) in 12.54.3-prod.01 (the Metadata class and
+        // the method both shifted by one letter; body and strings are the
+        // same). Either parameter type picks it out uniquely in its class.
         val onMetadata = mutableClassDefBy("Lcom/x/spaces/audio/c;").methods.first { method ->
-            method.parameterTypes.map { it.toString() } == listOf("Landroidx/media3/common/c1;")
+            val parameters = method.parameterTypes.map { it.toString() }
+            parameters == listOf("Landroidx/media3/common/c1;") ||
+                parameters == listOf("Landroidx/media3/common/b1;")
         }
         onMetadata.addInstructions(0, "invoke-static/range {p1 .. p1}, $SPACE_DELAY_CLASS->metadata(Ljava/lang/Object;)V")
 
         val bus = mutableClassDefBy("Lcom/x/utils/b;")
 
+        // The bus methods are picked by signature, not name: in 12.53 the
+        // non-suspending send is c(Object)Z and the suspending send is
+        // b(Object, Continuation); in 12.54.3 both shifted by one letter
+        // (d and c) and a new b(ContinuationImpl) close method appeared,
+        // which must not be hooked. Register counts are the same in both.
         // Non-suspending send.
         bus.addSendHook(
-            bus.methods.first { it.name == "c" && it.returnType == "Z" },
+            bus.methods.first {
+                it.returnType == "Z" &&
+                    it.parameterTypes.map { type -> type.toString() } == listOf("Ljava/lang/Object;")
+            },
             "return v0"
         )
 
         // Suspending send.
         bus.addSendHook(
-            bus.methods.first { it.name == "b" && it.parameterTypes.size == 2 },
+            bus.methods.first {
+                it.parameterTypes.map { type -> type.toString() } ==
+                    listOf("Ljava/lang/Object;", "Lkotlin/coroutines/Continuation;")
+            },
             """
                 sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;
                 return-object v0

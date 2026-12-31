@@ -167,7 +167,8 @@ private fun chatNameClasses() = listOf(
         flags = AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value))),
 )
 
-private fun hiddenChatsFixture(items: MutableMethod = walkItems(), menu: List<MutableClass> = hiddenChatsMenuFixture()): List<MutableClass> =
+/** Everything Hide chats patches: the chat list, the names it reads and the menu. Record calls finds recordings through it too. */
+internal fun hiddenChatsFixture(items: MutableMethod = walkItems(), menu: List<MutableClass> = hiddenChatsMenuFixture()): List<MutableClass> =
     listOf(inboxSupplierClass(items), inboxObserverClass()) + chatNameClasses() + menu
 
 private fun Method.code() = implementation!!.instructions.toList()

@@ -96,7 +96,11 @@ class MessageLogEncryptedMediaTest {
         val translator = translatorOf(classes)
         val before = translator.code()
         injectControl(MESSAGE_LOG_MEDIA, mapOf(MESSAGE_LOG_MEDIA to listOf(translator)))
-        val code = translator.code()
+        val patched = translator.code()
+        // #239: the translator, the participant and the push go to the extension first, from their own registers.
+        assertEquals(ENCRYPTED_NOTIFICATION, reference(0, patched))
+        assertEquals(13 to 3, range(0, patched))
+        val code = patched.drop(1)
         assertEquals(before.take(6), code.take(6))
         assertEquals(ENCRYPTED_MEDIA_NOTE, reference(6, code))
         assertEquals(2 to 1, range(6, code))
@@ -126,7 +130,7 @@ class MessageLogEncryptedMediaTest {
         assertEquals(38, code.branchTarget(23))
         assertEquals(before.drop(22).map { it.opcode }, code.drop(34).map { it.opcode })
         injectControl(MESSAGE_LOG_MEDIA, mapOf(MESSAGE_LOG_MEDIA to listOf(translator)))
-        assertEquals(code, translator.code())
+        assertEquals(patched, translator.code())
     }
 
     /** 590 looks the translator's tag up in a Redex string table instead of loading it as a literal. */
@@ -191,8 +195,11 @@ class MessageLogEncryptedMediaTest {
             val before = translator.code()
             translator.injectMessageLogMedia()
             val after = translator.code()
-            // One note, eight at the decision with both guards (one a read), three at the store.
-            assertEquals(before.size + 12, after.size, code)
+            // The push at the entry (#239), one note, eight at the decision with both guards (one a read), three at the store.
+            assertEquals(before.size + 13, after.size, code)
+            assertEquals(ENCRYPTED_NOTIFICATION, reference(0, after), code)
+            assertEquals(translator.parameterRegister(0) to 3, range(0, after), code)
+            assertEquals(before[0], after[1], code)
             val decision = after.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == ENCRYPTED_MEDIA_DECISION }
             assertEquals(Opcode.IGET_OBJECT, after[decision + 4].opcode, code)
             val landing = after.branchTarget(decision + 3)

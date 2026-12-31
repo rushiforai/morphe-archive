@@ -1126,7 +1126,13 @@ public final class ZaloUi {
         if (act == null || act.isFinishing() || act.isDestroyed()) {
             return null;
         }
-        context = act;
+        Dialog dialog = confirmCard(act, darkMode, title, message, negative, positive, onNegative, onPositive);
+        return showCard(dialog, darkMode) ? dialog : null;
+    }
+
+    /** The Aurora confirm card, built but not shown, so a caller can pick its window type and token. */
+    public static Dialog confirmCard(Context context, boolean darkMode, String title, String message,
+            String negative, String positive, Runnable onNegative, Runnable onPositive) {
         AuroraConfig cfg = AuroraConfig.load(context);
         AuroraTokens.AuroraPalette p = auroraPalette(context, darkMode);
         Dialog dialog = new Dialog(context);
@@ -1182,17 +1188,26 @@ public final class ZaloUi {
             AuroraMotion.applyWindowBlurIfSupported(window, p, AuroraMotion.dp(context, 24));
             AuroraMotion.applyHighRefreshRate(window, cfg);
         }
+        return dialog;
+    }
+
+    /** Shows a {@link #confirmCard}; false when the window is no longer usable. */
+    public static boolean showCard(Dialog dialog, boolean darkMode) {
         try {
             dialog.show();
-        } catch (android.view.WindowManager.BadTokenException | IllegalStateException failure) {
-            return null;
+        } catch (android.view.WindowManager.BadTokenException | android.view.WindowManager.InvalidDisplayException
+                | IllegalStateException | SecurityException failure) {
+            return false;
         }
+        Context context = dialog.getContext();
+        Window window = dialog.getWindow();
         if (window != null) {
             int width = Math.min(context.getResources().getDisplayMetrics().widthPixels - dp(context, 36), dp(context, 360));
             window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+            View box = ((ViewGroup) window.findViewById(android.R.id.content)).getChildAt(0);
+            AuroraMotion.animateBottomSheetEnter(box, auroraPalette(context, darkMode));
         }
-        AuroraMotion.animateBottomSheetEnter(box, p);
-        return dialog;
+        return true;
     }
 
     /** Integer index callback for Aurora Glass single-choice & action sheets. */

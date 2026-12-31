@@ -2,9 +2,11 @@ package app.mapsvoice.patches
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.util.getReference
@@ -90,6 +92,10 @@ val savedHomeWorkPatch = patch(
                 """,
                 ExternalLabel("handle", getInstruction(0)),
             )
+            // Which method to give the request to again: its class can have another one that takes the same.
+            val handler = this.name
+            mutableClassDefBy(SAVED_PLACES_CLASS).methods.single { it.name == "handlerName" }
+                .addInstructions(0, "const-string v0, \"$handler\"\nreturn-object v0")
             savedPlacesLogger.info("Saved Home and Work: hooked $this (lookup $lookup, $home, $work)")
         }
     }

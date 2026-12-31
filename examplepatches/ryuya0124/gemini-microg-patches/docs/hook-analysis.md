@@ -17,9 +17,9 @@ bash scripts/prepare-apk-update.sh /path/to/recorded-old.apk /path/to/new.apk --
 
 - `--device` は通常領域の公式パッケージ2件だけを照合する。配布サイトの掲載前や版名変更の検出用。端末情報はファイルに残さない。Gemini は versionCode で順序を判定し、Google は sa と ve を別々に比較する。
 - 更新確認は Node.js 22 以降で動作する。配布一覧を版別JSONと比較し、未報告の候補だけを `NEW` として出す。状態は `local/apk-updates/watch.json` に保存し、確認できた一覧の最新値は `latestListed` に残す。
-- APKMirrorはMacとWindowsのスクリプト実行でHTTP 403を返したため、定期取得には [GoogleのAPKPure公開一覧](https://apkpure.net/google-app/com.google.android.googlequicksearchbox/versions) と [Geminiの公開一覧](https://apkpure.net/google-gemini/com.google.android.apps.bard/versions) を使う。配布サイト間で掲載時期とバリアントが異なる。候補は元APKの署名、ABI、最小Android、split要否で確定する。
+- APKMirror の [Google](https://www.apkmirror.com/apk/google-inc/google-search/) は直近4件、[Gemini](https://www.apkmirror.com/apk/google-inc/google-gemini/) は直近2件の配布表を読み、APKPure の一覧と照合する。版名と versionCode が一致すれば単体 APK を優先する。Mac では Xcode Command Line Tools と WebKit を使う。監視時に APK は取得しない。
 - `REVIEW` は同じ版の ve または sa が一覧にない場合の確認先。配布の有無やビルド番号は未確認。リンク先の arm64-v8a・nodpi の単体 APK と署名を確認し、両方を個別に検証する。
-- 新版の有無を調べる際は、`NO_CHANGE` でも [Google の掲載一覧](https://www.apkmirror.com/uploads/?appcategory=google-search) と [Gemini の掲載一覧](https://www.apkmirror.com/apk/google-inc/google-gemini/) を照合する。これは APKPure に未報告の候補がないという意味で、他サイトや通知済みの未対応版は含まない。Google は ve と sa それぞれの arm64 版を比較する。
+- `NO_CHANGE` は今回新たに通知する候補がないことを示す。通知済みの未対応版も確認する場合は `node scripts/watch-apk-updates.mjs --review` を使う。片方の一覧が取得できない場合も他方の候補を表示し、エラーを返す。判定の回帰テストは `node scripts/test-apk-updates.mjs`。
 - Macの `bash scripts/install-apk-update-watch.sh` はログイン中のユーザーに毎日9:20のLaunchAgentを登録する。スクリプトと版別JSONのコピーは `~/Library/Application Support/GeminiPatch/ApkUpdateWatch` に置き、その下の `local/apk-updates/watch.log` に版とリンク、`watch-error.log` に取得エラーを残す。差分があるとmacOSに通知する。登録元の作業ツリーで `prepare-release.sh` を実行すると監視用スクリプトと対応版も更新する。手動更新は `bash scripts/install-apk-update-watch.sh --refresh` を使う。作業場所や Node.js のパスが変わった場合は再登録する。
 - `prepare-apk-update.sh` は確認済みの旧版のSHA-256を照合する。新版はパッケージと署名を旧版に照合し、DexKitの候補差分とAPK情報を `local/apk-updates/<版とハッシュ>/REPORT.md` にまとめる。直接取得できるHTTPSのAPKと公開SHA-256がある場合は、新版のファイル名の代わりに `--download URL SHA256` を渡せる。
 - Googleの版を追加するときは、Taskの共通設定、モデル別の案内、通知、音声、アカウント表示、主言語の保存を確認する。DexKitの候補から読み取り箇所を確定し、版別プロファイルに記録する。分割版の起動には完全なsplitセットを使う。[調査と検証の手順](testing/issue-13-settings.md)

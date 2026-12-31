@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Add newly released app versions to the patches' supported versions.
 
-For each tracked app, read its release source (an APKMirror feed, Uptodown's
-versions page, or the project's GitHub releases). If the newest stable
+For each tracked app, read its release source (an APKMirror feed, APKCube's
+API, or the project's GitHub releases). If the newest stable
 version is newer than every version listed in that app's Compatibility block
 in Constants.kt, add it as a supported AppTarget. Morphe Manager then shows
 "App update available" for the patched app once the next release is published.
 
 Writes `changed=true|false` and `message=<commit subject>` to $GITHUB_OUTPUT.
-Exits non-zero if a feed can't be read, so a broken check fails loudly.
+If an app's source can't be read, the other apps are still updated, and the
+script exits non-zero at the end, so a broken check fails loudly.
 """
 import os
 import re
@@ -38,15 +39,21 @@ APPS = [
         "repo": "MM2-0/Kvaesitso",
     },
     {
-        # APKMirror's Spotify pages answer scripts with a Cloudflare challenge (403), and its list mixes in
-        # unlabeled test builds. Uptodown lists only regular releases, but from the first day of a staged rollout.
-        # So: read versions from Uptodown, and add one only once Morphe Manager's download button for it leads to
-        # APKMirror (where the APK is signature-checked).
+        "name": "OpenLumen",
+        "scope": "openlumen",
+        "constant": "COMPATIBILITY_OPENLUMEN",
+        "source": "github",
+        "repo": "SysAdminDoc/OpenLumen",
+    },
+    {
+        # APKMirror's Spotify pages answer scripts with a Cloudflare challenge (403), and Uptodown returns 404 to
+        # GitHub's runners (since 2026-12-27). APKCube has an API, but may also list beta builds. So: read versions
+        # from APKCube, and add one only once Morphe Manager's download button for it leads to APKMirror (where the
+        # APK is signature-checked).
         "name": "Spotify",
         "scope": "spotify",
         "constant": "COMPATIBILITY_SPOTIFY",
-        "source": "uptodown",
-        "page": "https://spotify.en.uptodown.com/android/versions",
+        "source": "apkcube",
         "package": "com.spotify.music",
         "require_apkmirror": True,
     },
@@ -108,17 +115,24 @@ def manager_download_url(package, version):
     raise RuntimeError(f"Morphe API kept redirecting for {package} {version}")
 
 
-def latest_uptodown_version(app, newest_listed):
-    """Newest version on Uptodown's versions page; with require_apkmirror, the newest one that Morphe Manager
-    would download from APKMirror. Returns None when there is nothing newer than newest_listed to add."""
-    req = urllib.request.Request(app["page"], headers={"User-Agent": "Mozilla/5.0"})
+def latest_apkcube_version(app, newest_listed):
+    """Newest version APKCube holds; with require_apkmirror, the newest one that Morphe Manager would download
+    from APKMirror. Returns None when there is nothing newer than newest_listed to add."""
+    key = os.environ.get("APKCUBE_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("APKCUBE_API_KEY is not set")
+    # The API's call for update checkers; costs 0 credits. Docs: https://apkcube.com/api/v1/openapi.json
+    req = urllib.request.Request(
+        "https://apkcube.com/api/v1/apps/availability",
+        data=json.dumps({"packageNames": [app["package"]]}).encode(),
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
+                 "User-Agent": "bump-app-versions"})
     with urllib.request.urlopen(req, timeout=30) as r:
-        html = r.read().decode("utf-8", "replace")
-    # Each entry looks like <... class="version">9.2.4.2644</...>.
-    versions = {v.strip() for v in re.findall(r'class="version"[^>]*>([^<]*)<', html)}
+        items = json.load(r)["items"]
+    versions = {v["versionName"] for i in items if i["packageName"] == app["package"] for v in i["versions"]}
     versions = sorted((v for v in versions if VERSION_RE.match(v)), key=vkey, reverse=True)
     if not versions:
-        raise RuntimeError(f"{app['name']}: no versions found on {app['page']}")
+        raise RuntimeError(f"no versions of {app['package']} on APKCube")
     for v in versions:
         if newest_listed and vkey(v) <= vkey(newest_listed):
             break
@@ -134,8 +148,8 @@ def latest_uptodown_version(app, newest_listed):
 def latest_version(app, newest_listed):
     if app["source"] == "github":
         return latest_github_version(app)
-    if app["source"] == "uptodown":
-        return latest_uptodown_version(app, newest_listed)
+    if app["source"] == "apkcube":
+        return latest_apkcube_version(app, newest_listed)
     return latest_feed_version(app)
 
 
@@ -156,32 +170,46 @@ def latest_feed_version(app):
     return max(versions, key=vkey)
 
 
+def add_new_version(src, app):
+    """Check one app. Returns (src, version), with version None when there is nothing to add."""
+    start = src.index(f"val {app['constant']} = Compatibility(")
+    end = src.index("\n    )", start)
+    block = src[start:end]
+    listed = re.findall(r'AppTarget\(version = "([^"]+)"', block)
+    newest_listed = max(listed, key=vkey) if listed else None
+    latest = latest_version(app, newest_listed)
+    if latest is None:
+        print(f"{app['name']}: nothing to add, newest supported {newest_listed}")
+        return src, None
+    print(f"{app['name']}: feed {latest}, newest supported {newest_listed}")
+    if newest_listed and vkey(latest) <= vkey(newest_listed):
+        return src, None
+    # Insert as the first entry of `targets = listOf(`, above any existing comments.
+    anchor = re.search(r"targets = listOf\(\n(\s*)", block)
+    if anchor is None:
+        raise RuntimeError(f"no `targets = listOf(` in {app['constant']}")
+    indent = anchor.group(1)
+    line = (f"// Added automatically when a new release appeared (not hand-tested).\n"
+            f'{indent}AppTarget(version = "{latest}"),\n{indent}')
+    block = block[:anchor.end()] + line + block[anchor.end():]
+    return src[:start] + block + src[end:], latest
+
+
 def main():
     src = open(CONSTANTS, encoding="utf-8").read()
     added = []
+    failed = []
     for app in APPS:
-        start = src.index(f"val {app['constant']} = Compatibility(")
-        end = src.index("\n    )", start)
-        block = src[start:end]
-        listed = re.findall(r'AppTarget\(version = "([^"]+)"', block)
-        newest_listed = max(listed, key=vkey) if listed else None
-        latest = latest_version(app, newest_listed)
-        if latest is None:
-            print(f"{app['name']}: nothing to add, newest supported {newest_listed}")
+        try:
+            src, version = add_new_version(src, app)
+        except Exception as e:
+            # Keep going, so one broken source doesn't hold back the other apps.
+            where = f" ({e.url})" if isinstance(e, urllib.error.HTTPError) else ""
+            print(f"::error::{app['name']}: {e}{where}")
+            failed.append(app["name"])
             continue
-        print(f"{app['name']}: feed {latest}, newest supported {newest_listed}")
-        if newest_listed and vkey(latest) <= vkey(newest_listed):
-            continue
-        # Insert as the first entry of `targets = listOf(`, above any existing comments.
-        anchor = re.search(r"targets = listOf\(\n(\s*)", block)
-        if anchor is None:
-            raise RuntimeError(f"{app['name']}: no `targets = listOf(` in {app['constant']}")
-        indent = anchor.group(1)
-        line = (f"// Added automatically when a new release appeared (not hand-tested).\n"
-                f'{indent}AppTarget(version = "{latest}"),\n{indent}')
-        block = block[:anchor.end()] + line + block[anchor.end():]
-        src = src[:start] + block + src[end:]
-        added.append((app, latest))
+        if version:
+            added.append((app, version))
 
     if added:
         open(CONSTANTS, "w", encoding="utf-8").write(src)
@@ -195,11 +223,12 @@ def main():
         with open(out, "a") as f:
             f.write(f"changed={'true' if added else 'false'}\n")
             f.write(f"message={msg}\n")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except Exception as e:
         print(f"error: {e}", file=sys.stderr)
         sys.exit(1)

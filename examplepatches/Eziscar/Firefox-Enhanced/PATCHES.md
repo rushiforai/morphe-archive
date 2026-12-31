@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.7** (`main`) · **45 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.1** (`main`) · **49 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -21,12 +21,14 @@
 | **Hide sponsored content** | Hides sponsored shortcuts, stories and suggestions. |
 | **Hold tabs button for new tab** | Holding the tabs button opens a new tab. Tapping it still opens the tabs. |
 | **Homepage menu, custom wallpapers and loading bar** | Homepage menu follows your menu choices, a Custom wallpaper section, and an optional thin loading bar along the address bar. |
+| **Landscape navigation bar** | Keeps the navigation bar filled in landscape, with three layouts. |
 | **Larger account row** | Bigger profile picture and email text on the account row in Settings. |
 | **Live alerts** | Shows downloads, private tabs and camera or microphone use as Android Live Updates (OnePlus Live Alerts). Needs Android 16 or newer. |
 | **Load shortcut icons** | Sharp shortcut icons that show at once from a saved copy and stay visible in light and dark mode. |
 | **Material You messages** | Shows short pop-up messages in your Material You colors, without the Firefox icon. |
 | **Option to remove menu labels** | Adds a switch under the hidden sections on the Customize menu screen that leaves only icons on the menu's icon rows. |
 | **Remove divider lines** | Removes the gray lines in Settings, on the toolbars and in other Compose screens. |
+| **Shortcuts page** | Turn shortcuts, their names and their circles on or off. |
 | **Smooth motion and suggestion cards** | Animated pages and toolbars, and address bar suggestions in Material You cards. |
 | **Smoother tab swipe** | A thinner gap, softer motion and matching bars when swiping between tabs. |
 | **Start with a new tab** | Adds an opening screen option that closes all previous tabs when Firefox starts. |
@@ -50,6 +52,7 @@
 | **Hide sponsored content** | Hides sponsored shortcuts, stories and suggestions. |
 | **Hold tabs button for new tab** | Holding the tabs button opens a new tab. Tapping it still opens the tabs. |
 | **Homepage menu, custom wallpapers and loading bar** | Homepage menu follows your menu choices, a Custom wallpaper section, and an optional thin loading bar along the address bar. |
+| **Landscape navigation bar** | Keeps the navigation bar filled in landscape, with three layouts. |
 | **Larger account row** | Bigger profile picture and email text on the account row in Settings. |
 | **Live alerts** | Shows downloads, private tabs and camera or microphone use as Android Live Updates (OnePlus Live Alerts). Needs Android 16 or newer. |
 | **Load shortcut icons** | Sharp shortcut icons that show at once from a saved copy and stay visible in light and dark mode. |
@@ -57,6 +60,7 @@
 | **Option to remove menu labels** | Adds a switch under the hidden sections on the Customize menu screen that leaves only icons on the menu's icon rows. |
 | **Regular Firefox name and icon** | Makes Nightly look like regular Firefox. |
 | **Remove divider lines** | Removes the gray lines in Settings, on the toolbars and in other Compose screens. |
+| **Shortcuts page** | Turn shortcuts, their names and their circles on or off. |
 | **Smooth motion and suggestion cards** | Animated pages and toolbars, and address bar suggestions in Material You cards. |
 | **Smoother tab swipe** | A thinner gap, softer motion and matching bars when swiping between tabs. |
 | **Start with a new tab** | Adds an opening screen option that closes all previous tabs when Firefox starts. |

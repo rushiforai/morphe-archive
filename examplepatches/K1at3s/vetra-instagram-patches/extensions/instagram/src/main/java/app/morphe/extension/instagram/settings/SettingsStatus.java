@@ -6,6 +6,7 @@
 
 package app.morphe.extension.instagram.settings;
 
+import app.morphe.extension.instagram.settings.preference.PortedFeatures;
 import android.content.Context;
 
 import app.morphe.extension.instagram.patches.customise.appicon.AppIcons;
@@ -105,7 +106,8 @@ public class SettingsStatus {
     public static void chatMediaWalk() { chatMediaWalk = true; }
     public static boolean chatReels = false;
     public static void chatReels() { chatReels = true; }
-    public static boolean dmSection(){ return markChatAsRead || unlimitedReplaysOnEphemeralMedia || saveDeletedMessages || inboxLock || hiddenChats || disableDisappearingMessagesGesture || sendKeyboardGifs || notesCustomTextColor || chatMediaWalk || chatReels ;}
+    public static boolean dmSection(){ return markChatAsRead || unlimitedReplaysOnEphemeralMedia || saveDeletedMessages || inboxLock || hiddenChats || disableDisappearingMessagesGesture || sendKeyboardGifs || notesCustomTextColor || chatMediaWalk || chatReels
+                || PortedFeatures.any(PortedFeatures.Page.DM);}
 
     //Story section
     public static boolean customiseStoryTimestamp = false;
@@ -143,7 +145,8 @@ public class SettingsStatus {
         roundedStoryCorners = true;
     }
     public static boolean storySection() {
-        return (customiseStoryTimestamp || viewStoryMentions || disableStoryFlipping || disableStorySwipeUpReply || loopStory || customiseStoryRingSize || hideStoryFollowButton || fixStoryPosition || roundedStoryCorners);
+        return (customiseStoryTimestamp || viewStoryMentions || disableStoryFlipping || disableStorySwipeUpReply || loopStory || customiseStoryRingSize || hideStoryFollowButton || fixStoryPosition || roundedStoryCorners)
+                || PortedFeatures.any(PortedFeatures.Page.STORY);
     }
 
     //Links section.
@@ -330,10 +333,12 @@ public class SettingsStatus {
                 || canChangeAppIcon(context);
     }
     public static boolean profileSection() {
-        return followBackIndicator || followListNonFollowerBadge;
+        return followBackIndicator || followListNonFollowerBadge
+                || PortedFeatures.any(PortedFeatures.Page.PROFILE);
     }
     public static boolean postsSection() {
-        return moreOptionsOnPost || improveImageViewing || copyCommentButton || commentTapNoReply || roundedPostCorners || carouselPeek;
+        return moreOptionsOnPost || improveImageViewing || copyCommentButton || commentTapNoReply || roundedPostCorners || carouselPeek
+                || PortedFeatures.any(PortedFeatures.Page.POSTS);
     }
 
     //Font section.
@@ -503,6 +508,8 @@ public class SettingsStatus {
         FLAGS.put(str("piko_category_rec_flags"),SettingsStatus.recommendedFlags);
         FLAGS.put(str("piko_custom_font"),SettingsStatus.customFont);
         FLAGS.put(str("piko_emoji_font"),SettingsStatus.customEmojiFont);
+
+        PortedFeatures.addStatus(FLAGS);
 
     }
 

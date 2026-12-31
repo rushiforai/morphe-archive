@@ -29,17 +29,21 @@ import java.util.logging.Logger
 // shows the map. Off until chosen in a Settings row that only cars with these functions show.
 //
 // - The turn: the guidance hands itself over at the end of every constructor (as for Traffic delay; both patches work alone
-//   and in either order). Maps' names for TurnReader (26.11.300005.E): the state's step, distances and times from the labels
-//   of its toString; the step's kind and side from its toString; its roundabout exit and sharpness from the code that turns
-//   a step into Android Automotive's maneuver ("generateManeuver()"), which reads only these two numbers of a step: the exit
-//   with a check for a negative one, the sharpness into its switches; the road from the step's one method for a cue and the
-//   method that the cue's toString prints as "name".
-// - Guidance on or off: the speed limit source's flag (hookGuidanceFlag).
+//   and in either order). Maps' names for TurnReader (26.11.300005.E): the state's step, distances, times and whether the
+//   car is on the route from the labels of its toString; the step's kind, its side, its text and the side of the traffic from
+//   its toString; its roundabout exit and sharpness from the code that turns a step into Android Automotive's maneuver
+//   ("generateManeuver()"), which reads only these two numbers of a step: the exit with a check for a negative one, the
+//   sharpness into its switches; the road from the step's one method for a cue and the method that the cue's toString prints
+//   as "name".
+// - Guidance on or off: the speed limit source's flag (hookGuidanceFlag). It goes with Maps' screen, so closing Maps is hooked
+//   apart: Maps' navigation service hears of each removed task and ends the guidance when the app has none left. The extension
+//   leaves the tasks out that our own patches add, and hears right before that end.
 // - The cluster map is EmbeddedClusterActivity, which Maps declares for Android Automotive's cluster. ClusterMap runs it in
 //   Maps' process without the system knowing it, so androidx's lifecycle class gets the steps the system would send, and
 //   androidx's count of the process' started and resumed activities (which only hears it stop) leaves it out: Maps would
 //   count as closed while it is open.
-// - Manifest: the permissions of BYD's instrument class, and "Display over other apps" for the map's window.
+// - Manifest: the permissions of BYD's instrument and head-up display classes, and "Display over other apps" for the map's
+//   window.
 // Required: the cluster activity as inspected (in Maps' own process), one class or method for each of the above, and names
 // that are the only ones in their class (the extension looks them up by name); else the patch fails.
 
@@ -47,6 +51,7 @@ private const val HUD_CLUSTER = "Lapp/morphe/extension/mapsautomotive/patches/Hu
 private const val CLUSTER_MAP = "Lapp/morphe/extension/mapsautomotive/patches/ClusterMap;"
 // Must match ClusterMap.ACTIVITY in the extension.
 private const val CLUSTER_SCREEN = "com.google.android.apps.gmm.car.embedded.auxiliarymap.EmbeddedClusterActivity"
+private const val NAVIGATION_SERVICE = "Lcom/google/android/libraries/geo/navcore/service/base/NavigationService;"
 private const val GENERATE_MANEUVER = "ProtoBasedNavStateGenerator.generateManeuver()"
 private const val LIFECYCLE_CALLBACKS = "Landroid/app/Application\$ActivityLifecycleCallbacks;"
 private const val ACTIVITY = "Landroid/app/Activity;"
@@ -55,6 +60,9 @@ private val screenPermissions = listOf(
     "android.permission.BYDAUTO_INSTRUMENT_COMMON",
     "android.permission.BYDAUTO_INSTRUMENT_GET",
     "android.permission.BYDAUTO_INSTRUMENT_SET",
+    "android.permission.BYDAUTO_WHUD_COMMON",
+    "android.permission.BYDAUTO_WHUD_GET",
+    "android.permission.BYDAUTO_WHUD_SET",
     "android.permission.SYSTEM_ALERT_WINDOW",
 )
 private val hudLogger = Logger.getLogger("app.morphe.patches.mapsautomotive.HudClusterPatch")
@@ -80,17 +88,20 @@ private val hudClusterManifestPatch = resourcePatch {
 val hudClusterPatch = bytecodePatch(
     name = "HUD and instrument cluster",
     description = "For BYD cars with a head-up display or an instrument cluster that takes navigation from apps (known from a " +
-        "Sealion 7, not tested on one yet). During guidance: the next turn on the HUD, and BYD's turn card or Google's map on the " +
-        "cluster. Off by default: choose in the HUD and instrument cluster row in Settings, which other cars do not show.",
+        "Sealion 7, where the HUD, the turn card and both maps on the cluster work). During guidance: " +
+        "the next turn on the HUD, and BYD's turn card or Google's map on the cluster. Off by default: choose in the HUD and " +
+        "instrument cluster row in Settings, which other cars do not show.",
     default = true,
 ) {
     compatibleWith(compatibility)
-    dependsOn(automotiveMicroGPatch, hudClusterManifestPatch)
+    dependsOn(automotiveMicroGPatch, hudClusterManifestPatch, mapsUnitsPatch)
 
     execute {
         requireExtensionMethod(HUD_CLUSTER, "onApplicationCreate", listOf("Landroid/app/Application;"), "V")
         requireExtensionMethod(HUD_CLUSTER, "onGuidance", listOf("Ljava/lang/Object;"), "V")
         requireExtensionMethod(HUD_CLUSTER, "guidance", listOf("Z"), "V")
+        requireExtensionMethod(HUD_CLUSTER, "tasksLeft", listOf("Ljava/util/List;"), "Ljava/util/List;")
+        requireExtensionMethod(HUD_CLUSTER, "closed", emptyList(), "V")
         requireExtensionMethod(HUD_CLUSTER, "getSettingsTitle", listOf("Landroid/content/Context;"), "Ljava/lang/String;")
         requireExtensionMethod(HUD_CLUSTER, "getSettingsSummary", listOf("Landroid/content/Context;"), "Ljava/lang/String;")
         requireExtensionMethod(HUD_CLUSTER, "getSettingsAction", listOf("Landroid/content/Context;", "Landroid/view/View;"), "Ljava/lang/Runnable;")
@@ -98,6 +109,7 @@ val hudClusterPatch = bytecodePatch(
 
         handOverTurns()
         hookGuidanceFlag(speedLimitSourceType(), "$HUD_CLUSTER->guidance(Z)V")
+        tellClosed()
         setHudResult("lifecycleCallbacks", lifecycleCallbacks())
         leaveOutOfCount()
         findHierarchyHook(APPLICATION_CLASS, "Maps application onCreate") {
@@ -142,6 +154,9 @@ private fun BytecodePatchContext.handOverTurns() {
             state.only(state.fieldAt("metersToNextStep", Opcode.IGET)),
             state.only(state.fieldAt("metersRemainingToNextDestination", Opcode.IGET)),
             state.only(seconds.singleOrNull() ?: fail("expected one method for the seconds in ${state.type}, found $seconds")),
+            state.only(state.fieldAt("isOnRoute", Opcode.IGET_BOOLEAN)),
+            state.only(state.fieldAt("hasEverBeenOnRoute", Opcode.IGET_BOOLEAN)),
+            state.only(state.fieldAt("metersRemaining", Opcode.IGET)),
         ).joinToString(" "),
     )
     setHudResult("stepNames", stepNames(classDefByOrNull(step.type) ?: fail("no step class ${step.type}")))
@@ -192,6 +207,8 @@ private fun BytecodePatchContext.stepNames(step: ClassDef): String {
     if (numbers.size != 2 || exits.size != 1 || sharpness.size != 1 || exits == sharpness) {
         fail("expected the exit and the sharpness in $site, found ${numbers.map { code[it].field()!!.name }}, exit $exits, sharpness $sharpness")
     }
+    val text = step.fieldAt("text", Opcode.IGET_OBJECT)
+    if (text.type != "Landroid/text/Spanned;") fail("the text of ${step.type} is a ${text.type}")
     return listOf(
         step.only(step.fieldAt("maneuverType", Opcode.IGET_OBJECT)),
         step.only(step.fieldAt("turnSide", Opcode.IGET_OBJECT)),
@@ -199,7 +216,35 @@ private fun BytecodePatchContext.stepNames(step: ClassDef): String {
         step.only(code[exits.single()].field()!!),
         step.only(cues.singleOrNull() ?: fail("expected one method for a cue in ${step.type}, found $cues")),
         cue.only(printed),
+        step.only(step.fieldAt("drivingSide", Opcode.IGET_OBJECT)),
+        step.only(text),
     ).joinToString(" ")
+}
+
+// Maps' look at the tasks left when one is removed, and after it its own end of the guidance: the one call with a boolean.
+private fun BytecodePatchContext.tellClosed() {
+    val removed = findHierarchyHook(NAVIGATION_SERVICE, "navigation service onTaskRemoved") {
+        it.name == "onTaskRemoved" && it.returnType == "V" && it.parameters() == listOf("Landroid/content/Intent;")
+    }
+    val code = removed.code()
+    val tasks = code.indices.filter { code[it].method()?.let { call -> call.definingClass == "Landroid/app/ActivityManager;" && call.name == "getAppTasks" } == true }
+    val ends = code.indices.filter { code[it].method()?.let { call -> call.returnType == "V" && call.parameterTypes.map { type -> type.toString() } == listOf("Z") } == true }
+    val list = tasks.singleOrNull()?.plus(1)
+    val end = ends.singleOrNull()
+    val targets = jumpTargets(removed, code)
+    val register = (list?.let { code.getOrNull(it) }?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction)?.registerA
+    if (list == null || register == null || register > 15 || end == null || end <= list || list + 1 in targets || end in targets) {
+        fail("expected one look at the tasks left and then one end of the guidance in $removed, found $tasks and $ends")
+    }
+    removed.addInstruction(end, "invoke-static {}, $HUD_CLUSTER->closed()V")
+    removed.addInstructions(
+        list + 1,
+        """
+            invoke-static {v$register}, $HUD_CLUSTER->tasksLeft(Ljava/util/List;)Ljava/util/List;
+            move-result-object v$register
+        """,
+    )
+    hudLogger.info("HUD and instrument cluster: $removed tells that Maps is closed")
 }
 
 // androidx's ReportFragment.LifecycleCallbacks: the only class of lifecycle callbacks that registers itself in an activity.

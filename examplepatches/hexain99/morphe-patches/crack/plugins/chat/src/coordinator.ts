@@ -5,12 +5,14 @@
 // what is still valid, asking each contributor that worked once more where its block goes, since the
 // work may have waited for the settings that say. A plan may then wait behind the chat's earlier messages, so the socket has it
 // confirmed as it leaves: a block whose plugin was switched off, left, or lost its input since is
-// taken out then. Between two drafts the coordinator holds no snapshot: each is read from a plugin's
+// taken out then. A block meant for the reply before the message goes into the message instead, when
+// its plugin offers that, only if that reply cannot take it: a write that failed may have gone through,
+// and the story would read the block twice. Between two drafts the coordinator holds no snapshot: each is read from a plugin's
 // own state.
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { REPLY_LIMIT } from './api.ts';
 import type { Block, Chat, Chip, Contributor, Draft, Fit, Room, Snapshot } from './api.ts';
-import { compose, reserved } from './compose.ts';
+import { compose, reserved, SEPARATOR } from './compose.ts';
 import type { Composition } from './compose.ts';
 import type { Write } from './messages.ts';
 import { errorMessage } from '../../lib/util.ts';
@@ -68,13 +70,19 @@ export interface CoordinatorDeps {
   ): ReadonlyArray<string>;
   /** A promise while the rooms' switches cannot be read yet, which a message going out waits for. Null once they can. */
   loading?(): Promise<unknown> | null;
-  /** Has the reply that the draft's message answers hold what the plugin writes. Rejects when it does not. */
+  /**
+   * Has the reply that the draft's message answers hold what the plugin writes. Resolves to false when
+   * there is no such reply or no space in it, and it holds nothing of the plugin. Rejects when it does
+   * not hold it for another reason, or that is not known.
+   */
   addToReply(
     pluginId: string,
     draft: Answering,
     write: Write,
     signal: AbortSignalLike,
-  ): Promise<void>;
+  ): Promise<boolean>;
+  /** How long a text the reply before the draft's message may be given, when the blocks of `replaced` leave it. 0 without such a reply. */
+  spaceInReply(draft: Draft, replaced: ReadonlyArray<string>): Promise<number>;
   warn(message: string): void;
 }
 
@@ -105,6 +113,12 @@ export interface Coordinator extends Omit<
   rerolling(room: Room, by: 'reroll' | 'autoPlay'): ReadonlyArray<string>;
   /** Tells a plugin what became of its block in a stored message. */
   tell(pluginId: string, event: Parameters<NonNullable<Contributor['edited']>>[0]): void;
+  /**
+   * Why picks meant for the reply before the draft's message would go nowhere: the reply cannot take
+   * them, and neither can the message. Null at once when the message can. Otherwise reads the reply,
+   * and resolves to null also when that fails or takes more than `SETTLE_MS`.
+   */
+  stranded(draft: Draft): Promise<Problem | null> | null;
   /**
    * What the room's switched-on contributors still work out for the draft its input holds.
    * Resolves when they are done or `SETTLE_MS` have passed. Null when nothing is being worked out.
@@ -242,11 +256,10 @@ export function createCoordinator(deps: CoordinatorDeps): Coordinator {
         ]
       : reported;
     const sent = !composition.held && !problems.length ? composition : null;
-    const included = new Map(
-      [...(sent?.blocks ?? []), ...(sent && !inReply.held ? inReply.blocks : [])].map((placed) => [
-        placed.id,
-        new Set(placed.block.chips.map((chip) => chip.id)),
-      ]),
+    const placed = new Map(
+      [...(sent?.blocks ?? []), ...(sent && !inReply.held ? inReply.blocks : [])].map(
+        ({ id, block }) => [id, block],
+      ),
     );
     const chips = [
       ...problems.flatMap((problem) =>
@@ -254,13 +267,12 @@ export function createCoordinator(deps: CoordinatorDeps): Coordinator {
           ? problem.picks.map((chip) => ({ pluginId: problem.pluginId, chip, included: false }))
           : [],
       ),
-      ...offers.flatMap(({ registration: { id }, snapshot }) =>
-        snapshot.chips.map((chip) => ({
-          pluginId: id,
-          chip,
-          included: included.get(id)?.has(chip.id) ?? false,
-        })),
-      ),
+      ...offers.flatMap(({ registration: { id }, snapshot }) => {
+        const block = placed.get(id);
+        const held = new Set(block?.chips.map((chip) => chip.id));
+        const shown = block?.left ? [...block.chips, ...block.left] : snapshot.chips;
+        return shown.map((chip) => ({ pluginId: id, chip, included: held.has(chip.id) }));
+      }),
     ];
     const cleanup = new Map(
       offers.map(({ registration, snapshot }) => [registration.id, snapshot.cleanup]),
@@ -384,16 +396,27 @@ export function createCoordinator(deps: CoordinatorDeps): Coordinator {
     }
   }
 
+  function unadded(registration: Registration, draft: Answering, why: string): void {
+    deps.warn(`Sending a message without the block of ${registration.id}: ${why}`);
+    tell(registration, {
+      room: draft.room,
+      messageId: (draft.kind === 'send' && draft.prevMessageId) || '',
+      what: 'unadded',
+    });
+  }
+
   /**
    * Has the reply before the draft's message hold the plan's blocks that go there, one after
-   * another, each in the space left. Resolves to those it holds.
+   * another, each in the space left. Resolves to those it holds, and to the offers it cannot take.
    */
   async function placeInReply(
     draft: Answering,
     offers: ReadonlyArray<Offer>,
-  ): Promise<Plan['onReply']> {
-    const placed: Array<Plan['onReply'][number]> = [];
-    for (const { registration, fit } of offers) {
+  ): Promise<{ onReply: Plan['onReply']; unplaced: ReadonlyArray<Offer> }> {
+    const onReply: Array<Plan['onReply'][number]> = [];
+    const unplaced: Array<Offer> = [];
+    for (const offer of offers) {
+      const { registration, fit } = offer;
       const { id, working } = registration;
       let block = null as Block | null;
       const write: Write = (maxLength) => {
@@ -408,34 +431,117 @@ export function createCoordinator(deps: CoordinatorDeps): Coordinator {
       });
       try {
         if (write(REPLY_LIMIT)) {
-          await Promise.race([deps.addToReply(id, draft, write, controller.signal), late]);
-          if (block) {
-            placed.push({ id, block });
+          const added = deps.addToReply(id, draft, write, controller.signal);
+          if (!(await Promise.race([added, late]))) {
+            unplaced.push(offer);
+          } else if (block) {
+            onReply.push({ id, block });
           }
         }
       } catch (error) {
-        deps.warn(`Sending a message without the block of ${id}: ${errorMessage(error)}`);
-        tell(registration, {
-          room: draft.room,
-          messageId: (draft.kind === 'send' && draft.prevMessageId) || '',
-          what: 'unadded',
-        });
+        unadded(registration, draft, errorMessage(error));
       } finally {
         clearTimeout(timer);
         working.delete(controller);
       }
     }
-    return placed;
+    return { onReply, unplaced };
   }
 
-  /** The plan, once the reply before the draft's message holds the blocks that go there. */
-  function place(draft: Draft, plan: Plan): Plan | Promise<Plan> {
-    const offers = (plan.composition ? sending.get(plan)?.offers : undefined)?.filter(
-      (offer) => offer.position === 'reply' && valid(offer, draft.room),
+  /** The offers, with those of `unplaced` as what they put into the message instead of the reply. */
+  function moved(
+    offers: ReadonlyArray<Offer>,
+    unplaced: ReadonlyArray<Offer>,
+  ): { offers: Array<Offer>; problems: Array<Problem> } {
+    const problems: Array<Problem> = [];
+    const made = offers.map((offer): Offer => {
+      const { id } = offer.registration;
+      try {
+        const snapshot = unplaced.includes(offer) ? offer.snapshot.inMessage?.() : null;
+        if (snapshot && 'problem' in snapshot) {
+          problems.push({ pluginId: id, kind: 'picks', ...snapshot });
+        } else if (snapshot) {
+          return { ...offer, snapshot, position: 'after', fit: snapshot.fit };
+        }
+      } catch (error) {
+        deps.warn(`${id} could not say what it adds to the message: ${errorMessage(error)}`);
+      }
+      return offer;
+    });
+    return { offers: made, problems };
+  }
+
+  /**
+   * The plan, once the reply before the draft's message holds the blocks that go there. What the reply
+   * cannot take goes into the message, unless picks would then not fit: a message that is on its way
+   * cannot be held, so it goes without that block, and with those of the other plugins.
+   */
+  async function placed(
+    draft: Answering,
+    plan: Plan,
+    base: string,
+    offers: ReadonlyArray<Offer>,
+  ): Promise<Plan> {
+    const { onReply, unplaced } = await placeInReply(
+      draft,
+      offers.filter((offer) => offer.position === 'reply' && valid(offer, draft.room)),
     );
-    return (draft.kind === 'send' || draft.kind === 'reroll') && offers?.length
-      ? placeInReply(draft, offers).then((onReply) => Object.assign(plan, { onReply }))
+    let made = plan;
+    if (unplaced.length) {
+      const instead = moved(offers, unplaced);
+      const other = leaving(draft, base, instead.offers, instead.problems);
+      made = other.composition ? other : plan;
+      for (const { registration } of unplaced) {
+        if (!made.composition?.blocks.some(({ id }) => id === registration.id)) {
+          unadded(registration, draft, 'the reply before it cannot take it, and neither can it');
+        }
+      }
+    }
+    return Object.assign(made, { onReply });
+  }
+  function place(draft: Draft, plan: Plan): Plan | Promise<Plan> {
+    const made = plan.composition ? sending.get(plan) : undefined;
+    return made &&
+      (draft.kind === 'send' || draft.kind === 'reroll') &&
+      made.offers.some((offer) => offer.position === 'reply' && valid(offer, draft.room))
+      ? placed(draft, plan, made.base, made.offers)
       : plan;
+  }
+
+  function stranded(draft: Draft): Promise<Problem | null> | null {
+    const { offers, problems } = gather(draft);
+    const replying = offers.filter(({ position }) => position === 'reply');
+    /** Why the message cannot go out when the reply does not take the blocks of `unplaced`. */
+    const heldBy = (unplaced: ReadonlyArray<Offer>): Problem | undefined => {
+      const instead = moved(offers, unplaced);
+      return settle(draft.original, instead.offers, instead.problems).problems[0];
+    };
+    if (problems.length || !replying.some((offer) => heldBy([offer]))) {
+      return null;
+    }
+    const ids = replying.map(({ registration }) => registration.id);
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(null), SETTLE_MS);
+      void deps
+        .spaceInReply(draft, ids)
+        .then((space) => {
+          let left = space;
+          const unplaced = replying.filter(({ fit }) => {
+            const block = left > 0 ? fit?.(left) : null;
+            left -= block ? block.text.length + SEPARATOR.length : 0;
+            return !block;
+          });
+          return heldBy(unplaced) ?? null;
+        })
+        .catch((error: unknown) => {
+          deps.warn(`Cannot tell whether the last reply takes the picks: ${errorMessage(error)}`);
+          return null;
+        })
+        .then((problem) => {
+          clearTimeout(timer);
+          resolve(problem);
+        });
+    });
   }
 
   return {
@@ -510,6 +616,7 @@ export function createCoordinator(deps: CoordinatorDeps): Coordinator {
       sendListeners.add(listener);
       return () => void sendListeners.delete(listener);
     },
+    stranded,
     settling(room) {
       const pending = supporting(room).flatMap(({ id, contributor }) => {
         try {

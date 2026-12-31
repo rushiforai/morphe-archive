@@ -37,7 +37,7 @@ public final class Curves {
         if (!style.equals("crossfade")) {
             // a late entry: A's trim from B's heard gain, as the engine plays it (Mix.planned)
             double late = m.inDelaySec > 0 && m.shape == null ? Math.min(m.inDelaySec, D) : 0;
-            float[][] s = late > 0 ? Mix.djShape(m.style, m.clash, D, m.bpm, m.swapAt, samples(D), late) : Mix.djShape(m, D, samples(D));
+            float[][] s = late > 0 ? Mix.djShape(m, D, samples(D), late) : Mix.djShape(m, D, samples(D));
             float[][] g = trimmed(m, s[0], s[1]);
             c.out.put("gain", points(g[1], D));
             c.in.put("gain", points(g[0], D));
@@ -45,7 +45,7 @@ public final class Curves {
             c.out.put("highpassHz", points(s[3], D));
             c.in.put("highpassHz", points(s[2], D));
         } else {
-            float[][] g = trimmed(m, equalPower(65, true), equalPower(65, false));
+            float[][] g = fades(m, D);
             c.out.put("gain", points(g[1], D));
             c.in.put("gain", points(g[0], D));
         }
@@ -137,6 +137,24 @@ public final class Curves {
             out[i] = (float) (gOut[i] * (1 + (go - 1) * ss));
         }
         return new float[][]{in, out};
+    }
+
+    /**
+     * The faders of a change without a beat match, {in, out}, planned and played: equal power, or (a change
+     * as radio does it) the next song at full level from its start, a sample at least every 12 ms so that
+     * rise stays that short; the playing one stays at full level for its lead, if it has one, then fades.
+     */
+    static float[][] fades(Planner.Plan m, double D) {
+        if (!m.segue) return trimmed(m, equalPower(65, true), equalPower(65, false));
+        int n = Math.max(256, (int) Math.ceil(D / 0.012));
+        double lead = Math.max(0, Math.min(m.leadSec, D - Planner.SEGUE_FADE_MIN_SEC));
+        float[] in = new float[n + 1], out = new float[n + 1];
+        for (int i = 0; i <= n; i++) {
+            double t = i / (double) n * D;
+            in[i] = (float) Math.min(1, t / 0.01);
+            out[i] = (float) Math.cos(Planner.clamp((t - lead) / (D - lead), 0, 1) * Math.PI / 2);
+        }
+        return trimmed(m, in, out);
     }
 
     /** A loop mix's curves, from its schedule (automix.js loopCurves). */

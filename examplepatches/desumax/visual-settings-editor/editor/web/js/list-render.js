@@ -121,7 +121,6 @@ import {
 } from "./list-glide.js";
 import { stripUnlock, withLock } from "./list-lock.js";
 import { pinDrawn } from "./list-pin.js";
-import { readyClear } from "./ready.js";
 import { renderSearch, searching } from "./list-search.js";
 import { afterBusy, fitSums } from "./interactions.js";
 import { SIZE_MS, sizeAnim, sizeSnap } from "./select.js";
@@ -818,7 +817,6 @@ function settleLocks(list, { lockedWas, quietWas, unlockedWas, notesWere }) {
 }
 function renderList() {
   if (searching) return renderSearch();
-  if (lastVis.sec === section) readyClear(); // (something changed: the screens drawn ahead may show it too)
   const m = MEMBERS[section];
   holdRelocks(m);
   const parts = []; // a heading's markup, or a group as an array of its cards' markup (see paintList)

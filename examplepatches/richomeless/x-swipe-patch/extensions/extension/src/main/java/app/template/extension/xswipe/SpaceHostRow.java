@@ -11,7 +11,8 @@ import java.util.Map;
 
 /**
  * Gives the host and co-hosts of a Space their own centered row.
- * Obfuscated names are for X 12.53.0-prod.01.
+ * Participant role field d is the same in X 12.53.0-prod.01 and 12.54.3-prod.01;
+ * the compose graphics names that moved have fallbacks below.
  */
 public final class SpaceHostRow {
     private static final String TAG = "XSpaceHostRow";
@@ -70,7 +71,16 @@ public final class SpaceHostRow {
                 block = block(loader, function, shift);
                 BLOCKS.put(shift, block);
             }
-            return loader.loadClass("androidx.compose.ui.graphics.n0")
+            // Modifier.graphicsLayer: ui/graphics/n0.u in 12.53, m0.u in
+            // 12.54.3. The other class has no such method in either version.
+            Class<?> graphics;
+            try {
+                graphics = loader.loadClass("androidx.compose.ui.graphics.n0");
+                graphics.getMethod("u", loader.loadClass("androidx.compose.ui.Modifier"), function);
+            } catch (NoSuchMethodException e) {
+                graphics = loader.loadClass("androidx.compose.ui.graphics.m0");
+            }
+            return graphics
                     .getMethod("u", loader.loadClass("androidx.compose.ui.Modifier"), function)
                     .invoke(null, modifier, block);
         } catch (Throwable t) {
@@ -89,11 +99,17 @@ public final class SpaceHostRow {
                     try {
                         Object scope = args[0];
                         // r: the layer's size (width in the high bits). u: layout direction, 1 = RTL.
+                        // Field layout is identical in both versions.
                         long size = scope.getClass().getField("r").getLong(scope);
                         float width = Float.intBitsToFloat((int) (size >>> 32));
                         Enum<?> direction = (Enum<?>) scope.getClass().getField("u").get(scope);
                         float x = cells * width * (direction.ordinal() == 1 ? -1 : 1);
-                        scope.getClass().getMethod("z", float.class).invoke(scope, x);
+                        // setTranslationX: z(float) in 12.53, y(float) in 12.54.3.
+                        try {
+                            scope.getClass().getMethod("z", float.class).invoke(scope, x);
+                        } catch (NoSuchMethodException e) {
+                            scope.getClass().getMethod("y", float.class).invoke(scope, x);
+                        }
                     } catch (Throwable t) {
                         Log.e(TAG, "layer", t);
                     }

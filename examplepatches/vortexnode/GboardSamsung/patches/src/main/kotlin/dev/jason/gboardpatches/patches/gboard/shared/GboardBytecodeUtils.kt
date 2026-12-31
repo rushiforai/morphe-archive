@@ -171,10 +171,13 @@ private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
         }
     }
     val code = checkNotNull(implementation)
+    if (code.tryBlocks.isNotEmpty()) {
+        // Morphe Patcher 2.10.0+ natively preserves .catch/.catchall directives from addInstructions().
+        return
+    }
     check(instructionCount == code.instructions.size) {
         "Helper catch label/instruction layout drift: $definingClass->$name"
     }
-    check(code.tryBlocks.isEmpty()) { "Helper assembler already supplied exception metadata" }
     catches.forEach { match ->
         fun index(group: Int): Int = checkNotNull(labels[match.groupValues[group]]) {
             "Undefined helper catch label: ${match.groupValues[group]}"

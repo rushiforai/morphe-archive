@@ -58,20 +58,37 @@ class LocketThemePaletteTest {
     void backgroundAndSurfaceFadesMatchPatchRenderingPolicy() {
         LocketThemePalette stock = LocketThemePalette.stock();
         // Equivalent opaque HSV + blend anchors, without Android Color's mocked JVM methods.
-        assertEquals(0xff090909, stock.fadeBackground());
+        assertEquals(0xff141414, stock.fadeBackground());
+        assertEquals(0xff000000, stock.fadeBackground(0xff000000));
+        assertEquals(0xffe0e0e0, stock.fadeBackground(0xffffffff));
+        assertEquals(0xff5de05d, stock.fadeBackground(0xff00ff00));
+        assertEquals(0xff5d5de0, stock.fadeBackground(0xff0000ff));
         assertEquals(0xff161618, stock.deepSurface());
         assertEquals(0xffad7f08, stock.accentSurface());
         assertEquals(0xff201d16, stock.accentBorder());
         assertFalse(stock.withBackgroundFade(false).isBackgroundFadeEnabled());
         assertEquals(0xff060505, stock.withBackgroundFade(false).fadeBackground(0xff060505));
-        assertEquals(stock.deepSurface(), stock.withSurfaceFade(false).accentSurface());
+        assertEquals(stock.getSurfaceColor(), stock.withSurfaceFade(false).accentSurface());
         assertEquals(LocketThemePalette.blend(LocketThemePalette.STOCK_SURFACE,
                 stock.getBackgroundColor(), .8f),
                 stock.withSurfaceFade(false).accentBorder());
-        assertEquals(0xffe0e23e,
+        assertEquals(0xffe0bc5d,
                 stock.withBackgroundColor(stock.getAccentColor()).fadeBackground());
         assertEquals(stock.getAccentColor(),
                 stock.withBackgroundFade(false).fadeBackground(stock.getAccentColor()));
+    }
+
+    @Test
+    void gradientSpansBothCornersWithoutDistortingTheAngle() {
+        double diagonal = Math.sqrt(.5);
+        for (int width : new int[]{100, 200}) {
+            int height = 300 - width;
+            assertEquals(75f, LocketThemePalette.gradientOffset(diagonal, diagonal, width, height), .001f);
+            assertEquals(75f, LocketThemePalette.gradientOffset(diagonal, diagonal, height, width), .001f);
+            assertEquals(-75f, LocketThemePalette.gradientOffset(-diagonal, diagonal, width, height), .001f);
+            assertEquals(width / 2f, LocketThemePalette.gradientOffset(1, 0, width, height), .001f);
+            assertEquals(0f, LocketThemePalette.gradientOffset(0, 1, width, height), .001f);
+        }
     }
 
     @Test
@@ -108,7 +125,8 @@ class LocketThemePaletteTest {
         assertEquals(0x80123456, LocketThemePalette.parseColor("#80123456"));
         assertEquals("#ff123456", LocketThemePalette.colorString(0xff123456));
         for (String invalid : new String[]{null, "", "#fff", "0x123456", "#12345g",
-                "#1234567", "#123456789", "12 345678", "#123456\n90"}) {
+                "#1234567", "#123456789", "12 345678", "#123456\n90", "#-00001",
+                "+12345", "#-0123456", "+0123456", "#１２３４５６"}) {
             assertNull(LocketThemePalette.parseColor(invalid));
         }
         assertThrows(IllegalArgumentException.class, () -> LocketThemePalette.stock()

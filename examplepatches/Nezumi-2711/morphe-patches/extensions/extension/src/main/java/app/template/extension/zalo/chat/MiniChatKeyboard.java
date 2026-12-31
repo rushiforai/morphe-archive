@@ -26,7 +26,7 @@ public final class MiniChatKeyboard {
 
     private static final WeakHashMap<View, Boolean> imeVisible = new WeakHashMap<>();
 
-    /** Hooked right after {@code ChatFrameLayout}'s super constructor; does nothing in the normal chat. */
+    /** Hooked in the constructors of {@code ChatFrameLayout} and of the mini chat's frame; does nothing in the normal chat. */
     public static void attach(View chatFrame) {
         try {
             if (Build.VERSION.SDK_INT < 30 || isActivityContext(chatFrame.getContext())) return;

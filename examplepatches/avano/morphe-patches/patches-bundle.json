@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-11-11T10:25:03",
-  "description": "## 1.0.0 (2026-11-11)\n\n### ✨ New Features\n\n* Add DisableAndroidAutoTurnByTurn ([695e2d6](https://github.com/avano/morphe-patches/commit/695e2d66249469a05cc838403385f452ab3b26c3))",
-  "download_url": "https://github.com/avano/morphe-patches/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "created_at": "2026-12-30T09:39:26",
+  "description": "## [1.1.0](https://github.com/avano/morphe-patches/compare/v1.0.0...v1.1.0) (2026-12-30)\n\n### ✨ New Features\n\n* Waze: Support any version ([46d63f3](https://github.com/avano/morphe-patches/commit/46d63f37c6178e557f8e90f97ad83109f19da99c))",
+  "download_url": "https://github.com/avano/morphe-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "public_key": "kENWMQgBnlpx6EWEby8SKTVE6b0zikQR6FF8fLD8JyU="
 }

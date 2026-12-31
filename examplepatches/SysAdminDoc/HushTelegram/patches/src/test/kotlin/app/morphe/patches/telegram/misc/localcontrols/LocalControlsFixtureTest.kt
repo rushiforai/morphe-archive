@@ -24,6 +24,7 @@ import app.morphe.patches.telegram.misc.doubletap.*
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.telegram.misc.ids.*
+import app.morphe.patches.telegram.misc.numbers.isShortNumber
 import app.morphe.patches.telegram.misc.paste.*
 import app.morphe.util.ControlFlow
 import app.morphe.util.call
@@ -137,7 +138,7 @@ class LocalControlsFixtureTest {
             val special = context.resolveSpecialContacts().first!!
             // So do member join dates', which the member list test below holds to the stock code.
             val hooked = setOf(plan.method, special.putUser, special.updates) + context.resolveMemberJoinDates().first!!.methods +
-                context.resolveForwardDates().first!!.methods +
+                context.resolveForwardDates().first!!.methods + context.resolveForwardCounts().first!!.method +
                 // And file sizes on media, which MediaSizesFixtureTest holds to it.
                 context.resolveMediaSizes().first!!.methods +
                 // And Rename on this phone's, which LocalNamesFixtureTest holds to the stock code.
@@ -389,6 +390,7 @@ class LocalControlsFixtureTest {
             val stock = plan.methods.associate { key(it) to ImmutableMethod.of(it) }
             val sites = plan.methods.associate { key(it) to plan.sites(it) }
             val hooked = setOf(local, special.putUser, special.updates) + plan.methods + context.resolveForwardDates().first!!.methods + context.resolveMediaSizes().first!!.methods +
+                context.resolveForwardCounts().first!!.method +
                 context.resolveLocalNames().first!!.methods + context.resolveProfileNamePress(context.resolveLocalIds()).first!!.method +
                 context.resolvePackCreator(context.resolveLocalIds()).first!!.methods
             val untouched = hostState(build, context, hooked)
@@ -547,6 +549,7 @@ class LocalControlsFixtureTest {
             val stock = plan.methods.associate { key(it) to ImmutableMethod.of(it) }
             val sites = plan.methods.associate { key(it) to plan.sites(it) }
             val hooked = setOf(local, special.putUser, special.updates) + joinDates.methods + plan.methods + context.resolveLocalNames().first!!.methods + context.resolveMediaSizes().first!!.methods +
+                context.resolveForwardCounts().first!!.method +
                 context.resolveProfileNamePress(context.resolveLocalIds()).first!!.method + context.resolvePackCreator(context.resolveLocalIds()).first!!.methods
             val untouched = hostState(build, context, hooked)
             assertEquals(emptyList<String>(), idWarnings { showLocalIdsPatch.execute(context) })
@@ -606,6 +609,63 @@ class LocalControlsFixtureTest {
             assertEquals(listOf("$FD_MESSAGE->messageOwner:$FD_TL_MESSAGE", "$FD_TL_MESSAGE->fwd_from:$FD_FWD_HEADER", "$FD_FWD_HEADER->date:I"),
                 listOf(date[3], date[5], date[7]).map { it.controlRef() })
             assertFalse(date.any { it.call() != null })
+            assertEquals("${build.name}: every other host method keeps its code", untouched, hostState(build, context, hooked))
+            flags(context, ID_FLAGS + "specialContacts" + "localNames" + "profileNamePress", true)
+        }
+    }
+
+    @Test fun `a channel post's view count passes through the forward count hook before the cell keeps it`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build)
+            val local = context.resolveLocalIds().method
+            val special = context.resolveSpecialContacts().first!!
+            val (found, missing) = context.resolveForwardCounts()
+            assertNull("${build.name}: $missing", missing)
+            val plan = found!!
+            val case = "${build.name}: ${key(plan.method)}"
+            val stock = ImmutableMethod.of(plan.method)
+            val hooked = setOf(local, special.putUser, special.updates, plan.method) + context.resolveMemberJoinDates().first!!.methods +
+                context.resolveForwardDates().first!!.methods + context.resolveLocalNames().first!!.methods + context.resolveMediaSizes().first!!.methods +
+                context.resolveProfileNamePress(context.resolveLocalIds()).first!!.method + context.resolvePackCreator(context.resolveLocalIds()).first!!.methods
+            val untouched = hostState(build, context, hooked)
+            assertEquals(emptyList<String>(), idWarnings { showLocalIdsPatch.execute(context) })
+
+            // Stock: the views are read off the message's TLRPC message, written as a short number and kept on the cell as text.
+            val before = stock.controlBody()
+            assertEquals(case, listOf(FD_MESSAGE), plan.method.origParameterTypes)
+            val read = before.indexOfFirst { it.opcode == Opcode.IGET && it.controlRef() == FC_VIEWS }
+            // The TLRPC message the views come from is the last one loaded into that register before the read, off the hooked message.
+            val owner = (read - 1 downTo 0).first { before[it].opcode.setsRegister() && before[it].namedRegisters().first() == before[read].namedRegisters()[1] }
+            assertEquals(case, FC_MESSAGE_OWNER, before[owner].controlRef())
+            assertEquals(case, plan.message, before[owner].namedRegisters()[1])
+            assertTrue(case, (read until plan.at).any { before[it].call()?.isShortNumber() == true })
+            assertEquals(case, Opcode.IPUT_OBJECT, before[plan.at].opcode)
+            assertEquals(case, plan.text, before[plan.at].namedRegisters()[0])
+            assertEquals(case, "Ljava/lang/String;", before[plan.at].controlField()!!.type)
+            assertEquals(case, plan.method.definingClass, before[plan.at].controlField()!!.definingClass)
+            assertTrue(case, (owner + 1 until plan.at).none { before[it].opcode.setsRegister() && before[it].namedRegisters().first() == plan.message })
+
+            // Patched: the hook takes the message and the text and answers the text the cell keeps; nothing else moves.
+            assertStockAt(case, stock, plan.method, mapOf(plan.at to 2))
+            val after = plan.method.controlBody()
+            assertEquals(case, FC_VIEWS_HOOK, after[plan.at].controlRef())
+            assertEquals(case, listOf(plan.message, plan.text), after[plan.at].namedRegisters())
+            assertEquals(case, Opcode.MOVE_RESULT_OBJECT, after[plan.at + 1].opcode)
+            assertEquals(case, listOf(plan.text), after[plan.at + 1].namedRegisters())
+            assertEquals(case, Opcode.IPUT_OBJECT, after[plan.at + 2].opcode)
+
+            // The count is the post's own, else 0, and it's written by the formatter the views use.
+            val forwards = context.tgMutableClassDefBy(FORWARD_COUNTS).methods.single { it.origName == "forwards" }.controlBody()
+            assertEquals(listOf(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.IGET,
+                Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN), forwards.map { it.opcode })
+            assertEquals(listOf(FC_MESSAGE_OWNER, FC_FORWARDS), listOf(forwards[3], forwards[5]).map { it.controlRef() })
+            val count = context.tgMutableClassDefBy(FORWARD_COUNTS).methods.single { it.origName == "shortCount" }.controlBody()
+            assertEquals(listOf(Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), count.map { it.opcode })
+            assertTrue(case, count[1].call()!!.isShortNumber())
+            val types = count[1].call()!!.parameterTypes.map { it.toString() }
+            // The count goes where the int is and null where the array is, whichever order this build takes them in.
+            assertEquals(case, types.indexOf("I"), count[1].namedRegisters().indexOf(1))
+            assertEquals(case, types.indexOf("[I"), count[1].namedRegisters().indexOf(0))
             assertEquals("${build.name}: every other host method keeps its code", untouched, hostState(build, context, hooked))
             flags(context, ID_FLAGS + "specialContacts" + "localNames" + "profileNamePress", true)
         }
@@ -978,7 +1038,7 @@ class LocalControlsFixtureTest {
     companion object {
         private val HOSTS = mutableMapOf<String, SoftReference<List<ClassDef>>>()
         private val PASTE_FLAGS = listOf("normalPaste", "composePlainPaste", "captionPlainPaste")
-        private val ID_FLAGS = listOf("showLocalIds", "profileLocalIds", "registrationDate", "memberJoinDates", "forwardDates", "mediaSizes", "adminList", "packCreator")
+        private val ID_FLAGS = listOf("showLocalIds", "profileLocalIds", "registrationDate", "memberJoinDates", "forwardDates", "forwardCounts", "mediaSizes", "adminList", "packCreator")
         private val REACTION_FLAGS = listOf("disableDoubleTapReactions", "chatDoubleTapReaction", "previewDoubleTapReaction")
         private val REACTION_CHOICE_FLAGS = listOf("reactionRows", "reactionPicker", "reactionChats")
         private const val OVERFLOW_ICON = "Lorg/telegram/messenger/R\$drawable;->ic_ab_other:I"

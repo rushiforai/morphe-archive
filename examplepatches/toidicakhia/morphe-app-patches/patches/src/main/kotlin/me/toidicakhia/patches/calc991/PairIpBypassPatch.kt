@@ -2,55 +2,35 @@ package me.toidicakhia.patches.calc991
 
 import app.morphe.patcher.patch.*
 
-import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableStringEncodedValue
-import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue
-import java.util.*
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
+import me.toidicakhia.patches.pairip.PairIpUniversalSignatureCheckFingerprint
+import me.toidicakhia.patches.pairip.PairIpUniversalStartupLaunchFingerprint
+import me.toidicakhia.patches.pairip.PairIpUniversalVmInvokeFingerprint
+import me.toidicakhia.patches.pairip.PairIpUniversalVmStaticInitFingerprint
+import me.toidicakhia.patches.pairip.bakePairIpVmStrings
+import me.toidicakhia.patches.pairip.findPairIpBridgeClasses
+import me.toidicakhia.patches.pairip.loadBundledPairIpVmStrings
+import me.toidicakhia.patches.pairip.restorePairIpBridgeMethods
 import me.toidicakhia.patches.shared.Constants.CALC991_APKS_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.CALC991_COMPATIBILITY
 
-private const val HELPER = "Lme/toidicakhia/extension/calc991/Calc991Helper;"
-private const val VM_STRINGS_RESOURCE = "calc991/vm-strings.tsv"
+private const val PATCH_NAME = "Calc991 Bypass PairIP"
 
 /**
- * A static String field that PairIP's startup VM populated at runtime.
+ * CalcES 7.8.4.99 ships PairIP 2.x: a modified `Application` wrapper, a
+ * native interpreter (`libpairipcore.so`), a Play licensing client, signature
+ * verification and 16 lifecycle methods whose bodies live in an encrypted
+ * startup asset. A re-signed APK aborts with SIGSEGV inside libpairipcore.so
+ * as soon as the startup program runs.
  *
- * [value] is stored base64-encoded because the original values contain tabs,
- * newlines, quotes and non-ASCII text. The resource format is one row per
- * field: `class descriptor<TAB>field name<TAB>base64(value)`.
+ * This patch stubs the signature check and the VM entry points (never loading
+ * libpairipcore.so), bakes the 1,475 VM-populated static strings (captured in
+ * `pairip/vm-strings/advanced.scientific.calculator.calc991.plus.tsv`) into
+ * the dex, and inlines the 16 `...$c20200603xx` bridge methods - read from
+ * the APK's encrypted startup asset at patch time - over the reflective
+ * stubs. No bridge dex or runtime helper is shipped.
  */
-private data class VmString(val type: String, val name: String, val value: String)
-
-private fun readVmStrings(): List<VmString> {
-    val stream = VmString::class.java.getResourceAsStream("/$VM_STRINGS_RESOURCE")
-        ?: error("Missing patch resource $VM_STRINGS_RESOURCE")
-    return stream.bufferedReader(Charsets.UTF_8).useLines { lines ->
-        lines.filter { it.isNotBlank() }.map { line ->
-            val parts = line.split('\t')
-            require(parts.size == 3) { "Malformed VM string row: $line" }
-            VmString(type = parts[0],
-                name = parts[1], value = String(Base64.getDecoder().decode(parts[2]), Charsets.UTF_8))
-        }.toList()
-    }
-}
-
-/**
- * Bakes the VM-populated strings into their dex fields as initial values.
- * This is what lets the app run without the PairIP startup VM.
- */
-private fun bakeVmStrings() {
-    readVmStrings().groupBy { it.type }.forEach { (type, entries) ->
-        val mutableClass = mutableClassDefByOrNull(type)
-            ?: error("VM string holder not found: $type")
-        entries.forEach { vmString ->
-            val field = mutableClass.fields.firstOrNull { it.name == vmString.name }
-                ?: error("VM string field not found: $type->${vmString.name}")
-            field.initialValue = MutableStringEncodedValue(
-                ImmutableStringEncodedValue(vmString.value),
-            )
-        }
-    }
-}
-
 @Suppress("unused")
 val pairIpBypassPatch = patch(
     name = "Bypass PairIP",
@@ -59,30 +39,45 @@ val pairIpBypassPatch = patch(
 ) {
     compatibleWith(CALC991_COMPATIBILITY, CALC991_APKS_COMPATIBILITY)
 
-    extendWith("extensions/extension.mpe")
-    // Synthesized by the PairIP VM at runtime and loaded through
-    // InMemoryDexClassLoader. The app's reflective lifecycle handles point at
-    // these 16 bridge classes, so they must exist in the APK.
-    extendWith("calc991/vm-bridge.dex")
-
     execute {
         // The VM used to decrypt and populate the app's static string fields
         // during startup. Bake those values into the dex instead.
-        bakeVmStrings()
+        val vmStrings = loadBundledPairIpVmStrings(packageMetadata.packageName)
+            ?: throw PatchException(
+                "$PATCH_NAME: missing pairip/vm-strings/${packageMetadata.packageName}.tsv",
+            )
+        bakePairIpVmStrings(vmStrings, PATCH_NAME)
 
         // The native interpreter aborts with SIGSEGV on a re-signed APK, so
-        // the VM entry point becomes a no-op. The startup state is restored
-        // by the helper calls below; the background call sites discard the
-        // null result or tolerate it.
-        prependInstructions(PairIpVmInvokeFingerprint, "const/4 v0, 0x0\nreturn-object v0")
+        // the VM entry point returns null instead of executing. The
+        // background call sites discard the null result or tolerate it.
+        PairIpUniversalVmInvokeFingerprint.match().method.addInstructions(
+            0,
+            "const/4 v0, 0x0\nreturn-object v0",
+        )
 
         // Skip loading libpairipcore.so: executeVM() above is its only user.
-        prependInstructions(PairIpVmStaticInitFingerprint, "return-void")
+        PairIpUniversalVmStaticInitFingerprint.match().method.addInstructions(0, "return-void")
 
-        prependInstructions(PairIpStartupLaunchFingerprint, "invoke-static {}, $HELPER->initVmState()V")
+        // StartupLauncher.launch runs the encrypted startup program; without
+        // the VM it has nothing to launch.
+        PairIpUniversalStartupLaunchFingerprint.match().method.addInstructions(0, "return-void")
 
-        // initVmState() is idempotent and makes sure the reflective handles
-        // exist even if StartupLauncher never ran in this process.
-        prependInstructions(PairIpSignatureCheckFingerprint, "invoke-static {}, $HELPER->initVmState()V\nreturn-void")
+        // SignatureCheck.verifyIntegrity is called from PairIP's
+        // Application.attachBaseContext before the original Application runs;
+        // it would throw SignatureTamperedException on a re-signed APK.
+        PairIpUniversalSignatureCheckFingerprint.match().method.addInstructions(0, "return-void")
+
+        // The VM-extracted lifecycle methods are stored in the bridge dex
+        // embedded in the encrypted startup asset. Read it from the APK being
+        // patched and replace the reflective stubs with the real bodies.
+        val bridgeClasses = findPairIpBridgeClasses()
+        if (bridgeClasses.isEmpty()) {
+            throw PatchException(
+                "$PATCH_NAME: PairIP bridge classes not found in the startup asset; " +
+                    "calc991 7.8.4.99 is expected to contain 16 ...\$c20200603xx bridge classes.",
+            )
+        }
+        restorePairIpBridgeMethods(bridgeClasses, PATCH_NAME)
     }
 }

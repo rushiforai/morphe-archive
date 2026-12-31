@@ -3,7 +3,7 @@
  * https://github.com/ineednotitle/Proteus-Patches
  *
  * Ported from the Trakt "Unlock VIP" patch in Proteus-Patches (GPLv3),
- * re-resolved for 3.34.2.
+ * re-resolved for 3.34.3.
  */
 
 package dev.hyzor.patches.trakt.vip
@@ -24,7 +24,7 @@ import dev.hyzor.patches.util.getReference
 
 /**
  * Trakt's VIP state lives in one field: `User.h` (`isVip`). The parsed account is the only
- * source, and every VIP surface reads that boolean off the `User` (19 read sites in 3.34.2,
+ * source, and every VIP surface reads that boolean off the `User` (19 read sites in 3.34.3,
  * including `User.d()`, which is `isVip || isVipEp || isVipOg`).
  *
  * ### Why both constructors

@@ -15,7 +15,7 @@ public final class RamblerRowSwipeGesture {
     private static final int STATE_IDLE = 0, STATE_TRACKING = 1, STATE_HOLDING = 2, STATE_CONSUMED = 3, STATE_DISQUALIFIED = 4;
 
     private int state = STATE_IDLE, pointerId = -1;
-    private float startX, startY, lastX, keyWidthPx, keyHeightPx;
+    private float startX, startY, lastX, keyWidthPx, keyHeightPx, consumedSpacebarThresholdPx;
     private long downTimeMs;
     private boolean spacebarMode, spacebarRidmikFullWidth, hasLeftTouchSlop;
 
@@ -47,7 +47,10 @@ public final class RamblerRowSwipeGesture {
     public boolean isSpacebarMode() { return spacebarMode; }
 
     public MoveOutcome onMove(int id, float x, float y, long eventTime, float density, float touchSlop, long longPressTimeout) {
-        if (state == STATE_CONSUMED) return MoveOutcome.SWALLOW_CONSUMED;
+        if (state == STATE_CONSUMED) {
+            if (spacebarMode && spacebarRidmikFullWidth && id == pointerId) lastX = x;
+            return MoveOutcome.SWALLOW_CONSUMED;
+        }
         if ((state != STATE_TRACKING && state != STATE_HOLDING) || id != pointerId) return MoveOutcome.PASS_THROUGH;
 
         lastX = x;
@@ -80,7 +83,10 @@ public final class RamblerRowSwipeGesture {
                 : Math.max(TRIGGER_MIN_DP * safeDensity, keyWidthPx * TRIGGER_KEY_WIDTHS);
         if (absDx >= triggerDistance && absDx >= absDy * triggerRatio) {
             state = STATE_CONSUMED;
-            if (spacebarMode && spacebarRidmikFullWidth) return MoveOutcome.SWALLOW_CONSUMED;
+            if (spacebarMode && spacebarRidmikFullWidth) {
+                consumedSpacebarThresholdPx = triggerDistance;
+                return MoveOutcome.SWALLOW_CONSUMED;
+            }
             return dx < 0f ? MoveOutcome.TRIGGER_LEFT : MoveOutcome.TRIGGER_RIGHT;
         }
         if (absDx > safeSlop && absDx >= absDy * holdRatio) {
@@ -92,7 +98,10 @@ public final class RamblerRowSwipeGesture {
 
     public boolean isConsumed() { return state == STATE_CONSUMED; }
     /** Spacebar swipes commit the language switch on finger-up, matching Ridmik's LatinIME behaviour. */
-    public boolean isSpacebarSwipeReady() { return spacebarMode && spacebarRidmikFullWidth && state == STATE_CONSUMED; }
+    public boolean isSpacebarSwipeReady() {
+        return spacebarMode && spacebarRidmikFullWidth && state == STATE_CONSUMED
+                && Math.abs(lastX - startX) >= consumedSpacebarThresholdPx;
+    }
     public int spacebarSwipeDirection() { return lastX < startX ? -1 : (lastX > startX ? 1 : 0); }
     public boolean isDisqualified() { return state == STATE_DISQUALIFIED; }
     public boolean isTrackingOrHolding() { return state == STATE_TRACKING || state == STATE_HOLDING; }
@@ -101,7 +110,7 @@ public final class RamblerRowSwipeGesture {
     public void reset() {
         state = STATE_IDLE;
         pointerId = -1;
-        startX = startY = lastX = keyWidthPx = keyHeightPx = 0f;
+        startX = startY = lastX = keyWidthPx = keyHeightPx = consumedSpacebarThresholdPx = 0f;
         downTimeMs = 0L;
         spacebarMode = spacebarRidmikFullWidth = hasLeftTouchSlop = false;
     }

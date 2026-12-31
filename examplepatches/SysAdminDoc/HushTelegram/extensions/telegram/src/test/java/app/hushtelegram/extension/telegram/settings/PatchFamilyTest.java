@@ -95,6 +95,7 @@ public class PatchFamilyTest {
         Settings.REGISTRATION_DATE.resetToDefault();
         Settings.MEMBER_JOIN_DATES.resetToDefault();
         Settings.FORWARD_DATES.resetToDefault();
+        Settings.FORWARD_COUNTS.resetToDefault();
         Settings.MEDIA_SIZES.resetToDefault();
         Settings.STICKER_SIZES.resetToDefault();
         Settings.SPECIAL_CONTACTS.resetToDefault();
@@ -142,6 +143,7 @@ public class PatchFamilyTest {
         Settings.LIMIT_60_HZ.resetToDefault();
         Settings.PHONE_LAYOUT.resetToDefault();
         Settings.VOICE_ONE_AT_A_TIME.resetToDefault();
+        Settings.PROFILE_MUSIC_KEEPS_PLAYING.resetToDefault();
         Settings.NO_HAPTICS.resetToDefault();
         Settings.REACTION_EFFECTS_OFF.resetToDefault();
         Settings.HIDE_FOLDER_COUNTERS.resetToDefault();
@@ -487,11 +489,15 @@ public class PatchFamilyTest {
         assertEquals("Holiday look all year", family.patchName);
         assertEquals("holidayLook", family.statusMethod);
         // The emoji and the title's text are text, not switches: Pause reaches them through their own
-        // empty paused values. The own title has a switch of its own, off by default.
-        assertEquals(Arrays.asList(Settings.HOLIDAY_LOOK, Settings.CHAT_LIST_TITLE), family.switches);
+        // empty paused values. The own title and Centered titles have switches of their own, off by default.
+        assertEquals(Arrays.asList(Settings.HOLIDAY_LOOK, Settings.CHAT_LIST_TITLE, Settings.CENTERED_TITLES), family.switches);
         assertEquals(EnumSet.of(PatchFamily.Capability.TITLE_EMOJI, PatchFamily.Capability.CHAT_LIST_TITLE,
-                        PatchFamily.Capability.CHAT_LIST_BANNER),
+                        PatchFamily.Capability.CHAT_LIST_BANNER, PatchFamily.Capability.CENTERED_TITLES),
                 family.expectedCapabilities());
+        assertEquals("centeredTitles", PatchFamily.Capability.CENTERED_TITLES.statusMethod);
+        assertEquals(Boolean.FALSE, Settings.CENTERED_TITLES.defaultValue);
+        // The top bar lays its title out when a screen opens, so the switch shows after a restart.
+        assertTrue(Settings.CENTERED_TITLES.rebootApp);
         assertEquals("titleEmoji", PatchFamily.Capability.TITLE_EMOJI.statusMethod);
         assertEquals("chatListTitle", PatchFamily.Capability.CHAT_LIST_TITLE.statusMethod);
         // The chat list banner (#86) is a choice, not a switch: empty is Telegram's own bar, and it shows at once.
@@ -582,7 +588,7 @@ public class PatchFamilyTest {
         // timers start off and keep what's due from the next timer on. Chats you're removed from start off and
         // are kept from the next removal on.
         assertEquals(Arrays.asList(Settings.KEEP_DELETED_MESSAGES, Settings.RED_DELETED_LABEL, Settings.FADE_DELETED, Settings.KEEP_OWN_DELETED,
-                Settings.KEEP_DELETED_SKIP_BOTS, Settings.KEEP_EDIT_HISTORY, Settings.KEEP_TIMED_MEDIA, Settings.KEEP_SECRET_TIMED, Settings.KEEP_REMOVED_CHATS), family.switches);
+                Settings.KEEP_DELETED_SKIP_BOTS, Settings.KEEP_EDIT_HISTORY, Settings.KEEP_TIMED_MEDIA, Settings.KEEP_TIMED_OPENED, Settings.KEEP_SECRET_TIMED, Settings.KEEP_REMOVED_CHATS), family.switches);
         for (BooleanSetting setting : family.switches) {
             assertFalse(setting.key, setting.defaultValue);
             assertFalse(setting.key, setting.rebootApp);
@@ -590,7 +596,8 @@ public class PatchFamilyTest {
         assertEquals(EnumSet.of(PatchFamily.Capability.RED_DELETED_LABEL, PatchFamily.Capability.FADE_DELETED,
                 PatchFamily.Capability.EDITED_MARK, PatchFamily.Capability.SKIP_BOTS, PatchFamily.Capability.EDIT_HISTORY,
                 PatchFamily.Capability.EDIT_BAR, PatchFamily.Capability.TIMED_MEDIA, PatchFamily.Capability.SECRET_TIMED, PatchFamily.Capability.SECRET_DELETES,
-                PatchFamily.Capability.REMOVED_CHATS), family.expectedCapabilities());
+                PatchFamily.Capability.SECRET_HISTORY, PatchFamily.Capability.SECRET_CLEARED, PatchFamily.Capability.REMOVED_CHATS),
+                family.expectedCapabilities());
         assertEquals("redDeletedLabel", PatchFamily.Capability.RED_DELETED_LABEL.statusMethod);
         assertEquals("fadeKept", PatchFamily.Capability.FADE_DELETED.statusMethod);
         assertEquals("editedMark", PatchFamily.Capability.EDITED_MARK.statusMethod);
@@ -600,6 +607,8 @@ public class PatchFamilyTest {
         assertEquals("keepTimedMedia", PatchFamily.Capability.TIMED_MEDIA.statusMethod);
         assertEquals("keepSecretTimed", PatchFamily.Capability.SECRET_TIMED.statusMethod);
         assertEquals("keepSecretDeletes", PatchFamily.Capability.SECRET_DELETES.statusMethod);
+        assertEquals("keepSecretHistory", PatchFamily.Capability.SECRET_HISTORY.statusMethod);
+        assertEquals("keepSecretCleared", PatchFamily.Capability.SECRET_CLEARED.statusMethod);
         assertEquals("keepRemovedChats", PatchFamily.Capability.REMOVED_CHATS.statusMethod);
         assertOnItsPage(family);
     }
@@ -1013,7 +1022,7 @@ public class PatchFamilyTest {
         // and both start on Telegram's folders.
         // Plus Messenger's own storage rows (#125) ride on it too, only in a Plus build.
         // Folders to keep in shared storage (#164) rides on the storage folder's own hook.
-        assertEquals(EnumSet.of(PatchFamily.Capability.GALLERY_FOLDER, PatchFamily.Capability.STORAGE_FOLDER,
+        assertEquals(EnumSet.of(PatchFamily.Capability.GALLERY_FOLDER, PatchFamily.Capability.GALLERY_SCAN, PatchFamily.Capability.STORAGE_FOLDER,
                 PatchFamily.Capability.STORAGE_KINDS, PatchFamily.Capability.PLUS_STORAGE_ROWS, PatchFamily.Capability.FILE_ICONS_CHAT,
                 PatchFamily.Capability.FILE_ICONS_SHARED, PatchFamily.Capability.FILE_TYPES, PatchFamily.Capability.KNOWN_FILES,
                 PatchFamily.Capability.SAME_NAME_FILES),
@@ -1029,6 +1038,7 @@ public class PatchFamilyTest {
         assertEquals("fileIconsShared", PatchFamily.Capability.FILE_ICONS_SHARED.statusMethod);
         assertEquals("fileTypes", PatchFamily.Capability.FILE_TYPES.statusMethod);
         assertEquals("galleryFolder", PatchFamily.Capability.GALLERY_FOLDER.statusMethod);
+        assertEquals("galleryScan", PatchFamily.Capability.GALLERY_SCAN.statusMethod);
         assertEquals("", Settings.GALLERY_FOLDER.defaultValue);
         assertFalse(Settings.GALLERY_FOLDER.rebootApp);
         assertOnItsPage(family);
@@ -1139,7 +1149,7 @@ public class PatchFamilyTest {
         assertEquals("Hide folder tab counters", family.patchName);
         // The folder the chat list opens on and the hidden chats start off too, and each works with or without the others.
         assertEquals(Arrays.asList(Settings.HIDE_FOLDER_COUNTERS, Settings.LAUNCH_FOLDER, Settings.HIDE_ALL_CHATS,
-                Settings.HIDDEN_CHATS, Settings.SORT_BY_DATE, Settings.SORT_OLDEST_FIRST, Settings.HIDDEN_CHATS_PASSCODE, Settings.ADMIN_CHATS, Settings.HIDE_ACCOUNTS, Settings.HIDDEN_ACCOUNTS_LOCK, Settings.FIT_ALL_TABS, Settings.FOLDER_TABS_BOTTOM, Settings.FOLDER_TAB_ICONS, Settings.CHAT_LIST_AVATAR, Settings.SAVED_MEDIA_FIRST), family.switches);
+                Settings.HIDDEN_CHATS, Settings.SORT_BY_DATE, Settings.SORT_OLDEST_FIRST, Settings.HIDDEN_CHATS_PASSCODE, Settings.CHAT_LOCK, Settings.ADMIN_CHATS, Settings.HIDE_ACCOUNTS, Settings.HIDDEN_ACCOUNTS_LOCK, Settings.FIT_ALL_TABS, Settings.FOLDER_TABS_BOTTOM, Settings.FOLDER_TAB_ICONS, Settings.CHAT_LIST_AVATAR, Settings.SAVED_MEDIA_FIRST), family.switches);
         for (BooleanSetting setting : family.switches) {
             assertFalse(setting.key, setting.defaultValue);
             // The counters change at once, the folder pick is for the next chat list, and the hidden
@@ -1149,7 +1159,7 @@ public class PatchFamilyTest {
             assertEquals(setting.key, setting == Settings.HIDE_ALL_CHATS || setting == Settings.FOLDER_TAB_ICONS, setting.rebootApp);
         }
         assertEquals(EnumSet.of(PatchFamily.Capability.LAUNCH_FOLDER, PatchFamily.Capability.HIDE_ALL_CHATS,
-                PatchFamily.Capability.HIDDEN_CHATS, PatchFamily.Capability.SORT_BY_DATE, PatchFamily.Capability.ADMIN_CHATS, PatchFamily.Capability.FIT_TABS, PatchFamily.Capability.BOTTOM_TABS, PatchFamily.Capability.TAB_ICONS, PatchFamily.Capability.HIDDEN_ACCOUNTS, PatchFamily.Capability.HIDDEN_PASSCODE, PatchFamily.Capability.HIDDEN_UNREAD, PatchFamily.Capability.CHAT_LIST_MENU, PatchFamily.Capability.CHAT_LIST_AVATAR, PatchFamily.Capability.SAVED_MEDIA_FIRST), family.expectedCapabilities());
+                PatchFamily.Capability.HIDDEN_CHATS, PatchFamily.Capability.SORT_BY_DATE, PatchFamily.Capability.ADMIN_CHATS, PatchFamily.Capability.FIT_TABS, PatchFamily.Capability.BOTTOM_TABS, PatchFamily.Capability.TAB_ICONS, PatchFamily.Capability.HIDDEN_ACCOUNTS, PatchFamily.Capability.HIDDEN_PASSCODE, PatchFamily.Capability.CHAT_LOCK, PatchFamily.Capability.HIDDEN_UNREAD, PatchFamily.Capability.CHAT_LIST_MENU, PatchFamily.Capability.CHAT_LIST_AVATAR, PatchFamily.Capability.SAVED_MEDIA_FIRST), family.expectedCapabilities());
         assertEquals("launchFolder", PatchFamily.Capability.LAUNCH_FOLDER.statusMethod);
         assertEquals("hideAllChats", PatchFamily.Capability.HIDE_ALL_CHATS.statusMethod);
         assertEquals("hiddenChats", PatchFamily.Capability.HIDDEN_CHATS.statusMethod);
@@ -1157,6 +1167,7 @@ public class PatchFamilyTest {
         assertEquals("adminChats", PatchFamily.Capability.ADMIN_CHATS.statusMethod);
         assertEquals("hiddenAccounts", PatchFamily.Capability.HIDDEN_ACCOUNTS.statusMethod);
         assertEquals("hiddenPasscode", PatchFamily.Capability.HIDDEN_PASSCODE.statusMethod);
+        assertEquals("chatLock", PatchFamily.Capability.CHAT_LOCK.statusMethod);
         assertEquals("hiddenUnread", PatchFamily.Capability.HIDDEN_UNREAD.statusMethod);
         assertEquals("chatListMenu", PatchFamily.Capability.CHAT_LIST_MENU.statusMethod);
         assertEquals("chatListAvatar", PatchFamily.Capability.CHAT_LIST_AVATAR.statusMethod);
@@ -1190,14 +1201,17 @@ public class PatchFamilyTest {
     public void voiceOneAtATimeHasItsOwnOffByDefaultSwitchThatAppliesAtOnce() {
         PatchFamily family = PatchFamily.VOICE_ONE_AT_A_TIME;
         assertEquals("Play voice messages one at a time", family.patchName);
-        // The second switch, the locked phone guard, starts off too and works with or without the first.
-        assertEquals(Arrays.asList(Settings.VOICE_ONE_AT_A_TIME, Settings.LOCKED_VOICE_GUARD), family.switches);
+        // The locked phone guard and the profile music tap start off too and work with or without the first.
+        assertEquals(Arrays.asList(Settings.VOICE_ONE_AT_A_TIME, Settings.LOCKED_VOICE_GUARD, Settings.PROFILE_MUSIC_KEEPS_PLAYING),
+                family.switches);
         for (BooleanSetting setting : family.switches) {
             assertFalse(setting.key, setting.defaultValue);
             // Each play asks again, so both apply at once.
             assertFalse(setting.key, setting.rebootApp);
         }
-        assertEquals(EnumSet.of(PatchFamily.Capability.LOCKED_VOICE, PatchFamily.Capability.VOICE_CHANGER), family.expectedCapabilities());
+        assertEquals(EnumSet.of(PatchFamily.Capability.LOCKED_VOICE, PatchFamily.Capability.VOICE_CHANGER,
+                PatchFamily.Capability.PROFILE_MUSIC), family.expectedCapabilities());
+        assertEquals("profileMusic", PatchFamily.Capability.PROFILE_MUSIC.statusMethod);
         // The voice is a choice, not a switch, and each recording reads it as it starts.
         assertEquals("", Settings.VOICE_CHANGER.defaultValue);
         assertFalse(Settings.VOICE_CHANGER.rebootApp);
@@ -1338,15 +1352,17 @@ public class PatchFamilyTest {
     public void keepVideosMutedHasItsOwnOffByDefaultSwitchThatAppliesAtOnce() {
         PatchFamily family = PatchFamily.KEEP_VIDEOS_MUTED;
         assertEquals("Keep videos muted on volume keys", family.patchName);
-        assertEquals(Arrays.asList(Settings.KEEP_VIDEOS_MUTED, Settings.VIDEO_EITHER_LANDSCAPE, Settings.VIDEO_ONLY_FROM_BUTTON, Settings.VIDEO_STARTS_SILENT, Settings.VIDEO_TRACKS, Settings.VIDEO_MUTE_BUTTON, Settings.EXTERNAL_PLAYER, Settings.VIDEO_FILES, Settings.PAUSE_BACKGROUND_VIDEO), family.switches);
-        for (BooleanSetting setting : Arrays.asList(Settings.KEEP_VIDEOS_MUTED, Settings.VIDEO_EITHER_LANDSCAPE, Settings.VIDEO_ONLY_FROM_BUTTON, Settings.VIDEO_STARTS_SILENT, Settings.VIDEO_TRACKS, Settings.VIDEO_MUTE_BUTTON, Settings.EXTERNAL_PLAYER, Settings.VIDEO_FILES, Settings.PAUSE_BACKGROUND_VIDEO)) {
+        assertEquals(Arrays.asList(Settings.KEEP_VIDEOS_MUTED, Settings.VIDEO_EITHER_LANDSCAPE, Settings.VIDEO_ONLY_FROM_BUTTON, Settings.VIDEO_STARTS_SILENT, Settings.VIDEO_TRACKS, Settings.VIDEO_MUTE_BUTTON, Settings.EXTERNAL_PLAYER, Settings.VIDEO_FILES, Settings.PAUSE_BACKGROUND_VIDEO, Settings.STOP_VIDEO_DOWNLOADS), family.switches);
+        for (BooleanSetting setting : Arrays.asList(Settings.KEEP_VIDEOS_MUTED, Settings.VIDEO_EITHER_LANDSCAPE, Settings.VIDEO_ONLY_FROM_BUTTON, Settings.VIDEO_STARTS_SILENT, Settings.VIDEO_TRACKS, Settings.VIDEO_MUTE_BUTTON, Settings.EXTERNAL_PLAYER, Settings.VIDEO_FILES, Settings.PAUSE_BACKGROUND_VIDEO, Settings.STOP_VIDEO_DOWNLOADS)) {
             assertFalse(setting.key, setting.defaultValue);
             assertFalse(setting.key, setting.rebootApp);
         }
         assertEquals(EnumSet.of(PatchFamily.Capability.VIDEO_EITHER_LANDSCAPE, PatchFamily.Capability.VIDEO_ONLY_FROM_BUTTON,
                 PatchFamily.Capability.VIDEO_STARTS_SILENT, PatchFamily.Capability.VIDEO_TRACKS, PatchFamily.Capability.VIDEO_MUTE_BUTTON,
                 PatchFamily.Capability.EXTERNAL_PLAYER,
-                PatchFamily.Capability.VIDEO_SEEK, PatchFamily.Capability.VIDEO_FILES, PatchFamily.Capability.BACKGROUND_VIDEO), family.expectedCapabilities());
+                PatchFamily.Capability.VIDEO_SEEK, PatchFamily.Capability.VIDEO_FILES, PatchFamily.Capability.BACKGROUND_VIDEO,
+                PatchFamily.Capability.STOP_VIDEO_DOWNLOADS), family.expectedCapabilities());
+        assertEquals("stopVideoDownloads", PatchFamily.Capability.STOP_VIDEO_DOWNLOADS.statusMethod);
         assertEquals("backgroundVideo", PatchFamily.Capability.BACKGROUND_VIDEO.statusMethod);
         assertEquals("videoFiles", PatchFamily.Capability.VIDEO_FILES.statusMethod);
         assertEquals("videoSeek", PatchFamily.Capability.VIDEO_SEEK.statusMethod);
@@ -1479,6 +1495,65 @@ public class PatchFamilyTest {
     }
 
     @Test
+    public void eachFamilysTargetsAreGroupedOnceInDeclarationOrder() {
+        for (PatchFamily family : PatchFamily.values()) {
+            List<PatchFamily.Capability> declared = new java.util.ArrayList<>();
+            for (PatchFamily.Capability capability : PatchFamily.Capability.values()) {
+                if (capability.family == family) declared.add(capability);
+            }
+            Set<PatchFamily.Capability> grouped = family.expectedCapabilities();
+            assertEquals(family + " lists its own targets in order", declared, new java.util.ArrayList<>(grouped));
+            assertSame(family + " is grouped once, not on every ask", grouped, family.expectedCapabilities());
+            assertThrows(UnsupportedOperationException.class, () -> grouped.add(PatchFamily.Capability.CHANNEL_ADS));
+        }
+    }
+
+    @Test
+    public void buildFactsAnswerWhatSettingsStatusSaysAndTheTestOverridesStillWin() throws Exception {
+        for (int pass = 0; pass < 2; pass++) {
+            for (PatchFamily family : PatchFamily.values()) {
+                assertEquals(family.name(), SettingsStatus.class.getMethod(family.statusMethod).invoke(null), family.inBuild());
+            }
+            for (PatchFamily.Capability capability : PatchFamily.Capability.values()) {
+                assertEquals(capability.name(), SettingsStatus.class.getMethod(capability.statusMethod).invoke(null),
+                        capability.installed());
+            }
+        }
+        assertEquals(EnumSet.noneOf(PatchFamily.class), PatchFamily.inThisBuild());
+
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
+        assertTrue(PatchFamily.HIDE_ADS.inBuild());
+        assertFalse(PatchFamily.HIDE_STORIES.inBuild());
+        assertTrue("a whole-family test build carries every target", PatchFamily.Capability.VIDEO_ADS.installed());
+        assertFalse(PatchFamily.Capability.STORY_BAR.installed());
+        PatchFamily.capabilitiesForTests = EnumSet.of(PatchFamily.Capability.CHANNEL_ADS);
+        assertTrue(PatchFamily.Capability.CHANNEL_ADS.installed());
+        assertFalse(PatchFamily.Capability.VIDEO_ADS.installed());
+        assertEquals(EnumSet.of(PatchFamily.Capability.CHANNEL_ADS), PatchFamily.HIDE_ADS.installedCapabilities());
+
+        PatchFamily.inBuildForTests = null;
+        PatchFamily.capabilitiesForTests = null;
+        assertFalse("the answer kept from before is the build's own", PatchFamily.HIDE_ADS.inBuild());
+        assertFalse(PatchFamily.Capability.CHANNEL_ADS.installed());
+    }
+
+    @Test
+    public void everyFamilySwitchKeyLeadsBackToTheFirstFamilyCarryingIt() {
+        for (PatchFamily family : PatchFamily.values()) {
+            for (BooleanSetting setting : family.switches) {
+                PatchFamily first = null;
+                for (PatchFamily candidate : PatchFamily.values()) {
+                    for (BooleanSetting other : candidate.switches) {
+                        if (first == null && other.key.equals(setting.key)) first = candidate;
+                    }
+                }
+                assertSame(setting.key, first, PatchFamily.Group.owner(setting.key));
+            }
+        }
+        assertNull(PatchFamily.Group.owner("hushtelegram_not_a_switch"));
+    }
+
+    @Test
     public void contactsBlockHasItsOwnOffByDefaultSwitchApartFromTheContactsPrompt() {
         PatchFamily family = PatchFamily.HIDE_CONTACTS_BLOCK;
         assertEquals("Hide contacts on Telegram", family.patchName);
@@ -1561,12 +1636,18 @@ public class PatchFamilyTest {
     public void systemFontHasItsOwnOffByDefaultSwitchThatWaitsForARestart() {
         PatchFamily family = PatchFamily.USE_SYSTEM_FONT;
         assertEquals("Use system font", family.patchName);
-        assertEquals(Collections.singletonList(Settings.USE_SYSTEM_FONT), family.switches);
+        // Use system emoji (#80) has a switch of its own, off by default.
+        assertEquals(Arrays.asList(Settings.USE_SYSTEM_FONT, Settings.USE_SYSTEM_EMOJI), family.switches);
         assertFalse(Settings.USE_SYSTEM_FONT.defaultValue);
         assertTrue(Settings.USE_SYSTEM_FONT.rebootApp);
         // A font file of your own is the part a build can miss when Telegram builds its text another way (#79).
-        assertEquals(EnumSet.of(PatchFamily.Capability.CUSTOM_FONT, PatchFamily.Capability.CODE_FONT), family.expectedCapabilities());
+        assertEquals(EnumSet.of(PatchFamily.Capability.CUSTOM_FONT, PatchFamily.Capability.CODE_FONT,
+                PatchFamily.Capability.SYSTEM_EMOJI), family.expectedCapabilities());
         assertEquals("customFont", PatchFamily.Capability.CUSTOM_FONT.statusMethod);
+        assertEquals("systemEmoji", PatchFamily.Capability.SYSTEM_EMOJI.statusMethod);
+        assertEquals(Boolean.FALSE, Settings.USE_SYSTEM_EMOJI.defaultValue);
+        // Telegram keeps each emoji picture it unpacked for the rest of the process.
+        assertTrue(Settings.USE_SYSTEM_EMOJI.rebootApp);
         assertEquals("", Settings.CUSTOM_FONT.defaultValue);
         assertTrue("the font is handed out once per start", Settings.CUSTOM_FONT.rebootApp);
         assertOnItsPage(family);
@@ -1588,7 +1669,7 @@ public class PatchFamilyTest {
         expected.put(PatchFamily.NORMAL_PASTE, EnumSet.of(PatchFamily.Capability.COMPOSE_PLAIN_PASTE, PatchFamily.Capability.CAPTION_PLAIN_PASTE, PatchFamily.Capability.MENTION_BY_ID, PatchFamily.Capability.TEXT_REPLACEMENTS, PatchFamily.Capability.LENGTH_COUNTER, PatchFamily.Capability.MESSAGE_UNDO));
         expected.put(PatchFamily.SHOW_LOCAL_IDS, EnumSet.of(PatchFamily.Capability.PROFILE_LOCAL_IDS, PatchFamily.Capability.SPECIAL_CONTACTS,
                 PatchFamily.Capability.REGISTRATION_DATE, PatchFamily.Capability.MEMBER_JOIN_DATES, PatchFamily.Capability.FORWARD_DATES,
-                PatchFamily.Capability.MEDIA_SIZES,
+                PatchFamily.Capability.FORWARD_COUNTS, PatchFamily.Capability.MEDIA_SIZES,
                 PatchFamily.Capability.LOCAL_NAMES, PatchFamily.Capability.PROFILE_NAME_PRESS, PatchFamily.Capability.ADMIN_LIST,
                 PatchFamily.Capability.PACK_CREATOR, PatchFamily.Capability.HIDDEN_PHOTOS));
         expected.put(PatchFamily.DISABLE_DOUBLE_TAP_REACTIONS, EnumSet.of(PatchFamily.Capability.CHAT_DOUBLE_TAP_REACTION, PatchFamily.Capability.PREVIEW_DOUBLE_TAP_REACTION, PatchFamily.Capability.REACTION_ROWS, PatchFamily.Capability.REACTION_PICKER, PatchFamily.Capability.REACTION_SELECTION, PatchFamily.Capability.REACTION_CHATS, PatchFamily.Capability.EMOJI_PACK_NOTE));
@@ -1596,8 +1677,8 @@ public class PatchFamilyTest {
         for (Map.Entry<PatchFamily, Set<PatchFamily.Capability>> entry : expected.entrySet()) {
             PatchFamily family = entry.getKey();
             assertEquals(entry.getValue(), family.expectedCapabilities());
-            // Show user and chat IDs carries switches for the profile's data center, registration month, member join dates, forward dates, file sizes on media and on stickers, Special contacts, Rename on this phone, Hide a person's profile picture, Copy profile names, the administrators list and Pack creator, and Use normal paste ones for mentions, text replacements, the length counter and undo.
-            assertEquals(family == PatchFamily.SHOW_LOCAL_IDS ? 13 : family == PatchFamily.NORMAL_PASTE ? 5 : family == PatchFamily.DISABLE_DOUBLE_TAP_REACTIONS ? 4 : 1, family.switches.size());
+            // Show user and chat IDs carries switches for the profile's data center, registration month, member join dates, forward dates, forward counts, file sizes on media and on stickers, Special contacts, Rename on this phone, Hide a person's profile picture, Copy profile names, the administrators list and Pack creator, and Use normal paste ones for mentions, text replacements, the length counter and undo.
+            assertEquals(family == PatchFamily.SHOW_LOCAL_IDS ? 14 : family == PatchFamily.NORMAL_PASTE ? 5 : family == PatchFamily.DISABLE_DOUBLE_TAP_REACTIONS ? 4 : 1, family.switches.size());
             // Double-tap reactions also carries the reaction row and picker switches.
             for (BooleanSetting setting : family.switches) assertFalse(setting.key, setting.defaultValue);
             for (PatchFamily.Capability only : entry.getValue()) {
@@ -1796,7 +1877,7 @@ public class PatchFamilyTest {
                 PatchFamily.HIDE_ADS.coverageSummary("usual"));
         List<String> report = PatchFamily.reportLines(build, false);
         assertTrue(report.toString(), report.contains(
-                "Save downloaded files coverage: switch only; missing: gallery folder for saved photos and videos, "
+                "Save downloaded files coverage: switch only; missing: gallery folder for saved photos and videos, camera photos and automatic saves in the gallery folder, "
                         + "Telegram's own files in internal storage, the choice of folders in shared storage, file icons and thumbnails in chats, "
                         + "file icons and thumbnails in Shared media, file types and search in Shared media, how files you already have show up, files that share a name"));
         assertTrue(report.toString(), report.contains(
@@ -1808,7 +1889,7 @@ public class PatchFamilyTest {
         PatchFamily.capabilitiesForTests = EnumSet.of(PatchFamily.Capability.PLUS_STORAGE_ROWS);
         report = PatchFamily.reportLines(build, false);
         assertTrue(report.toString(), report.contains(
-                "Save downloaded files coverage: Plus Messenger's own storage folder settings; missing: gallery folder for saved photos and videos, "
+                "Save downloaded files coverage: Plus Messenger's own storage folder settings; missing: gallery folder for saved photos and videos, camera photos and automatic saves in the gallery folder, "
                         + "Telegram's own files in internal storage, the choice of folders in shared storage, file icons and thumbnails in chats, "
                         + "file icons and thumbnails in Shared media, file types and search in Shared media, how files you already have show up, files that share a name"));
 
@@ -1816,7 +1897,7 @@ public class PatchFamilyTest {
                 PatchFamily.Capability.DATA_SAVER_DOWNLOADS);
         report = PatchFamily.reportLines(build, false);
         assertTrue(report.toString(), report.contains("Save downloaded files coverage: gallery folder for saved photos and videos; "
-                + "missing: Telegram's own files in internal storage, the choice of folders in shared storage, file icons and thumbnails in chats, "
+                + "missing: camera photos and automatic saves in the gallery folder, Telegram's own files in internal storage, the choice of folders in shared storage, file icons and thumbnails in chats, "
                 + "file icons and thumbnails in Shared media, file types and search in Shared media, how files you already have show up, files that share a name"));
         assertTrue(report.toString(), report.contains("Faster downloads coverage: automatic downloads on Data Saver; missing: uploads, download manager, "
                 + "photos and videos in their best quality, stories in their best quality, posting stories in the best quality, ultra lite mode, the download speed limit"));

@@ -11,6 +11,8 @@ val hideFeedAdsPatch = patch(
     description = "Removes sponsored and advertising items from Zalo's user feed.",
     default = true,
 ) {
+    category("Ads & clutter")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

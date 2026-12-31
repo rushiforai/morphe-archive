@@ -197,6 +197,8 @@ val amoledThemePatch = patch(
     description = "Uses true-black backgrounds in Zalo's dark mode, with slightly lifted popups, sheets and chat bubbles.",
     default = false,
 ) {
+    category("Appearance")
+
     compatibleWith(amoledCompatibility)
     dependsOn(nativeSignaturePatch, amoledThemeResourcePatch)
     extendWith("extensions/extension.mpe")

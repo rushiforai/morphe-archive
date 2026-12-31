@@ -351,8 +351,13 @@ public final class Settings {
     static final String SHOW_INSTANTS_TAB = "tab_instants_show";
     /** Gives an account that gets the side menu Messenger's own Menu tab, the way it lays out accounts it gives the tab (#207). */
     static final String SHOW_MENU_TAB = "tab_menu_show";
+    /**
+     * Puts Messenger's own Search tab in the bar, the layout some accounts get from Meta's search icon test, and takes the
+     * search bar off the top of the chat list (#435).
+     */
+    static final String SHOW_SEARCH_TAB = "tab_search_show";
     /** Bottom tabs with a switch of their own, held for the run like the Meta AI tab. */
-    static final List<String> BOTTOM_TABS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", "tab_instants", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB));
+    static final List<String> BOTTOM_TABS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", "tab_instants", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB, SHOW_SEARCH_TAB));
     /** First answer this process gave for each of {@link #BOTTOM_TABS}, by key, once the bottom bar asked. */
     static final ConcurrentHashMap<String, Boolean> bottomTabs = new ConcurrentHashMap<>();
 
@@ -403,19 +408,21 @@ public final class Settings {
      * hidden, opening Notifications showed Menu as open). Dropping the hidden tabs here keeps the two in step; every other
      * tab and its order stay as Messenger built them. Show People tab puts People back right after Chats when the server
      * left it out, unless Hide People tab is on too, Show settings tab puts Messenger's settings tab at the end, Show Menu
-     * tab puts Menu ahead of it when Messenger's builder still left Menu out, and Show Instants tab puts Instants in the
-     * middle once the others have had their say, unless Hide Instants tab is on too.
+     * tab puts Menu ahead of it when Messenger's builder still left Menu out, Show Instants tab puts Instants in the
+     * middle once the others have had their say, unless Hide Instants tab is on too, and Show Search tab puts Search last,
+     * ahead of Menu and the settings tab, the way Messenger's own builder does.
      */
     public static <T> List<T> visibleTabs(List<T> tabs) {
         try {
-            List<T> kept = new ArrayList<>(tabs.size() + 4);
-            boolean hasPeople = false, hasSettings = false, hasInstants = false, hasMenu = false;
+            List<T> kept = new ArrayList<>(tabs.size() + 5);
+            boolean hasPeople = false, hasSettings = false, hasInstants = false, hasMenu = false, hasSearch = false;
             for (T tab : tabs) {
                 String name = tab instanceof Enum ? ((Enum<?>) tab).name() : null;
                 if ("PEOPLE".equals(name)) hasPeople = true;
                 else if (SETTINGS_TAB.equals(name)) hasSettings = true;
                 else if (INSTANTS_TAB.equals(name)) hasInstants = true;
                 else if (MENU_TAB.equals(name)) hasMenu = true;
+                else if (SEARCH_TAB.equals(name)) hasSearch = true;
                 String key = name == null ? null : barTabKey(name);
                 if (key == null || !("meta_ai".equals(key) ? hideMetaAiTab() : hideBottomTab(key))) kept.add(tab);
             }
@@ -432,6 +439,11 @@ public final class Settings {
             }
             if (!hasInstants && heldBottomTab(SHOW_INSTANTS_TAB) && !heldBottomTab("tab_instants") && addInstantsTab(kept)) {
                 activeAt.put(SHOW_INSTANTS_TAB, System.currentTimeMillis());
+                added = true;
+            }
+            // Messenger's builder adds Search after Instants, so Search doesn't move where Instants lands.
+            if (!hasSearch && heldBottomTab(SHOW_SEARCH_TAB) && addSearchTab(kept)) {
+                activeAt.put(SHOW_SEARCH_TAB, System.currentTimeMillis());
                 added = true;
             }
             return added || kept.size() != tabs.size() ? kept : tabs;
@@ -541,8 +553,45 @@ public final class Settings {
         return false;
     }
 
+    /**
+     * Messenger's own name for the Search tab in its bottom-bar tab enum. Its button opens Messenger's search screen and
+     * the tab itself never opens, so a swipe or a slide along the bar steps over it.
+     */
+    static final String SEARCH_TAB = "SEARCH";
+
+    /**
+     * Puts the Search constant of the list's own tab enum right ahead of the first Menu or settings tab, or at the end
+     * when the bar has neither, where Messenger's builder puts it for the accounts Meta's test gives the tab. False, with
+     * the list untouched, when the list holds no tab of that enum or the enum has no Search constant.
+     */
+    private static <T> boolean addSearchTab(List<T> tabs) {
+        for (T tab : tabs) {
+            if (!(tab instanceof Enum)) continue;
+            for (Object constant : ((Enum<?>) tab).getDeclaringClass().getEnumConstants()) {
+                if (!SEARCH_TAB.equals(((Enum<?>) constant).name())) continue;
+                @SuppressWarnings("unchecked") T search = (T) constant;
+                int at = tabs.size();
+                for (int i = 0; i < tabs.size(); i++) {
+                    T held = tabs.get(i);
+                    String name = held instanceof Enum ? ((Enum<?>) held).name() : null;
+                    if (MENU_TAB.equals(name) || SETTINGS_TAB.equals(name)) { at = i; break; }
+                }
+                tabs.add(at, search);
+                return true;
+            }
+            break;
+        }
+        hookFailed(SHOW_SEARCH_TAB, "Can't find the Search tab", new IllegalStateException("no " + SEARCH_TAB + " tab"));
+        return false;
+    }
+
+    /** Whether [tab] is Messenger's Search tab, whose button opens the search screen instead of a page. */
+    static boolean opensSearch(Object tab) {
+        return tab instanceof Enum && SEARCH_TAB.equals(((Enum<?>) tab).name());
+    }
+
     /** Every switch that changes the bottom bar's tabs, so each one's list goes through {@link #visibleTabs}. */
-    static final List<String> TAB_CONTROLS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", "tab_instants", "meta_ai", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB));
+    static final List<String> TAB_CONTROLS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", "tab_instants", "meta_ai", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB, SHOW_SEARCH_TAB));
 
     /**
      * The switch that hides a bottom tab, by the tab's constant in Messenger's tab enum, or null for a tab with none. MUSE
@@ -593,6 +642,7 @@ public final class Settings {
         owners.put(MessageLog.KEEP_PHOTOS, MessageLog.KEY);
         owners.put(MessageLog.KEEP_VIDEOS, MessageLog.KEY);
         owners.put(QuietChats.KEY, MessageLog.KEY);
+        owners.put(MessageLogSent.KEY, MessageLog.KEY);
         owners.put(MessageLogButton.KEY, MessageLog.KEY);
         owners.put(MessageLogButton.MENU_KEY, MessageLog.KEY);
         owners.put(MessageLogButton.CHAT_KEY, MessageLog.KEY);
@@ -601,6 +651,7 @@ public final class Settings {
         owners.put(CallRecordings.HIDE_BUTTONS, CallRecording.KEY);
         owners.put(CallRecordings.FOLD_BUTTONS, CallRecording.KEY);
         owners.put(CallRecordings.VIDEO, CallRecording.KEY);
+        owners.put(CallRecordings.LISTS, CallRecording.KEY);
         owners.put(CallRecordings.HEVC, CallRecording.KEY);
         owners.put(CallCaptions.SPEAK, CallCaptions.KEY);
         owners.put(CallCaptions.DUCK, CallCaptions.KEY);
@@ -615,6 +666,10 @@ public final class Settings {
         owners.put(TabFollow.KEY, TabSwipe.KEY);
         owners.put(LocalPins.SORT, LocalPins.KEY);
         owners.put(ExactTime.FULL, ExactTime.KEY);
+        owners.put(FolderChips.KEY, ChatFolders.KEY);
+        owners.put(ChatTags.IN_PLACE, ChatTags.KEY);
+        owners.put(ChatTags.AS_FOLDERS, ChatTags.KEY);
+        owners.put(InstantGalleryButton.KEY, InstantGallery.KEY);
         SUB_SWITCHES = Collections.unmodifiableMap(owners);
     }
 
@@ -717,7 +772,9 @@ public final class Settings {
     /**
      * Messenger reads Meta's search icon test in each part of the chat list it builds: the search icon, the search bar
      * above the list and the list's padding. The parts have to agree, so the first answer holds until a restart, like
-     * the emoji drawer's. Messenger's own check runs first, and this only ever turns a yes into a no.
+     * the emoji drawer's. Messenger's own check runs first. Keep the search bar only ever turns a yes into a no, and Show
+     * Search tab only ever turns a no into a yes, which takes the bar off the top of the chat list the way Messenger does
+     * for the accounts whose Search sits in the bar at the bottom. With both on, the bar stays and the tab shows too.
      */
     public static boolean inboxSearchIcon(Object config, long flag) {
         return searchIcon(searchIconFlag(config, flag));
@@ -725,8 +782,9 @@ public final class Settings {
 
     /** The search icon answer Messenger gets, given its own. */
     static boolean searchIcon(boolean original) {
-        // Without the icon there's nothing to hold, so the settings row doesn't wait for a restart that changes nothing.
-        if (!original) return false;
+        boolean tab = !original && searchTab();
+        // Without the icon or the tab there's nothing to hold, so the settings row doesn't wait for a restart that changes nothing.
+        if (!original && !tab) return false;
         Boolean kept = keptSearchBar;
         if (kept == null) {
             if (!HostScreens.started) HostScreens.initializeLate();
@@ -735,9 +793,19 @@ public final class Settings {
                 kept = keptSearchBar;
             }
         }
-        if (!kept) return true;
-        activeAt.put(SEARCH_BAR, System.currentTimeMillis());
-        return false;
+        if (kept) {
+            // Messenger's own no needs no keeping, so only a yes turned into a no counts as a use.
+            if (original) activeAt.put(SEARCH_BAR, System.currentTimeMillis());
+            return false;
+        }
+        if (tab) activeAt.put(SHOW_SEARCH_TAB, System.currentTimeMillis());
+        return true;
+    }
+
+    /** Show Search tab's answer for the run, the same one the tab list holds. False before settings are up, with nothing held. */
+    private static boolean searchTab() {
+        if (!HostScreens.started) HostScreens.initializeLate();
+        return preferences != null && heldBottomTab(SHOW_SEARCH_TAB);
     }
 
     /** Messenger's own check of a server flag. The patch writes its body with this build's check. */
@@ -1268,6 +1336,26 @@ public final class Settings {
      */
     public static boolean logQuietChats() { return QuietChats.wanted() || HiddenWords.wanted(); }
 
+    /**
+     * The notification manager's first question about a new message: whether anything here wants to see it. The log
+     * needs its unsends (see {@link #unsentNotified}), and the two switches above need the rest.
+     */
+    public static boolean watchNewMessages() { return wouldUse(MessageLog.KEY) || logQuietChats(); }
+
+    /**
+     * An unsend reached the notification manager (#377). Messenger only takes a message out of its notification when it
+     * finds one still showing it, so a message from a chat that doesn't notify, or one whose notification Android
+     * blocked or was swiped away, never reaches {@link #unsentRecall}. The log marks it from here instead, before
+     * Messenger looks, while a notification that does show it can still be read.
+     */
+    public static void unsentNotified(String messageId) {
+        try {
+            if (wouldUse(MessageLog.KEY)) MessageLog.markUnsent(messageId);
+        } catch (Throwable failure) {
+            hookFailedPrivately(MessageLog.KEY, "Can't mark an unsent message in the log", failure);
+        }
+    }
+
     /** The push token registration's answer to whether Android shows Messenger's notifications, on its way to Facebook. */
     public static boolean pushShown(boolean shown) { return QuietChats.pushShown(shown); }
 
@@ -1698,6 +1786,27 @@ public final class Settings {
         } catch (Throwable unreadable) {
             hookFailedPrivately(MessageLog.KEY, "Can't read a voice message's clip", unreadable);
         }
+    }
+
+    /**
+     * An encrypted chat's notification, just handed to Messenger's translator, which holds the account it translates
+     * for (#239). A voice clip's comes with no attachment on it, so this is where the log asks for that message's
+     * attachments before the chat is ever opened.
+     */
+    public static void encryptedNotification(Object translator, Object participant, Object notification) {
+        try {
+            if (wouldUse(MessageLog.KEY)) MessageLogAttachment.notificationTranslated(translator, notification);
+        } catch (Throwable unreadable) {
+            hookFailedPrivately(MessageLog.KEY, "Can't ask for an encrypted chat's attachments", unreadable);
+        }
+    }
+
+    /**
+     * Replaced by the message log's patch (#239) with Messenger's media prefetcher, made for [session], asked for the
+     * attachments of the message the crypto layer knows by [messageKey]. True once it asked; false as shipped.
+     */
+    public static boolean encryptedPrefetchAsk(Object session, String messageKey) {
+        return false;
     }
 
     static MessageLogAttachment.Found takeIncomingMessageMedia() {
@@ -2454,8 +2563,12 @@ public final class Settings {
         settling.clear();
     }
 
-    /** Record the account and thread only after the native composer dispatch returns. */
+    /**
+     * Record the account and thread only after the native composer dispatch returns. Hide the keyboard after you send
+     * (#224) shares the hook, so ComposerBox hears of the message first.
+     */
     public static void noteMessageSent(Object session, Object thread) {
+        ComposerBox.messageSent();
         if (session != null && thread != null && wouldUse("hide_read_receipts")) {
             lastReply = new ReplyMarker(session, thread, SystemClock.elapsedRealtime());
         }

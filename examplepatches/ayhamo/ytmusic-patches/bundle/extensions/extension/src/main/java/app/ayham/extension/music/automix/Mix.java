@@ -76,28 +76,42 @@ public final class Mix {
     public static final class Lane {
         final List<double[]> pts = new ArrayList<>(); // {time, value, kind}: 0 set, 1 linear, 2 exponential
         final double rest;
+        // Where the last read ended: every point before [seen] is at or before [seenT], so a later read
+        // starts there. No lock: a lane is read by one thread at a time (the render thread, once built)
+        private int seen;
+        private double seenT = Double.NEGATIVE_INFINITY;
 
         Lane(double rest) {
             this.rest = rest;
         }
 
+        /** Reads start at the first point again: the points changed. */
+        private void unseen() {
+            seen = 0;
+            seenT = Double.NEGATIVE_INFINITY;
+        }
+
         Lane set(double v, double t) {
+            unseen();
             pts.add(new double[]{t, v, 0});
             return this;
         }
 
         Lane lin(double v, double t) {
+            unseen();
             pts.add(new double[]{t, v, 1});
             return this;
         }
 
         Lane exp(double v, double t) {
+            unseen();
             pts.add(new double[]{t, v, 2});
             return this;
         }
 
         /** setValueCurveAtTime: the values evenly over [t, t + d], linearly between them. */
         Lane curve(float[] c, double t, double d) {
+            unseen();
             pts.add(new double[]{t, c[0], 0});
             for (int i = 1; i < c.length; i++) pts.add(new double[]{t + d * i / (c.length - 1), c[i], 1});
             return this;
@@ -118,18 +132,22 @@ public final class Mix {
 
         public double at(double t) {
             if (pts.isEmpty()) return rest;
+            int i = t >= seenT ? seen : 0, n = pts.size();
+            while (i < n && !(t < pts.get(i)[0])) i++;
+            seen = i;
+            seenT = t;
             double prevT = Double.NEGATIVE_INFINITY, prevV = rest;
-            for (double[] p : pts) {
-                if (t < p[0]) {
-                    if (p[2] == 0 || prevT == Double.NEGATIVE_INFINITY) return prevV;
-                    double f = (t - prevT) / (p[0] - prevT);
-                    if (p[2] == 2 && prevV > 0 && p[1] > 0) return prevV * Math.pow(p[1] / prevV, f);
-                    return prevV + (p[1] - prevV) * f;
-                }
-                prevT = p[0];
-                prevV = p[1];
+            if (i > 0) {
+                double[] q = pts.get(i - 1);
+                prevT = q[0];
+                prevV = q[1];
             }
-            return prevV;
+            if (i == n) return prevV;
+            double[] p = pts.get(i);
+            if (p[2] == 0 || prevT == Double.NEGATIVE_INFINITY) return prevV;
+            double f = (t - prevT) / (p[0] - prevT);
+            if (p[2] == 2 && prevV > 0 && p[1] > 0) return prevV * Math.pow(p[1] / prevV, f);
+            return prevV + (p[1] - prevV) * f;
         }
     }
 
@@ -252,15 +270,6 @@ public final class Mix {
 
     static final int EP = 65;
 
-    static float[] ep(boolean in) {
-        float[] c = new float[EP];
-        for (int i = 0; i < EP; i++) {
-            double a = (i / (double) (EP - 1)) * Math.PI / 2;
-            c[i] = (float) (in ? Math.sin(a) : Math.cos(a));
-        }
-        return c;
-    }
-
     /** x held to a..b; a NaN (a zero-length span's 0/0) is a, never passed on to a gain or a filter aim. */
     static double clamp(double x, double a, double b) {
         return Double.isNaN(x) ? a : Math.max(a, Math.min(b, x));
@@ -278,7 +287,12 @@ public final class Mix {
     /** A plan's shape over [n] points: Automix v2's ladder shapes (drop-in, muffle) or djShape at its bass swap. */
     static float[][] djShape(Planner.Plan m, double D, int n) {
         if ("blend".equals(m.style) && ("dropin".equals(m.shape) || "muffle".equals(m.shape) || "echo".equals(m.shape))) return ladderShape(m, D, n);
-        return djShape(m.style, m.clash, D, m.bpm, m.swapAt, n);
+        return djShape(m, D, n, 0);
+    }
+
+    /** djShape at the plan's own bass swap; one moved for the bass has the playing song hold until it. */
+    static float[][] djShape(Planner.Plan m, double D, int n, double lateSec) {
+        return djShape(m.style, m.clash, D, m.bpm, m.swapAt, n, lateSec, Planner.FOR_THE_BASS.equals(m.swapMoved) ? 0.75 : 0.5);
     }
 
     static float[][] djShape(Planner.Plan m, double D) {
@@ -304,14 +318,15 @@ public final class Mix {
         boolean dropin = "dropin".equals(m.shape);
         if ("echo".equals(m.shape)) {
             // echo out: the playing song's dry sound cut on the catch (10 ms), the next song in at full
-            // level with it; the echo (Engine's delay line on the outgoing deck) rings on over it
+            // level with it; the echo (Engine's delay line on the outgoing deck) rings on over it, without
+            // its bass: the next song's is in (the line has its own high-pass, as it comes after the deck's)
             double ec = Math.min((m.echo != null ? m.echo.cutSec : Planner.ECHO_CUT_SEC) / D, 0.05);
             for (int i = 0; i < n; i++) {
                 double p = i / (double) (n - 1);
                 gIn[i] = (float) clamp(p / ec, 0, 1);
                 gOut[i] = (float) (1 - clamp(p / ec, 0, 1));
                 outLp[i] = 20000;
-                outHp[i] = 20;
+                outHp[i] = (float) (p < ec ? 20 : Engine.ECHO_HP_HZ);
                 inHp[i] = 20;
             }
             return new float[][]{gIn, gOut, inHp, outHp, outLp};
@@ -345,13 +360,17 @@ public final class Mix {
         return djShape(style, clashIn, D, bpm, swapAtIn, n, 0);
     }
 
+    static float[][] djShape(String style, double clashIn, double D, double bpm, double swapAtIn, int n, double lateSec) {
+        return djShape(style, clashIn, D, bpm, swapAtIn, n, lateSec, 0.5);
+    }
+
     /**
      * The same with B held [lateSec] into the mix (mix-file.md rule 2, "A while B is held"): the
      * equal-power trim is worked out from B's heard gain (0 while held, its LATE_RISE_SEC rise, then
      * its curve), so A plays its own curve alone and its trim follows B in. The curves as drawn or
-     * saved don't change (they call this without a delay).
+     * saved don't change (they call this without a delay). [hold]: A starts to fall at the swap, here at the latest.
      */
-    static float[][] djShape(String style, double clashIn, double D, double bpm, double swapAtIn, int n, double lateSec) {
+    static float[][] djShape(String style, double clashIn, double D, double bpm, double swapAtIn, int n, double lateSec, double hold) {
         double clash = clamp(clashIn, 0, 1);
         double beat = bpm > 0 ? 60 / bpm : 0;
         double grid = beat > 0 ? D / beat : 0;
@@ -365,7 +384,7 @@ public final class Mix {
         double top = filter ? glide(1200, 2400, clash) : glide(520, 950, clash);
         double openBy = onBar.applyAsDouble(filter ? 0.6 + 0.18 * clash : 0.45 + 0.25 * clash);
         double from = onBar.applyAsDouble(0.3 - 0.18 * clash), floor = glide(2200, 1100, clash);
-        double fallFrom = Math.max(0, Math.min(Math.min(swapAt, 0.5), grid != 0 ? 1 - 4 / grid : 0.5));
+        double fallFrom = Math.max(0, Math.min(Math.min(swapAt, hold), grid != 0 ? 1 - 4 / grid : 0.5));
         for (int i = 0; i < n; i++) {
             double p = i / (double) (n - 1);
             double hp = h.applyAsDouble(p);
@@ -536,9 +555,15 @@ public final class Mix {
         // (B's cue jumps: YT's player can't jump, so it takes B over on the last cue's stretch, at
         // least CUE_TAKEOVER_SEC into it; mix-file.md rule 2)
         if (m.in.cueV != null) m.elementAt = Math.max(m.elementAt, m.t0 + p.cuesIn[p.cuesIn.length - 1][0] + CUE_TAKEOVER_SEC);
+        m.askAt = Math.min(Math.min(m.t0 + m.D / 2, m.t0 + m.D - 1.5 - NEXT_LEAD), m.outEnd - 1.5);
+        if (p.leadSec > 0) {
+            // under a quiet opening the playing song is the one heard until its lead is over: its title and lyrics
+            // stay that long, and the next song's player takes over that much later
+            m.askAt = Math.min(m.t0 + p.leadSec, m.outEnd - 1.5);
+            m.elementAt = Math.max(m.elementAt, m.askAt + 1.5 + NEXT_LEAD);
+        }
         m.in.needFrom = deckIn - 1;
         m.in.needTo = m.in.deckAt(m.elementAt) + 30;
-        m.askAt = Math.min(Math.min(m.t0 + m.D / 2, m.t0 + m.D - 1.5 - NEXT_LEAD), m.outEnd - 1.5);
         shape(m, p, rate);
         return m;
     }
@@ -631,9 +656,9 @@ public final class Mix {
         // trim follows B's 10 ms rise rather than a step between coarser points
         double late = m.inStart > 0 ? m.inStart - m.t0 : 0;
         float[][] dj = p.style.equals("crossfade") ? null : late > 0 && p.shape == null
-                ? djShape(p.style, p.clash, m.D, p.bpm, p.swapAt, (int) Math.max(EP, Math.min(8000, Math.ceil(m.D * 200))), late)
+                ? djShape(p, m.D, (int) Math.max(EP, Math.min(8000, Math.ceil(m.D * 200))), late)
                 : djShape(p, m.D);
-        float[][] g = Curves.trimmed(p, dj != null ? dj[0] : ep(true), dj != null ? dj[1] : ep(false));
+        float[][] g = dj != null ? Curves.trimmed(p, dj[0], dj[1]) : Curves.fades(p, m.D);
         float[] gIn = g[0], gOut = g[1];
         m.out.gain.set(0, -H).lin(1, 0).set(1, m.t0).curve(gOut, m.t0, m.D).set(0, m.t0 + m.D);
         m.in.gain.set(0, 0).curve(gIn, m.t0, m.D).set(1, m.t0 + m.D);

@@ -31,6 +31,8 @@ public final class UnreadBadge {
     /** Null until the first read, and set back to null by a test standing in for the next launch. */
     static volatile ConcurrentHashMap<String, Long> held;
     private static volatile Count last;
+    /** What the badge last counted, chats read here taken off, before Mark all as read's cleared count comes off too. */
+    private static volatile int lastCounted;
     private static volatile Method counter;
     private static final AtomicBoolean queued = new AtomicBoolean();
     static long recountDelayMillis = 300L;
@@ -67,18 +69,25 @@ public final class UnreadBadge {
 
     /**
      * Messenger's badge count, on its way in. The total is the unread chats Messenger counted. With either switch on
-     * the chats held read here come off it, and the count goes on with what's left.
+     * the chats held read here come off it, then whatever Mark all as read's Clear the unread number took off (#433), and
+     * the count goes on with what's left.
      */
     public static int total(Object calculator, String trigger, String source, int group, int total, int open, int e2ee,
                             int extra) {
+        int counted = total;
         try {
             if (calculator != null) last = new Count(calculator, trigger, source, group, total, open, e2ee, extra);
-            if (!Settings.readHereOn()) return total;
-            return Math.max(0, total - heldNow());
+            if (Settings.readHereOn()) counted = Math.max(0, total - heldNow());
         } catch (RuntimeException error) {
             Settings.hookFailed(Settings.LOCAL_READ_KEY, "Can't take chats read on this phone off the badge", error);
-            return total;
         }
+        lastCounted = counted;
+        return MarkAllRead.aboveFloor(counted);
+    }
+
+    /** What the badge last counted, chats read here taken off. */
+    static int lastCounted() {
+        return lastCounted;
     }
 
     /** Read back once per launch, keeping only the chats whose mark is still there, then kept in memory. */
@@ -201,6 +210,7 @@ public final class UnreadBadge {
     static void resetForTests() {
         held = null;
         last = null;
+        lastCounted = 0;
         counter = null;
         queued.set(false);
     }

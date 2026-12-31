@@ -21,6 +21,7 @@ import android.widget.TextView;
 
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import com.ss.android.ugc.aweme.feed.model.PaidContentInfo;
+import com.ss.android.ugc.aweme.model.PaidCollectionEpisode;
 import com.ss.android.ugc.aweme.model.PaidVideoItem;
 
 import app.morphe.extension.shared.Utils;
@@ -675,5 +676,41 @@ public class GridPickerTest {
         barText("Save").performClick();
         assertEquals("only episodes the account can watch reach a run",
                 List.of(free, bought, intro, limitedFree), runs.get(0));
+    }
+
+    /** A numbered episode grid cell's row: PineDrama's episode entry beside the row's flags. */
+    public static final class GridRow {
+        final PaidCollectionEpisode entry;
+        final boolean playing;
+
+        GridRow(PaidCollectionEpisode entry) {
+            this.entry = entry;
+            this.playing = false;
+        }
+    }
+
+    @Test public void aGridEpisodeIsFetchedByItsIdOnSaveAndALockedOneIsNeverFetched() throws Exception {
+        List<String> asked = new ArrayList<>();
+        Episode post = new Episode("open", false, null);
+        GridEpisode.fetcherForTests = vid -> {
+            synchronized (asked) {
+                asked.add(vid);
+            }
+            return "open".equals(vid) ? post : null;
+        };
+        FrameLayout lockedCell = cell();
+        GridPicker.bindEpisode(lockedCell, new GridRow(new PaidCollectionEpisode(2, "locked", true, false, false, false)));
+        assertNull("a locked grid episode got a circle", circle(lockedCell));
+
+        FrameLayout cell = cell();
+        GridPicker.bindEpisode(cell, new GridRow(new PaidCollectionEpisode(1, "open", true, true, false, false)));
+        assertNotNull("a bought grid episode got no circle", circle(cell));
+        circle(cell).performClick();
+        assertTrue(GridPicker.isPicked("open"));
+        barText("Save").performClick();
+        Utils.awaitBackgroundTasksForTests();
+        idle();
+        assertEquals("the run holds the fetched post", List.of(post), runs.get(0));
+        assertEquals("only the open episode was asked for", List.of("open"), asked);
     }
 }

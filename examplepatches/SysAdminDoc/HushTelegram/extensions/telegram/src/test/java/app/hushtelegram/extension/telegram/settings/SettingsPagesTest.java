@@ -275,6 +275,38 @@ public class SettingsPagesTest {
     }
 
     /**
+     * The bar's search button on a page scrolled down its rows opens the whole field under the bar,
+     * and the rows stay where they were. The device pass found the field's top edge about 13 px under
+     * the bar's line on Look and feel: the list's next layout pass, which moves nothing, took the
+     * newly opened top up again, and the focused field then pulled back only its own text area.
+     */
+    @Test public void searchOpensWholeUnderTheBarOnAScrolledPage() {
+        HeaderColumn column = (HeaderColumn) ((ViewGroup) dialog.getView()).getChildAt(0);
+        page.navigation.navigate("Look and feel");
+        layout(dialog.getView());
+        list().setSelection(3);
+        layout(dialog.getView());
+        int first = list().getFirstVisiblePosition();
+        assertTrue("the page didn't scroll", first > 0);
+        dialog.openSearch();
+        layout(dialog.getView());
+        // The keyboard comes up and the window shrinks, so the list is measured and laid out again.
+        View root = dialog.getView();
+        for (int pass = 0; pass < 2; pass++) {
+            root.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, 780, 1000);
+            ShadowLooper.idleMainLooper();
+        }
+        View box = dialog.getView().findViewWithTag(SettingsDialog.SEARCH_BOX);
+        assertEquals(View.VISIBLE, box.getVisibility());
+        assertTrue("the field lost its focus", findSearch(dialog.getView()).isFocused());
+        assertTrue("the field's top runs " + (column.pinnedBottom() - (box.getTop() - column.getScrollY()))
+                        + " px under the bar", box.getTop() - column.getScrollY() >= column.pinnedBottom());
+        assertEquals("the rows moved", first, list().getFirstVisiblePosition());
+    }
+
+    /**
      * Reset to defaults puts the page's switches back the way they started, through their rows,
      * and Undo under the page brings back what they were. A page already at its defaults says so,
      * the tool pages have no Reset, and Pause and Debug logging are never reset.

@@ -43,6 +43,8 @@ import java.util.WeakHashMap;
  * folder, and saving them in one run (#27). A drama's episode lists, its detail page and the list
  * form of its Episodes sheet, hand over their rows instead (see {@link #bindRow}), and a paid
  * episode the account hasn't unlocked gets no circle anywhere ({@link PaidLock}, Discussion #12).
+ * The in-player panel's numbered episode grid holds no post at all, only the episode's id and
+ * paid flags ({@link #bindEpisode}), so Save fetches those posts first and never a locked one.
  *
  * <p>Each grid's cell holder hands every bind to {@link #bind}: the cell's root view and the post
  * PineDrama is about to draw in it. RecyclerView recycles cells, so the same view shows one post and
@@ -143,6 +145,22 @@ public final class GridPicker {
     }
 
     /**
+     * A drama's numbered episode grid's cell bind, before PineDrama draws {@code row} in
+     * {@code cell}. The row holds only PineDrama's episode entry, so the pick keeps the episode
+     * ({@link GridEpisode}) and Save fetches its post. An episode the account hasn't unlocked gets
+     * no circle and is never fetched. Never throws.
+     */
+    public static void bindEpisode(View cell, Object row) {
+        GridEpisode episode = null;
+        try {
+            episode = GridEpisode.of(row);
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Could not read an episode grid cell", failure);
+        }
+        bind(cell, episode);
+    }
+
+    /**
      * Where the circle and the cover go: the cell itself when it is a FrameLayout, as a profile
      * grid's is, or a full-size layer of ours laid last in it otherwise. A Favorites collection
      * folder's cell is a ConstraintLayout (X/10J3 on 47.1.4), which would put both in its top
@@ -201,6 +219,10 @@ public final class GridPicker {
      * hasn't unlocked or an unreadable item.
      */
     static String pickableId(Object item) {
+        if (item instanceof GridEpisode) {
+            GridEpisode episode = (GridEpisode) item;
+            return episode.locked ? null : episode.vid;
+        }
         if (item == null || StoryShareSave.isStory(item)) return null;
         if (Boolean.TRUE.equals(Reflect.invoke(item, "isAd"))) return null;
         if (PaidLock.locked(item)) return null;
@@ -357,6 +379,38 @@ public final class GridPicker {
         List<Object> posts = new ArrayList<>(PICKED.values());
         clear();
         if (posts.isEmpty()) return;
+        boolean episodes = false;
+        for (Object item : posts) episodes |= item instanceof GridEpisode;
+        if (!episodes) {
+            start(context, posts);
+            return;
+        }
+        // Episodes from a numbered grid are fetched one after another, off the main thread.
+        boolean queued = Utils.runOnBackgroundThread(() -> {
+            List<Object> fetched = new ArrayList<>();
+            int missing = 0;
+            for (Object item : posts) {
+                if (!(item instanceof GridEpisode)) {
+                    fetched.add(item);
+                    continue;
+                }
+                GridEpisode episode = (GridEpisode) item;
+                if (episode.locked) continue;
+                Object post = GridEpisode.fetch(episode.vid);
+                // The post answers for itself too: one that turned out locked is never saved.
+                if (post == null || PaidLock.locked(post)) missing++;
+                else fetched.add(post);
+            }
+            int lost = missing;
+            Utils.runOnMainThread(() -> {
+                if (lost > 0) Utils.showToastLong(L10n.t(context, "Some episodes didn't load. Try again."));
+                if (!fetched.isEmpty()) start(context, fetched);
+            });
+        });
+        if (!queued) Utils.showToastLong(L10n.t(context, "Some episodes didn't load. Try again."));
+    }
+
+    private static void start(Context context, List<Object> posts) {
         List<List<Object>> log = runsForTests;
         if (log != null) {
             log.add(posts);
@@ -383,6 +437,7 @@ public final class GridPicker {
             int added = 0;
             for (Object row : new ArrayList<>(posts)) {
                 Object post = postIn(row);
+                if (post == null) post = GridEpisode.of(row);
                 String id = pickableId(post);
                 if (id == null || PICKED.containsKey(id)) continue;
                 if (skipSaved && SavedVideoArchive.isSaved(id)) continue;
@@ -641,5 +696,6 @@ public final class GridPicker {
         hideBar();
         lastCell = new WeakReference<>(null);
         runsForTests = null;
+        GridEpisode.fetcherForTests = null;
     }
 }

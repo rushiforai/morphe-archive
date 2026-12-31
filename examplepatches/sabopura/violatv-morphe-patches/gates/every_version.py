@@ -173,8 +173,7 @@ def asks_to_sign_in(focus):
 
 
 def original_focus(serial, apkm, build, channel):
-    """The window in front once the original Twitch of [apkm] (not patched) starts and opens [channel] by link, the
-    same way: some versions send a viewer who is not signed in to their sign-in screen, and no stream opens there."""
+    """The original app's sign-in or verified playback window. An empty result means neither was confirmed."""
     smoke.adb(serial, "uninstall", smoke.OFFICIAL)
     try:
         if not smoke.install_official(serial, apkm, build):
@@ -183,7 +182,10 @@ def original_focus(serial, apkm, build, channel):
                              "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", smoke.OFFICIAL).strip().splitlines()[-1]
         smoke.adb(serial, "shell", "am", "start", "--activity-clear-task", "-n", launcher)
         time.sleep(15)
-        return open_stream(serial, smoke.OFFICIAL, channel, build / "original-stream.png")[0]
+        focus, top, before, after = open_stream(serial, smoke.OFFICIAL, channel, build / "original-stream.png")
+        if not asks_to_sign_in(focus) and stream_problems(focus, top, before, after, smoke.OFFICIAL):
+            return ""
+        return focus
     finally:
         smoke.adb(serial, "uninstall", smoke.OFFICIAL)
         for part in build.glob("*.apk"):
@@ -235,7 +237,10 @@ def on_device(serial, apkm, build, version, channel):
                 # Twitch's own sign-in screen in front: the original Twitch of this version is asked the same.
                 if found and asks_to_sign_in(focus):
                     smoke.adb(serial, "shell", "am", "force-stop", package)
-                    if asks_to_sign_in(original_focus(serial, apkm, build, channel)):
+                    original_window = original_focus(serial, apkm, build, channel)
+                    if not original_window:
+                        found.append("could not verify playback in the original Twitch of this version")
+                    elif asks_to_sign_in(original_window):
                         found, stream = [], f"not checked: Twitch {version} sends a viewer not signed in to its sign-in screen, the original too"
                     else:
                         found.append("the original Twitch of this version opened the stream where the patched app showed the sign-in screen")

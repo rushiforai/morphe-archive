@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "patches": [
     {
       "name": "Add settings",
@@ -36,6 +36,64 @@
       "description": "Asks for your fingerprint, face or screen lock when opening Instagram and when returning to it.",
       "default": true,
       "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Ask before a call",
+      "description": "Asks you to confirm before a call starts from a chat, so a stray tap on the call button doesn't ring anyone, and can take the call buttons, Blend and the back arrow off the top of a chat. All start off. Turn them on in Vetra settings > Messages.",
+      "default": true,
+      "category": "Interaction",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Ask before a follow",
+      "description": "Asks you to confirm before a Follow or Follow back button follows someone or sends them a request, so a stray tap on a profile or in a Followers or Following list doesn't do it for you. A second switch skips Instagram's \"Review this account before following\" sheet, so one tap follows. Both start off. Turn them on in Vetra settings > Profiles.",
+      "default": true,
+      "category": "Profiles",
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -130,6 +188,64 @@
       "description": "Change the animation to one from existing Rings like animations",
       "default": true,
       "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Chat history tools",
+      "description": "Tap the clock button at the top of a chat, or long press its name, to jump to its first message or to a date, or to save the chat as a text file. Select messages there ticks messages to copy, share or save. The chat loads its older messages on its own, with a count and a Cancel button. Both start off. Turn them on in Vetra settings > Messages.",
+      "default": true,
+      "category": "Messages",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clear the media cache",
+      "description": "Frees storage by deleting Instagram's saved copies of photos and videos once they pass a size you pick, 500 MB to start. Your sign-in, drafts and settings stay. A row shows how much they take up and clears them right away. Starts off. Turn it on in Vetra settings > Storage.",
+      "default": true,
+      "category": "Settings",
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -410,6 +526,35 @@
       "description": "Choose which tabs appear in the bottom navigation bar and reorder them",
       "default": true,
       "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Data saver",
+      "description": "Saves mobile data by loading smaller photos and starting videos at the lowest quality. It uses Full resolution photos and Default playback quality, so it turns both on. It starts with mobile data only. Starts off. Turn it on in Vetra settings > Playback.",
+      "default": true,
+      "category": "Playback",
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -928,6 +1073,35 @@
       "options": []
     },
     {
+      "name": "Double tap to skip on Reels",
+      "description": "A double tap on the left side of a reel goes back 10 seconds and on the right side goes ahead 10 seconds, with Instagram's own skip. A double tap in the middle still likes it. Starts off. Turn it on in Vetra settings > Reels.",
+      "default": true,
+      "category": "Reels",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Download media",
       "description": "Adds ability to download posts, reels, stories and highlights",
       "default": true,
@@ -1218,6 +1392,35 @@
       "options": []
     },
     {
+      "name": "Hide AI-labeled reels",
+      "description": "Leaves out reels that carry Instagram's own AI label. A reel without that label stays. Starts off. Turn it on in Vetra settings > Reels.",
+      "default": true,
+      "category": "Reels",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Instants",
       "description": "Takes the stack of Instants out of your messages and the camera's Instants mode. Starts off. Turn it on in Vetra settings > Instants.",
       "default": true,
@@ -1454,6 +1657,122 @@
       "description": "Hides notes tray in DM section",
       "default": true,
       "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide paid partnership Reels",
+      "description": "Leaves out reels with a Paid partnership label, and reels Instagram marks as boosted. Ads have their own switch. Starts off. Turn it on in Vetra settings > Reels.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide reels by caption words",
+      "description": "Leaves out reels whose caption holds a word or phrase from your list, or is in a language you don't keep. Also on Home does the same for Home's posts, Also in comments hides matching comments, and Also in search takes matching rows out of the Explore grid and search results. Starts off. Turn it on and type the words or languages in Vetra settings > Reels.",
+      "default": true,
+      "category": "Reels",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide reels with few views",
+      "description": "Leaves out reels in the Reels tab outside numbers you pick: views, likes, comments, shares, saves, likes and comments per 1,000 views, video length and age. Can put reels newest first. Accounts you follow stay. Starts off. Turn it on in Vetra settings > Reels.",
+      "default": true,
+      "category": "Reels",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide reels you've seen",
+      "description": "Leaves reels you've already watched out of the Reels tab when Instagram shows them again. Reels you open from a profile or a chat still play. Starts off. Turn it on in Vetra settings > Reels.",
+      "default": true,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -1769,6 +2088,64 @@
       "options": []
     },
     {
+      "name": "Keep playing in the background",
+      "description": "A video or reel playing with sound keeps going when you leave Instagram or turn the screen off, with a notification to pause or stop it. Two more switches play reels or stories in a small window when you leave instead, and another keeps that window playing with the screen off. All start off. Turn them on in Vetra settings > Playback.",
+      "default": true,
+      "category": "Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep the reel speed",
+      "description": "Keeps the 2x speed on for the next reels after you lock a reel at 2x (hold its edge, then slide down), until you slide the lock off. On by default. Turn it off in Vetra settings > Reels.",
+      "default": true,
+      "category": "Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Limit feed to following profiles",
       "description": "Filters the home feed to display only content from profiles you follow.",
       "default": true,
@@ -2005,6 +2382,35 @@
       "description": null,
       "default": true,
       "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pinch to zoom on Reels",
+      "description": "Lets you zoom into a playing reel with two fingers, the way a photo zooms. Lift your fingers and it goes back. Restart Instagram to see the change. Starts off. Turn it on in Vetra settings > Reels.",
+      "default": true,
+      "category": "Reels",
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -2320,10 +2726,271 @@
       "options": []
     },
     {
+      "name": "Search comments",
+      "description": "Adds a search box above a post's comments. Type a word or a name and the comments scroll to the next one that has it, loading more as they go. The arrows step forward and back through the matches. Replies you haven't opened aren't searched. A second switch opens the same post's or reel's comments where you left off. Both start off. Turn them on in Vetra settings > Comments.",
+      "default": true,
+      "category": "Comments",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Seek bar on feed videos",
+      "description": "Shows a bar along the bottom of the video playing in your feed that you can drag to jump to any point in it. Starts off. Turn it on in Vetra settings > Feed. Another switch there adds a small button on the video that shows or hides the bar, and a choice under it makes the bar see-through or puts it on frosted glass. Another puts the bar right on the video's bottom edge, where a scroll is less likely to catch it. One more lets a double tap on the left or right side of the video go back or ahead 10 seconds, while the middle still likes the post, and the arrows it flashes can be turned off. Two more choose a shape for every seek bar, story progress segments and videos in chats included, and show a preview above your finger while you drag one. Feed videos can also get a shape of their own, and the time over the bar, which a tap flips to the time left. The time can sit in the video's top corner instead, under Instagram's countdown, and Instagram's countdown can be hidden. Photo posts that play a song can be left without a bar.",
+      "default": true,
+      "category": "Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Seek bar on stories",
+      "description": "Shows a bar near the bottom of a video story that you can drag to jump to any point in the video. Photos don't get one. A choice under it makes the bar see-through or puts it on frosted glass, and another moves it into the space under the Send message box. Starts off. Turn it on in Vetra settings > Stories.",
+      "default": true,
+      "category": "Stories",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Send keyboard GIFs",
       "description": "Sends GIFs picked in the keyboard's GIF picker as animated images in DMs",
       "default": true,
       "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sent follow requests",
+      "description": "Keeps a list of the accounts you've asked to follow that haven't let you in yet, with their pictures and names. A tap opens the profile, where Instagram's own Requested button cancels the request. It lists the requests a follow button shows while it's on. Starts off. Turn it on in Vetra settings > Profiles.",
+      "default": true,
+      "category": "Profiles",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show a post's exact time",
+      "description": "Shows the date and time a post went up, like Oct 2, 3:45 PM, instead of how long ago. It does the same for comments. Starts off. Turn it on in Vetra settings > Feed.",
+      "default": true,
+      "category": "Feed",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show a reel's exact time",
+      "description": "Adds the date and time a reel was posted under the author's name, like Oct 2, 3:45 PM, with the seconds or how long ago (1d 2h 5m ago) if you want them. Starts off. Turn it on in Vetra settings > Reels.",
+      "default": true,
+      "category": "Reels",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show hidden like counts",
+      "description": "Shows how many likes a post or reel has when its owner hid the count, as long as Instagram's server still sends the number. If it doesn't, nothing changes. Starts off. Turn it on in Vetra settings > Feed.",
+      "default": true,
+      "category": "Feed",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Speed button on stories",
+      "description": "Puts a speed button at the top of a video story. Tap it to play the story at 1.5x or 2x, and later video stories keep that speed. Photos and ads play as usual. Starts off. Turn it on in Vetra settings > Stories.",
+      "default": true,
+      "category": "Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spoof location",
+      "description": "Tells Instagram your phone is at a place you pick, for the location sticker, nearby places and maps. Photos keep their own places. You need to pick a place too. Starts off. Turn it on in Vetra settings > Ads and privacy. Meta can see this one.",
+      "default": true,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -2407,8 +3074,37 @@
       "options": []
     },
     {
+      "name": "Tap a feed video to pause it",
+      "description": "A tap on the video playing in a feed pauses it in place instead of opening it in Reels, and another tap plays it again. Ads keep Instagram's own tap. Starts off. Turn it on in Vetra settings > Feed. Another switch there stops any tap on a feed video from opening Reels, with or without the pause.",
+      "default": true,
+      "category": "Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Theme",
-      "description": "Adds Material You and AMOLED controls to Piko settings on Android 12 and later. On Android 8–11, it applies a fixed Material You-style theme or an optional AMOLED theme.",
+      "description": "Adds Material You and AMOLED controls to Piko settings on Android 12 and later. On Android 8\u201311, it applies a fixed Material You-style theme or an optional AMOLED theme.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2436,8 +3132,8 @@
       "options": [
         {
           "key": "amoled",
-          "title": "Pure-black AMOLED theme for Android 8–11",
-          "description": "Use a fixed pure-black AMOLED theme instead of the fixed Material You-style theme on Android 8–11. On Android 12 and later, use the AMOLED control in Piko settings.",
+          "title": "Pure-black AMOLED theme for Android 8\u201311",
+          "description": "Use a fixed pure-black AMOLED theme instead of the fixed Material You-style theme on Android 8\u201311. On Android 12 and later, use the AMOLED control in Piko settings.",
           "required": false,
           "type": "boolean (Kotlin reflection is not available)",
           "default": false,
@@ -2446,10 +3142,68 @@
       ]
     },
     {
+      "name": "Translate comments automatically",
+      "description": "Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second. You can list languages to leave alone. Starts off. Turn it on in Vetra settings > Comments. Meta can see this one.",
+      "default": true,
+      "category": "Comments",
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock developer options",
       "description": "Unlocks developer option by long pressing home icon",
       "default": true,
       "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Upload stories at full quality",
+      "description": "Sends the video stories you post at 1080p and a higher bitrate, as Instagram does with its own Upload at highest quality setting on. Choices under it can cover posts and reels too and ask for a bitrate up to 50 Mbps, up to 2160p and 120 fps where your phone's video encoder can take them, or a higher photo quality and size. Instagram still shrinks story videos to 720p on its servers, so viewers see a small difference. Starts off. Turn it on in Vetra settings > Stories.",
+      "default": true,
+      "category": "Downloads",
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",

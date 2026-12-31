@@ -2,7 +2,18 @@
 // What a locked setting needs: its lock line and the rule's unmet parts.
 import "./list-controls.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose, ext } from "./env.js";
-import { I, PREF, SHOWS_NOTHING_UNLESS, classicParentsOk, esc, section, shownTitle, state, stateWord } from "./core.js";
+import {
+  I,
+  PREF,
+  SHOWS_NOTHING_UNLESS,
+  classicParentsOk,
+  esc,
+  noteRead,
+  section,
+  shownTitle,
+  state,
+  stateWord,
+} from "./core.js";
 import { deviceWhy, evalRule, inVersion, needsTablet, ruleVal } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
 import { entryLabelOf, fewNames, whereOf } from "./list-controls.js";
@@ -73,6 +84,7 @@ const SET_BY = { morphe_discord_rpc_refresh_token: "morphe_discord_rpc_account" 
 // must be is asked for, and what only may be the cause comes after what must be.
 const isSwitch = x => PREF[x].type === "boolean", met = ([x, want]) => typeof want === "boolean" && isSwitch(x) && !!state[x] === want;
 function liveNeeds(k) {
+  noteRead(k);
   const all = Object.entries((ext.liveWhy || {})[k] || {}).map(([x, want]) => [SET_BY[x] || ext.editorKey(x), want]).filter(([x]) => PREF[x] && x !== k);
   let out = all.filter(n => !met(n)); if (!out.length) out = all; // (Morphe's answer to a change made just now is still on its way)
   // named without a value: a switch that is on is not what is missing while another is off (Player and miniplayer buttons,

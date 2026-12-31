@@ -1,0 +1,10 @@
+name: 💡 Idea / Idée
+description: Something that would make it better
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and when would it help? / Que voudrais-tu, et dans quelle situation ?
+    validations:
+      required: true

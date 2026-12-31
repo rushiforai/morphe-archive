@@ -1,6 +1,6 @@
 # Trakt
 
-Package `tv.trakt.trakt`, supported target `3.34.2` (versionCode `461`, APKM bundle, minSdk 32 /
+Package `tv.trakt.trakt`, supported target `3.34.3` (versionCode `462`, APKM bundle, minSdk 32 /
 Android 12L).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/trakt/`](../../patches/src/main/kotlin/dev/hyzor/patches/trakt/).
 
@@ -10,7 +10,7 @@ All three patches are on by default.
 
 VIP is one boolean on the Kotlinx-serialized account model
 `tv.trakt.trakt.common.model.User`. The class name survives R8 because it is `@Serializable`;
-the field letters do not. `User.toString()` still spells the field order out, and 3.34.2 keeps
+the field letters do not. `User.toString()` still spells the field order out, and 3.34.3 keeps
 the 3.34.1 layout:
 
 ```text
@@ -21,7 +21,7 @@ l=isDirector  m=Images  n=Streamings  o=Settings  p=veteran(VipVeteran)  q=joine
 `p` is the Pro/Veteran/Elite/Legend badge model, `k` was added in 3.32.0 and `q` in 3.34.1. They are
 display state, so the patch leaves them alone, but each one changes the constructors' argument lists.
 
-`h` is read at 19 `iget-boolean` sites in 3.34.2 — the VIP upsell and badge
+`h` is read at 19 `iget-boolean` sites in 3.34.3 — the VIP upsell and badge
 code (`User.d()` is `isVip || isVipEp || isVipOg`), the recap screen and the other UI surfaces
 that consult the flag. `isVipEp`, `isVipOg` and `isDirector` are badge/staff flags rather than
 feature gates, so the patch deliberately leaves them alone.
@@ -39,7 +39,7 @@ the instruction, so the injection stays correct even if R8 renumbers the argumen
 
 ## Third-party telemetry
 
-3.34.2 bundles no ad SDK (there are no `com.google.android.gms.ads` classes) and none of
+3.34.3 bundles no ad SDK (there are no `com.google.android.gms.ads` classes) and none of
 Amplitude, Sentry, Segment, AppsFlyer, Adjust or the Facebook SDK. What it reports is Google's:
 
 | Component | What it reports | Where in the build |
@@ -112,7 +112,7 @@ their real tier; this port hooks both. *Fix sign-in* and *Disable tracking* are 
 
 The obfuscated anchors move with every release; the shapes have held:
 
-| Role | 3.34.2 | Anchor that survives |
+| Role | 3.34.3 | Anchor that survives |
 |---|---|---|
 | VIP store | `User.h` | field position in `User.toString()` (`h` follows `g`, `isPrivate`) |
 | auth coroutine | `yu3.u(Object)` | `mobile_https_auth_callback_enabled_2` + `Object` return |
@@ -131,7 +131,7 @@ The obfuscated anchors move with every release; the shapes have held:
   `disableAuthTabSupport` now overwrites the result of the `hasCategory` call whose argument is the
   AuthTab literal.
 - **The two APKMirror bundles of 3.34.1 disagreed on `minSdkVersion`:** the universal one declared 32, the
-  arm64-v8a 640dpi one 31. 3.34.2's universal base declares 32; its other variants were not checked. The
+  arm64-v8a 640dpi one 31. 3.34.3's universal base declares 32; its other variants were not checked. The
   target uses 32, because Morphe reports an error when a target declares less than the APK and only a
   warning when it declares more. Android 12 (API 31) devices are therefore not offered the target.
 - Trakt ships as a bundle, so the target is `APKM`; there is no plain APK. Uptodown carries the same
@@ -139,16 +139,16 @@ The obfuscated anchors move with every release; the shapes have held:
 
 ## First-run onboarding
 
-FILL: re-record on a clean 3.34.2 install. The path below is from 3.34.1 (physical Pixel 9, clean data,
-2026-12-23). The app opens on a welcome card
-(**Discover** / **Track** / **Share**, "Join Trakt") with one **Get started** button:
+Recorded for `3.34.3` on a clean install (Android 16 emulator, 2026-12-30). The app opens on a welcome card
+(**Discover** / **Track** / **Share**) with **Get started** and **Join Trakt**:
 
-1. **Get started** → "Everything you watch. In one place." page, **Continue** button (and a
-   **Login** icon, bottom-right).
-2. **Continue** → "Find where to watch it. Just press play." page, **Continue** / **Login**.
-3. **Continue** → "Show how you feel. Say what you think." page, **Continue** / **Login**.
-4. **Continue** → the final page, "There's more to discover. You've only scratched the
-   surface.", with a single **Join Trakt** button (no Login icon on this page).
+1. **Get started** → "Everything you watch." page, **Continue** button (and a **Login** icon,
+   bottom-right).
+2. **Continue** → "Find where to watch it." page, **Continue** / **Login**.
+3. **Continue** → "Show how you feel." page, **Continue** / **Login**.
+4. **Continue** → the final page, "There's more to discover." / "Join Trakt for free and discover
+   more features waiting for you.", with a single **Join Trakt** button (no Login icon on this
+   page).
 
 **Login** and **Join Trakt** both start sign-in; there is no way past the final page without it, and
 every check continues from a signed-in state:
@@ -165,19 +165,25 @@ every check continues from a signed-in state:
 
 Every public patch depends on `spoofCertificateHeaderPatch`
 ([why](../architecture.md#signing-and-what-it-breaks)). The four header hooks were confirmed in the
-patched 3.34.2 DEX (2026-12-27, static). Whether the API key is restricted, and push delivery, were not tested.
+patched 3.34.3 DEX (2026-12-30, static; the four hooked classes plus the certificate-header patch account for the 8 of 22,481 mutable classes). Whether the API key is restricted, and push delivery, were not tested.
 
 ## Verification
 
-3.34.2 (2026-12-27): Uptodown's universal XAPK, Morphe 2.8.0, all
-three patches applied with `--validate` and no `ERROR` line, 8 of 22,463 classes mutable (four hooked here,
-four by the certificate-header patch). A bytecode diff against stock shows only those methods changed. The
-manifest flags, removed permissions and disabled services were confirmed in the patched APK. The APKMirror
-APKM was not tested.
+3.34.3 (2026-12-30): APKMirror's universal APKM (all four ABIs, six DPIs, 24 languages), Morphe Desktop CLI
+v2.9.0 (Patcher 2.9.0), bundle `patches-1.28.4-dev.1.mpp`. All three patches applied with `--validate` and no
+`ERROR` line, 8 of 22,481 classes mutable (four hooked here, four by the certificate-header patch). The manifest
+flags, removed permissions and disabled services were confirmed by the patch's own checks (the manifest patch
+throws when the expected permissions or services are missing). The Uptodown XAPK was not tested.
 
-On a physical Pixel 9 (Android 17, arm64-v8a, 2026-12-27), as an in-place update from 3.34.1, signed in:
+On the Android 16 emulator (API 36, x86_64), clean install, logged out:
 
-- No fatal exception, and the session is kept.
+- `tools/device_test.py`: version, foreground, no crash, Analytics flag and deactivated line, and no ad
+  permissions all pass.
+- Onboarding was walked through all four pages to the final **Join Trakt** page; no sign-in was attempted.
+
+On 3.34.2 (physical Pixel 9, Android 17, arm64-v8a, 2026-12-27, signed in; Uptodown's universal XAPK,
+Morphe 2.8.0, 8 of 22,463 classes mutable):
+
 - The profile shows the **VIP** badge, and **Filters** on Home opens the VIP-only advanced panel. On Discover
   the filter icon was greyed out and did nothing while the seasonal (Christmas tree) toggle was lit; whether the
   toggle is the cause was not checked.
@@ -189,7 +195,7 @@ Older evidence that still matters:
 
 - A fresh sign-in was last run on 3.34.1 (same phone, cleared data, free account, 2026-12-23): **Join Trakt**
   opens `auth.trakt.tv` in a regular Custom Tab, sign-in completes and a cold start restores the session. On
-  3.34.2 the sign-in hooks were only checked in the patched DEX.
+  3.34.3 the sign-in hooks were only checked in the patched DEX and by apply `--validate`.
 - On 3.28.0, both constructors were run through `app_process` with `isVip = false`: stock gave `false`
   twice, patched gave `true` twice. Later builds use the same injected instructions.
 - On 3.31.0, `HalSendWorker` still returned `SUCCESS`, so stopping `logEvent` doesn't break the app's

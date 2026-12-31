@@ -13,6 +13,16 @@
 //
 //   const [exports] = loadByDependencies((ids) => ids.length === 2, withProps('Icons'));   // runs a module
 //
+// Crack loads thousands of modules, so finders keep an index of them by the names of their exports. A
+// filter with a property `needs`, a name that everything it matches has, is only asked about the
+// modules with that name; any other filter is asked about every module. withProps sets it. Set it on
+// a filter of your own:
+//
+//   const definesFoo = (exports) => typeof exports.foo === 'function';
+//   definesFoo.needs = 'foo';
+//
+// The index holds the names a module had when it initialized.
+//
 // No finder runs a module's factory: forcing a module to initialize early can break Crack. Only
 // loadDependent and loadByDependencies do, for a module whose own code, and that of any dependency
 // Crack has not loaded, is known to do nothing but define its exports.
@@ -32,26 +42,97 @@
     return !(CATCH_ALL in value);
   }
 
+  /** A module's default export when it is a plain value. A getter is not read: it may require another module. */
+  function plainDefault(exports) {
+    const descriptor = exports.__esModule ? Object.getOwnPropertyDescriptor(exports, 'default') : undefined;
+    return descriptor && descriptor.value;
+  }
+
   /** Returns what the filter matched in a module: its exports, its default export, or undefined. */
   function match(filter, exports, id) {
     try {
       if (!searchable(exports)) return undefined;
       if (filter(exports, id)) return exports;
 
-      // Read a default export only when it is a plain value. A getter may require another module.
-      const descriptor = exports.__esModule ? Object.getOwnPropertyDescriptor(exports, 'default') : undefined;
-      if (descriptor && searchable(descriptor.value) && filter(descriptor.value, id)) return descriptor.value;
+      const value = plainDefault(exports);
+      if (searchable(value) && filter(value, id)) return value;
     } catch (e) {
       logger.error(`Filter failed on module ${id}: ${(e && e.stack) || e}`);
     }
     return undefined;
   }
 
+  /** The IDs of the initialized modules whose exports, or default export, have a name, as an array by name. */
+  const idsByName = new Map();
+  /** What waits for modules, by the name its filter needs, or by undefined. */
+  const waitersByName = new Map();
+  let waitersMade = 0;
+
+  /** The name the filter needs, or undefined when it needs none or one that every function has. */
+  function neededName(filter) {
+    const name = filter.needs;
+    return typeof name === 'string' && !(name in Function.prototype) ? name : undefined;
+  }
+
+  /**
+   * Adds a module to the index under every name `value`, its exports or default export, has, own or
+   * inherited, but those every function has. Puts what waits for one of the names in `due`. It runs
+   * for every module Crack loads, so it allocates little.
+   */
+  function index(value, id, due) {
+    if (!searchable(value)) return;
+    let object = value;
+    while (object && object !== Object.prototype && object !== Function.prototype) {
+      const names = Object.getOwnPropertyNames(object);
+      for (let i = 0; i < names.length; i++) {
+        const ids = idsByName.get(names[i]);
+        // The exports and the default export may share a name.
+        if (ids && ids[ids.length - 1] === id) continue;
+        if (ids) ids.push(id);
+        else idsByName.set(names[i], [id]);
+        const waiters = waitersByName.get(names[i]);
+        if (waiters) waiters.forEach((waiter) => due.push(waiter));
+      }
+      object = Object.getPrototypeOf(object);
+    }
+  }
+
+  metro.onAnyModuleInitialized((exports, id) => {
+    const due = Array.from(waitersByName.get(undefined) || []);
+    try {
+      index(exports, id, due);
+      if (searchable(exports)) index(plainDefault(exports), id, due);
+    } catch (e) {
+      logger.error(`Reading the exports of module ${id} failed: ${(e && e.stack) || e}`);
+    }
+
+    // In the order they started waiting, whatever name each waits for.
+    if (due.length > 1) due.sort((a, b) => a.order - b.order);
+    due.forEach((waiter) => {
+      if (waiter.stopped) return;
+      const matched = match(waiter.filter, exports, id);
+      if (matched === undefined) return;
+      try {
+        waiter.callback(matched, id);
+      } catch (e) {
+        logger.error(`waitForModules callback failed on module ${id}: ${(e && e.stack) || e}`);
+      }
+    });
+  });
+
+  /** The IDs of the initialized modules the filter may match, in the order they initialized. */
+  function candidates(filter) {
+    const name = neededName(filter);
+    if (name === undefined) return Array.from(metro.modules.keys());
+    // A module is there twice when Crack's bundle loaded again into this runtime.
+    return Array.from(new Set(idsByName.get(name)));
+  }
+
   /** Every initialized module the filter matches, as [match, id] pairs. */
   function lookupModules(filter) {
     const found = [];
-    metro.modules.forEach((exports, id) => {
-      const matched = match(filter, exports, id);
+    candidates(filter).forEach((id) => {
+      const matched = match(filter, metro.modules.get(id), id);
       if (matched !== undefined) found.push([matched, id]);
     });
     return found;
@@ -59,20 +140,23 @@
 
   /** The first initialized module the filter matches, as [match, id], or [] when there is none. */
   function lookupModule(filter) {
-    // A Map cannot stop a forEach early, and for...of keeps this file free of loop closures.
-    for (const entry of metro.modules) {
-      const matched = match(filter, entry[1], entry[0]);
-      if (matched !== undefined) return [matched, entry[0]];
+    for (const id of candidates(filter)) {
+      const matched = match(filter, metro.modules.get(id), id);
+      if (matched !== undefined) return [matched, id];
     }
     return [];
   }
 
   /** Calls back for each module that initializes from now on and matches the filter. */
   function waitForModules(filter, callback) {
-    return metro.onAnyModuleInitialized((exports, id) => {
-      const matched = match(filter, exports, id);
-      if (matched !== undefined) callback(matched, id);
-    });
+    const name = neededName(filter);
+    const waiter = { filter, callback, order: waitersMade++, stopped: false };
+    if (!waitersByName.has(name)) waitersByName.set(name, new Set());
+    waitersByName.get(name).add(waiter);
+    return () => {
+      waiter.stopped = true;
+      waitersByName.get(name).delete(waiter);
+    };
   }
 
   /**
@@ -133,7 +217,9 @@
 
     /** Matches exports that have all of the given properties. Does not run getters. */
     withProps(...props) {
-      return (exports) => props.every((prop) => prop in exports);
+      const filter = (exports) => props.every((prop) => prop in exports);
+      filter.needs = props[0];
+      return filter;
     },
 
     /** Matches an export whose own name is `name`, such as a function or a class. */

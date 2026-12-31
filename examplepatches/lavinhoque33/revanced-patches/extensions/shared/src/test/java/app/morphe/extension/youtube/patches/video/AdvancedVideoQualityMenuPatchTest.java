@@ -19,7 +19,9 @@ import android.app.Activity;
 import android.content.pm.PackageInfo;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 
@@ -37,6 +39,7 @@ import java.io.IOException;
 import java.util.List;
 
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.patches.player.PlayerPatch;
 import app.morphe.extension.youtube.patches.utils.ProtoNode;
 import app.morphe.extension.youtube.settings.Settings;
 
@@ -294,6 +297,80 @@ public class AdvancedVideoQualityMenuPatchTest {
                 || list.getChildAt(0).getTop() < firstTop);
         assertTrue(list.canScrollList(-1));
         assertTrue(list.isNestedScrollingEnabled());
+    }
+
+    @Test
+    @Config(qualifiers = "land")
+    public void hiddenFooterDoesNotLeaveAnUnreachableRowAfter144p() {
+        ListView list = new ListView(RuntimeEnvironment.getApplication());
+        Settings.HIDE_PLAYER_FLYOUT_MENU_QUALITY_FOOTER.save(true);
+        setQualityRows(list, new View(list.getContext()));
+
+        assertEquals(7, list.getCount());
+        assertEquals("144p", list.getItemAtPosition(list.getCount() - 1));
+        assertFalse(list.canScrollList(1));
+    }
+
+    @Test
+    @Config(qualifiers = "land")
+    public void dragOverWrappedChoicesReachesTheVisibleFooterAndReturnsToTheHeader() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        LinearLayout sheet = new LinearLayout(activity) {
+            @Override
+            public boolean onInterceptTouchEvent(MotionEvent event) {
+                return event.getActionMasked() == MotionEvent.ACTION_MOVE;
+            }
+        };
+        FrameLayout panel = new FrameLayout(activity);
+        ListView list = new ListView(activity);
+        panel.addView(list);
+        sheet.addView(panel);
+        activity.setContentView(sheet);
+        Settings.HIDE_PLAYER_FLYOUT_MENU_QUALITY_FOOTER.save(false);
+        View footer = new View(activity);
+        setQualityRows(list, footer);
+        AdvancedVideoQualityMenuPatch.keepQualityListScrollable(sheet);
+
+        sheet.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(280, View.MeasureSpec.EXACTLY));
+        sheet.layout(0, 0, 400, 280);
+        assertTrue(list.canScrollList(1));
+
+        touch(sheet, MotionEvent.ACTION_DOWN, 220, 0);
+        touch(sheet, MotionEvent.ACTION_MOVE, 80, 100);
+        touch(sheet, MotionEvent.ACTION_CANCEL, 80, 200);
+
+        assertSame(footer, list.getChildAt(list.getChildCount() - 1));
+        assertEquals(list.getHeight(), footer.getBottom());
+        assertFalse(list.canScrollList(1));
+
+        touch(sheet, MotionEvent.ACTION_DOWN, 80, 300);
+        touch(sheet, MotionEvent.ACTION_MOVE, 220, 400);
+        touch(sheet, MotionEvent.ACTION_CANCEL, 220, 500);
+        assertFalse(list.canScrollList(-1));
+    }
+
+    private static void setQualityRows(ListView list, View footer) {
+        var context = list.getContext();
+        list.setPadding(0, 0, 0, 0);
+        list.setDivider(null);
+        View header = new View(context);
+        header.setLayoutParams(new ListView.LayoutParams(400, 40));
+        list.addHeaderView(header, null, false);
+        footer.setLayoutParams(new ListView.LayoutParams(400, 40));
+        PlayerPatch.hidePlayerFlyoutMenuQualityFooter(list, footer, null, false);
+        list.setAdapter(new ArrayAdapter<String>(context, android.R.layout.simple_list_item_1,
+                new String[]{"1080p", "720p", "480p", "360p", "240p", "144p"}) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                View row = super.getView(position, convertView, parent);
+                row.setLayoutParams(new ListView.LayoutParams(400, 40));
+                return row;
+            }
+        });
+        list.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(280, View.MeasureSpec.EXACTLY));
+        list.layout(0, 0, 400, 280);
     }
 
     private static void touch(View view, int action, int y, long time) {

@@ -8,6 +8,8 @@ import android.graphics.RectF;
 import android.view.MotionEvent;
 import android.view.View;
 
+import io.github.sabopura.violatv.appearance.CustomFonts;
+
 /**
  * A preview on a group's page of the settings (goal S2: a setting that changes how something looks shows the
  * change at once): a rounded box pinned under the bar, which draws what it shows from the settings as they are
@@ -104,22 +106,22 @@ abstract class PreviewFrame extends View {
         float scale = shown / (float) Math.max(1, open);
         canvas.save();
         canvas.scale(scale, scale, getWidth() / 2f, 0);
-        tag.setTypeface(style.semibold);
+        tag.setTypeface(CustomFonts.displayFace(style.semibold));
         tag.setTextSize(dp(12));
         tag.setColor(palette.header);
         canvas.drawText(japanese ? "見本" : "Preview", dp(18), dp(16), tag);
         box.set(dp(18), dp(22), getWidth() - dp(18), open - dp(10));
         clip.reset();
-        clip.addRoundRect(box, dp(12), dp(12), Path.Direction.CW);
+        clip.addRoundRect(box, dp(18), dp(18), Path.Direction.CW);
         canvas.save();
         canvas.clipPath(clip);
         draw(canvas, box);
         canvas.restore();
         edge.setStyle(Paint.Style.STROKE);
         edge.setStrokeWidth(dp(1));
-        edge.setColor(palette.line);
+        edge.setColor(palette.stageEdge);
         box.inset(dp(0.5f), dp(0.5f));
-        canvas.drawRoundRect(box, dp(12), dp(12), edge);
+        canvas.drawRoundRect(box, dp(18), dp(18), edge);
         canvas.restore();
     }
 

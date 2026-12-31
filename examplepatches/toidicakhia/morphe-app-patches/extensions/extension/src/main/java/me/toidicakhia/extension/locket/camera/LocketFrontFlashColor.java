@@ -19,16 +19,14 @@
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import me.toidicakhia.extension.locket.LocketSettings;
-import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.captions.LocketHsvColorPickerView;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketTheme;
+import me.toidicakhia.extension.locket.ui.LocketModal;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /** Colour of the full-screen light Locket shows as the front camera's flash. */
@@ -65,22 +63,16 @@ public final class LocketFrontFlashColor {
         int[] chosen = {LocketSettings.FRONT_FLASH_COLOR.get()};
         picker.setColor(chosen[0]);
         picker.setOnColorChangedListener(color -> chosen[0] = color);
-        LinearLayout content = new LinearLayout(host);
-        int pad = theme.dp(20);
-        content.setPadding(pad, theme.dp(12), pad, 0);
-        content.addView(picker, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        ScrollView scroll = new ScrollView(host);
-        scroll.addView(content);
-        LocketUiKit.showIfAlive(host, new AlertDialog.Builder(host)
-                .setTitle(LocketStrings.t("locket.front_flash_color_pick"))
-                .setView(scroll)
-                .setNegativeButton(LocketStrings.t("locket.cancel"), null)
-                .setNeutralButton(LocketStrings.t("locket.front_flash_color_reset"),
-                        (dialog, which) -> save(host, WHITE, onSaved))
-                .setPositiveButton(LocketStrings.t("locket.done"),
-                        (dialog, which) -> save(host, chosen[0], onSaved))
-                .create());
+        LocketModal modal = new LocketModal(host, "locket.front_flash_color_pick", null);
+        LinearLayout.LayoutParams pickerParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        pickerParams.topMargin = theme.dp(12);
+        modal.body().addView(picker, pickerParams);
+        modal.addAction("locket.done", LocketUiKit.BUTTON_PRIMARY, () -> save(host, chosen[0], onSaved));
+        modal.addAction("locket.front_flash_color_reset", LocketUiKit.BUTTON_OUTLINED,
+                () -> save(host, WHITE, onSaved));
+        modal.addAction("locket.cancel", LocketUiKit.BUTTON_TEXT_SECONDARY, null);
+        modal.show();
     }
 
     private static void save(Activity host, int color, Runnable onSaved) {

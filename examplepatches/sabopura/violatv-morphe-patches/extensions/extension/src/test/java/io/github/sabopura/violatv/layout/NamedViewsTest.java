@@ -151,13 +151,6 @@ public class NamedViewsTest {
         return view;
     }
 
-    /** The listener ViolaTV left on a hidden view, which hears when the view leaves the screen. */
-    private static View.OnAttachStateChangeListener watching(View view) {
-        ArgumentCaptor<View.OnAttachStateChangeListener> watch = ArgumentCaptor.forClass(View.OnAttachStateChangeListener.class);
-        verify(view).addOnAttachStateChangeListener(watch.capture());
-        return watch.getValue();
-    }
-
     @Test
     public void bitsViewsHideWhileOnAndComeBackAsTheyWere() {
         View button = on("bits_button", View.VISIBLE);
@@ -175,6 +168,7 @@ public class NamedViewsTest {
         Bits.hide(activity, decor);
         assertEquals(View.GONE, button.getVisibility());
         verify(button, times(1)).addOnAttachStateChangeListener(any());
+        assertEquals(1, listeners(button));
         // Twitch shows the tray while it is hidden: once off, it keeps what Twitch set.
         tray.setVisibility(View.VISIBLE);
         Switches.set(Features.INTERFACE_HIDE_BITS, false);
@@ -454,6 +448,34 @@ public class NamedViewsTest {
     }
 
     @Test
+    public void onlyTheBrandedContentDisclosureInThePlayerFollowsTheSwitch() {
+        int key = "react_test_id".hashCode();
+        View banner = on("rn_view_1", View.VISIBLE);
+        View measurement = on("rn_view_2", View.INVISIBLE);
+        View control = on("rn_view_3", View.VISIBLE);
+        when(banner.getTag(key)).thenReturn("player-controls-branded-content-disclosure");
+        when(measurement.getTag(key)).thenReturn("disclosure-branded-measure");
+        when(control.getTag(key)).thenReturn("player-controls-play-pause");
+        PaidPromotion.hide(activity, decor);
+        assertEquals(View.VISIBLE, banner.getVisibility());
+
+        Switches.set(Features.INTERFACE_HIDE_PAID_PROMOTION, true);
+        PaidPromotion.hide(activity, decor);
+        assertEquals(View.GONE, banner.getVisibility());
+        assertEquals(View.INVISIBLE, measurement.getVisibility());
+        assertEquals(View.VISIBLE, control.getVisibility());
+
+        detach(banner);
+        assertEquals(View.VISIBLE, banner.getVisibility());
+        attach(banner);
+        assertEquals(View.GONE, banner.getVisibility());
+        Switches.set(Features.INTERFACE_HIDE_PAID_PROMOTION, false);
+        PaidPromotion.hide(activity, decor);
+        assertEquals(View.VISIBLE, banner.getVisibility());
+        assertEquals(0, listeners(banner));
+    }
+
+    @Test
     public void thePaidPromotionBannerHidesOnlyWhenAskedFor() {
         View banner = on("sponsored_streams_container", View.VISIBLE);
         PaidPromotion.hide(activity, decor);
@@ -505,6 +527,9 @@ public class NamedViewsTest {
         View rnTurbo = view(View.class, "rn_unnamed", View.VISIBLE);
         when(rnTurbo.getId()).thenReturn(View.NO_ID);
         when(rnTurbo.getTag(tagKey)).thenReturn("channel-profile-turbo-button");
+        View adOffer = view(View.class, "rn_theatre", View.VISIBLE);
+        when(adOffer.getTag(tagKey)).thenReturn("sda-upsell-overlay");
+        children.add(adOffer);
         View otherTag = view(View.class, "rn_other", View.VISIBLE);
         when(otherTag.getId()).thenReturn(View.NO_ID);
         when(otherTag.getTag(tagKey)).thenReturn("channel-profile-analytics-button");
@@ -518,6 +543,7 @@ public class NamedViewsTest {
         Switches.set(Features.INTERFACE_UPSELLS, true);
         Upsells.look(activity, decor);
         assertEquals(View.GONE, rnTurbo.getVisibility());
+        assertEquals(View.GONE, adOffer.getVisibility());
         assertEquals(View.VISIBLE, otherTag.getVisibility());
         assertEquals(View.VISIBLE, nonStringTag.getVisibility());
 
@@ -531,6 +557,7 @@ public class NamedViewsTest {
         Switches.set(Features.INTERFACE_UPSELLS, false);
         Upsells.look(activity, decor);
         assertEquals(View.VISIBLE, rnTurbo.getVisibility());
+        assertEquals(View.VISIBLE, adOffer.getVisibility());
 
         // Async React Native recheck hides views mounted after the initial layout, and gone() cancels it.
         Switches.set(Features.INTERFACE_UPSELLS, true);

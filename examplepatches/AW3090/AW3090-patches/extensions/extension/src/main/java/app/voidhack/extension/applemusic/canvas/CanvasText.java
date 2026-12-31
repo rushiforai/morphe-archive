@@ -37,6 +37,8 @@ final class CanvasText {
             case "wide_d": return new String[] {"Hiện Canvas trong khung ảnh bìa", "Show Canvas inside the artwork frame", "アートワーク枠内に表示", "아트워크 틀 안에 표시", "在封面框内显示", "在封面框內顯示"};
             case "seek": return new String[] {"Giữ mép để tua", "Hold edges to seek", "端を長押しでシーク", "가장자리를 길게 눌러 탐색", "长按边缘快进快退", "長按邊緣快轉倒轉"};
             case "seek_d": return new String[] {"Giữ bên trái để tua lùi, bên phải để tua tới", "Hold left to rewind, right to fast-forward", "左で巻き戻し、右で早送り", "왼쪽은 되감기, 오른쪽은 빨리 감기", "按住左侧后退，右侧前进", "按住左側倒轉，右側快轉"};
+            case "swipe_up": return new String[] {"Vuốt lên để mở lời / hàng chờ", "Swipe up for lyrics or queue", "上スワイプで歌詞/キューを開く", "위로 스와이프해 가사/대기열 열기", "上滑打开歌词或待播清单", "上滑打開歌詞或待播清單"};
+            case "swipe_up_d": return new String[] {"Nửa trái mở lời bài hát, nửa phải mở hàng chờ", "Left half opens lyrics, right half opens the queue", "左半分で歌詞、右半分でキュー", "왼쪽은 가사, 오른쪽은 대기열", "左半边打开歌词，右半边打开待播清单", "左半邊打開歌詞，右半邊打開待播清單"};
             case "delete_dl": return new String[] {"Xoá Canvas của nhạc đã tải", "Delete downloaded songs Canvas", "ダウンロード曲のCanvasを削除", "다운로드한 곡의 Canvas 삭제", "删除已下载歌曲的 Canvas", "刪除已下載歌曲的 Canvas"};
             case "delete_dl_d": return new String[] {"Sẽ không tự tải lại cho đến khi bạn bấm tải", "Not fetched again until you tap download", "再取得は手動操作のみ", "직접 받기 전에는 다시 받지 않습니다", "手动获取前不会自动重新下载", "手動取得前不會自動重新下載"};
             case "online": return new String[] {"Canvas của nhạc trực tuyến", "Streamed songs Canvas", "ストリーミング曲のCanvas", "스트리밍 곡 Canvas", "在线歌曲 Canvas", "線上歌曲 Canvas"};

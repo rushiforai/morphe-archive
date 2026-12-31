@@ -84,6 +84,7 @@
       const descriptor = Object.getOwnPropertyDescriptor(exports, name);
       return !!descriptor && isComponent(descriptor.value);
     }
+    definesComponent.needs = name;
 
     const stop = getModules(definesComponent, (exports, id) => {
       const descriptor = Object.getOwnPropertyDescriptor(exports, name);

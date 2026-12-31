@@ -69,6 +69,7 @@ final class ChoiceCodec {
         text(AutoReply.WAIT, AutoReply.KEY),
         text(AutoReply.PICK, AutoReply.KEY),
         text(OwnChatSounds.VOLUME, OwnChatSounds.KEY),
+        text(OwnChatSounds.LEVEL, OwnChatSounds.KEY),
         bools(AutoReply.CHAT_PREFIX, AutoReply.KEY),
         text(ChatMenuItems.HIDDEN, ChatMenuItems.KEY),
         text(ProfileMenu.HIDDEN, ProfileMenu.KEY),
@@ -79,6 +80,7 @@ final class ChoiceCodec {
         text(InvisibleButtons.LEVELS, InvisibleButtons.KEY),
         text(SeeThroughTabBar.LEVEL, SeeThroughTabBar.KEY),
         text(StoryRowSize.LEVEL, StoryRowSize.KEY),
+        text(MessageEffect.PICK, MessageEffect.KEY),
         text(Settings.THIN_RING_LEVEL, Settings.THIN_STORY_RINGS),
         text(TabIcons.SIZE, TabIcons.KEY),
         text(BubbleCorners.SIZE, BubbleCorners.SQUARE),
@@ -102,6 +104,7 @@ final class ChoiceCodec {
         text(ThemeFile.KEY, MaterialYouTheme.KEY),
         text(MaterialYouTheme.STYLE_KEY, MaterialYouTheme.KEY),
         bool("material_you_black", MaterialYouTheme.KEY),
+        bool(MaterialYouTheme.BLACK_SURFACES_KEY, MaterialYouTheme.KEY),
         bool(MaterialYouTheme.LIGHT_KEY, MaterialYouTheme.KEY),
         bool(MaterialYouTheme.LIGHT_GRAYS_KEY, MaterialYouTheme.KEY),
         number(OwnFont.SCALE_KEY, OwnFont.KEY),
@@ -110,6 +113,7 @@ final class ChoiceCodec {
         texts(MessageActions.HIDDEN, MessageActions.KEY),
         texts(ChatHiding.SAVED, ChatHiding.KEY),
         texts(ChatFolders.SAVED, ChatFolders.KEY),
+        texts(ChatTags.SAVED, ChatTags.KEY),
         texts(LocalPins.SAVED, LocalPins.KEY),
         bools(QuietCalls.CHAT_PREFIX, QuietCalls.KEY),
         text(ReadReceiptChats.SCOPE, ReadReceiptChats.KEY),
@@ -259,6 +263,8 @@ final class ChoiceCodec {
                     return Arrays.asList(SeeThroughTabBar.LEVELS).contains(text) ? text : null;
                 if (StoryRowSize.LEVEL.equals(spec.key))
                     return Arrays.asList(StoryRowSize.LEVELS).contains(text) ? text : null;
+                if (MessageEffect.PICK.equals(spec.key))
+                    return Arrays.asList(MessageEffect.EFFECTS).contains(text) ? text : null;
                 if (Settings.THIN_RING_LEVEL.equals(spec.key))
                     return Arrays.asList(Settings.THIN_RING_LEVELS).contains(text) ? text : null;
                 if (TabIcons.SIZE.equals(spec.key))
@@ -285,7 +291,9 @@ final class ChoiceCodec {
                     return text.isEmpty() || CallCaptions.UNTRANSLATED.equals(text) || validLanguageTag(text) ? text : null;
                 if (CallCaptions.DETECT_LANGUAGES.equals(spec.key)) return cleanLanguageList(text);
                 if (OwnChatSounds.VOLUME.equals(spec.key)) return Arrays.asList(OwnChatSounds.VOLUMES).contains(text) ? text : null;
+                if (OwnChatSounds.LEVEL.equals(spec.key)) return Arrays.asList(OwnChatSounds.LEVELS).contains(text) ? text : null;
                 if (HomeHeader.TEXT.equals(spec.key)) return HomeHeader.clean(text);
+                if (ChatTags.SAVED.equals(spec.key)) return ChatTags.Shelf.parse(text).encode();
                 if (HiddenWords.WORDS.equals(spec.key)) return cut(text, HiddenWords.MAX_LENGTH);
                 if (MaterialYouTheme.STYLE_KEY.equals(spec.key))
                     return Arrays.asList(TonePalette.STYLES).contains(text) ? text : null;

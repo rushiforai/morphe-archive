@@ -357,9 +357,13 @@ public class Utils {
         }
     }
 
-    /** Waits until background work submitted before this call has finished. */
+    /**
+     * Waits until background work submitted before this call has finished. It returns as soon as the
+     * queues drain; the 30 second ceiling only catches work that never ends, since a busy build machine
+     * can take longer than a few seconds of wall-clock time for honest work.
+     */
     public static void awaitBackgroundTasksForTests() throws Exception {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
         while (true) {
             long remaining = deadline - System.nanoTime();
             if (remaining <= 0) throw new TimeoutException("Background tasks did not finish");
@@ -681,6 +685,16 @@ public class Utils {
     public static boolean isRightToLeftLocale(Locale locale) {
         String displayLanguage = locale.getDisplayLanguage();
         return new Bidi(displayLanguage, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).isRightToLeft();
+    }
+
+    /**
+     * The layout direction of the language Telegram runs in now. Telegram applies its language to
+     * the JVM default and the application's resources only, so an activity's configuration, and
+     * every view or dialog built on it, keeps reading left to right in Arabic (emulator,
+     * 2026-12-30). The platform's own dialog buttons follow this default too.
+     */
+    public static int languageLayoutDirection() {
+        return android.text.TextUtils.getLayoutDirectionFromLocale(Locale.getDefault());
     }
 
     /**

@@ -7,12 +7,17 @@ package app.hushtelegram.extension.telegram.misc;
 import static org.junit.Assert.*;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Environment;
+import android.provider.MediaStore;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -20,8 +25,13 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
+import javax.crypto.Mac;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
@@ -37,7 +47,9 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
 
@@ -71,6 +83,12 @@ public class DuressWipeTest {
             DuressWipe.enter(typed);
             return DuressWipe.afterCheck(typed.equals(passcode) ? 1 : 0);
         }
+        // Telegram's own wait after wrong tries isn't what these tests are about.
+        @Override public long retryMillis() { return 0; }
+        @Override public long retryCounted() { return 0; }
+        @Override public void retryLeft(long millis, long at) {}
+        @Override public void missed() {}
+        @Override public void matched() {}
     }
 
     /** The accounts, their log-out and deletion, Telegram's folders and its start-over. */
@@ -113,7 +131,7 @@ public class DuressWipeTest {
             "hushtelegram_ghost_exceptions", "hushtelegram_record_chats", "hushtelegram_read_notice_chats", "hushtelegram_saved_downloads",
             "hushtelegram_song_dates", "hushtelegram_local_emoji_status", "hushtelegram_launch_folders",
             "hushtelegram_all_chats_place", "hushtelegram_admin_folder", "hushtelegram_chat_type_folders",
-            "hushtelegram_kept_favorites", "hushtelegram_picked_chats"};
+            "hushtelegram_kept_favorites", "hushtelegram_picked_chats", "hushtelegram_locked_chats"};
 
     /** The settings keys the removed Pin chats on this phone kept its chats and their order under. */
     private static final String[] OLD_PIN_KEYS = {"hushtelegram_local_pinned_chats", "hushtelegram_local_pins_order"};
@@ -128,6 +146,7 @@ public class DuressWipeTest {
         AppPasscode.telegram = hooked;
         DuressWipe.telegram = telegram;
         DuressWipe.work = Runnable::run;
+        SpecialContacts.store = null;
         telegram.signedIn.addAll(Arrays.asList(0, 2));
         telegram.selected = 0;
         Settings.DURESS_WIPE.save(true);
@@ -158,6 +177,8 @@ public class DuressWipeTest {
         PauseForTests.resume();
         GhostChats.forget();
         OutsideTranslate.resetForTests();
+        // Each wipe looks its tracked people up in a store made for this test's folders.
+        SpecialContacts.store = null;
         HookStatus.clear();
     }
 
@@ -424,7 +445,7 @@ public class DuressWipeTest {
         // The lists that hide or arrange the other account's chats stay, and it stays receive-only.
         for (String name : new String[]{"hushtelegram_hidden_chats", "hushtelegram_hidden_messages", "hushtelegram_hidden_accounts",
                 "hushtelegram_ghost_exceptions", "hushtelegram_record_chats", "hushtelegram_read_notice_chats", "hushtelegram_launch_folders",
-                "hushtelegram_picked_chats"}) {
+                "hushtelegram_picked_chats", "hushtelegram_locked_chats"}) {
             assertEquals(name + " stays", "kept", prefs(name).getString("kept", ""));
         }
         assertEquals(Collections.singleton(42L), GhostChats.chats());
@@ -455,6 +476,304 @@ public class DuressWipeTest {
         // The deletion is over, so the code arms again for the account now open.
         assertFalse(hooked.passcodeMatches(DURESS));
         assertTrue(DuressWipe.armed());
+    }
+
+    // ---- Hardening (2026-12-18) -----------------------------------------------------------------
+
+    @Test public void aCheckOffTheMainThreadAnswersOnceTheLogOutHasRun() throws Exception {
+        fill();
+        AtomicReference<Boolean> answer = new AtomicReference<>();
+        AtomicReference<List<Integer>> outWhenAnswered = new AtomicReference<>();
+        Thread check = new Thread(() -> {
+            answer.set(hooked.passcodeMatches(DURESS));
+            outWhenAnswered.set(new ArrayList<>(telegram.loggedOut));
+        });
+        check.start();
+        long deadline = System.currentTimeMillis() + 10_000;
+        while (check.isAlive() && System.currentTimeMillis() < deadline) {
+            ShadowLooper.idleMainLooper();
+            check.join(10);
+        }
+        assertFalse("the check came back", check.isAlive());
+        assertEquals("the lock opens only on the log-out's own answer", Boolean.TRUE, answer.get());
+        assertEquals("both accounts were out before the lock screen heard", Arrays.asList(2, 0), outWhenAnswered.get());
+    }
+
+    @Test public void aCheckOffTheMainThreadKeepsTheLockShutWhileTheMainThreadIsBusy() throws Exception {
+        AtomicReference<Boolean> answer = new AtomicReference<>();
+        Thread check = new Thread(() -> answer.set(hooked.passcodeMatches(DURESS)));
+        check.start();
+        // The main thread never gets to the log-out while the check waits, as if it were waiting on the check.
+        check.join(15_000);
+        assertFalse("a bounded wait, never a deadlock", check.isAlive());
+        assertEquals("no answer in time keeps the lock shut", Boolean.FALSE, answer.get());
+        assertTrue(telegram.loggedOut.isEmpty());
+        // The log-out still runs once the main thread is free.
+        ShadowLooper.idleMainLooper();
+        assertEquals(Arrays.asList(2, 0), telegram.loggedOut);
+    }
+
+    @Test public void theTypedCodeDoesNotOutliveACheckThatThrew() {
+        // Telegram's check threw between the hook at its start and any return.
+        DuressWipe.enter(DURESS);
+        ShadowLooper.idleMainLooper();
+        // A later answer on this thread has no code to act on.
+        assertFalse(DuressWipe.afterCheck(0));
+        assertTrue(telegram.loggedOut.isEmpty());
+    }
+
+    @Test public void aKeptMessageSavedWhileTheWipeClearsIsNotWrittenBack() throws Exception {
+        KeepDeleted.Persist real = KeepDeleted.persist;
+        CountDownLatch writing = new CountDownLatch(1);
+        CountDownLatch go = new CountDownLatch(1);
+        AtomicBoolean hold = new AtomicBoolean();
+        KeepDeleted.persist = new KeepDeleted.Persist() {
+            @Override public String read(String key) { return real.read(key); }
+            @Override public boolean write(Map<String, String> entries) {
+                if (hold.getAndSet(false)) {
+                    writing.countDown();
+                    try {
+                        assertTrue(go.await(10, TimeUnit.SECONDS));
+                    } catch (InterruptedException interrupted) {
+                        throw new AssertionError(interrupted);
+                    }
+                }
+                return real.write(entries);
+            }
+        };
+        try {
+            assertNotNull(KeepDeleted.remember(7, Collections.singletonList(new long[]{42, 1})));
+            hold.set(true);
+            // A deletion kept on the storage queue, holding the list it read before the wipe.
+            Thread saver = new Thread(() -> KeepDeleted.remember(7, Collections.singletonList(new long[]{42, 2})));
+            saver.start();
+            assertTrue(writing.await(10, TimeUnit.SECONDS));
+            Thread wiper = new Thread(() -> DuressWipe.wipe(false));
+            wiper.start();
+            long deadline = System.currentTimeMillis() + 10_000;
+            while (wiper.getState() != Thread.State.BLOCKED && wiper.isAlive() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(5);
+            }
+            go.countDown();
+            saver.join(10_000);
+            wiper.join(10_000);
+            assertFalse(saver.isAlive() || wiper.isAlive());
+            assertTrue("the kept messages stay gone", prefs(KeepDeleted.PREFS).getAll().isEmpty());
+        } finally {
+            KeepDeleted.persist = real;
+            KeepDeleted.forgetAllForTests();
+        }
+    }
+
+    @Test public void aDownloadCopiedWhileTheWipeRunsLeavesNoNote() throws IOException {
+        SaveDownloads.Telegram realTelegram = SaveDownloads.telegram;
+        Executor realWork = SaveDownloads.work;
+        try {
+            Settings.SAVE_DOWNLOADS.save(true);
+            SaveDownloads.telegram = SaveDownloadsForTests.TELEGRAM;
+            SaveDownloads.work = Runnable::run;
+            SaveDownloadsTest.Downloads downloads = Robolectric.setupContentProvider(SaveDownloadsTest.Downloads.class, MediaStore.AUTHORITY);
+            AtomicBoolean wiped = new AtomicBoolean();
+            Shadows.shadowOf(context.getContentResolver()).registerOutputStream(downloads.uriFor(1), new OutputStream() {
+                @Override public void write(int b) {
+                    // The duress code is typed while the copy is being written.
+                    if (!wiped.getAndSet(true)) assertTrue(hooked.passcodeMatches(DURESS));
+                }
+            });
+            SaveDownloads.fileLoaded(0, "2_51.pdf", downloaded("2_51.pdf"),
+                    new SaveDownloadsForTests.Message(new SaveDownloadsForTests.Document("2_51.pdf", "report.pdf"), true, false));
+            assertTrue(wiped.get());
+            assertTrue("no note of the copy comes back", prefs(SaveDownloads.RECEIPTS).getAll().isEmpty());
+            assertTrue("the hidden entry goes", downloads.rows.isEmpty());
+        } finally {
+            SaveDownloads.telegram = realTelegram;
+            SaveDownloads.work = realWork;
+            Settings.SAVE_DOWNLOADS.resetToDefault();
+        }
+    }
+
+    @Test public void aDownloadWaitingBehindOtherCopiesIsDroppedByTheWipe() throws Exception {
+        SaveDownloads.Telegram realTelegram = SaveDownloads.telegram;
+        try {
+            Settings.SAVE_DOWNLOADS.save(true);
+            SaveDownloads.telegram = SaveDownloadsForTests.TELEGRAM;
+            SaveDownloadsTest.Downloads downloads = Robolectric.setupContentProvider(SaveDownloadsTest.Downloads.class, MediaStore.AUTHORITY);
+            Shadows.shadowOf(context.getContentResolver()).registerOutputStream(downloads.uriFor(1), new java.io.ByteArrayOutputStream());
+            // The copy worker is busy with another copy.
+            CountDownLatch busy = new CountDownLatch(1);
+            SaveDownloads.work.execute(() -> {
+                try {
+                    busy.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            SaveDownloads.fileLoaded(0, "2_51.pdf", downloaded("2_51.pdf"),
+                    new SaveDownloadsForTests.Message(new SaveDownloadsForTests.Document("2_51.pdf", "report.pdf"), true, false));
+            assertTrue(hooked.passcodeMatches(DURESS));
+            busy.countDown();
+            CountDownLatch drained = new CountDownLatch(1);
+            SaveDownloads.work.execute(drained::countDown);
+            assertTrue(drained.await(10, TimeUnit.SECONDS));
+            assertTrue("no note of the copy comes back", prefs(SaveDownloads.RECEIPTS).getAll().isEmpty());
+            assertTrue("nothing reaches Downloads", downloads.rows.isEmpty());
+        } finally {
+            SaveDownloads.telegram = realTelegram;
+            Settings.SAVE_DOWNLOADS.resetToDefault();
+        }
+    }
+
+    @Test public void trackedPeopleReadWhileTheWipeRunsDoNotComeBack() throws IOException {
+        file(context.getNoBackupFilesDir(), "hushtelegram_special_contacts/0/77.json");
+        List<Runnable> later = new ArrayList<>();
+        DuressWipe.work = later::add;
+        try {
+            SpecialContacts.store = null;
+            assertTrue(hooked.passcodeMatches(DURESS));
+            // A hook looks up who is tracked before the wipe's files are gone.
+            SpecialContactsStore during = SpecialContacts.store();
+            for (Runnable task : later) task.run();
+            assertNotNull(during);
+            assertFalse(during.tracked(0, 77));
+            assertFalse(SpecialContacts.store().tracked(0, 77));
+            assertFalse(new File(context.getNoBackupFilesDir(), "hushtelegram_special_contacts/0/77.json").exists());
+        } finally {
+            SpecialContacts.store = null;
+        }
+    }
+
+    @Test public void theOpenAccountOnlyLeavesSharedFilesAndTheOtherAccountsTrackedPeople() throws IOException {
+        fill();
+        telegram.selected = 2;
+        Settings.DURESS_ACTION.save(DuressWipe.LOG_OUT_OPEN);
+        File photo = file(telegram.folders.get(0), "Telegram Images/photo.jpg");
+        File cached = file(telegram.folders.get(4), "-123_456.jpg");
+        File theirs = file(context.getNoBackupFilesDir(), "hushtelegram_special_contacts/0/77.json");
+        File mine = file(context.getNoBackupFilesDir(), "hushtelegram_special_contacts/2/88.json");
+        File scratch = file(context.getCacheDir(), CallRecordings.SCRATCH + "/call.pcm");
+        File copy = file(context.getCacheDir(), "hushtelegram_forward_copy/1/clip.mp4");
+        try {
+            SpecialContacts.store = null;
+            assertTrue(SpecialContacts.store().tracked(2, 88));
+            assertTrue(hooked.passcodeMatches(DURESS));
+            assertEquals(Collections.singletonList(2), telegram.loggedOut);
+            assertTrue("Telegram's media is shared by every account", photo.exists());
+            assertTrue(cached.exists());
+            assertTrue("a recording can't be told apart by account", scratch.exists());
+            assertTrue(copy.exists());
+            assertTrue("the other account's tracked people stay", theirs.exists());
+            assertTrue(SpecialContacts.store().tracked(0, 77));
+            assertFalse("the open account's go", mine.exists());
+            assertFalse(SpecialContacts.store().tracked(2, 88));
+        } finally {
+            SpecialContacts.store = null;
+        }
+    }
+
+    @Test public void onlyAWipeOfEveryAccountEndsThePushSignUp() {
+        List<Intent> sent = new ArrayList<>();
+        UnifiedPush.Broadcasts realBroadcasts = UnifiedPush.broadcasts;
+        try {
+            UnifiedPushForTests.signedUpWithNtfy();
+            UnifiedPush.broadcasts = (c, intent, options) -> sent.add(intent);
+            String token = UnifiedPush.prefs(context).getString(UnifiedPush.TOKEN, null);
+            assertNotNull(token);
+
+            Settings.DURESS_ACTION.save(DuressWipe.LOG_OUT_OPEN);
+            assertTrue(hooked.passcodeMatches(DURESS));
+            assertEquals("another account still uses it", token, UnifiedPush.prefs(context).getString(UnifiedPush.TOKEN, null));
+            assertTrue(sent.isEmpty());
+
+            Settings.DURESS_ACTION.save(DuressWipe.LOG_OUT_ALL);
+            assertTrue(hooked.passcodeMatches(DURESS));
+            assertTrue("nothing leads back to the address", UnifiedPush.prefs(context).getAll().isEmpty());
+            assertEquals(1, sent.size());
+            assertEquals(UnifiedPush.UNREGISTER, sent.get(0).getAction());
+            assertEquals(UnifiedPush.NTFY, sent.get(0).getPackage());
+            assertEquals(token, sent.get(0).getStringExtra("token"));
+        } finally {
+            UnifiedPush.broadcasts = realBroadcasts;
+            UnifiedPushForTests.reset();
+        }
+    }
+
+    @Test public void aHashSavedWithFewerRoundsStillOpensAndIsSavedAgainWithToday() throws Exception {
+        SharedPreferences saved = prefs(DuressWipe.PREFS);
+        byte[] salt = new byte[16];
+        Arrays.fill(salt, (byte) 3);
+        byte[] older = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(new PBEKeySpec(DURESS.toCharArray(), salt, 20_000, 256)).getEncoded();
+        // As the first version saved it: 20,000 rounds, not kept with it, and no binding.
+        saved.edit().clear().putString(DuressWipe.SALT, hexOf(salt)).putString(DuressWipe.HASH, hexOf(older)).commit();
+        SecretPrefs.Keys realKeys = SecretPrefs.keys;
+        SecretPrefsTest.SoftwareKeys keys = new SecretPrefsTest.SoftwareKeys();
+        SecretPrefs.keys = keys;
+        try {
+            assertFalse(DuressWipe.matches("5556"));
+            assertEquals("a wrong code changes nothing", hexOf(older), saved.getString(DuressWipe.HASH, ""));
+
+            assertTrue(DuressWipe.matches(DURESS));
+            assertEquals(DuressWipe.NEW_ROUNDS, saved.getInt(DuressWipe.ROUNDS, 0));
+            assertTrue(DuressWipe.NEW_ROUNDS > 20_000);
+            assertTrue(saved.getBoolean("bound", false));
+            String fresh = saved.getString(DuressWipe.SALT, "");
+            assertNotEquals("a new salt", hexOf(salt), fresh);
+            byte[] derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                    .generateSecret(new PBEKeySpec(DURESS.toCharArray(), hex(fresh), DuressWipe.NEW_ROUNDS, 256)).getEncoded();
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(keys.binding);
+            assertEquals("bound to the Keystore's key", hexOf(mac.doFinal(derived)), saved.getString(DuressWipe.HASH, ""));
+            assertTrue(DuressWipe.matches(DURESS));
+            assertFalse(DuressWipe.matches("5556"));
+        } finally {
+            SecretPrefs.keys = realKeys;
+        }
+    }
+
+    @Test public void aNewCodeSavedWhileAnOlderHashIsSavedAgainStays() throws Exception {
+        SharedPreferences saved = prefs(DuressWipe.PREFS);
+        byte[] salt = new byte[16];
+        byte[] older = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(new PBEKeySpec(DURESS.toCharArray(), salt, 20_000, 256)).getEncoded();
+        saved.edit().clear().putString(DuressWipe.SALT, hexOf(salt)).putString(DuressWipe.HASH, hexOf(older))
+                .putInt(DuressWipe.ROUNDS, 20_000).commit();
+        List<Runnable> later = new ArrayList<>();
+        DuressWipe.work = later::add;
+        assertTrue(DuressWipe.matches(DURESS));
+        assertTrue(DuressWipe.save("7777"));
+        for (Runnable task : later) task.run();
+        assertTrue(DuressWipe.matches("7777"));
+        assertFalse("the older code doesn't come back", DuressWipe.matches(DURESS));
+    }
+
+    @Test public void aBoundHashIsNoUseWithoutItsKey() throws Exception {
+        SecretPrefs.Keys realKeys = SecretPrefs.keys;
+        SecretPrefs.keys = new SecretPrefsTest.SoftwareKeys();
+        try {
+            assertTrue(DuressWipe.save(DURESS));
+            SharedPreferences saved = prefs(DuressWipe.PREFS);
+            assertTrue(saved.getBoolean("bound", false));
+            byte[] plain = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(new PBEKeySpec(DURESS.toCharArray(),
+                    hex(saved.getString(DuressWipe.SALT, "")), saved.getInt(DuressWipe.ROUNDS, 0), 256)).getEncoded();
+            assertNotEquals("a copy of the file can't be checked against guesses", hexOf(plain), saved.getString(DuressWipe.HASH, ""));
+            assertTrue(DuressWipe.matches(DURESS));
+
+            // The key went: the code can't be checked, so it's a wrong code that shows in the report, never a wipe.
+            SecretPrefs.keys = new SecretPrefsTest.EmptyKeys();
+            assertFalse(hooked.passcodeMatches(DURESS));
+            assertTrue(telegram.loggedOut.isEmpty());
+            assertTrue(String.join("\n", HookStatus.missing()).contains("duress passcode"));
+            assertTrue(hooked.passcodeMatches(REAL));
+        } finally {
+            SecretPrefs.keys = realKeys;
+        }
+    }
+
+    /** A finished download where Telegram keeps it on Android 11 and up. */
+    private File downloaded(String name) throws IOException {
+        File file = file(new File(context.getExternalFilesDir(null), "Telegram/Telegram Documents"), name);
+        Files.write(file.toPath(), "the whole report".getBytes(StandardCharsets.UTF_8));
+        return file;
     }
 
     /** Something in every store the wipe clears, and in the ones it keeps. */

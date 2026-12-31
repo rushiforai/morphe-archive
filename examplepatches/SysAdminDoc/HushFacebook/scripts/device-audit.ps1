@@ -257,6 +257,20 @@ function Assert-AuditForeground {
     $focused = @($windows -split "`n" | Where-Object { $_ -match '^\s*mCurrentFocus=' } |
         ForEach-Object { if ($_ -match '\s([\w.]+/[\w.$]+)(?:\s|\})') { $Matches[1] } } | Sort-Object -Unique)
     if ($focused.Count -ne 1 -or -not $focused[0].StartsWith("$Package/", [StringComparison]::Ordinal)) {
+        # A tooltip or menu Facebook pops over the screen a step proved (a PopupWindow, which names
+        # no activity) takes focus now and then: on 2026-12-29 one came up on a reel before the hold.
+        # One Back closes it, as a person would, and the check runs again. Facebook's own only, and
+        # at most twice a walk.
+        $popup = Get-AuditFocusedPopup $windows
+        if ($popup -and $popup.Owner -ceq $Package -and -not $script:auditClosingPopup -and [int]$script:auditPopupCloses -lt 2) {
+            $script:auditPopupCloses = [int]$script:auditPopupCloses + 1
+            $script:auditClosingPopup = $true
+            try { Invoke-Adb shell input keyevent KEYCODE_BACK | Out-Null } finally { $script:auditClosingPopup = $false }
+            Start-Sleep -Seconds 1
+            if ($null -ne $summary) { $summary.Add("Walk: a Facebook popup ($($popup.Title)) had focus at step $stepNumber, and one Back closed it.") }
+            Assert-AuditForeground
+            return
+        }
         # Every focus line, as the first alone can be Facebook's when another display holds a second.
         $focusLines = @([regex]::Matches($windows, '(?m)^\s*mCurrentFocus=.*$') | ForEach-Object { $_.Value.Trim() })
         $focusText = if ($focusLines.Count -gt 0) { $focusLines -join '; ' } else { 'no mCurrentFocus line' }
@@ -267,12 +281,29 @@ function Assert-AuditForeground {
     $script:auditWindowIdentity = $resumed[0] + '|' + $windowId.Groups[1].Value
 }
 
+# The PopupWindow holding focus, as its title and the package that owns it, from the window list in
+# a full dumpsys window, or $null when the focus is anything else or its owner can't be read.
+function Get-AuditFocusedPopup([string]$Windows) {
+    $lines = @([regex]::Matches($Windows, '(?m)^\s*mCurrentFocus=(?!null\s*$).*$'))
+    if ($lines.Count -ne 1) { return $null }
+    $focus = [regex]::Match($lines[0].Value, 'mCurrentFocus=Window\{([0-9A-Fa-f]+) u\d+ (PopupWindow:[0-9A-Fa-f]+)\}')
+    if (-not $focus.Success) { return $null }
+    $header = '(?m)^\s*Window #\d+ Window\{' + $focus.Groups[1].Value + ' u\d+ ' + [regex]::Escape($focus.Groups[2].Value) + '\}:[ \t]*\r?$'
+    $block = [regex]::Match($Windows, $header + '((?:\r?\n(?!\s*Window #).*){1,6})')
+    if (-not $block.Success) { return $null }
+    $owner = [regex]::Match($block.Groups[1].Value, '\bpackage=([\w.]+)')
+    if (-not $owner.Success) { return $null }
+    return [pscustomobject]@{ Title = $focus.Groups[2].Value; Owner = $owner.Groups[1].Value }
+}
+
 function Invoke-Adb {
     $arguments = $args
     Assert-AuditLease
     if ($arguments.Count -gt 2 -and $arguments[0] -eq 'shell' -and $arguments[1] -eq 'input') {
         if (-not $identityVerified) { throw 'Device identity has not been verified. No input was sent.' }
-        if (-not ($arguments.Count -eq 4 -and $arguments[2] -eq 'keyevent' -and $arguments[3] -eq 'KEYCODE_WAKEUP')) {
+        # The one Back Assert-AuditForeground sends to a Facebook popup that holds focus.
+        $closingPopup = $script:auditClosingPopup -and $arguments.Count -eq 4 -and $arguments[2] -ceq 'keyevent' -and $arguments[3] -ceq 'KEYCODE_BACK'
+        if (-not ($arguments.Count -eq 4 -and $arguments[2] -eq 'keyevent' -and $arguments[3] -eq 'KEYCODE_WAKEUP') -and -not $closingPopup) {
             if ($arguments[2] -cnotin @('tap', 'swipe', 'keyevent', 'text') -or
                     ($arguments[2] -eq 'keyevent' -and ($arguments.Count -ne 4 -or $arguments[3] -cnotin @('KEYCODE_BACK', 'KEYCODE_ENTER')))) {
                 throw 'Not a permitted input. No input was sent.'
@@ -304,6 +335,18 @@ function Invoke-Adb {
                         [int]$arguments[4] -lt [int]$Matches[2] -or [int]$arguments[4] -ge [int]$Matches[4]) {
                     throw 'The tap is not inside the one search field holding the query. No tap was sent.'
                 }
+            } elseif ($inputSearchOpen -and $arguments[2] -eq 'tap') {
+                # Keyboard on a second tap opens Search with the keyboard down: one tap, inside the one
+                # search field, brings it up the way a person would.
+                if ($script:auditSearchOpenTaps -ge 1) { throw 'The search field already got its opening tap. No tap was sent.' }
+                $field = Select-AuditSearchField $fresh
+                if ($arguments.Count -ne 5 -or $arguments[3] -notmatch '^\d+$' -or $arguments[4] -notmatch '^\d+$' -or
+                        $null -eq $field -or $field.bounds -notmatch '^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$' -or
+                        [int]$arguments[3] -lt [int]$Matches[1] -or [int]$arguments[3] -ge [int]$Matches[3] -or
+                        [int]$arguments[4] -lt [int]$Matches[2] -or [int]$arguments[4] -ge [int]$Matches[4]) {
+                    throw 'The tap is not inside the one search field. No tap was sent.'
+                }
+                $script:auditSearchOpenTaps++
             } elseif ($arguments[2] -eq 'tap') {
                 if ($inputNodeLabel -cnotin @('Comment', 'Settings and privacy', 'Settings', 'Notifications', 'Feeds')) {
                     throw 'No permitted navigation node was selected. No tap was sent.'
@@ -413,8 +456,13 @@ function Test-AuditDestination([string]$Route, [object[]]$Nodes) {
     # or layout fails closed instead of counting a successful intent dispatch as a visit.
     switch -CaseSensitive ($Route) {
         'fb://feed' {
+            # Hide the top bar takes the logo away, and a warm app restores the feed scrolled past
+            # the composer, so the selected Home tab over a list counts too (all-on S22 walk, 2026-12-29).
             return ($labels -ccontains "What's on your mind?" -and $labels -ccontains 'Go to profile') -or
-                @($own | Where-Object { $_.'content-desc' -ceq 'Facebook logo' }).Count -gt 0
+                @($own | Where-Object { $_.'content-desc' -ceq 'Facebook logo' }).Count -gt 0 -or
+                (@($own | Where-Object { $_.class -ceq 'android.app.ActionBar$Tab' -and $_.selected -ceq 'true' -and
+                    $_.'content-desc' -cmatch '^Home, tab \d+ of \d+$' }).Count -eq 1 -and
+                 @($own | Where-Object { $_.'resource-id' -ceq 'android:id/list' }).Count -gt 0)
         }
         'fb://notifications' {
             # The link opens a page whose title isn't a node and which a warm app restores scrolled
@@ -667,6 +715,15 @@ function Select-AuditQueryField([object[]]$Nodes) {
     return $fields[0]
 }
 
+# The one search field Search opens on, empty, as Test-AuditDestination proves it, or $null.
+function Select-AuditSearchField([object[]]$Nodes) {
+    $fields = @($Nodes | Where-Object { $_.package -ceq $Package -and $_.class -ceq 'android.widget.EditText' -and
+        ($_.text -cmatch '^Search(?:\s|$)' -or $_.'content-desc' -cmatch '^Search(?:\s|$)') })
+    if ($fields.Count -ne 1 -or $fields[0].bounds -notmatch '^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$' -or
+            [int]$Matches[3] -le [int]$Matches[1] -or [int]$Matches[4] -le [int]$Matches[2]) { return $null }
+    return $fields[0]
+}
+
 function Find-AuditTapNode([string]$Label) {
     for ($look = 0; $look -le 5; $look++) {
         if ($look -gt 0) {
@@ -699,6 +756,24 @@ function Start-Facebook {
     Invoke-Adb shell am force-stop $Package | Out-Null
     Invoke-Adb shell am start -W -n $Entry | Out-Null
     Start-Sleep -Seconds ($SettleSeconds * 2)
+}
+
+# Values walk families need besides their switch, which the all-on profile (switches only) leaves as
+# the phone had them. Audio delay moves the audio clock by the Sound delay row's milliseconds and
+# counts nothing at 0: the 0.29.0 baseline walk ran on an S22 that still had a delay set, and the
+# 0.30.0 walks on one a later device pass had put back to 0. Restore-AuditState puts before.json back.
+$WalkValues = [ordered]@{ hushfacebook_audio_delay_ms = '40' }
+
+# [Applied], the backup applied.json holds, with each of $WalkValues in it.
+function Set-AuditWalkValues([string]$Applied) {
+    $text = $Applied
+    foreach ($key in $WalkValues.Keys) {
+        $pattern = '("' + [regex]::Escape($key) + '"\s*:\s*)"[^"\\]*"'
+        $found = [regex]::Matches($text, $pattern).Count
+        if ($found -ne 1) { throw "The applied settings name $key $found times, not once, so the walk's value for it wasn't set." }
+        $text = [regex]::Replace($text, $pattern, ('${1}"' + $WalkValues[$key] + '"'))
+    }
+    return $text
 }
 
 function Send-Profile([string]$Json) {
@@ -1360,7 +1435,7 @@ function Select-AuditPowerBaseline($Main) {
     $Serial = $PowerStockSerial
     $LeaseTokenFile = $PowerStockLeaseTokenFile
     $identityVerified = $false
-    $inputReel = $false; $inputWindow = $null; $inputQuery = $false; $inputNodeLabel = $null
+    $inputReel = $false; $inputWindow = $null; $inputQuery = $false; $inputNodeLabel = $null; $inputSearchOpen = $false
     try {
         if (((Invoke-Adb get-state) -join '') -ne 'device') { return Paused "the stock AVD $Serial is not ready" }
         $name = @((Invoke-Adb emu avd name) | Where-Object { $_ -and $_ -cne 'OK' }) -join ''
@@ -1467,7 +1542,7 @@ function Invoke-AuditPowerRun($Device, [string]$Name, $Route) {
     $Entry = $Device.Entry
     $identityVerified = $true
     $swipeX = $Device.SwipeX; $swipeFrom = $Device.SwipeFrom; $swipeTo = $Device.SwipeTo
-    $inputReel = $false; $inputWindow = $null; $inputQuery = $false; $inputNodeLabel = $null
+    $inputReel = $false; $inputWindow = $null; $inputQuery = $false; $inputNodeLabel = $null; $inputSearchOpen = $false
     Write-Step "power: the $Name run on $($Device.Identity) ($Serial), $($Route.Feed + $Route.Reels + $Route.Idle) seconds of route"
     $runClock = [Diagnostics.Stopwatch]::StartNew()
     Invoke-Adb shell input keyevent KEYCODE_WAKEUP | Out-Null
@@ -1571,6 +1646,38 @@ function Restore-AuditPower {
     if ($failures.Count) { throw ($failures -join '; ') }
 }
 
+# A run of the route with Hushfacebook paused by its marker file, which comes off again after.
+function Invoke-AuditPausedPowerRun($Device, [string]$Name, $Route) {
+    $script:powerMarkerMade = $true
+    Invoke-Adb shell touch $PowerMarker | Out-Null
+    if (-not (Test-AuditPowerMarker $Device)) { throw "The pause marker $PowerMarker could not be made on $Serial." }
+    $run = Invoke-AuditPowerRun $Device $Name $Route
+    Invoke-Adb shell rm -f $PowerMarker | Out-Null
+    if (Test-AuditPowerMarker $Device) { throw "The pause marker $PowerMarker would not come off $Serial." }
+    $script:powerMarkerMade = $false
+    if ($run.hushfacebook -cne 'paused (marker_file)') {
+        throw "The $Name ran $($run.hushfacebook), not paused by the marker, so it measured nothing to compare."
+    }
+    return $run
+}
+
+# The paused runs before and after the patched one as a single baseline, each count their mean.
+# A phone warms up over half an hour of video and the same work then costs it more CPU time, so a
+# baseline that always ran first counted the warming against the patched run (the 0.30.0 bundle
+# measured +20.5% and +26.6% on two walks that way). The mean sits at the patched run's place in time.
+function Join-AuditPowerRuns($Before, $After) {
+    $joined = [ordered]@{}
+    foreach ($key in @($Before.Keys)) { $joined[$key] = $Before[$key] }
+    foreach ($field in @('cpuMs', 'wakeups', 'alarms', 'frames', 'jankyFrames', 'feedSwipes', 'reelSwipes', 'seconds')) {
+        $joined[$field] = [long][Math]::Round(([double]$Before[$field] + [double]$After[$field]) / 2, [MidpointRounding]::AwayFromZero)
+    }
+    $joined.processes = [Math]::Max([long]$Before.processes, [long]$After.processes)
+    $joined.processesLost = [long]$Before.processesLost + [long]$After.processesLost
+    $joined.jankyShare = if ($joined.frames -gt 0) { [Math]::Round($joined.jankyFrames / [double]$joined.frames, 4) } else { $null }
+    $joined.cpuMsEach = @([long]$Before.cpuMs, [long]$After.cpuMs)
+    return $joined
+}
+
 function Invoke-AuditPowerStep {
     $share = Get-AuditPowerShare $powerExpectations
     $route = @{ Feed = $PowerFeedSeconds; Reels = $PowerReelsSeconds; Idle = $PowerIdleSeconds }
@@ -1591,19 +1698,13 @@ function Invoke-AuditPowerStep {
         if ($choice.Kind -ceq 'stock') {
             $baselineRun = Invoke-AuditPowerRun $choice.Device 'baseline' $route
         } else {
-            $script:powerMarkerMade = $true
-            Invoke-Adb shell touch $PowerMarker | Out-Null
-            if (-not (Test-AuditPowerMarker $main)) { throw "The pause marker $PowerMarker could not be made on $Serial." }
-            $baselineRun = Invoke-AuditPowerRun $main 'baseline' $route
-            Invoke-Adb shell rm -f $PowerMarker | Out-Null
-            if (Test-AuditPowerMarker $main) { throw "The pause marker $PowerMarker would not come off $Serial." }
-            $script:powerMarkerMade = $false
-            if ($baselineRun.hushfacebook -cne 'paused (marker_file)') {
-                throw "The baseline ran $($baselineRun.hushfacebook), not paused by the marker, so it measured nothing to compare."
-            }
+            $baselineRun = Invoke-AuditPausedPowerRun $main 'baseline' $route
         }
         $patchedRun = Invoke-AuditPowerRun $main 'patched' $route
         if ($patchedRun.hushfacebook -cne 'running') { throw "The patched run ran $($patchedRun.hushfacebook), not running." }
+        if ($choice.Kind -ceq 'paused') {
+            $baselineRun = Join-AuditPowerRuns $baselineRun (Invoke-AuditPausedPowerRun $main 'baseline-after' $route)
+        }
         $power = New-WalkPower -Baseline $choice.Kind -BaselineReason $choice.Reason -FeedSeconds $route.Feed -ReelsSeconds $route.Reels `
             -IdleSeconds $route.Idle -FullRoute $full -CpuShareAllowed $share -BaselineRun $baselineRun -PatchedRun $patchedRun
         [IO.File]::WriteAllText((Join-Path $OutDir 'power.json'), ($power | ConvertTo-Json -Depth 4) + "`n")
@@ -1623,6 +1724,8 @@ function Format-AuditPowerSummary($Power) {
     $change = if ($null -eq $Power.cpuShare) { 'no share: the baseline used no CPU' }
         else { [string]::Format($PowerCulture, '{0:+0.0;-0.0;0.0}%', $Power.cpuShare * 100) }
     $allowed = [string]::Format($PowerCulture, '{0:0.##}%', $Power.cpuShareAllowed * 100)
+    $each = @($base.cpuMsEach)
+    $baseCpu = if ($each.Count -eq 2) { "$($base.cpuMs) ms (the mean of $($each[0]) before and $($each[1]) after)" } else { "$($base.cpuMs) ms" }
     function Jank($Run) {
         if ($null -eq $Run.jankyShare) { return "no frames" }
         return [string]::Format($PowerCulture, '{0:0.0}% of {1}', $Run.jankyShare * 100, $Run.frames)
@@ -1630,7 +1733,7 @@ function Format-AuditPowerSummary($Power) {
     return @(
         "Power baseline: $($Power.baseline), $($Power.baselineReason)",
         "Power route: $($Power.feedSeconds) s feed, $($Power.reelsSeconds) s Reels, $($Power.idleSeconds) s idle$(if (-not $Power.fullRoute) { ' (short, not held to the threshold)' })",
-        "Power CPU: baseline $($base.cpuMs) ms, patched $($patched.cpuMs) ms ($change, $allowed allowed): $($Power.result)",
+        "Power CPU: baseline $baseCpu, patched $($patched.cpuMs) ms ($change, $allowed allowed): $($Power.result)",
         "Power wakeups: baseline $($base.wakeups), patched $($patched.wakeups); alarms $($base.alarms) and $($patched.alarms)",
         "Power janky frames: baseline $(Jank $base), patched $(Jank $patched)")
 }
@@ -1723,6 +1826,9 @@ try {
     Invoke-Adb pull "$AuditDir/before.json" (Join-Path $OutDir 'before.json') | Out-Null
     if ($import -cnotmatch '\Aapplied [0-9]+\z') { throw "The profile was not applied: $import" }
     Invoke-Adb pull "$AuditDir/applied.json" (Join-Path $OutDir 'applied.json') | Out-Null
+    $valued = Send-Profile (Set-AuditWalkValues ([IO.File]::ReadAllText((Join-Path $OutDir 'applied.json'))))
+    if ($valued -cnotmatch '\Aapplied [0-9]+\z') { throw "The walk's values were not applied: $valued" }
+    Invoke-Adb pull "$AuditDir/applied.json" (Join-Path $OutDir 'applied.json') | Out-Null
     $startedEpoch = [long]((Invoke-Adb shell date +%s) -join '').Trim()
     Start-Facebook
 
@@ -1798,6 +1904,24 @@ try {
                 $routeStep = $null
                 Start-Sleep -Seconds 1
             } elseif ($step -eq 'query') {
+                if ($routeStep -ceq 'fb://search' -and -not (Test-AuditKeyboard)) {
+                    # Keyboard on a second tap (all-on) opens Search with the keyboard down.
+                    $openField = Select-AuditSearchField @(Get-UiNodes)
+                    if ($openField -and $openField.bounds -match '^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$') {
+                        $openX = [int](([int]$Matches[1] + [int]$Matches[3]) / 2)
+                        $openY = [int](([int]$Matches[2] + [int]$Matches[4]) / 2)
+                        $inputWindow = $routeWindow
+                        $inputSearchOpen = $true
+                        $script:auditSearchOpenTaps = 0
+                        try {
+                            Invoke-Adb shell input tap $openX $openY | Out-Null
+                            Start-Sleep -Milliseconds 1500
+                            $summary.Add("Walk: Search opened with the keyboard down at step $stepNumber. One tap in the field brought it up.")
+                        } catch {
+                            $summary.Add("Walk: the search field's opening tap at step $stepNumber was refused ($($_.Exception.Message)).")
+                        } finally { $inputWindow = $null; $inputSearchOpen = $false }
+                    }
+                }
                 if ($routeStep -cne 'fb://search' -or -not (Test-AuditKeyboard)) {
                     $summary.Add("Walk: no open search field to type in at step $stepNumber. Nothing typed.")
                     if ($OptionalVisit -cnotcontains $step) { $problems.Add("Required step $stepNumber had no open search field: $step") }
@@ -1842,6 +1966,8 @@ try {
                     $summary.Add("Walk: step $stepNumber ($step) $(if ($routeVerified) { 'was proved' } else { 'was still not proved' }) after $($script:auditRouteBacks) Back(s), each followed by the link again.")
                 }
                 if (-not $routeVerified) {
+                    # What was on screen instead, for whoever reads the failed walk.
+                    Save-Screenshot (Join-Path $OutDir ('walk-{0:00}-{1}-not-proved.png' -f $stepNumber, ($step -replace '[^A-Za-z0-9]+', '-').Trim('-')))
                     $summary.Add("Walk: destination not proved at step $stepNumber ($step). No input sent.")
                     if ($OptionalVisit -cnotcontains $step) { $problems.Add("Required destination not reached at step ${stepNumber}: $step") }
                     continue

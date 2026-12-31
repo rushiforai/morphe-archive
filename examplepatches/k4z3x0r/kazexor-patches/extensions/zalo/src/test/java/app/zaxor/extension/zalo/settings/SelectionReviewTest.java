@@ -39,9 +39,9 @@ public class SelectionReviewTest {
             if (row.origin == SelectionReview.Origin.ORIGINAL) original++;
             if (row.origin == SelectionReview.Origin.UPSTREAM_SUBSTANTIALLY_MODIFIED) modified++;
         }
-        assertEquals(88, names.size());
-        assertEquals(75, recommended);
-        assertEquals(32, original);
+        assertEquals(89, names.size());
+        assertEquals(76, recommended);
+        assertEquals(33, original);
         assertEquals(5, modified);
     }
 

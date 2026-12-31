@@ -488,6 +488,7 @@ val extensionClasses = listOf(
     "app/morphe/patches/pinedrama/interaction/seekbar/SoundSeekbarBridgesTest.class",
     "app/morphe/patches/pinedrama/misc/diagnostics/BuildDetailsPatchTest.class",
     "app/morphe/patches/pinedrama/misc/featuregatelab/FeatureGateLabFramesTest.class",
+    "app/morphe/patches/pinedrama/misc/foldable/TabletRotationPatchTest.class",
     "app/morphe/patches/pinedrama/misc/inbox/InboxQueryOwnerFixturesTest.class",
     "app/morphe/patches/pinedrama/misc/inbox/InboxRenderedModelsFixturesTest.class",
     "app/morphe/patches/pinedrama/misc/onboarding/FirstLaunchSkipListTest.class",

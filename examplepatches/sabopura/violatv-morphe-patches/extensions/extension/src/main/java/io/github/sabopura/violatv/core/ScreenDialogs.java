@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+import io.github.sabopura.violatv.appearance.DialogStyle;
+
 /**
  * ViolaTV's sheets and dialogs over Twitch's screens, closed as their screen goes. Twitch's player screen is made anew
  * when the phone turns to night or day, or changes its language, text size or display size; a dialog left on the old
@@ -52,6 +54,7 @@ public final class ScreenDialogs {
         }
         forget(null);
         SHOWN.add(new Shown(dialog, screen, feature));
+        DialogStyle.apply(dialog);
         return dialog;
     }
 

@@ -63,6 +63,8 @@ public final class PatchSettings {
 
     public static final String CUSTOM_INSTRUCTIONS = "custom_instructions";
 
+    public static final String CUSTOM_INSTRUCTIONS_HISTORY = "custom_instructions_history";
+
     public static final String AMOLED_THEME = "amoled_theme";
 
     public static final String CACHE_CLEANUP_DAYS = "cache_cleanup_days";
@@ -121,8 +123,6 @@ public final class PatchSettings {
 
     public static final String LIFT_EDIT_AND_REGENERATE_LIMITS = "lift_edit_and_regenerate_limits";
 
-    public static final String SHOW_EXPERT_AND_VISION_MODELS = "show_expert_and_vision_models";
-
     public static final String ACCEPT_EVERY_FILE_TYPE = "accept_every_file_type";
 
     public static final String ATTACHMENT_COUNT = "attachment_count";
@@ -150,7 +150,7 @@ public final class PatchSettings {
     private static final String PERSONAL_FILES_DIRECTORY = "hx_deepseek_accounts";
 
     private static final List<String> KEPT_AFTER_RESET = Arrays.asList(PERSONAL_SETTINGS_OWNER, PERSONAL_FILES_FOLDER,
-            LOCAL_API_KEY, LOCAL_API_OWNED_SESSIONS);
+            LOCAL_API_KEY, LOCAL_API_OWNED_SESSIONS, CUSTOM_INSTRUCTIONS_HISTORY);
 
     private static final Set<String> OFF_BY_DEFAULT = Collections
         .unmodifiableSet(new HashSet<>(Arrays.asList(SPIN_HOME_WHALE, TEXT_WAVE, BACKGROUND_REPLIES)));
@@ -322,11 +322,6 @@ public final class PatchSettings {
 
     public static boolean swipeUpForNewChat() {
         return AppliedPatches.isApplied(AppliedPatches.SWIPE_UP_FOR_NEW_CHAT) && isEnabled(SWIPE_UP_FOR_NEW_CHAT);
-    }
-
-    public static boolean showExpertAndVisionModels() {
-        return AppliedPatches.isApplied(AppliedPatches.SHOW_EXPERT_AND_VISION_MODELS)
-                && isEnabled(SHOW_EXPERT_AND_VISION_MODELS);
     }
 
     public static boolean acceptEveryFileType() {

@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
@@ -79,7 +78,7 @@ public final class LocketThemeStore {
         synchronized (LOCK) {
             State previous = read();
             if (previous.palettes.size() >= MAX_SAVED_PALETTES) {
-                throw new IllegalStateException("Delete a saved palette before adding another");
+                throw new IllegalStateException("locket.theme_studio_palette_limit");
             }
             String validName = validatedName(previous.palettes, null, name);
             List<SavedPalette> palettes = new ArrayList<>(previous.palettes);
@@ -93,7 +92,7 @@ public final class LocketThemeStore {
         synchronized (LOCK) {
             State previous = read();
             int index = indexOf(previous.palettes, id);
-            if (index < 0) throw new IllegalArgumentException("Palette not found");
+            if (index < 0) throw new IllegalArgumentException("locket.theme_studio_palette_not_found");
             String validName = validatedName(previous.palettes, id, name);
             List<SavedPalette> palettes = new ArrayList<>(previous.palettes);
             palettes.set(index, new SavedPalette(id, validName,
@@ -142,7 +141,6 @@ public final class LocketThemeStore {
             JSONArray saved = root.optJSONArray("savedPalettes");
             List<SavedPalette> palettes = new ArrayList<>();
             Set<String> ids = new HashSet<>();
-            Set<String> names = new HashSet<>();
             if (saved != null) {
                 if (saved.length() > MAX_SAVED_PALETTES) {
                     throw new IllegalArgumentException("Too many saved palettes");
@@ -150,11 +148,10 @@ public final class LocketThemeStore {
                 for (int i = 0; i < saved.length(); i++) {
                     JSONObject item = saved.getJSONObject(i);
                     String id = validId(item.getString("id"));
-                    String name = validName(item.getString("name"));
-                    String folded = name.toLowerCase(Locale.ROOT);
-                    if (!ids.add(id) || !names.add(folded)) {
-                        throw new IllegalArgumentException("Duplicate saved palette");
+                    if (!ids.add(id)) {
+                        throw new IllegalArgumentException("Duplicate saved palette ID");
                     }
+                    String name = validatedName(palettes, null, item.getString("name"));
                     palettes.add(new SavedPalette(id, name,
                             readPalette(item.getJSONObject("palette"))));
                 }
@@ -229,10 +226,10 @@ public final class LocketThemeStore {
             }
             root.put("savedPalettes", saved);
         } catch (JSONException impossible) {
-            throw new IllegalStateException("Could not encode palette state", impossible);
+            throw new IllegalStateException("locket.save_failed", impossible);
         }
         if (!preferences.edit().putString(KEY_STATE, root.toString()).commit()) {
-            throw new IllegalStateException("Could not persist theme state");
+            throw new IllegalStateException("locket.save_failed");
         }
         return state;
     }
@@ -257,21 +254,21 @@ public final class LocketThemeStore {
         String valid = validName(name);
         for (SavedPalette palette : palettes) {
             if (!palette.id.equals(ownId) && palette.name.equalsIgnoreCase(valid)) {
-                throw new IllegalArgumentException("Palette names must be unique");
+                throw new IllegalArgumentException("locket.theme_studio_palette_duplicate");
             }
         }
         return valid;
     }
 
     private static String validName(String name) {
-        if (name == null) throw new IllegalArgumentException("Palette name is required");
+        if (name == null) throw new IllegalArgumentException("locket.theme_studio_palette_name_required");
         String trimmed = name.trim();
         if (trimmed.isEmpty() || trimmed.length() > MAX_NAME_LENGTH) {
-            throw new IllegalArgumentException("Use a palette name of 1 to 32 characters");
+            throw new IllegalArgumentException("locket.theme_studio_palette_name_length");
         }
         for (int i = 0; i < trimmed.length(); i++) {
             if (Character.isISOControl(trimmed.charAt(i))) {
-                throw new IllegalArgumentException("Palette name contains a control character");
+                throw new IllegalArgumentException("locket.theme_studio_palette_name_control");
             }
         }
         return trimmed;

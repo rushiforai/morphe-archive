@@ -19,6 +19,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -225,6 +226,38 @@ public class V2RayServerTest {
         assertEquals(0, fake.endedCount());
         Thread.sleep(200);
         assertEquals("the fourth was never tried", 0, working.endedCount());
+    }
+
+    @Test
+    public void aStopWhileItDialsTriesNoFurtherServer() throws Exception {
+        ServerSocket silent = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+        open.add(silent);
+        List<Socket> accepted = new CopyOnWriteArrayList<>();
+        Thread accepting = new Thread(() -> {
+            try {
+                while (true) accepted.add(silent.accept());
+            } catch (IOException closed) {
+                // The test is over.
+            }
+        }, "silent-server");
+        accepting.setDaemon(true);
+        accepting.start();
+        // Takes the connection and says nothing, so the TLS handshake waits on it.
+        V2RayLinks.Server stalls = V2RayLinks.parseLink("vless://" + ID + "@127.0.0.1:" + silent.getLocalPort() + "?security=tls&sni=hush.test");
+        servers.clear();
+        servers.addAll(Arrays.asList(stalls, stalls, stalls));
+        try {
+            Socket socket = signedIn(USER, PASS);
+            socket.getOutputStream().write(request(1, V2RayTunnels.Target.IPV4, DC, 443));
+            waitFor("the first server dialed", () -> accepted.size() == 1);
+            server.stop();
+            // The first server hangs up, so that dial fails at once and the loop would go on.
+            accepted.get(0).close();
+            Thread.sleep(500);
+            assertEquals("no server was dialed after the stop", 1, accepted.size());
+        } finally {
+            for (Socket each : accepted) each.close();
+        }
     }
 
     @Test

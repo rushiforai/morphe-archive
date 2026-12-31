@@ -30,6 +30,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.sabopura.violatv.core.App;
+import io.github.sabopura.violatv.core.ByIdentity;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
@@ -59,7 +60,6 @@ public final class PlaylistProxy {
     static final int TIER_DEPRECATED = 2;
     static final long RETRY_DOWN_MILLIS = 15_000;
     static final long DOWN_MILLIS = 5 * 60_000;
-    static final long UP_MILLIS = 60_000;
     static final long TEMP_LOCK_MILLIS = 30 * 60_000L;
     static final long DEPRECATED_FRESH_MILLIS = 30 * 60_000L;
     static final int CHECK_MILLIS = 3_000;
@@ -93,9 +93,8 @@ public final class PlaylistProxy {
     };
     public static final int PRESET_COUNT = PRESETS.length;
     static final Pattern USHER = Pattern.compile("^https://usher\\.ttvnw\\.net(/api/(?:v2/)?channel/hls/([^/?#.]+)\\.m3u8.*)$");
-    /** Per-host monotonic timestamps of when each proxy host was last found down or up, and consecutive failure counts. */
+    /** Failures cool down a host. A playable master is evidence only for that particular route. */
     private static final Map<String, Long> DOWN_AT = new HashMap<>();
-    private static final Map<String, Long> UP_AT = new HashMap<>();
     private static final Map<String, Integer> FAILS = new HashMap<>();
     /** Per-host health history (persisted to [HEALTH_FILE] only for built-in presets; custom URLs remain in memory only). */
     private static final Map<String, HostHealth> HEALTH = new HashMap<>();
@@ -103,7 +102,20 @@ public final class PlaylistProxy {
     private static long lastCheckedAt;
     private static final AtomicBoolean CHECKING = new AtomicBoolean();
     private static final CopyOnWriteArrayList<Runnable> LISTENERS = new CopyOnWriteArrayList<>();
-    /** Original usher master URLs for master requests rewritten at stream open ("always" mode), so A1 still guards them. */
+    private static final Pattern URI_ATTRIBUTE = Pattern.compile("(?i)\\bURI\\s*=\\s*(?:\"([^\"]+)\")?");
+    /** Desired routes, by IVS request. IVS itself fetches Twitch, which is also the safe fallback. */
+    static final ByIdentity<Route> ROUTED = new ByIdentity<>();
+
+    static final class Route {
+        final String url;
+        final String body;
+
+        Route(String url, String body) {
+            this.url = url;
+            this.body = body;
+        }
+    }
+
     static final Map<String, String> ORIGINS = Collections.synchronizedMap(new LinkedHashMap<String, String>(16, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
             return size() > KEPT_ORIGINS;
@@ -123,15 +135,20 @@ public final class PlaylistProxy {
         try {
             url = urlOf(request);
             read = true;
+            ROUTED.remove(request);
             // A channel the viewer supports (A8) plays from Twitch, with its ads.
             // With "Only during ads" while A1 works, normal opens stay on Twitch and A1 asks the proxy only during ads.
             if (!on() || !atOpen() || url != null && Support.watches(StitchedAds.channelOf(url))) return url;
             long now = StitchedAds.now();
             for (String candidate : addresses()) {
                 String proxied = proxied(url, candidate);
-                if (proxied != null && reachable(proxied, now)) {
+                if (proxied == null) continue;
+                String body = loadMaster(proxied, now);
+                if (body != null) {
                     ORIGINS.put(proxied, url);
-                    return proxied;
+                    ROUTED.put(request, new Route(proxied, body));
+                    // Never give the proxy URL to IVS: its HTTP client follows redirects outside our checks.
+                    return url;
                 }
             }
         } catch (Throwable error) {
@@ -410,20 +427,17 @@ public final class PlaylistProxy {
         Context ctx = context != null ? context : App.context();
         loadHealthLocked(ctx);
         String host = hostOf(proxied);
-        if (DOWN_AT.size() + UP_AT.size() >= KEPT_HOSTS) {
+        if (DOWN_AT.size() >= KEPT_HOSTS) {
             DOWN_AT.clear();
-            UP_AT.clear();
             FAILS.clear();
         }
         if (res.ok) {
-            UP_AT.put(host, monoNow);
             DOWN_AT.remove(host);
             FAILS.remove(host);
         } else {
             Integer prev = FAILS.get(host);
             FAILS.put(host, prev == null ? 1 : prev + 1);
             DOWN_AT.put(host, monoNow);
-            UP_AT.remove(host);
         }
         if (HEALTH.size() >= KEPT_HOSTS) {
             HEALTH.keySet().removeIf(h -> presetIndexOfHost(h) < 0);
@@ -438,19 +452,13 @@ public final class PlaylistProxy {
         savePresetHealthLocked(ctx, host, next);
     }
 
-    static synchronized Boolean cachedReachable(String proxied, long now) {
-        if (down(proxied, now)) return Boolean.FALSE;
-        Long up = UP_AT.get(hostOf(proxied));
-        return up != null && now - up < UP_MILLIS ? Boolean.TRUE : null;
-    }
-
-    /** Whether the proxy answers without an error, checked at most once every [UP_MILLIS] (and not again for [DOWN_MILLIS] when down). */
-    static boolean reachable(String proxied, long now) {
-        Boolean cached = cachedReachable(proxied, now);
-        if (cached != null) return cached;
-        boolean ok = answers(proxied);
-        note(proxied, ok, now);
-        return ok;
+    /** Each open needs its own checked master. Only failures are shared between requests. */
+    static String loadMaster(String proxied, long now) {
+        if (down(proxied, now)) return null;
+        String body = answers(proxied);
+        if (body == null) return null;
+        note(proxied, !body.isEmpty(), now);
+        return body.isEmpty() ? null : body;
     }
 
     static String hostOf(String url) {
@@ -805,6 +813,7 @@ public final class PlaylistProxy {
             HttpURLConnection connection = null;
             try {
                 connection = (HttpURLConnection) new URL(url).openConnection();
+                connection.setInstanceFollowRedirects(false);
                 connection.setConnectTimeout(CHECK_MILLIS);
                 // A proxy that takes the connection but never answers would otherwise hold IVS here.
                 connection.setReadTimeout(CHECK_MILLIS);
@@ -820,12 +829,48 @@ public final class PlaylistProxy {
         }
     }
 
-    static boolean answers(String url) {
-        return HttpProbe.transport.apply(url).ok;
+    /** A checked master, empty on failure, or null for an offline channel (404) that should not cool the host. */
+    static String answers(String url) {
+        try {
+            String response = StitchedAds.fetchText(url, null, StitchedAds.MOST, StitchedAds.now() + CHECK_MILLIS);
+            String text = checkedMaster(response, url);
+            return text == null ? "" : text;
+        } catch (java.io.FileNotFoundException offline) {
+            return null;
+        } catch (IOException | RuntimeException unavailable) {
+            return "";
+        }
+    }
+
+    /** IVS may choose any line or URI attribute. Unlike the ad-break picker, require the entire master to be safe. */
+    private static String checkedMaster(String text, String url) {
+        if (!text.startsWith("#EXTM3U\n") && !text.startsWith("#EXTM3U\r\n") || Master.read(text).variants.isEmpty()) return null;
+        StringBuilder safe = new StringBuilder(text.length());
+        for (String raw : text.split("\\r\\n|\\r|\\n")) {
+            String line = raw.trim();
+            if (line.startsWith("#")) {
+                Matcher attr = URI_ATTRIBUTE.matcher(line);
+                int start = 0;
+                while (attr.find()) {
+                    String resolved = variantUrl(attr.group(1), url);
+                    if (resolved == null || safe.length() + resolved.length() > StitchedAds.MOST) return null;
+                    safe.append(line, start, attr.start(1)).append(resolved);
+                    start = attr.end(1);
+                }
+                safe.append(line, start, line.length());
+            } else if (!line.isEmpty()) {
+                String resolved = variantUrl(line, url);
+                if (resolved == null) return null;
+                safe.append(resolved);
+            }
+            if (safe.length() >= StitchedAds.MOST) return null;
+            safe.append('\n');
+        }
+        return safe.toString();
     }
 
     static boolean usable(int status) {
-        return status >= 200 && status < 400 || status == 404;
+        return status >= 200 && status < 300 || status == 404;
     }
 
     /** Whether [host] (as returned by hostOf, e.g. "https://as.luminous.dev") is currently active and permitted. */

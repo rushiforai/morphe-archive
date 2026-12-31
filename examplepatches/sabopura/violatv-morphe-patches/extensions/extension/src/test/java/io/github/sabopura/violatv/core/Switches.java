@@ -1,29 +1,65 @@
 package io.github.sabopura.violatv.core;
 
-import java.lang.reflect.Field;
+import static io.github.sabopura.violatv.Fields.read;
+import static io.github.sabopura.violatv.Fields.write;
+
 import java.util.Arrays;
+
+import org.junit.After;
+import org.junit.Before;
 
 /** For tests: every feature back to its default and unfailed, and one feature's switch set. */
 public final class Switches {
     private Switches() {
     }
 
+    /** For tests that only need the switches and failure flags reset between cases. */
+    public abstract static class TestCase {
+        @Before
+        @After
+        public void reset() {
+            resetFlags();
+        }
+    }
+
     /** Defaults for every switch, no failures, default choices and checks, and empty lists. */
     public static void reset() {
-        Arrays.fill((boolean[]) read(Guard.class, "FAILED"), false);
+        resetFlags();
         Arrays.fill((String[]) read(Guard.class, "ERROR"), null);
-        write(Settings.class, "enabled", Features.DEFAULT_ON.clone());
         write(Settings.class, "chosen", Features.CHOICE_DEFAULT.clone());
         write(Settings.class, "lists", new String[Features.LIST_COUNT][0]);
         write(Settings.class, "checked", Features.CHECK_DEFAULT.clone());
         write(Settings.class, "paused", false);
     }
 
+    /** Restore only the feature switches and failure flags, leaving choices and other settings alone. */
+    public static void resetFlags() {
+        Arrays.fill((boolean[]) read(Guard.class, "FAILED"), false);
+        replace(Features.DEFAULT_ON.clone());
+    }
+
+    /** Install the exact array, including a short one to exercise a failing feature. */
+    public static void replace(boolean[] values) {
+        write(Settings.class, "enabled", values);
+    }
+
+    /** All defaults except for the feature under test. */
+    public static void defaultsWithOff(int feature) {
+        boolean[] values = Features.DEFAULT_ON.clone();
+        values[feature] = false;
+        replace(values);
+    }
+
+    /** Make reading this feature fail without changing the switches before it. */
+    public static void truncateAt(int feature) {
+        replace(Arrays.copyOf(Features.DEFAULT_ON, feature));
+    }
+
     /** Sets [feature]'s switch to [on], the others as they are. */
     public static void set(int feature, boolean on) {
         boolean[] values = ((boolean[]) read(Settings.class, "enabled")).clone();
         values[feature] = on;
-        write(Settings.class, "enabled", values);
+        replace(values);
     }
 
     /** Pauses ViolaTV or carries on, the switches as they are. */
@@ -56,25 +92,5 @@ public final class Switches {
         String[][] values = ((String[][]) read(Settings.class, "lists")).clone();
         values[list] = words.clone();
         write(Settings.class, "lists", values);
-    }
-
-    private static Object read(Class<?> owner, String name) {
-        try {
-            Field field = owner.getDeclaredField(name);
-            field.setAccessible(true);
-            return field.get(null);
-        } catch (ReflectiveOperationException missing) {
-            throw new AssertionError(missing);
-        }
-    }
-
-    private static void write(Class<?> owner, String name, Object value) {
-        try {
-            Field field = owner.getDeclaredField(name);
-            field.setAccessible(true);
-            field.set(null, value);
-        } catch (ReflectiveOperationException missing) {
-            throw new AssertionError(missing);
-        }
     }
 }

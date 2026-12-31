@@ -614,6 +614,10 @@ final class DirectThreadGlass {
                     }
                 }
             }
+            View jump = s.header.findViewWithTag("vetra_chat_jump");
+            if (jump != null && jump.getVisibility() == View.VISIBLE && jump.getWidth() > 0 && !now.contains(jump)) {
+                now.add(jump);
+            }
             if (now.equals(s.buttons)) return;
             ArrayList<GlassButtonDrawable> nextGlass = new ArrayList<>(now.size());
             for (int i = 0; i < now.size(); i++) {

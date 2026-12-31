@@ -89,6 +89,7 @@ hook call_recording Lorg/webrtc/voiceengine/WebRtcAudioRecord$AudioRecordThread;
 hook call_recording Lorg/webrtc/voiceengine/WebRtcAudioTrack$AudioTrackThread;->run()V
 hook call_recording Lorg/webrtc/voiceengine/WebRtcAudioTrack;->startPlayout()Z
 hook call_recording Lorg/webrtc/voiceengine/WebRtcAudioTrack;->stopPlayout()Z
+hook call_recording_calls Lcom/facebook/messaging/callstab/components/CallLogBottomSheetFragment;->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V
 hook car_extension_gate LX/A14;->A00(Landroid/graphics/Bitmap;)V
 hook car_messages LX/0Os;->Av7(LX/0JO;)V
 hook chat_animation Landroidx/fragment/app/Fragment;->onCreateAnimation(IZI)Landroid/view/animation/Animation;
@@ -113,6 +114,7 @@ hook chat_preview_size Lcom/facebook/messaging/threadlist/threaditemmenu/preview
 hook chat_promotions LX/KEC;->A0D()Z
 hook chat_promotions LX/KEC;->A0E()Z
 hook chat_read_state LX/5ou;-><init>(LX/5oV;)V
+hook chat_tags LX/2n1;->A02(Lcom/facebook/messaging/model/threads/ThreadSummary;LX/2n1;)LX/3HV;
 hook community_inbox LX/2FX;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
 hook confirm_strangers LX/742;->A0M(LX/742;)V
 hook delivery_receipt LX/J7L;->A02(Lcom/facebook/auth/usersession/FbUserSession;LX/JRA;Lcom/google/common/base/Optional;Ljava/lang/String;)V
@@ -131,6 +133,7 @@ hook emoji_typeface LX/1LB;->A00()Landroid/graphics/Typeface;
 hook emoticon_table LX/2kG;->A02(Ljava/lang/String;)Ljava/lang/String;
 hook event_prompts LX/KEC;->A06()Z
 hook event_prompts LX/KEC;->A07()Z
+hook exact_time LX/3Cs;->invoke()Ljava/lang/Object;
 hook exact_time Lcom/facebook/messaging/threadlist/plugins/messengerui/threadtimestamp/MessengerThreadListTimestamp;->A00(Lcom/facebook/messaging/model/threads/ThreadSummary;)Ljava/lang/String;
 hook external_gallery LX/742;->onActivityResult(IILandroid/content/Intent;)V
 hook external_gallery LX/99l;->EAQ(Lcom/facebook/xapp/messaging/capability/vector/Capabilities;LX/c9F;LX/756;Lcom/facebook/xapp/messaging/composer/event/ComposerEvent;)V
@@ -149,6 +152,7 @@ hook facebook LX/fe5;->A05()Z
 hook facebook_app LX/8ak;->A0F(Landroid/content/Context;Landroid/net/Uri;Landroid/net/Uri;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/model/messages/Message;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/5lr;)V
 hook facebook_app LX/ROx;->A01(Landroid/content/Context;Landroid/net/Uri;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/linkhandling/logger/model/DeepLinkLauncherSource;)Z
 hook facebook_badge Lcom/facebook/messaging/inbox/tab/plugins/core/tabtoolbarbutton/facebookbutton/facebooktoolbarbutton/FacebookButtonTabButtonImplementation;->A02()LX/2ZL;
+hook facebook_links_app Lcom/facebook/messaging/appswitch/msgrtofb/platform/strategy/iab/IabStrategy;->AuS(Landroid/content/Context;LX/ifE;LX/RPq;LX/4GM;)Ljava/lang/Object;
 hook facebook_profile LX/M03;->A00()Z
 hook facebook_profile LX/M0C;->A02()Z
 hook facebook_profile LX/M0D;->A01()Z
@@ -165,6 +169,9 @@ hook facebook_profile LX/M0V;->A06()Z
 hook facebook_profile_header LX/A49;->A0q(LX/1Wa;)LX/1HM;
 hook floating_pill LX/1rh;->A0d(LX/1rh;Z)V
 hook floating_tab_bar LX/1rh;->A0A(Landroid/content/Context;Lcom/facebook/auth/usersession/FbUserSession;Z)LX/4bJ;
+hook folder_chip_shown Lcom/facebook/messaging/inboxsubtabs/plugins/subtabs/itemviewbinder/InboxSubtabsItemViewBinderImplementation;->A00(Lcom/facebook/messaging/inboxsubtabs/plugins/subtabs/itemviewbinder/InboxSubtabsItemViewBinderImplementation;LX/24n;)I
+hook folder_chip_tap LX/5Uh;->Fjp(I)V
+hook folder_chips LX/5Ui;->A06(LX/Vjs;LX/2Zw;LX/2Zw;ZZ)LX/1HM;
 hook font_by_name LX/VyX;->A00(Landroid/content/Context;Ljava/lang/String;I)Landroid/graphics/Typeface;
 hook font_input LX/9V9;->A0B(Landroid/content/res/ColorStateList;Landroid/content/res/ColorStateList;Landroid/graphics/Typeface;Landroid/graphics/drawable/Drawable;Landroid/text/TextUtils$TruncateAt;Landroid/text/method/MovementMethod;Landroid/widget/EditText;LX/3E6;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/Integer;Ljava/lang/String;Ljava/util/List;[Ljava/lang/String;FIIIIIIIIIIIZZZZZ)V
 hook font_input LX/KpM;->A08(Landroid/content/res/ColorStateList;Landroid/content/res/ColorStateList;Landroid/graphics/Typeface;Landroid/text/Layout$Alignment;Landroid/text/TextUtils$TruncateAt;Landroid/widget/EditText;Landroid/widget/TextView$OnEditorActionListener;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/util/List;FFFFIIIIIIIIIIIIIIZZ)V
@@ -214,6 +221,7 @@ hook inbox_typing LX/2nm;->A03(Ljava/util/List;)V
 hook instant_gallery LX/Uqu;->A00(LX/34A;LX/OdG;LX/ULC;LX/Wwa;JZZZ)LX/Wpv;
 hook instant_gallery LX/Xul;->A09(LX/ULC;LX/XZQ;Z)V
 hook instant_gallery LX/Xul;->A0A(Landroid/graphics/Bitmap;LX/XZQ;)Z
+hook instant_gallery Lcom/facebook/messaging/quicksnap/creation/ui/ImmersiveCenterRing;->onLayout(ZIIII)V
 hook instant_seen Lcom/facebook/messaging/quicksnap/worker/viewersync/MsgrQuicksnapMarkSeenSyncWorker;->A00(Lcom/facebook/messaging/quicksnap/worker/viewersync/MsgrQuicksnapMarkSeenSyncWorker;LX/4GM;)Ljava/lang/Object;
 hook instants_button LX/24H;->A0I(LX/24H;)V
 hook instants_button LX/VmO;->A0Y(LX/VmO;)V
@@ -271,12 +279,14 @@ hook menu_settings LX/fe4;->Byz(LX/0KD;)Ljava/util/ArrayList;
 hook menu_settings LX/hvb;->onClick(Landroid/view/View;)V
 hook message_actions LX/9KC;->Ajj(LX/Vag;Ljava/util/EnumMap;)LX/DGz;
 hook message_actions_more LX/Y53;->FMZ(LX/1Wa;LX/5lb;LX/DMJ;Lcom/facebook/xapp/messaging/map/HeterogeneousMap;LX/Vag;)V
+hook message_effect LX/96s;->GEp(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/5Qa;LX/SYa;Ljava/lang/String;Ljava/lang/String;Z)V
 hook message_log Lcom/facebook/messaging/notify/type/NewMessageNotification;-><init>(Lcom/facebook/messaging/accountswitch/model/MessengerAccountType;Lcom/facebook/messaging/model/messages/Message;Lcom/facebook/messaging/model/threads/ThreadSummary;LX/81Q;LX/9uF;Lcom/facebook/messaging/push/flags/ServerMessageAlertFlags;Lcom/facebook/push/constants/PushProperty;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ZZZZZZZ)V
 hook message_log_button LX/2Yj;->Dc1()Ljava/util/List;
 hook message_log_click LX/2Yj;->F0D(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;I)V
 hook message_log_lookup LX/8pK;->A00(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/model/threadkey/ThreadKey;LX/8pJ;)Landroid/net/Uri;
 hook message_log_media LX/9x6;->A01(Lcom/facebook/messaging/model/messages/ParticipantInfo;LX/9wz;)Lcom/facebook/messaging/model/messages/Message;
 hook message_log_prefetch LX/2kS;->A05(Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;)V
+hook message_log_sent LX/AP9;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
 hook message_log_voice LX/5m1;-><init>(LX/8Vb;)V
 hook moments LX/j74;->A05()Z
 hook moments LX/kkO;->A05()Z
@@ -330,6 +340,7 @@ hook profile_menu_items LX/9g5;->A06(Landroid/view/View;Lcom/facebook/mig/scheme
 hook quick_reaction LX/9VY;->render(LX/2KW;)LX/1HM;
 hook quick_reaction LX/9yG;->render(LX/2KW;)LX/1HM;
 hook quick_reaction LX/Awz;->render(LX/2KW;)LX/1HM;
+hook quick_reaction_ring LX/Mna;->render(LX/2KW;)LX/1HM;
 hook quiet_call_notification Lcom/facebook/rtc/notification/RtcNotificationForegroundService;->A00(Landroid/app/Notification;Landroid/content/Context;LX/AqF;LX/BE0;LX/AoP;Lcom/facebook/rtc/notification/RtcNotificationForegroundService;LX/PRw;Ljava/lang/Integer;Ljava/lang/String;IZZZ)V
 hook quiet_call_ring LX/An7;->run()V
 hook quiet_chat_head_notice LX/67O;->A02(Lcom/facebook/auth/usersession/FbUserSession;I)Ljava/lang/Integer;

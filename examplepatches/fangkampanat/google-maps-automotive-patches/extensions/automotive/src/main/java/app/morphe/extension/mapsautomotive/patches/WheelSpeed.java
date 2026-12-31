@@ -320,7 +320,8 @@ public final class WheelSpeed {
     private static double tsSpeedKmh() {
         TsCarSpeed reader = ts;
         if (reader == null) {
-            if (!Utils.isContextSet()) return Double.NaN;
+            // The head-up display opens before this connects to the car: both use the same adapter.
+            if (!Utils.isContextSet() || HudCluster.opensFirst(Utils.getContext())) return Double.NaN;
             reader = new TsCarSpeed();
             String readerStatus = reader.init(Utils.getContext());
             ts = reader;

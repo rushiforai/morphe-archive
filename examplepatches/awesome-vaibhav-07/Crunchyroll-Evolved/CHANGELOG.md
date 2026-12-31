@@ -1,3 +1,9 @@
+## [3.0.1](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v3.0.0...v3.0.1) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **navbar:** fix double bottom inset on 3-button nav and oversized gap on gesture nav ([bbc2d32](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/bbc2d32e92de2406b47cc93026e10e81b51981a3))
+
 ## [3.0.0](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v2.0.0...v3.0.0) (2026-12-30)
 
 ### ⚠ BREAKING CHANGES

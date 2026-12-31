@@ -57,6 +57,7 @@ public final class GboardKeyEffectsSettings {
     public static final int KEY_COLOR_INK_DROP = 4;
     public static final int KEY_COLOR_GRADIENT = 5;
     public static final int KEY_COLOR_BORDER = 6;
+    public static final int KEY_COLOR_GRADIENT_TOP = 7;
 
     // Layer 3: Keycap motion effect (matching Keys Cafe's 5 motion animations)
     public static final int KEY_MOTION_OFF = 0;
@@ -135,11 +136,11 @@ public final class GboardKeyEffectsSettings {
 
     public static int getKeyColorMode(Context context) {
         return clamp(readInt(context, PREF_KEY_COLOR_MODE, DEFAULT_KEY_COLOR_MODE),
-                KEY_COLOR_OFF, KEY_COLOR_BORDER);
+                KEY_COLOR_OFF, KEY_COLOR_GRADIENT_TOP);
     }
 
     public static boolean writeKeyColorMode(Context context, int mode) {
-        return writeInt(context, PREF_KEY_COLOR_MODE, clamp(mode, KEY_COLOR_OFF, KEY_COLOR_BORDER));
+        return writeInt(context, PREF_KEY_COLOR_MODE, clamp(mode, KEY_COLOR_OFF, KEY_COLOR_GRADIENT_TOP));
     }
 
     public static int getKeyMotionMode(Context context) {

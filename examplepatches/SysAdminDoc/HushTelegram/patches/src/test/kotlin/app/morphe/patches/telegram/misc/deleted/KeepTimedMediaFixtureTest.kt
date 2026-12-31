@@ -33,12 +33,13 @@ import app.morphe.util.names.origDefiningClass
 import app.morphe.util.names.origName
 import app.morphe.util.names.origParameterTypes
 import app.morphe.util.names.origReturnType
+import app.morphe.util.names.origString
 import app.morphe.util.names.origType
 import app.morphe.util.names.tgMutableClassDefBy
 
 private const val STORAGE_TYPE = "Lorg/telegram/messenger/MessagesStorage;"
 
-/** Keep view-once and timed media: the four places it asks, and the stubs it writes. */
+/** Keep view-once and timed media: the five places it asks, and the stubs it writes. */
 class KeepTimedMediaFixtureTest {
     private fun shape(i: Instruction): List<Any?> {
         val opcode = if (i.opcode == Opcode.GOTO_16 || i.opcode == Opcode.GOTO_32) Opcode.GOTO else i.opcode
@@ -54,12 +55,12 @@ class KeepTimedMediaFixtureTest {
             val context = context(build)
             val plan = context.resolveKeepTimedMedia()
             assertEquals("$name: ${plan.missing}", null, plan.missing)
-            assertEquals("$name: the four places", listOf("timed media opening", "view-once expiry", "played mark", "stored media emptying"),
-                plan.sites.map { it.what })
+            assertEquals("$name: the five places", listOf("timed media opening", "view-once expiry", "played mark", "queued opened mark",
+                "stored media emptying"), plan.sites.map { it.what })
             assertEquals("$name: the played mark is Telegram's own", MESSAGES_CONTROLLER, plan.sites[2].method.origDefiningClass)
             assertTrue("$name: the opening and the expiry live in the chat", plan.sites.take(2).all { it.method.origDefiningClass !in setOf(MESSAGES_CONTROLLER, STORAGE_TYPE) })
             // 13.2 inlines emptyMessagesMedia; what it posted is a merged runnable holding the storage.
-            val emptying = plan.sites[3].method
+            val emptying = plan.sites.last().method
             val runnable = context.tgMutableClassDefBy(emptying.definingClass)
             assertEquals("$name: the emptying is the runnable's run()", "run", emptying.name)
             assertTrue("$name: the runnable holds the storage", context.tgMutableClassDefBy(STORAGE_TYPE).type in runnable.fields.map { it.type })
@@ -130,6 +131,36 @@ class KeepTimedMediaFixtureTest {
             assertTrue("$name: ${stubs["secretChat"]}", stubs.getValue("secretChat").containsAll(
                 listOf("$MESSAGE_OBJECT->getDialogId()J", "$TIMED_DIALOG_OBJECT->isEncryptedDialog(J)Z")))
             assertEquals("$name", listOf("$TIMED_DIALOG_OBJECT->isEncryptedDialog(J)Z"), stubs.getValue("secretDialog"))
+        }
+    }
+
+    @Test fun `an opened mark Telegram sends again from its queue asks first with the chat and the task`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = context(build)
+            val plan = context.resolveKeepTimedMedia()
+            assertEquals("$name: ${plan.missing}", null, plan.missing)
+            val site = plan.sites.singleOrNull { it.what == "queued opened mark" }
+            assertNotNull("$name: ${plan.sites.map { it.what }}", site)
+            val method = site!!.method
+            assertEquals("$name: MessagesController's own mark", TIMED_OPENED, method.origString())
+            val before = body(method).map(::shape)
+
+            context.applyKeepTimedMedia(plan)
+
+            val after = body(method)
+            val hook = listOf(Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_FROM16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
+                Opcode.RETURN_VOID)
+            assertEquals("$name: the question comes first", hook, after.take(hook.size).map { it.opcode })
+            assertEquals("$name: then the stock code, unchanged", before, after.drop(hook.size).map(::shape))
+            assertEquals("$name: the chat", listOf(0, method.parameterRegisterNumber(0)), after[0].namedRegisters())
+            assertEquals("$name: the queued task, zero for a mark the chat sends as the media opens", listOf(2, method.parameterRegisterNumber(4)),
+                after[1].namedRegisters())
+            assertEquals(name, "$KEEP_TIMED_MEDIA->holdQueued(JJ)Z", after[2].controlRef())
+            assertEquals(name, listOf(0, 1, 2, 3), after[2].namedRegisters())
+            assertEquals(name, listOf(0), after[3].namedRegisters())
+            val branch = method.implementation!!.instructions.toList()[4] as BuilderOffsetInstruction
+            assertEquals("$name: no answer goes on to the stock code", hook.size, branch.target.location.index)
         }
     }
 

@@ -8,9 +8,8 @@
   py -3.13 tools/release_text.py index --version 0.9.0 --created 2026-10-09T17:03:42
         --bundle-summary FILE --readme-summary FILE --runtime N --patch N [--device-line TEXT] [--bundle FILE]
 
-Each command checks its inputs and writes nothing when a check fails. scripts/release/release.ps1
-runs them in order, and each one can also run alone. The shared Hush release driver
-(~/.claude/scripts/hush/release.ps1, with profiles/Hushfacebook.ps1) runs cut, guide, github-notes and
+Each command checks its inputs and writes nothing when a check fails, and each one can run alone.
+The shared Hush release driver (with its Hushfacebook profile) runs cut, guide, github-notes and
 index, and moves the version in gradle.properties and the badge itself.
 
 cut          Renames "## Unreleased" to "## X.Y.Z (date)" and puts the summary first as a
@@ -334,14 +333,36 @@ def catalog_targets(root: Path) -> tuple[int, list[tuple[str, dict]]]:
     return len(facebooks), ordered
 
 
-def lite_target(root: Path) -> str | None:
-    """The newest Facebook Lite build the catalog declares, or None while it has no Lite patch (#92)."""
+def lite_target(root: Path) -> dict[str, str]:
+    """The newest Facebook Lite build the catalog declares for each ABI, empty while it has no Lite patch (#92).
+
+    Meta can put a Lite build out for one ABI alone (545 came for armeabi-v7a only, #771), so the
+    newest version differs per ABI then. A target that lists no version codes counts for both."""
     data = json.loads(read(root / "patches-list.json"))
     patches = data["patches"] if isinstance(data, dict) else data
-    versions = {target["version"] for patch in patches for app in patch.get("compatibility") or []
-                if app.get("packageName") == LITE_PACKAGE
-                for target in app.get("targets") or [] if target.get("version") and not target.get("experimental")}
-    return max(versions, key=version_key) if versions else None
+    newest: dict[str, str] = {}
+    for patch in patches:
+        for app in patch.get("compatibility") or []:
+            if app.get("packageName") != LITE_PACKAGE:
+                continue
+            for target in app.get("targets") or []:
+                version = target.get("version")
+                if not version or target.get("experimental"):
+                    continue
+                for abi in target.get("versionCodes") or ("ARM64_V8A", "ARMEABI_V7A"):
+                    if abi not in newest or version_key(version) > version_key(newest[abi]):
+                        newest[abi] = version
+    return newest
+
+
+def lite_sentence(newest: dict[str, str]) -> str:
+    """The index's Facebook Lite sentence: one build, or the 32-bit and 64-bit builds when they differ."""
+    # "Facebook Lite <build>" stays out of facts_in, which reads "Facebook <build>" as the target.
+    v7, v8 = newest.get("ARMEABI_V7A"), newest.get("ARM64_V8A")
+    if v7 and v8 and v7 != v8:
+        builds = f" works too, on {v7} for 32-bit phones and {v8} for 64-bit ones."
+        return f" Facebook Lite ({LITE_PACKAGE}){builds}"
+    return f" Facebook Lite {max(newest.values(), key=version_key)} ({LITE_PACKAGE}) works too."
 
 
 def manager_floor(root: Path) -> str:
@@ -557,7 +578,7 @@ def index(root: Path, version: str, created: str, bundle_summary: str, readme_su
         if not shipped.is_file() and bundle_file:
             fail(f"there's no bundle at {bundle_file} to read the signer from")
         if not shipped.is_file():
-            fail(f"there's no {shipped.name} in build/release-assets/{version} to read the signer from. Run -Stage bundle first.")
+            fail(f"there's no {shipped.name} in build/release-assets/{version} to read the signer from. Name the bundle with --bundle.")
         signer = bundle_signer(shipped)
         if signer != public_key:
             fail(f"{shipped.name} {'carries no signature Manager can read' if signer is None else 'is signed by another key'}, and Manager refuses it "
@@ -573,9 +594,7 @@ def index(root: Path, version: str, created: str, bundle_summary: str, readme_su
     first += f", and {spoken(older)} still work{'s' if len(older) == 1 else ''}." if older else "."
     lite = lite_target(root)
     if lite:
-        # "Facebook Lite <build>" stays out of facts_in, which reads "Facebook <build>" as the target.
-        first += (f" Facebook Lite {lite} ({LITE_PACKAGE}) works too. Run its APK through Hush Unpacker, then patch "
-                  "the APK it makes.")
+        first += lite_sentence(lite) + " Run its APK through Hush Unpacker, then patch the APK it makes."
     patch_line = f"Patch the arm64-v8a bundle of Facebook {newest}"
     if "ARM64_V8A" in codes:
         patch_line += f", build {codes['ARM64_V8A']}"

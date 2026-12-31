@@ -182,12 +182,13 @@ class LockedVoiceFixtureTest {
 }
 
 /**
- * MediaController, the message class its guard asks, the voice recorders' microphone reads and every
- * class in the app that calls the player's resume, from [build]. The guard looks across the whole app
- * for a resume outside the player, so a context holding only the player's classes hides one.
+ * MediaController, the message class its guard asks, the profile whose music tap Keep my music
+ * playing hooks, the voice recorders' microphone reads and every class in the app that calls the
+ * player's resume, from [build]. The guard looks across the whole app for a resume outside the
+ * player, so a context holding only the player's classes hides one.
  */
 internal fun lockedVoiceHosts(build: File): List<ClassDef> =
-    (FixtureDex.classes(build, setOf(MEDIA_CONTROLLER, MESSAGE)).values.map(ImmutableClassDef::of) + voiceRecorderHosts(build) +
+    (FixtureDex.classes(build, setOf(MEDIA_CONTROLLER, MESSAGE, PM_PROFILE)).values.map(ImmutableClassDef::of) + voiceRecorderHosts(build) +
         FixtureDex.classesWhere(build, RESUME_CALLERS, { true }) { method -> method.callsResumeAudio() })
         .distinctBy { it.type }
 

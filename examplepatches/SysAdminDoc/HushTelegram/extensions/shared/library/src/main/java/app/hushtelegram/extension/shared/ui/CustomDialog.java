@@ -148,8 +148,10 @@ public class CustomDialog {
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(dp(24), dp(16), dp(24), dp(24));
-        layout.setLayoutDirection(context.getResources().getConfiguration().getLayoutDirection());
-        layout.setTextDirection(View.TEXT_DIRECTION_LOCALE);
+        // From the language, not the configuration Telegram leaves left to right; each line keeps
+        // its own words' direction, so an English sentence's period stays at its end.
+        layout.setLayoutDirection(Utils.languageLayoutDirection());
+        layout.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
         layout.setBackground(roundedBackground(Utils.getDialogBackgroundColor(), 12));
 
         return layout;
@@ -234,6 +236,8 @@ public class CustomDialog {
             messageView.setText(message);
             messageView.setTextSize(16);
             messageView.setTextColor(Utils.getAppForegroundColor());
+            // At the layout's start, where a gravity would put English at the left of a mirrored dialog.
+            messageView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             L10n.hyphenate(messageView);
             // Enable HTML link clicking if the message contains links.
             if (message instanceof Spanned) {

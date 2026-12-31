@@ -1,3 +1,31 @@
+## [2.2.0-dev.2](https://github.com/Nezumi-2711/morphe-patches/compare/v2.2.0-dev.1...v2.2.0-dev.2) (2026-12-30)
+
+### ✨ New Features
+
+* **Zalo:** add a compact mini chat ([5576f23](https://github.com/Nezumi-2711/morphe-patches/commit/5576f2378b630db81b13448afae5e20f9c6d25df)), closes [#131](https://github.com/Nezumi-2711/morphe-patches/issues/131)
+* **Zalo:** add a floating chat header with a menu to Modern UI ([f97eaf9](https://github.com/Nezumi-2711/morphe-patches/commit/f97eaf9d9cd4d856ea5a93f4eb15757f5c034fd6))
+* **Zalo:** add a read-only switch per chat ([6723daa](https://github.com/Nezumi-2711/morphe-patches/commit/6723daae232e6a33369e30b45a36f77a34d429ff)), closes [#130](https://github.com/Nezumi-2711/morphe-patches/issues/130)
+* **Zalo:** back up to Google Drive without asking for Contacts ([688de2c](https://github.com/Nezumi-2711/morphe-patches/commit/688de2c564e23e887d8880ff91f52b7bf978decc)), closes [#130](https://github.com/Nezumi-2711/morphe-patches/issues/130)
+* **Zalo:** block ad requests and log uploads ([7fe2a44](https://github.com/Nezumi-2711/morphe-patches/commit/7fe2a442e4a092857d14de4c4a9e1ff9ff745555)), closes [#130](https://github.com/Nezumi-2711/morphe-patches/issues/130)
+* **Zalo:** block background trackers ([f66bdb9](https://github.com/Nezumi-2711/morphe-patches/commit/f66bdb9f77e814998b2bcc43165cf7ff75b9fc07)), closes [#130](https://github.com/Nezumi-2711/morphe-patches/issues/130)
+* **Zalo:** block quality reports ([9763cff](https://github.com/Nezumi-2711/morphe-patches/commit/9763cfffbd9ec6db9779617e855befd2310172a9)), closes [#130](https://github.com/Nezumi-2711/morphe-patches/issues/130)
+* **Zalo:** choose the default reaction per chat and double-tap instead of the react button ([13d1811](https://github.com/Nezumi-2711/morphe-patches/commit/13d1811c4355e0c5de60435923720a255f2f8b04))
+* **Zalo:** hide chat tips ([250292c](https://github.com/Nezumi-2711/morphe-patches/commit/250292cfe486c8e744a23d18db6703a193980c55)), closes [#130](https://github.com/Nezumi-2711/morphe-patches/issues/130)
+* **Zalo:** hide friend suggestions in Messages ([f0fa079](https://github.com/Nezumi-2711/morphe-patches/commit/f0fa079a85869766d5552e71fbc5a80f4d2f8925)), closes [#130](https://github.com/Nezumi-2711/morphe-patches/issues/130)
+* **Zalo:** hide promotional dots on the main tabs ([d94cf96](https://github.com/Nezumi-2711/morphe-patches/commit/d94cf961895bddc2c10343172738524671fd29f6)), closes [#130](https://github.com/Nezumi-2711/morphe-patches/issues/130)
+* **Zalo:** hide rating prompts ([863ac81](https://github.com/Nezumi-2711/morphe-patches/commit/863ac81731c1b6d9fed3a0a2430ab7f59735fd35)), closes [#130](https://github.com/Nezumi-2711/morphe-patches/issues/130)
+* **Zalo:** hide search promotions ([374b386](https://github.com/Nezumi-2711/morphe-patches/commit/374b386ecf6867ba651c6ae6c3447816e1ceffd0)), closes [#130](https://github.com/Nezumi-2711/morphe-patches/issues/130)
+* **Zalo:** hide the keyboard when scrolling a chat ([638b9fc](https://github.com/Nezumi-2711/morphe-patches/commit/638b9fc1d5bbd27b1728d727c766e16b5943fde3)), closes [#130](https://github.com/Nezumi-2711/morphe-patches/issues/130)
+* **Zalo:** hide the zCloud red dot and reminder with zCloud ([1a22884](https://github.com/Nezumi-2711/morphe-patches/commit/1a228843fde4baf8d514bd338158faaad5d0a825)), closes [#130](https://github.com/Nezumi-2711/morphe-patches/issues/130)
+* **Zalo:** retry expired media ([4a7dc2b](https://github.com/Nezumi-2711/morphe-patches/commit/4a7dc2b205ddd667c618eb55eb585b3d0fb965d9)), closes [#130](https://github.com/Nezumi-2711/morphe-patches/issues/130)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** Modern UI header missing in chats with a background ([ffb4fff](https://github.com/Nezumi-2711/morphe-patches/commit/ffb4fffd0c4d29b617f53c6d5b881b1ff875d2cd))
+* **Zalo:** refresh the Drive token when the phone blocks microG in the background ([9e896dc](https://github.com/Nezumi-2711/morphe-patches/commit/9e896dc32608a5ef6d2bfbdd62bd59e6057e4709))
+* **Zalo:** stale colours in the mini chat after switching themes ([97f153f](https://github.com/Nezumi-2711/morphe-patches/commit/97f153f4554026156e873614a5ef492a7c458300)), closes [#131](https://github.com/Nezumi-2711/morphe-patches/issues/131)
+* **Zalo:** stop the chat header's menu button changing colour as its menu closes ([8889fbb](https://github.com/Nezumi-2711/morphe-patches/commit/8889fbb5eef2228160dc6673fbf11af3a8b5d6de))
+
 ## [2.2.0-dev.1](https://github.com/Nezumi-2711/morphe-patches/compare/v2.1.0...v2.2.0-dev.1) (2026-12-29)
 
 ### ✨ New Features

@@ -1241,26 +1241,29 @@ public final class M3eScheduleScreen implements M3eScreen {
         if (matched >= 0) {
             return new DayShiftResult(candidate, matched, true);
         }
-        if (deltaDays > 0) {
-            for (int i = 0; i < weeks.size(); i++) {
-                TdtuM3eModels.WeekData w = weeks.get(i);
-                if (w != null && !w.startIso.isEmpty() && w.startIso.compareTo(candidate) > 0) {
-                    return new DayShiftResult(w.startIso, i, true);
-                }
-            }
-            return new DayShiftResult(currentDateIso, currentWeekIndex, false);
-        }
-        for (int i = weeks.size() - 1; i >= 0; i--) {
+        // Week indices follow server order, not necessarily chronological order.
+        String nearest = null;
+        int nearestIndex = -1;
+        for (int i = 0; i < weeks.size(); i++) {
             TdtuM3eModels.WeekData w = weeks.get(i);
             if (w == null || w.startIso.isEmpty()) {
                 continue;
             }
-            String endIso = !w.endIso.isEmpty() ? w.endIso : TdtuM3eModels.addDaysToIsoDate(w.startIso, 6);
-            if (endIso != null && endIso.compareTo(candidate) < 0) {
-                return new DayShiftResult(endIso, i, true);
+            if (deltaDays > 0) {
+                if (w.startIso.compareTo(candidate) > 0 && (nearest == null || w.startIso.compareTo(nearest) < 0)) {
+                    nearest = w.startIso;
+                    nearestIndex = i;
+                }
+            } else {
+                String end = w.endIso.isEmpty() ? TdtuM3eModels.addDaysToIsoDate(w.startIso, 6) : w.endIso;
+                if (end != null && end.compareTo(candidate) < 0 && (nearest == null || end.compareTo(nearest) > 0)) {
+                    nearest = end;
+                    nearestIndex = i;
+                }
             }
         }
-        return new DayShiftResult(currentDateIso, currentWeekIndex, false);
+        return nearest == null ? new DayShiftResult(currentDateIso, currentWeekIndex, false)
+                : new DayShiftResult(nearest, nearestIndex, true);
     }
 
     public static String resolveShiftedExamDay(

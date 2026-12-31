@@ -32,7 +32,9 @@ BYD Multi Patcher
 =================
 
 The left-hand player layout (extensions/extension/.../layout/PlayerLocation.java) is ported from BYD Multi Patcher
-(https://github.com/AR-D-R/BYD-Multi-Patcher), which is under the MIT License:
+(https://github.com/AR-D-R/BYD-Multi-Patcher). Resume playback after restart (extensions/extension/.../resume/) follows
+the approach of its "v2 improved playback restoration after vehicle restart": a service for BYD's
+RESTORE_PLAYBACK request that presses play on Spotify's own player. BYD Multi Patcher is under the MIT License:
 
 MIT License
 

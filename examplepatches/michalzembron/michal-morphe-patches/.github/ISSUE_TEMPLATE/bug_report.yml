@@ -1,7 +1,7 @@
 name: 🐞 Bug report
 description: Report a bug or an issue.
 title: "bug: "
-labels: ["Bug report"]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
@@ -18,6 +18,30 @@ body:
         - Describe your bug in detail
         - Add steps to reproduce the bug if possible (Step 1. ... Step 2. ...)
         - Add images and videos if possible
+    validations:
+      required: true
+  - type: input
+    id: patches-version
+    attributes:
+      label: Patches version
+      description: Version of Michal Patches used to patch the app.
+      placeholder: "1.0.3"
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: App and version
+      description: Name and version of the app you patched.
+      placeholder: "Google News 5.172.0.1046319940"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      description: Phone model and Android version.
+      placeholder: "Samsung Galaxy S24+, Android 16"
     validations:
       required: true
   - type: textarea

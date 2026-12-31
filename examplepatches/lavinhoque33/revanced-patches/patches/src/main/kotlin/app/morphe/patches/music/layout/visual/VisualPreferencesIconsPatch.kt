@@ -452,6 +452,8 @@ private val rvxPreferenceKey = mapOf(
     "morphe_glass_menus_blur" to "revanced_enable_custom_navigation_bar_color",
     "morphe_glass_menus_dim" to "revanced_enable_custom_navigation_bar_color",
     // Glass uses the same icon aliases and variants as the existing navigation color controls.
+    "morphe_music_navigation_bar_bottom_spacing" to "revanced_enable_custom_navigation_bar_color",
+    "morphe_music_navigation_bar_miniplayer_gap" to "revanced_enable_custom_navigation_bar_color",
     "morphe_music_navigation_bar_glass" to "revanced_enable_custom_navigation_bar_color",
     "morphe_music_navigation_bar_glass_height" to "revanced_enable_custom_navigation_bar_color",
     "morphe_music_navigation_bar_glass_blur" to "revanced_enable_custom_navigation_bar_color",

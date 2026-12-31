@@ -1,5 +1,5 @@
 /*
- * Original work for this bundle, added with the Trakt 3.28.0 port and re-resolved for 3.34.2.
+ * Original work for this bundle, added with the Trakt 3.28.0 port and re-resolved for 3.34.3.
  */
 
 package dev.hyzor.patches.trakt.auth

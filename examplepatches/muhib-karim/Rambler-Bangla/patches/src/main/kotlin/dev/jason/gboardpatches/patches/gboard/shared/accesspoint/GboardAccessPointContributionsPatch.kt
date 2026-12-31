@@ -1,6 +1,7 @@
 package dev.jason.gboardpatches.patches.gboard.shared.accesspoint
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -19,6 +20,8 @@ internal val gboardAccessPointContributions1803Patch = bytecodePatch(
         findMutableMethodOrThrow(GboardAccessPointContributionsTargets.accessPointList).applyAccessPointVisibilityDelegate()
         findMutableMethodOrThrow(GboardAccessPointContributionsTargets.accessPointListUpdate).applyAccessPointVisibilityEntryDelegate()
         findMutableMethodOrThrow(GboardAccessPointContributionsTargets.accessPointsPanelLayout).applyAccessPointsPanelLayoutDelegate()
+        findMutableMethodOrThrow(GboardAccessPointContributionsTargets.accessPointsPanelSetItems).applyAccessPointsPanelReconcileAfterListChange()
+        findMutableMethodOrThrow(GboardAccessPointContributionsTargets.accessPointsPanelClear).applyAccessPointsPanelReconcileAfterListChange()
     }
 }
 
@@ -71,4 +74,20 @@ internal fun MutableMethod.applyAccessPointsPanelLayoutDelegate() {
         return
     }
     addInstructions(0, RuntimeCallEmitter.invoke(call, "p0"))
+}
+
+internal fun MutableMethod.applyAccessPointsPanelReconcileAfterListChange() {
+    val reconcileRef = "Lcom/google/android/libraries/inputmethod/accesspoint/widget/AccessPointsPanelV2;->o()V"
+    val insns = implementation?.instructions ?: error("No instructions in $definingClass->$name")
+    val existing = insns.count { it.isMethodReference(reconcileRef) }
+    if (existing > 0) {
+        check(existing == 1) { "Duplicate Access Point panel reconcile call" }
+        return
+    }
+    val returns = returnInstructionIndices().filter { insns[it].isOpcode("RETURN_VOID") }
+    check(returns.size == 1) { "Expected one return-void in $definingClass->$name, found ${returns.size}" }
+    val retIdx = returns.single()
+    // Replace return-void in place so branches targeting return-void run o() before returning.
+    replaceInstruction(retIdx, "invoke-direct/range {p0 .. p0}, $reconcileRef")
+    addInstructions(retIdx + 1, "return-void")
 }

@@ -48,22 +48,46 @@ public class GlassVideoBlurTest {
     private static final int WIDTH = 1080;
     private static final int HEIGHT = 150;
 
-    @Test public void commentsCanBlurThePostEvenWhenThePictureIsAboveTheSheet() {
+    @Test public void commentsReadOnlyThePictureUnderTheSheetAndDrawItOnlyThere() {
+        // A 2880 by 1623 screen with the comments beside a 9:16 picture 913 wide (#854): the panel
+        // showed a copy of the video stretched over all of it, where the video doesn't reach.
+        Rect video = new Rect(983, 0, 1896, 1623);
+        Rect at = new Rect(1, 1, 2, 2);
+        Rect beside = new Rect(1960, 0, 2880, 1623);
+        assertNull("nothing of the picture beside it", GlassVideoBlur.exactSource(beside, video, 1080, 1920, at));
+        assertTrue(at.isEmpty());
+        assertNull(GlassVideoBlur.sourceRect(beside, video, 1080, 1920, true));
+
+        // A panel over the picture's last 196 px reads those columns only, drawn at its start.
+        Rect panel = new Rect(1700, 0, 2880, 1623);
+        Rect from = GlassVideoBlur.exactSource(panel, video, 1080, 1920, at);
+        assertEquals(new Rect(0, 0, 196, 1623), at);
+        assertEquals(new Rect(Math.round((1700 - 983) * 1080f / 913), 0, 1080, 1920), from);
+
+        // A sheet wider than the picture, over its lower part: the picture's own columns and rows.
+        Rect wide = new Rect(0, 900, 2880, 1623);
+        from = GlassVideoBlur.exactSource(wide, video, 1080, 1920, at);
+        assertEquals(new Rect(983, 0, 1896, 723), at);
+        assertEquals(new Rect(0, Math.round(900 * 1920f / 1623), 1080, 1920), from);
+
+        // On a phone, a sheet over a full picture reads what the bar's rule reads, over all of it.
         Rect sheet = new Rect(0, 800, 1080, 2400);
         Rect player = new Rect(0, 0, 1080, 2400);
+        assertEquals(GlassVideoBlur.sourceRect(sheet, player, 1080, 2400), GlassVideoBlur.exactSource(sheet, player, 1080, 2400, at));
+        assertEquals(new Rect(0, 0, 1080, 1600), at);
         for (int height : new int[]{1080, 1440, 608}) {
             assertNull("the bar must still skip the black band",
                     GlassVideoBlur.sourceRect(sheet, player, 1080, height));
-            Rect sample = GlassVideoBlur.sourceRect(sheet, player, 1080, height, true);
-            assertNotNull("no picture for height " + height, sample);
-            assertTrue(new Rect(0, 0, 1080, height).contains(sample));
-            assertEquals(sheet.width() / (float) sheet.height(), sample.width() / (float) sample.height(), .002f);
-            assertEquals(540, sample.centerX(), 1f);
+            // A shorter picture: only the part of it under the sheet, at its place there.
+            from = GlassVideoBlur.exactSource(sheet, player, 1080, height, at);
+            assertNotNull("height " + height, from);
+            int top = 1200 - height / 2;
+            int overTop = Math.max(800, top), overBottom = Math.min(2400, top + height);
+            assertEquals(new Rect(0, overTop - 800, 1080, overBottom - 800), at);
+            assertEquals(new Rect(0, overTop - top, 1080, overBottom - top), from);
         }
-        Rect small = new Rect(200, 0, 880, 760);
-        assertNotNull(GlassVideoBlur.sourceRect(sheet, small, 1080, 1080, true));
-        assertEquals(GlassVideoBlur.sourceRect(sheet, player, 1080, 2400),
-                GlassVideoBlur.sourceRect(sheet, player, 1080, 2400, true));
+        assertNull("a landscape picture wholly above the sheet leaves it to what's behind",
+                GlassVideoBlur.sourceRect(new Rect(0, 1600, 1080, 2400), player, 1080, 608, true));
         assertNull(GlassVideoBlur.sourceRect(sheet, player, 0, 1080, true));
     }
 
@@ -990,6 +1014,22 @@ public class GlassVideoBlurTest {
         }
         assertEquals("a blur that small keeps its own size", 1, GlassVideoBlur.shrink(3f));
         assertEquals("the widest one stops at a sixteenth", 16, GlassVideoBlur.shrink(1000f));
+    }
+
+    /**
+     * Share sheet blur 100 on a screen copy: its strip is stretched sixteen times, so it gets a
+     * blur of 1.75 stretches over it (#784's grid of squares over a plain wall, then the blobs
+     * left under the bright header text). The bar's strip keeps no layer of its own (#797).
+     */
+    @Test
+    public void aScreenCopyIsSoftenedWiderThanItsStretch() {
+        int by = GlassVideoBlur.shrink(GlassSheets.windowBlurPx(100, 2.8125f));
+        assertEquals(16, by);
+        assertEquals(28f, GlassVideoBlur.softenPx(by, true), 0f);
+        assertEquals(14f, GlassVideoBlur.softenPx(8, true), 0f);
+        assertEquals("the glass bar keeps its strip without a layer", 0f,
+                GlassVideoBlur.softenPx(GlassVideoBlur.shrink(GlassVideoBlur.BLUR_DP * 2.8125f), false), 0f);
+        assertEquals("a strip stretched twice shows no grid", 0f, GlassVideoBlur.softenPx(2, true), 0f);
     }
 
     /** A TextureView player whose picture the test paints: red, with a blue band along its bottom tenth. */

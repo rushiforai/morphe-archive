@@ -68,6 +68,7 @@ val keepVideosMutedPatch = bytecodePatch(
         requireExternalVideoRuntime()
         val external = resolveExternalVideo()
         val background = resolveBackgroundVideo()
+        val downloads = resolveVideoDownloads()
         // Assembled on a copy first, so a refusal leaves the app untouched.
         site.replace(MutableMethod(ImmutableMethod.of(site.dispatch)))
         turn.rehearse()
@@ -135,6 +136,14 @@ val keepVideosMutedPatch = bytecodePatch(
             enableCapability("backgroundVideo")
         } else {
             patchLog.warning("Keep videos muted on volume keys: ${background.missing}. The patch goes on without pausing videos when you leave Telegram.")
+        }
+        // Ahead of the external player, which has to go in last.
+        if (downloads.missing == null) {
+            writeVideoDownloadsStubs(downloads.refs!!)
+            downloads.apply()
+            enableCapability("stopVideoDownloads")
+        } else {
+            patchLog.warning("Keep videos muted on volume keys: ${downloads.missing}. The patch goes on without stopping a video's download when you close it.")
         }
         // Last: it goes in at the top of a method the edits above may also reach further down.
         if (external.missing == null) {

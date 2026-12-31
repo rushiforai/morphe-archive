@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-29T18:13:19",
-  "description": "## [1.17.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.16.1...v1.17.0) (2026-12-29)\n\n### Features\n\n* **Niagara Launcher:** show the keyboard when search is opened right after swiping home ([cc76f7a](https://github.com/WunderWungiel/morphe-patches/commit/cc76f7aaba27565233400d5a12f2fb2b9a932c67))",
-  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.17.0/morphe-patches-1.17.0.mpp",
+  "created_at": "2026-12-30T20:15:04",
+  "description": "## [1.17.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.17.0...v1.17.1) (2026-12-30)\n\n### 🚀 Updated App Support\n\n* **Battery Guru:** support 2.5.1.6 ([f3e1b53](https://github.com/WunderWungiel/morphe-patches/commit/f3e1b53dcdeb3a5a2c36cd1c1a657a06d7ff6f9c))",
+  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.17.1/morphe-patches-1.17.1.mpp",
   "signature_download_url": "",
-  "version": "1.17.0",
+  "version": "1.17.1",
   "public_key": "UgHVBhuDNl4I2e16SW0ymJ3EO4HON5vtMHB3qPpHCQ4="
 }

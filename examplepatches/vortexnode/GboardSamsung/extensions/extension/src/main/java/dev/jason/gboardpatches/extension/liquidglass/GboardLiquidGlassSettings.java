@@ -70,6 +70,10 @@ public final class GboardLiquidGlassSettings {
         return CONFIG_VERSION.get();
     }
 
+    public static void invalidateCache() {
+        CONFIG_VERSION.incrementAndGet();
+    }
+
     public static boolean isEnabled(Context context) {
         return GboardPatchesSettings.readRuntimeSetting(
                 context,

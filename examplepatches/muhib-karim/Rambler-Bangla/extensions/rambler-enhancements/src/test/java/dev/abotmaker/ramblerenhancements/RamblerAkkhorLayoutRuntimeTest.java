@@ -83,4 +83,37 @@ public final class RamblerAkkhorLayoutRuntimeTest {
         assertFalse(RamblerAkkhorLayoutRuntime.applyZwnjVisibility(key, true));
         assertEquals(View.GONE, key.getVisibility());
     }
+
+    @Test
+    public void toggleUpdatesBothStockBanglaAndAkkhorTrackedBodies() {
+        Context ctx = RuntimeEnvironment.getApplication();
+        int zwnjId = RamblerDynamicConfig.AKKHOR_ZWNJ_VIEW_ID;
+
+        FrameLayout stockBangla = new FrameLayout(ctx);
+        stockBangla.setTag(RamblerAkkhorLayoutRuntime.BANGLA_BODY_TAG);
+        View stockKey = new View(ctx);
+        stockKey.setId(zwnjId);
+        stockKey.setVisibility(View.VISIBLE);
+        stockBangla.addView(stockKey);
+
+        FrameLayout akkhor = new FrameLayout(ctx);
+        akkhor.setTag(RamblerAkkhorLayoutRuntime.BANGLA_BODY_TAG);
+        View akkhorKey = new View(ctx);
+        akkhorKey.setId(zwnjId);
+        akkhorKey.setVisibility(View.VISIBLE);
+        akkhor.addView(akkhorKey);
+
+        RamblerAkkhorLayoutRuntime.beforeKeyboardLayout(stockBangla);
+        RamblerAkkhorLayoutRuntime.beforeKeyboardLayout(akkhor);
+        assertEquals(View.GONE, stockKey.getVisibility());
+        assertEquals(View.GONE, akkhorKey.getVisibility());
+
+        assertTrue(RamblerEnhancementsSettings.writeAkkhorZwnjKeyEnabled(ctx, true));
+        assertEquals(View.VISIBLE, stockKey.getVisibility());
+        assertEquals(View.VISIBLE, akkhorKey.getVisibility());
+
+        assertTrue(RamblerEnhancementsSettings.writeAkkhorZwnjKeyEnabled(ctx, false));
+        assertEquals(View.GONE, stockKey.getVisibility());
+        assertEquals(View.GONE, akkhorKey.getVisibility());
+    }
 }

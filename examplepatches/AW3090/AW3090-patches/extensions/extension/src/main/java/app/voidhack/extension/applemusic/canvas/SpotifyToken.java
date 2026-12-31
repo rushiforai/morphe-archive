@@ -10,6 +10,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.net.Uri;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.util.function.Consumer;
@@ -74,6 +76,22 @@ final class SpotifyToken {
         }, 25_000);
     }
 
+    private static final String[] LOGIN_HOSTS = {
+            "spotify.com", "scdn.co", "google.com", "gstatic.com", "facebook.com", "apple.com", "recaptcha.net"};
+
+    static String browserUserAgent(String original) {
+        return original.replace("; wv", "").replaceAll("Version/[\\d.]+ ", "");
+    }
+
+    private static boolean isLoginUrl(Uri uri) {
+        String host = uri.getHost();
+        if (!"https".equals(uri.getScheme()) || host == null) return false;
+        for (String allowed : LOGIN_HOSTS) {
+            if (host.equals(allowed) || host.endsWith("." + allowed)) return true;
+        }
+        return false;
+    }
+
     /** Gọi trên main thread. interactive = true sẽ mở hộp thoại đăng nhập. */
     static void get(Activity a, boolean interactive, Consumer<String> done) {
         app = a.getApplicationContext();
@@ -94,6 +112,8 @@ final class SpotifyToken {
         web = new WebView(a);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
+        // Bỏ dấu hiệu WebView để trang đăng nhập Spotify coi như Chrome trên điện thoại.
+        web.getSettings().setUserAgentString(browserUserAgent(web.getSettings().getUserAgentString()));
         Dialog dialog = interactive ? new Dialog(a, android.R.style.Theme_DeviceDefault_NoActionBar) : null;
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface public void onClientToken(String value) {
@@ -125,6 +145,11 @@ final class SpotifyToken {
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView v, String url, Bitmap icon) {
                 if (url.startsWith("https://open.spotify.com")) v.evaluateJavascript(HOOK, null);
+            }
+
+            // Chỉ cho đi tới Spotify và các trang đăng nhập liên kết.
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
+                return request.isForMainFrame() && !isLoginUrl(request.getUrl());
             }
         });
         if (dialog != null) {

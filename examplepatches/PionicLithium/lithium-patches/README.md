@@ -2,7 +2,9 @@
 
 Lithium is an unofficial [Morphe](https://morphe.software/) patch source for Android. It currently supports **Météo-France 8.8.0** (`fr.meteo`).
 
-The eight patches restore startup and navigation, use the app's built-in no-op ad services and skip the splash ad. Read the [Météo-France guide](apps/meteofrance/README.md) before patching. It covers the external prerequisite, patch selection and device tests.
+The eight default patches restore startup and navigation, disable ads and skip the wait for the startup ad to load or close. **Show relative humidity** is optional. It adds current and hourly estimates from Open-Meteo and shares rounded forecast coordinates with that service. No account or API key is needed for personal, non-commercial use.
+
+See the [Météo-France setup guide](apps/meteofrance/README.md) for the required external patches, [humidity screenshots and privacy details](apps/meteofrance/README.md#relative-humidity), and device tests.
 
 ## Use a release
 
@@ -12,11 +14,11 @@ The eight patches restore startup and navigation, use the app's built-in no-op a
 https://github.com/PionicLithium/lithium-patches
 ```
 
-Manager downloads the [published release](https://github.com/PionicLithium/lithium-patches/releases). To test changes from this checkout before release, build and import a local bundle.
+Manager downloads the [published release](https://github.com/PionicLithium/lithium-patches/releases). After updating the source, rebuild from your saved input APK. Check saved selections for **Skip startup app-open ad** and enable **Show relative humidity** if you want it.
 
 ## Build locally
 
-Use JDK 21. The Unix wrapper uses `curl` and `unzip` to bootstrap Gradle. For the Morphe GitHub Packages registry, put your GitHub username and a classic token with `read:packages` in your **user** Gradle properties file at `~/.gradle/gradle.properties`.
+Use JDK 21 and point `ANDROID_HOME` at your Android SDK to build the optional Android extension. The Unix wrapper uses `curl` and `unzip` to bootstrap Gradle. For the Morphe GitHub Packages registry, put your GitHub username and a classic token with `read:packages` in your **user** Gradle properties file at `~/.gradle/gradle.properties`.
 
 ```properties
 gpr.user=YOUR_GITHUB_USERNAME

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.0",
+  "version": "1.5.1",
   "patches": [
     {
       "name": "AD Instant Rewards",
@@ -46,6 +46,32 @@
           "targets": [
             {
               "version": "13.3.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Telemetry & Ad ID",
+      "description": "Disables Firebase Analytics, Crashlytics, Sessions, and Ad ID permissions in AndroidManifest.xml.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nll.asr",
+          "name": "ASR Voice Recorder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#D32F2F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "555-arm64-v8a",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -239,6 +265,35 @@
           "targets": [
             {
               "version": "5.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro, Remove Ads & Telemetry",
+      "description": "Unlocks all ASR Pro features (Lifetime), removes ads, disables Firebase/Crashlytics telemetry, and bypasses signature tamper checks.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nll.asr",
+          "name": "ASR Voice Recorder",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#D32F2F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "555-arm64-v8a",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -18,7 +19,8 @@ import java.util.logging.Logger
 // Sign-in on head units (experimental).
 //
 // Spotify decides how sign-in works from its remote configuration (android-feature-login:…), read by name through a
-// (String name, boolean default) boolean method. A head unit has no Google Play services, and a patched (re-signed,
+// (String name, boolean default) boolean method (8.9: String scope, String name, boolean default, with the scope
+// "android-feature-login" apart from the name). A head unit has no Google Play services, and a patched (re-signed,
 // renamed) Spotify is not the app Google's reCAPTCHA and Credential Manager know, so those steps can fail or never
 // answer, and sign-in stops. After Spotify reads each setting below, the patch replaces the value:
 // - reCAPTCHA: off (and "non-blocking": on), so no reCAPTCHA check is asked for.
@@ -28,7 +30,7 @@ import java.util.logging.Logger
 // in 9.2 email codes need no change.
 
 private val logger = Logger.getLogger("app.spotifybyd.patches.SignInPatch")
-private const val PREFIX = "android-feature-login:"
+private const val SCOPE = "android-feature-login"
 
 private val RECAPTCHA = mapOf(
     "enable_recaptcha_sdk" to false,
@@ -48,6 +50,18 @@ private val GOOGLE_SERVICES = mapOf(
     "enable_restore_credentials_retrieval" to false,
     "enable_restore_credentials_enrollment" to false,
 )
+
+/** 8.9's read of a setting: scope, name, default. */
+private val SCOPED = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Z")
+
+/** Whether v[register] holds the sign-in scope at instruction [index]: the last string put there before it. */
+private fun scopeIn(code: List<Instruction>, index: Int, register: Int): Boolean {
+    val last = (index - 1 downTo 0).firstOrNull { i ->
+        val ins = code[i]
+        ins.opcode.setsRegister() && (ins as? OneRegisterInstruction)?.registerA == register
+    } ?: return false
+    return ((code[last] as? ReferenceInstruction)?.reference as? StringReference)?.string == SCOPE
+}
 
 private val recaptchaOption = booleanOption(
     key = "noRecaptcha",
@@ -83,8 +97,9 @@ val signInPatch = patch(
         var changed = 0
         val missing = values.keys.toMutableSet()
         for ((name, value) in values) {
-            val full = PREFIX + name
-            for (classDef in classDefByStrings(full)) {
+            // 9.2 has the scope in the name; 8.9 reads the bare name, with the scope next to it.
+            val full = "$SCOPE:$name"
+            for (classDef in (classDefByStrings(full) + classDefByStrings(name)).distinctBy { it.type }) {
                 val mutable = mutableClassDefBy(classDef)
                 for (method in mutable.methods) {
                     if (method.implementation == null) continue
@@ -94,7 +109,8 @@ val signInPatch = patch(
                         val ins = code[i]
                         if (ins.opcode != Opcode.CONST_STRING && ins.opcode != Opcode.CONST_STRING_JUMBO) return@mapNotNull null
                         val literal = ((ins as ReferenceInstruction).reference as StringReference).string
-                        if (literal != full) return@mapNotNull null
+                        if (literal != full && literal != name) return@mapNotNull null
+                        val parameters = if (literal == full) listOf("Ljava/lang/String;", "Z") else SCOPED
                         val register = (ins as OneRegisterInstruction).registerA
                         // The read: (name, default) boolean, the name in its second register, within a few instructions.
                         val read = (i + 1 until minOf(i + 8, code.size)).firstOrNull { j ->
@@ -102,8 +118,11 @@ val signInPatch = patch(
                             val ref = (call as? ReferenceInstruction)?.reference as? MethodReference
                             (call.opcode == Opcode.INVOKE_INTERFACE || call.opcode == Opcode.INVOKE_VIRTUAL) &&
                                 ref != null && ref.returnType == "Z" &&
-                                ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Z") &&
-                                (call as FiveRegisterInstruction).registerD == register
+                                ref.parameterTypes.map(CharSequence::toString) == parameters &&
+                                (call as FiveRegisterInstruction).let {
+                                    if (literal == full) it.registerD == register
+                                    else it.registerE == register && scopeIn(code, j, it.registerD)
+                                }
                         } ?: return@mapNotNull null
                         (read + 1).takeIf { it < code.size && code[it].opcode == Opcode.MOVE_RESULT }
                     }

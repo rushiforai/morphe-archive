@@ -1,0 +1,13 @@
+--- TabRoutes228.smali
++++ TabRoutes228.smali
+@@ -3108,6 +3108,10 @@
+     move-result-object v1
+ 
+     :cond_150
++    invoke-static {v0, v3, v1}, Le/e/a/TabChrome228;->historyTitle(Landroid/content/Context;ILjava/lang/CharSequence;)Ljava/lang/CharSequence;
++
++    move-result-object v1
++
+     move-object v5, v1
+ 
+     invoke-virtual {v0, v1}, Landroid/app/Activity;->setTitle(Ljava/lang/CharSequence;)V

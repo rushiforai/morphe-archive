@@ -4167,7 +4167,7 @@ How many fingers you hold down on a post or reel to save it.	Berapa jari yang ka
 How long your fingers stay down before the save starts.	Berapa lama jarimu menempel sebelum penyimpanan dimulai.
 How round the rounded corners are.	Seberapa bulat sudut membulatnya.
 How far the glow reaches out from a post's photo or video.	Seberapa jauh cahaya memancar dari foto atau video postingan.
-How quickly the glow follows the colors of a playing video.	Seberapa cepat cahaya mengikuti warna video yang sedang diputar.
+How quickly the glow follows the colors of a playing video. Fast uses the most battery.	Seberapa cepat cahaya mengikuti warna video yang sedang diputar. Cepat paling boros baterai.
 How thick the progress bar along the top of a story is.	Seberapa tebal bilah progres di bagian atas cerita.
 Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	Akun mana yang tetap ada di baris cerita di atas Beranda, berdasarkan lencana terverifikasi Instagram.
 What a swipe right on Home opens.	Apa yang dibuka saat geser ke kanan di Beranda.
@@ -4358,6 +4358,10 @@ Saved %s	Disimpan %s
 Open captions on the post	Buka keterangan di kiriman
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	Mengetuk "selengkapnya" atau keterangan pada kiriman di beranda menampilkan seluruh keterangan di tempat itu, bukan membuka komentar. Tombol komentar tetap membukanya.
+# context: Reels settings: title of a switch that makes tapping "more" on a reel's cut caption open the whole caption on the reel instead of the caption and comments sheet (discussion #1168). The same words as Open captions on the post in Feed settings, for a reel
+Open captions on the reel	Buka keterangan di reel
+# context: Reels settings: help text for Open captions on the reel (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text over a reel
+Tapping "more" or the caption on a reel shows the whole caption right there instead of opening the comments. The comment button still opens them.	Mengetuk "selengkapnya" atau keterangan pada reel menampilkan seluruh keterangan di tempat itu, bukan membuka komentar. Tombol komentar tetap membukanya.
 # context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
 Zoom view once photos	Perbesar foto sekali lihat
 # context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
@@ -4531,3 +4535,40 @@ How big the name on a shared post's card is. At the standard setting it's the si
 # context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
 Glass top bars on Explore, profiles and Messages	Bilah atas kaca di Jelajahi, profil, dan Pesan
 The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	Bilah atas di Jelajahi, profil, dan kotak masuk Pesan berubah menjadi kaca buram seperti bilah atas tembus pandang di Beranda, dan konten yang bergulir di bawahnya terlihat samar. Efek blur butuh Android 12 atau lebih baru.
+# context: Search comments, the box over a post's comments (#1292): three small toggles under the search field. Regex reads what's typed as a regular expression, Username (its own row) looks only at the name of who wrote each comment, Exact name makes that name match whole; Invalid pattern shows beside the field when the regular expression typed can't be used
+Regex	Regex
+Exact name	Nama persis
+Invalid pattern	Pola tidak valid
+# context: Clear all button in notifications switch (#1291): its row under Notifications, the pill it puts on Instagram's Notifications page that hides every notification there on this phone alone (long press brings them back), the cover after a tap with Undo, and its toasts
+Clear all button in notifications	Tombol Hapus semua di notifikasi
+Puts a Clear all button on your notifications. A tap hides every notification there now, on this phone only, and new ones still show up. Hold the button to bring the cleared ones back. Instagram isn't told.	Menambahkan tombol Hapus semua di notifikasimu. Sekali ketuk menyembunyikan semua notifikasi yang ada sekarang, hanya di ponsel ini, dan notifikasi baru tetap muncul. Tahan tombolnya untuk mengembalikan yang dihapus. Instagram tidak diberi tahu.
+Clear all	Hapus semua
+Show cleared notifications	Tampilkan notifikasi yang dihapus
+All caught up	Semua sudah dilihat
+New notifications show up here as they come in.	Notifikasi baru akan muncul di sini saat masuk.
+Nothing new to clear.	Tidak ada yang baru untuk dihapus.
+They come back when the page reloads.	Akan muncul lagi saat halaman dimuat ulang.
+Nothing cleared to bring back.	Tidak ada yang perlu dikembalikan.
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	Pengubah suara di panggilan
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	Mengubah cara suaramu terdengar oleh orang lain di panggilan suara atau video. Kamu tetap mendengar suaramu sendiri seperti biasa. Berlaku mulai panggilan berikutnya.
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	Suara di panggilan
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	Suara lebih berat
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	Suara lebih tinggi
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	Suara robot
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	Orang lain mendengar suaramu lebih berat.
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	Orang lain mendengar suaramu lebih tinggi.
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	Orang lain mendengar suaramu dengan dengung seperti robot.
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	Aktifkan Pengubah suara di panggilan untuk menggunakan pilihan ini.
+# context: Stories > title and summary of Save stories with their song, the switch after Links in the story menu (#1112): a photo story with a music sticker, saved from the story editor before posting, also gets a video copy in the gallery that plays the song's picked clip
+Save stories with their song	Simpan cerita beserta lagunya
+Saving a photo story with a song from the story editor also saves a video copy that plays the clip you picked.	Saat kamu menyimpan cerita foto berisi lagu dari editor cerita, salinan video yang memutar potongan pilihanmu juga ikut disimpan.

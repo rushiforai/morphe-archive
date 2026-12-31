@@ -20,6 +20,8 @@ export interface Entry {
   cites?: ReadonlyArray<string>;
   /** Whether later turns can change what the entry says: a state, a promise still open, or who someone is. */
   mutable?: boolean;
+  /** Whether it says how one character speaks to another. */
+  address?: boolean;
   /** The collection a rule is from. */
   collectionId?: string | null;
 }
@@ -52,6 +54,11 @@ export interface RoomView extends SearchIndex {
    */
   standing: ReadonlyArray<Entry>;
   /**
+   * How the characters speak to each other, the one the story changed last first, without what the
+   * player put on the standing list. It has a space of its own (compose/preview.ts).
+   */
+  speech: ReadonlyArray<Entry>;
+  /**
    * The roles between entries, in the order of the entries they leave. A role that pins what its
    * target said links the two only while the target still says it.
    */
@@ -61,6 +68,8 @@ export interface RoomView extends SearchIndex {
 }
 
 export const LEARNED_SOURCE = '대화에서 배움';
+/** The predicate of how one character, its `subject`, speaks to another, its `qualifier`. */
+export const ADDRESSES = 'address';
 /**
  * The predicate of the mark that puts a memory, its `subject`, on the standing list or takes it off.
  * Each memory has at most one, whose node ID `markOf` gives. It holds through every change of the
@@ -144,6 +153,9 @@ export function prepareView(candidates: ReadonlyArray<Candidate>, attached: Atta
     if (!authored && ['state', 'promise', 'entity'].includes(candidate.kind)) {
       entry.mutable = true;
     }
+    if (candidate.predicate === ADDRESSES) {
+      entry.address = true;
+    }
     return entry;
   });
   const nodes = new Map(visible.map((candidate) => [candidate.nodeId, candidate]));
@@ -186,5 +198,21 @@ export function prepareView(candidates: ReadonlyArray<Candidate>, attached: Atta
     ...listed(LISTED.player, markOn),
     ...listed(LISTED.on, (nodeId) => nodes.get(nodeId)),
   ];
-  return { entries, rows: everyRow, known, standing, links, linked, ...indexEntries(entries) };
+  const speech = entries
+    .flatMap((entry) => {
+      const row = entry.address && !standing.includes(entry) && nodes.get(entry.nodeId);
+      return row ? [{ entry, row }] : [];
+    })
+    .sort((a, b) => byRecency(a.row, b.row))
+    .map(({ entry }) => entry);
+  return {
+    entries,
+    rows: everyRow,
+    known,
+    standing,
+    speech,
+    links,
+    linked,
+    ...indexEntries(entries),
+  };
 }

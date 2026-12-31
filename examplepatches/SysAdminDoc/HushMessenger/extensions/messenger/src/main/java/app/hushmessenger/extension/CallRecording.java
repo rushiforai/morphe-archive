@@ -98,6 +98,8 @@ public final class CallRecording {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile boolean callActive;
+    /** The chat the ring decision named for the call going on, caught as its sound started, for the list of recordings (#443). */
+    private static volatile String callChat;
     /** The recording the audio threads hand their sound to. */
     private static volatile Session listening;
     /** What native was first told about its audio this run. A flip waits for a restart, so the button and the audio can't disagree. */
@@ -303,6 +305,7 @@ public final class CallRecording {
 
     private static void active(boolean running) {
         try {
+            if (running && !callActive) callChat = QuietCalls.ringingChat();
             callActive = running;
             // A video call with no Record button and no line here means native never started its sound for it (#303).
             android.util.Log.i("HushMessenger", "call_recording: the call's sound " + (running ? "started" : "stopped"));
@@ -310,6 +313,7 @@ public final class CallRecording {
                 if (!callActive) {
                     if (session != null) session.finishUp();
                     startedThisCall = false;
+                    callChat = null;
                 }
                 CallCaptions.call(callActive);
                 refresh();
@@ -323,6 +327,8 @@ public final class CallRecording {
     static void register(Application messenger) {
         application = messenger;
         messenger.registerActivityLifecycleCallbacks(new Screens());
+        // Recordings saved before the list was kept go on it, and ones deleted since come off, before anything asks for them.
+        if (Settings.wouldUse(KEY) && CallRecordingLists.on()) CallRecordingLists.tidyUp(messenger, null);
     }
 
     static final class Screens implements Application.ActivityLifecycleCallbacks {
@@ -331,6 +337,7 @@ public final class CallRecording {
             if (activity instanceof CallVideoConsent) return;
             top = activity;
             refresh();
+            CallRecordingLists.screen(activity);
         }
 
         @Override public void onActivityPaused(Activity activity) {
@@ -758,8 +765,10 @@ public final class CallRecording {
         private final Context context;
         private final long began = SystemClock.elapsedRealtime();
         private final CountDownLatch stop = new CountDownLatch(1);
-        /** Who the call screen said the call was with, or null. Only the file's name uses it. */
+        /** Who the call screen said the call was with, or null. The file's name and the list of recordings use it. */
         private final String with;
+        /** The chat the call was with, when the ring decision named it and nothing says otherwise, or null. */
+        private final String chat;
         /** When it started by the wall clock, which its sound file and its video are both named for. */
         private final Date when = new Date();
         /**
@@ -777,6 +786,13 @@ public final class CallRecording {
             setDaemon(true);
             this.context = context;
             this.with = with;
+            String known = null;
+            try {
+                known = CallRecordingIndex.chatFor(callChat, with, QuietCalls.recent());
+            } catch (RuntimeException unknown) {
+                Settings.hookFailedPrivately(KEY, "Couldn't tell whose call it is", unknown);
+            }
+            chat = known;
         }
 
         synchronized boolean paused() {
@@ -823,6 +839,15 @@ public final class CallRecording {
             return CallVideo.into(SystemClock.elapsedRealtime(), began, holds);
         }
 
+        /** Puts the saved recording on the list the Calls list and the chats find it in (#443). Nothing leaves the phone. */
+        private void listed(Uri uri, String file, long length) {
+            try {
+                if (uri != null) CallRecordingIndex.add(context, new CallRecordingIndex.Entry(when.getTime(), length, chat, with, uri.toString(), file));
+            } catch (RuntimeException error) {
+                Settings.hookFailedPrivately(KEY, "Couldn't list the recording", error);
+            }
+        }
+
         /** Where [elapsedMicros], a moment by elapsedRealtime in microseconds, falls in the recording, holds left out. */
         synchronized long micros(long elapsedMicros) {
             long[] scaled = new long[holds.length];
@@ -835,6 +860,7 @@ public final class CallRecording {
             boolean failed = false;
             boolean pictured = false;
             Target target = null;
+            long length = 0;
             String saved = CallRecording.name(when, with);
             try {
                 int channels = CallRecordings.channels();
@@ -848,7 +874,8 @@ public final class CallRecording {
                 } finally {
                     listening = null;
                 }
-                mix.finish(elapsed());
+                length = elapsed();
+                mix.finish(length);
                 kept = mix.heard();
                 // A few seconds with no sound from either side means the call never handed any over, so that's a failure to report.
                 failed = !kept && elapsed() >= NO_SOUND_MILLIS;
@@ -874,9 +901,11 @@ public final class CallRecording {
             // On this thread, with the file closed, so the call is long over before either of these touches the store.
             if (pictured) {
                 CallRecordings.saved(context, video.uri(), video.name());
+                listed(video.uri(), video.name(), length);
                 CallRecordings.clean(context, System.currentTimeMillis());
             } else if (kept && target != null) {
                 CallRecordings.saved(context, target.uri(), saved);
+                listed(target.uri(), saved, length);
                 CallRecordings.clean(context, System.currentTimeMillis());
             }
             boolean keptFile = kept;

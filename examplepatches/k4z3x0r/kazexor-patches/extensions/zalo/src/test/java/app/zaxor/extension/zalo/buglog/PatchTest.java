@@ -74,7 +74,7 @@ public class PatchTest {
                 fromEnumConsts.add(patch.name());
             }
         }
-        assertEquals("Expected 88 Zalo patches (75 recommended, 13 opt-in)", 88, namedPatches.size());
+        assertEquals("Expected 89 Zalo patches (76 recommended, 13 opt-in)", 89, namedPatches.size());
         assertEquals("BugLogRegistry PatchId ids must match Patch enum 1-to-1", fromEnumIds, registryIds);
         assertEquals("Every active Patch enum constant must be registered via registerApplied(PatchId.*)", fromEnumConsts, registeredConsts);
     }

@@ -49,6 +49,7 @@ palace.plugin({
       loading: () => (rooms.state() === 'loading' ? rooms.loaded : null),
       addToReply: (pluginId, draft, write, signal) =>
         messages.addToReplyBefore(pluginId, draft, write, signal),
+      spaceInReply: (draft, replaced) => messages.spaceInReplyBefore(draft, replaced),
       warn,
     });
     onCleanup(rooms.onChange((room) => coordinator.invalidate(room)));

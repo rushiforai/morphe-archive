@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+import io.github.sabopura.violatv.appearance.CustomFonts;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
@@ -43,12 +44,10 @@ public final class CaptionLayer extends Drawable {
     static final String THEME_OUTLINE = "outline";
     static final String THEME_BOX = "box";
 
-    static final String POS_BOTTOM = "bottom";
     static final String POS_TOP = "top";
     static final String POS_BELOW = "below";
 
     static final String LINES_TWO = "two";
-    static final String LINES_ONE = "one";
 
     static final int PILL_RGB = 0x0C0B11;
     static final int BOX_RGB = 0x000000;
@@ -84,6 +83,7 @@ public final class CaptionLayer extends Drawable {
         final String opacity;
         final String color;
         final String lines;
+        final Typeface face = CustomFonts.displayFace(null);
 
         Look(String theme, String position, String size, String opacity, String color, String lines) {
             this.theme = theme;
@@ -104,7 +104,7 @@ public final class CaptionLayer extends Drawable {
         }
 
         boolean same(Look other) {
-            return this == other || (other != null && matches(
+            return this == other || (other != null && face == other.face && matches(
                     other.theme, other.position, other.size, other.opacity, other.color, other.lines));
         }
 
@@ -115,7 +115,8 @@ public final class CaptionLayer extends Drawable {
             String opacity = Settings.choice(Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_OPACITY);
             String color = Settings.choice(Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_COLOR);
             String lines = Settings.choice(Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_LINES);
-            if (cached != null && cached.matches(theme, position, size, opacity, color, lines)) return cached;
+            if (cached != null && cached.face == CustomFonts.displayFace(null)
+                    && cached.matches(theme, position, size, opacity, color, lines)) return cached;
             return new Look(theme, position, size, opacity, color, lines);
         }
     }
@@ -129,16 +130,21 @@ public final class CaptionLayer extends Drawable {
         final Paint subPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF boxRect = new RectF();
 
+        void border(Canvas canvas, float density, float radius) {
+            borderPaint.setStrokeWidth(Math.max(1f, density));
+            canvas.drawRoundRect(boxRect, radius, radius, borderPaint);
+        }
+
         PaintSet() {
-            mainPaint.setTypeface(BOLD_SANS);
-            subPaint.setTypeface(Typeface.SANS_SERIF);
             borderPaint.setStyle(Paint.Style.STROKE);
             borderPaint.setColor(BORDER_COLOR);
             strokePaint.setStyle(Paint.Style.STROKE);
             strokePaint.setStrokeJoin(Paint.Join.ROUND);
         }
 
-        void configure(float mainSize, float subSize, float strokeWidth) {
+        void configure(float mainSize, float subSize, float strokeWidth, Typeface face) {
+            mainPaint.setTypeface(face == null ? BOLD_SANS : face);
+            subPaint.setTypeface(face == null ? Typeface.SANS_SERIF : face);
             mainPaint.setTextSize(mainSize);
             subPaint.setTextSize(subSize);
             strokePaint.setStrokeWidth(strokeWidth);
@@ -163,7 +169,6 @@ public final class CaptionLayer extends Drawable {
         final float boxLeft, boxTop, boxRight, boxBottom;
         final float boxRadius;
         final boolean hasBorder;
-        final float borderWidth;
         final float mainSize, subSize, strokeWidth;
         final boolean outlineMode;
         final String[] texts;
@@ -178,7 +183,7 @@ public final class CaptionLayer extends Drawable {
                               boolean provisional, boolean isHint, boolean belowDocked,
                               boolean empty, boolean hasBg, int bgColor,
                               float boxLeft, float boxTop, float boxRight, float boxBottom,
-                              float boxRadius, boolean hasBorder, float borderWidth,
+                              float boxRadius, boolean hasBorder,
                               float mainSize, float subSize, float strokeWidth, boolean outlineMode,
                               String[] texts, float[] xs, float[] ys, boolean[] isMain,
                               int[] fillColors, int[] strokeAlphas) {
@@ -202,7 +207,6 @@ public final class CaptionLayer extends Drawable {
             this.boxBottom = boxBottom;
             this.boxRadius = boxRadius;
             this.hasBorder = hasBorder;
-            this.borderWidth = borderWidth;
             this.mainSize = mainSize;
             this.subSize = subSize;
             this.strokeWidth = strokeWidth;
@@ -235,7 +239,7 @@ public final class CaptionLayer extends Drawable {
                                         float density, Look look, Slot upper, Slot lower,
                                         boolean provisional, boolean isHint, boolean belowDocked) {
             return new PreparedFrame(regLeft, regTop, regRight, regBottom, density, look, upper, lower,
-                    provisional, isHint, belowDocked, true, false, 0, 0f, 0f, 0f, 0f, 0f, false, 0f,
+                    provisional, isHint, belowDocked, true, false, 0, 0f, 0f, 0f, 0f, 0f, false,
                     0f, 0f, 0f, false, null, null, null, null, null, null);
         }
 
@@ -255,7 +259,7 @@ public final class CaptionLayer extends Drawable {
             float subSize = mainSize * 0.80f;
             float strokeWidth = Math.max(2.5f * density, mainSize * 0.18f);
             boolean outlineMode = THEME_OUTLINE.equals(look.theme) || "none".equals(look.opacity);
-            paints.configure(mainSize, subSize, strokeWidth);
+            paints.configure(mainSize, subSize, strokeWidth, look.face);
 
             float padH = 12f * density;
             float padV = 6.5f * density;
@@ -318,7 +322,6 @@ public final class CaptionLayer extends Drawable {
             int bgColor = hasBg ? ((alpha << 24) | (THEME_BOX.equals(look.theme) ? BOX_RGB : PILL_RGB)) : 0;
             float boxRadius = THEME_BOX.equals(look.theme) ? 4f * density : 10f * density;
             boolean hasBorder = hasBg && THEME_PILL.equals(look.theme);
-            float borderWidth = Math.max(1f, density);
 
             String[] texts = new String[totalLines];
             float[] xs = new float[totalLines];
@@ -351,7 +354,7 @@ public final class CaptionLayer extends Drawable {
 
             return new PreparedFrame(regLeft, regTop, regRight, regBottom, density, look, upper, lower,
                     provisional, isHint, belowDocked, false, hasBg, bgColor,
-                    left, top, left + boxW, top + boxH, boxRadius, hasBorder, borderWidth,
+                    left, top, left + boxW, top + boxH, boxRadius, hasBorder,
                     mainSize, subSize, strokeWidth, outlineMode, texts, xs, ys, isMain, fillColors, strokeAlphas);
         }
 
@@ -382,17 +385,14 @@ public final class CaptionLayer extends Drawable {
                 paints.bgPaint.setColor(bgColor);
                 paints.boxRect.set(boxLeft, boxTop, boxRight, boxBottom);
                 canvas.drawRoundRect(paints.boxRect, boxRadius, boxRadius, paints.bgPaint);
-                if (hasBorder) {
-                    paints.borderPaint.setStrokeWidth(borderWidth);
-                    canvas.drawRoundRect(paints.boxRect, boxRadius, boxRadius, paints.borderPaint);
-                }
+                if (hasBorder) paints.border(canvas, density, boxRadius);
             }
-            paints.configure(mainSize, subSize, strokeWidth);
+            paints.configure(mainSize, subSize, strokeWidth, look.face);
             for (int i = 0; i < texts.length; i++) {
                 boolean main = isMain[i];
                 Paint fill = main ? paints.mainPaint : paints.subPaint;
                 if (outlineMode) {
-                    paints.strokePaint.setTypeface(main ? BOLD_SANS : Typeface.SANS_SERIF);
+                    paints.strokePaint.setTypeface(fill.getTypeface());
                     paints.strokePaint.setTextSize(main ? mainSize : subSize);
                     paints.strokePaint.setAlpha(strokeAlphas[i]);
                     canvas.drawText(texts[i], xs[i], ys[i], paints.strokePaint);
@@ -445,7 +445,7 @@ public final class CaptionLayer extends Drawable {
         Slot next = new Slot(primary, secondary);
         if (next.isEmpty()) return;
         hintSlot = null;
-        if (currSlot != null && !currSlot.isEmpty() && !provisional) {
+        if (currSlot != null && !currSlot.isEmpty() && !provisional && !Slot.same(currSlot, next)) {
             prevSlot = currSlot;
         }
         currSlot = next;

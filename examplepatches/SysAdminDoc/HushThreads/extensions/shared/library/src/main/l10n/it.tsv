@@ -220,7 +220,7 @@ Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to 
 Hide the Instagram button	Nascondi il pulsante di Instagram
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	Toglie il pulsante di Instagram dalla parte alta dei profili, il tuo e quelli degli altri. Riavvia Threads per vedere la modifica.
 Hide the Create group button	Nascondi il pulsante Crea gruppo
-Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	Scegliendo due o più persone nel menu di condivisione, compare solo Invia separatamente, senza Crea gruppo. Puoi sempre creare un gruppo dai tuoi messaggi.
+The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.	Il menu di condivisione non mostra più Crea gruppo, né accanto alla casella di ricerca né sotto Invia separatamente quando scegli due o più persone. Puoi sempre creare un gruppo dai tuoi messaggi.
 # context: The share sheet is what opens from a post's share button. Before you type a name it lists your chats, with people Threads thinks you might send the post to in between. This switch takes those people out.
 Hide suggested people when sharing	Nascondi le persone suggerite quando condividi
 The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.	Il menu di condivisione mostra solo le chat che hai già, senza le persone suggerite da Threads. Con la ricerca trovi comunque chiunque.

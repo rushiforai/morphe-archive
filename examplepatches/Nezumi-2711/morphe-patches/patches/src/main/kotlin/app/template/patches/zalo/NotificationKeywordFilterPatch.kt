@@ -202,6 +202,8 @@ val notificationKeywordFilterPatch = patch(
     description = "Hides notifications that contain one of your keywords, set in Nezumi Settings. Messages that mention you are still notified.",
     default = false,
 ) {
+    category("Notifications")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

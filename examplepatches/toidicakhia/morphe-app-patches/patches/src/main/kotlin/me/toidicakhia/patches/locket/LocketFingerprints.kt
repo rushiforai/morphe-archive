@@ -1515,6 +1515,42 @@ internal object LocketInboxStateInitFingerprint : Fingerprint(definingClass = "L
     parameters = listOf("Ljava/util/List;", "Ljava/util/List;", "Z", "Lhx3;", "Z", "Lhx3;", "Z", "Z", "Z", "Z",
         "Z", "Z", "Ljava/lang/String;", "Ljava/util/List;", "Lx68;", "Ls58;"), returnType = "V")
 
+// Locket 2.6.2: retake resets the send model before the capture callback discards media.
+internal object LocketReviewRetakeFingerprint : Fingerprint(
+    definingClass = "Llka;", name = "invoke", parameters = emptyList(), returnType = "Ljava/lang/Object;",
+)
+
+// The capture observer drops the previous review on Back and other confirmed capture removals.
+internal object LocketReviewRemovedFingerprint : Fingerprint(
+    definingClass = "Ltf;", name = "invoke", parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+)
+
+// This coroutine starts a new review when the capture UUID changes, not on recomposition.
+internal object LocketReviewCaptureChangedFingerprint : Fingerprint(
+    definingClass = "Laa;", name = "invokeSuspend", parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+)
+
+internal object LocketReviewCaptionInitFingerprint : Fingerprint(
+    definingClass = "Lr2e;", name = "d", parameters = emptyList(), returnType = "V",
+)
+
+internal object LocketReviewSendFingerprint : Fingerprint(
+    definingClass = "Lv17;", name = "m", parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+)
+
+// Host composition for the camera and its capture review.
+internal object LocketCameraReviewContentFingerprint : Fingerprint(
+    definingClass = "Lyt7;", name = "f", returnType = "V",
+)
+
+internal object LocketCameraReviewOwnerInitFingerprint : Fingerprint(
+    definingClass = "Lq4e;", name = "<init>", parameters = listOf("Lu6;", "Lfae;", "Lwf;", "Lo8;"),
+    returnType = "V",
+)
+
 /** Picture shown on the review screen: photo, live frame, failed, resolution, default mask. */
 internal object LocketReviewImageInitFingerprint : Fingerprint(definingClass = "Lk5d;", name = "<init>",
     parameters = listOf("Landroid/graphics/Bitmap;", "Lw4c;", "Z", "I", "I"), returnType = "V")

@@ -25,12 +25,12 @@ The chat page shows what belongs to that chat alone:
   - **"규칙 모음"**: the collections pinned by this chat, each switched on or off and moved to its newest release. Next to the link to "규칙 모음 관리", a chat whose story has a wiki can [import it](#importing-a-storys-wiki).
   - **"의미 검색"**: the shared encoder model and this chat's indexing status, which opens the shared screen.
   - **"이 채팅의 기억 초기화"**: confirms once and resets only this chat's chain (see [Storage and backups](storage-and-backups.md#resetting-a-chat)).
-- **"AI 학습" → "지금 배우기"**: opens the manual learning page with progress and "멈추기" (see [Learning](learning.md)). "기존 기억 다시 살펴보기" there has the learning model read everything the chat already remembers and bring its characters and always-on list up to date ([Reviewing the stored memories](learning.md#reviewing-the-stored-memories)).
+- **"AI 학습" → "지금 배우기"**: opens the manual learning page with progress and "멈추기" (see [Learning](learning.md)). "기존 기억 다시 살펴보기" there has the learning model read everything the chat already remembers and bring its characters and always-on list up to date, and fills in how characters speak to each other from older messages ([Reviewing the stored memories](learning.md#reviewing-the-stored-memories)).
 - **"모든 채팅 공통 설정"**: opens the shared settings screen with this chat's context, so the shared screen also shows this chat's semantic search index status line.
 
 ## What still holds
 
-"지금 상태" on the memory page keeps the memories that say how things stand, in four groups: "가진 물건", "있는 곳", "관계" (from the one who feels it to the one it is about), and "남은 약속" (open or due). The search box searches within them, and each opens to the same details, "수정", and "삭제" as in the whole list. The page always opens with "전체".
+"지금 상태" on the memory page keeps the memories that say how things stand, in four groups: "가진 물건", "있는 곳", "관계" (from the one who feels it to the one it is about, and what each calls the other in which tone), and "남은 약속" (open or due). The search box searches within them, and each opens to the same details, "수정", and "삭제" as in the whole list. The page always opens with "전체".
 
 - **Stored facts only:** a row's first line is made of the roles, value, and promise phase the learning model stored. No text is interpreted and no model is asked. A scene that recalls an earlier handover, or a report of one, is not listed and changes no row. Rules are not listed either.
 - **How far it goes:** the top says up to which message the chat was learned, how many finished turns wait, and why the memories stand still: Hyperthymesia or "대화에서 배우기" is off, the chosen AI connection is gone, or learning is paused. Looking never learns, rewinds, or repairs anything.
@@ -91,8 +91,8 @@ The shared screen manages everything chats have in common:
 | --- | --- | --- |
 | "학습 프롬프트" | What to report and when a line restates a known fact, for standard and agentic learning alike | How the input reads, the answer's format, the types and roles, the use of the tools, and for an edited prompt the lengths the checks take |
 | "장면에 맞는 기억 프롬프트" | When the scene needs a memory, of the always-on list or among those a draft recalls | A yes-or-no question about the memory, and the newest messages, with the draft when ordering what it recalls |
-| "답변 대조 프롬프트" | The criteria of the continuity check | A yes-or-no question about the memory, the sentence, and what is around it |
-| "기억 안내 문구" | The note a message's `[OOC 기억]` block starts with, up to 300 code points with what is added, on one line | The marks `[OOC 기억: ` … `]` and `[/OOC 기억]`, and the note above the always-on list |
+| "답변 대조 프롬프트" | The criteria of the continuity check | A yes-or-no question about the memory, with the sentence and what is around it or the whole reply, and the player's message |
+| "기억 안내 문구" | The note a message's `[OOC 기억]` block starts with, up to 300 code points with what is added, on one line | The marks `[OOC 기억: ` … `]` and `[/OOC 기억]`, and the notes above how the characters speak and above the always-on list |
 
 - **Unedited:** each request is the plugin's own, and an app update may change it. A text the player wrote stays as written through updates.
 - **Back to the default:** "기본 문구로 되돌리기" puts the default in the field, and "저장" stores it. An empty text, or one equal to the default, is stored as no text. What was added stays until it is cleared.

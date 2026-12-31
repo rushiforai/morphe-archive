@@ -160,6 +160,34 @@ class Replay(unittest.TestCase):
         self.assertEqual(1, len(result["blind"]))
         self.assertIn("vod", result["blind"][0])
 
+    def test_vod_preroll_leaves_the_chat_wait_available(self):
+        from unittest import mock
+        # 32.5.0: 13 reads during the ad, then 9 more without the archive's first chat line.
+        ad = [{"id": "ad_countdown_text"}, {"id": "ad_overlay_root"}]
+        waiting = [{"id": "chomments_header_title"}]
+        replay = [{"id": "chomment_root_view"}]
+        sleeps = []
+        with mock.patch.object(offtour, "_view_server_nodes", side_effect=[ad] * 13 + [waiting] * 9 + [replay]):
+            self.assertEqual((replay, True), offtour.read_screen(
+                None, offtour.NEEDS["vod"], use_views=True, sleep=sleeps.append))
+        self.assertEqual([1.5] * 22, sleeps)
+
+    def test_vod_ad_never_confirms_a_replay_or_renews_either_wait(self):
+        from unittest import mock
+        ad = [{"id": "", "testId": "theatre-ad-overlay"}, {"id": "chomment_root_view"}]
+        waiting = [{"id": "ad_container"}]  # The container alone remains after the break.
+        for frames, expected, last in [
+            ([waiting, ad, waiting], 2, waiting),
+            ([ad, waiting] + [ad] * 40, 41, ad),
+        ]:
+            sleeps = []
+            with mock.patch.object(offtour, "_view_server_nodes", side_effect=frames):
+                self.assertEqual((last, False), offtour.read_screen(
+                    None, offtour.NEEDS["vod"], wait=1.5, use_views=True, sleep=sleeps.append))
+            self.assertEqual([1.5] * expected, sleeps)
+        with mock.patch.object(offtour, "_view_server_nodes", return_value=ad):
+            self.assertEqual((ad, True), offtour.read_screen(None, (), use_views=True, sleep=self.fail))
+
     def test_the_video_is_recorded_once_its_replay_came(self):
         self.assertEqual(("chomment_root_view",), offtour.NEEDS["vod"])
 
@@ -187,6 +215,30 @@ class MeasureVariant(unittest.TestCase):
         self.assertEqual(2, len(taken))
         self.assertEqual({}, result["differences"])
         self.assertEqual([], result["blind"])
+
+    def test_a_transient_banner_in_the_fresh_baseline_is_not_a_lost_control(self):
+        banner = "com.airbnb.lottie.LottieAnimationView#"
+        same = dict(self.OLD, stream=self.BOARD["stream"])
+        offer = dict(same, stream=screen({"Player#p", "Board#b", banner}, {"gql.twitch.tv"}))
+        unread = dict(same, stream=dict(same["stream"], read=False))
+
+        result, taken = self.measure([offer, same])
+        self.assertEqual({}, result["differences"])
+        self.assertEqual([], result["blind"])
+        self.assertEqual(["page-privacy", "page-privacy-2"], taken)
+        result, taken = self.measure([unread, offer, same])
+        self.assertEqual({}, result["differences"])
+        self.assertEqual(3, len(taken))
+        # Differences that persist in either direction must still fail. An unread screen cannot clear one.
+        for samples, side, item in (([offer, offer], "onlyA", banner), ([self.OLD, self.OLD], "onlyB", "Board#b"),
+                                    ([offer, unread, unread], "onlyA", banner)):
+            result, _ = self.measure(samples)
+            self.assertEqual({"stream": {"screen": {side: [item]}}}, result["differences"])
+        result, _ = self.measure([offer, dict(same, stream=dict(same["stream"], captured=False))])
+        self.assertTrue(any("beside" in line for line in result["blind"]))
+        result, taken = self.measure([same])
+        self.assertEqual(1, len(taken))
+        self.assertEqual({}, result["differences"])
 
     def test_a_switch_the_page_did_not_show_is_blind(self):
         on = {"home.on": screen(tls={"gql.twitch.tv"}), "stream.on": dict(screen(), **{"left on": ["playback.vod_chapters"]}),
@@ -255,8 +307,41 @@ class FirstStart(unittest.TestCase):
         class T:
             d = Device()
         self.assertTrue(offtour.start_again(T(), lambda: calls.append("settings") or True))
-        self.assertEqual(["am force-stop tv.twitch.android.app", "svc wifi enable", "settings", "am start -W",
+        self.assertEqual(["am force-stop tv.twitch.android.app", "svc wifi enable", "settings",
+                          "am force-stop tv.twitch.android.app", "am start -W",
                           "am force-stop tv.twitch.android.app", "svc wifi disable"], calls)
+
+    def test_a_service_relaunched_before_the_write_cannot_keep_the_previous_settings(self):
+        class Device:
+            def __init__(self):
+                self.current = "enabled"
+                self.process = self.current
+                self.launches = []
+                self.wifi = False
+
+            def shell(self, *args):
+                if args[:2] == ("am", "force-stop"):
+                    self.process = None
+                elif args[:2] == ("svc", "wifi"):
+                    self.wifi = args[2] == "enable"
+                    if self.wifi:
+                        self.process = self.current  # service binds again before settings are written
+                elif args[:2] == ("am", "start"):
+                    self.launches.append(self.process or self.current)
+
+        class T:
+            d = Device()
+
+        def switch_back():
+            T.d.current = "disabled"
+            return True
+
+        self.assertTrue(offtour.start_again(T(), switch_back))
+        self.assertEqual(["disabled"], T.d.launches)
+        self.assertFalse(T.d.wifi)
+        self.assertFalse(offtour.start_again(T(), lambda: False))
+        self.assertEqual(["disabled"], T.d.launches)
+        self.assertFalse(T.d.wifi)
 
     def test_settings_that_could_not_be_written_stop_the_run(self):
         class T:
@@ -271,6 +356,41 @@ class Anywhere(unittest.TestCase):
     """DEV-12: Google's batched log uploads (firebaselogging) leave when their batch is due, on whichever screen; in
     the watch part a host counts only when the other side's run never reached it on any screen."""
     BASE = {"home": screen(tls={"gql.twitch.tv"}), "vod": screen(tls={"gql.twitch.tv", "firebaselogging.googleapis.com"})}
+
+    def test_only_real_batched_connections_survive_the_switching_interval(self):
+        import tempfile
+        from unittest import mock
+        batch = {"firebaselogging.googleapis.com", "firebaselogging-pa.googleapis.com"}
+        for sent in (batch, set()):
+            with tempfile.TemporaryDirectory() as folder, mock.patch.object(
+                    offtour.offdiff, "capture_folder", return_value=pathlib.Path(folder)):
+                t = mock.Mock(player=None)
+                t.d.serial = "lab"
+                t.view_nodes.return_value = []
+                t.show_controls.return_value = False
+                t.to_live_channels.return_value = False
+                rec = offtour.Recorder(t, pathlib.Path(folder), "chat")
+                window = rec.folder / rec.capture
+                window.write_bytes(b"x" * 24)
+
+                def record(name, settle):
+                    rec.screens[name] = screen()
+
+                rec.record = record
+                hosts = {"tls": sent | {"while-on.example"}, "dns": batch}
+                with mock.patch.object(offtour.netlog, "hosts", return_value=hosts):
+                    offtour.journey_watch(t, rec, lambda _: [], on=True)
+                self.assertFalse(window.exists())
+                self.assertEqual(sent, rec.screens["stream.on"]["tls"])
+                self.assertFalse(rec.screens["stream"]["hosts"])
+                base = {"stream": screen(tls=batch | {"while-on.example"})}
+                expected = sorted(base["stream"]["tls"] - sent)
+                self.assertEqual({"stream": {"tls": {"onlyA": expected}}},
+                                 offtour.compare([base], [rec.screens], anywhere=True))
+                # An extra connection after disabling the switches still fails.
+                rec.screens["stream"] = screen(tls={"new.example"})
+                found = offtour.compare([base], [rec.screens], anywhere=True)
+                self.assertEqual(["new.example"], found["stream"]["tls"]["onlyB"])
 
     def test_a_batch_that_left_on_another_screen_is_no_difference(self):
         variant = {"home.on": screen(tls={"firebaselogging.googleapis.com"}), "vod": screen(tls={"gql.twitch.tv"})}
@@ -298,7 +418,8 @@ class Anywhere(unittest.TestCase):
         variant = {"home.on": screen(tls={"gql.twitch.tv", "video-metric.twitch.tv"}),
                    "vod": screen(tls={"gql.twitch.tv", "home-only.twitch.tv"})}
         found = offtour.compare([base] * 3, [variant] * 3, anywhere=True)
-        self.assertEqual({"onlyA": ["video-metric.twitch.tv"], "onlyB": ["home-only.twitch.tv"]}, found["vod"]["tls"])
+        self.assertEqual({"vod": {"tls": {"onlyA": ["video-metric.twitch.tv"], "onlyB": ["home-only.twitch.tv"]}}},
+                         found)
 
 
 class Journey(unittest.TestCase):
@@ -412,6 +533,36 @@ class Complete(unittest.TestCase):
 
 
 class Blind(unittest.TestCase):
+    def test_the_landing_screen_is_not_the_signed_out_start_screen(self):
+        from unittest.mock import Mock
+
+        def opening(*frames):
+            d = Mock()
+            d.nodes.side_effect = [("", [{"id": name} for name in ids]) for ids in frames]
+            slept = []
+            nodes, read = offtour.read_screen(d, offtour.NEEDS.get("start", ()), wait=6, sleep=slept.append)
+            return read, nodes, slept
+
+        landing = ("content", "root")
+        ready = ("login_button", "sign_up_button")
+        self.assertEqual([], opening(ready)[2])
+        for button in ready:
+            read, nodes, slept = opening(landing, landing, (button,))
+            self.assertTrue(read)
+            self.assertEqual([{"id": button}], nodes)
+            self.assertEqual([3, 3], slept)
+        read, _, slept = opening(landing, landing, landing)
+        self.assertFalse(read)
+        self.assertEqual([3, 3], slept)
+        loaded = {"start": screen(tls={"gql.twitch.tv"})}
+        stalled = {"start": dict(loaded["start"], read=False)}
+        self.assertEqual([], offtour.blind({"original": [loaded]}))
+        for side in ("original", "patched"):
+            issues = offtour.blind({side: [loaded, stalled, loaded]})
+            self.assertEqual(1, len(issues))
+            self.assertIn(side + " run 1", issues[0])
+            self.assertIn("start", issues[0])
+
     def test_a_run_without_a_capture_or_twitchs_traffic_is_blind(self):
         good = {"start": screen(tls={"gql.twitch.tv"})}
         none = {"start": screen(captured=False)}
@@ -444,6 +595,44 @@ class SwitchRows(unittest.TestCase):
 class PageSwitcher(unittest.TestCase):
     """A page with more switches than the old 40 readings held: the player page turned 25 of its 30 off and left the
     last five on (2026-12-03), so the variant was compared with them still on."""
+    def test_open_sections_in_order_and_toggle_compact_titles(self):
+        from unittest import mock
+        titles, _ = offtour.tour.titles()
+        self.assertEqual("interface.custom_fonts", titles["Fonts and emoji"])
+        self.assertEqual("chat.look", titles["チャットの文字と間隔"])
+        keys = ["playback.default_quality", "playback.background_audio"]
+        headings = ["Quality and delay, 1 item, expand", "再生, 2項目、開く"]
+        rows = ["Starting quality", "バックグラウンド再生"]
+        visited = []
+
+        class Device:
+            package = "tv.twitch.android.app"
+            active = None
+
+            def nodes(self, tries=1):
+                nodes = [SwitchRows.node(bounds=(0, 0, 1080, 2400))]
+                for i, label in enumerate(headings):
+                    if self.active == i:
+                        nodes.append(SwitchRows.node(rows[i], checkable=True, checked=True))
+                    else:
+                        nodes.append(dict(SwitchRows.node(), desc=label))
+                return None, nodes
+
+            def tap(self, node, why):
+                if node["desc"]:
+                    self.active = headings.index(node["desc"])
+                visited.append(node["desc"] or node["text"])
+
+        t = mock.Mock()
+        t.d = Device()
+        t.d.start = t.d.key = mock.Mock()
+        with mock.patch.object(offtour.time, "sleep"):
+            self.assertEqual([], offtour.page_switcher(3, keys, titles)(t))
+        self.assertEqual([headings[0], rows[0], headings[1], rows[1]], visited)
+        top = dict(SwitchRows.node(), desc="All settings, expand")
+        self.assertIsNone(offtour.tour.next_panel([top], set()))
+        self.assertIs(top, offtour.tour.next_panel([top], set(), directory=True))
+
     def test_every_switch_on_a_long_page_is_turned_off(self):
         from unittest import mock
         keys = [f"page.switch_{i}" for i in range(36)]
@@ -634,6 +823,119 @@ class ViewServerNodes(unittest.TestCase):
         self.assertIsNone(netlog.tls_server_name(rec))
 
 
+class RestartHistories(unittest.TestCase):
+    """A first visit can reach hosts that reopening the same recording does not."""
+    def run_watch(self, only_a=(), only_b=(), missed=None, workers=1, both=False, short=False):
+        import argparse
+        import threading
+        from unittest import mock
+
+        keys = [offtour.SIGNED_OUT, "playback.speed", "privacy.reports"]
+        traces = []
+        current_trial = threading.local()
+        check_read = self.assertTrue
+
+        class Worker:
+            def __init__(self, number):
+                self.serial = f"emulator-{5578 + 2 * number}"
+                self.out = pathlib.Path(self.serial)
+                self.clear_or_install_patched = lambda: True
+
+            def run(self, label, install, settings, journey, use_views=False):
+                check_read(use_views, label)
+                t = argparse.Namespace(d=self, out=self.out, variant=settings.get("privacy.reports", False),
+                                       replay=False, label=label, seen=False)
+                current = argparse.Namespace(screens={}, restart=lambda: None)
+                journey(t, current)
+                if short and label == "base-restart-0":
+                    del current.screens["vod"]
+                traces.append((label, t.replay, t.seen, settings, set(current.screens)))
+                return current.screens
+
+        def watch(t, rec, switch_off=None, on=False):
+            if isinstance(rec, offtour.FirstVisit):
+                if missed is not None and t.variant == missed:
+                    return
+                rec.video = t.seen = True
+                return
+            # Even a page that has not changed is still checked as a first visit.
+            hosts = set(only_b if t.variant else only_a) if t.replay else {"first.example"}
+            rec.screens["home.on" if on else "home"] = screen(tls={"gql.twitch.tv"})
+            rec.screens["vod"] = screen({"Video#v"}, hosts)
+
+        def write_settings(serial, names, values, out):
+            t = current_trial.t
+            self.assertEqual((t.d.serial, keys, [True, False, t.variant], t.out), (serial, names, values, out))
+            t.replay = True
+            return True
+
+        def restart(t, write):
+            self.assertTrue(t.seen)
+            current_trial.t = t
+            return write()
+
+        inputs = argparse.Namespace(runs=3, pages="player,restart" if both else "restart",
+                                    watch_keep_on="privacy.reports")
+        with mock.patch.object(offtour.tour, "titles", return_value=({}, set())), \
+                mock.patch.object(offtour, "group_of", return_value="player"), \
+                mock.patch.object(offtour, "needs_restart", return_value={"privacy.reports"}), \
+                mock.patch.object(offtour, "journey_watch", side_effect=watch), \
+                mock.patch.object(offtour.pairwise, "write_settings", side_effect=write_settings), \
+                mock.patch.object(offtour, "start_again", side_effect=restart):
+            results = offtour._run_watch(inputs, [Worker(i) for i in range(workers)], keys)
+        return results, traces
+
+    def test_reopening_is_compared_to_reopening_even_with_page_checks(self):
+        for combined in (False, True):
+            report, seen = self.run_watch(both=combined)
+            restart = report["variants"]["restart"]
+            self.assertEqual([], report["blind"] + restart["blind"])
+            self.assertEqual({}, restart["differences"])
+            controls = [e for e in seen if e[3] == {offtour.SIGNED_OUT: True}]
+            self.assertEqual(3, sum(e[1] and e[2] for e in controls))
+            self.assertEqual(3 if combined else 0, sum(not e[1] for e in controls))
+            self.assertEqual(len(seen), len({e[0] for e in seen}))
+            if combined:
+                self.assertEqual({}, report["variants"]["player"]["differences"])
+
+    def test_a_deep_link_alone_does_not_confirm_a_prior_video(self):
+        from unittest import mock
+        before = offtour.FirstVisit("phone")
+        with mock.patch.object(offtour, "read_screen", side_effect=[([], False), ([{"id": "chomment_root_view"}], True)]) as read:
+            before.record("home", 0)
+            before.restart()
+            read.assert_not_called()
+            before.record("vod", 0)
+            self.assertFalse(before.video)
+            read.assert_called_once_with("phone", offtour.NEEDS["vod"], use_views=True)
+            before.record("vod", 0)
+            self.assertTrue(before.video)
+
+    def test_missing_prior_visit_cannot_clear_a_restart(self):
+        for variant in (False, True):
+            report, _ = self.run_watch(missed=variant)
+            self.assertTrue(report["blind"] or report["variants"]["restart"]["blind"])
+
+    def test_retake_keeps_the_same_history_and_reader(self):
+        report, seen = self.run_watch(short=True)
+        self.assertEqual([], report["blind"] + report["variants"]["restart"]["blind"])
+        self.assertEqual({}, report["variants"]["restart"]["differences"])
+        retry, = (row for row in seen if row[0] == "base-restart-0-again-1")
+        self.assertTrue(retry[1] and retry[2])
+        self.assertIn("vod", retry[4])
+
+    def test_replay_still_catches_host_changes_both_ways(self):
+        for workers in (1, 2):
+            report, seen = self.run_watch(["lost.example"], ["extra.example"], workers=workers)
+            result = report["variants"]["restart"]
+            self.assertEqual([], report["blind"] + result["blind"])
+            self.assertEqual({"vod": {"tls": {"onlyA": ["lost.example"], "onlyB": ["extra.example"]}}},
+                             result["differences"])
+            self.assertEqual(3, result["runs"])
+            self.assertTrue(all(e[1] and e[2] for e in seen))
+            self.assertEqual(4, sum(e[3] == {offtour.SIGNED_OUT: True} for e in seen))
+
+
 class ParallelWatchAndPageAliases(unittest.TestCase):
     def test_resolve_pages_maps_registry_group_aliases_and_flags_unknown_names(self):
         self.assertEqual((["player"], False, []), offtour.resolve_pages("playback"))
@@ -694,7 +996,7 @@ class ParallelWatchAndPageAliases(unittest.TestCase):
             def view_nodes(self):
                 return self.frames.pop(0) if self.frames else []
 
-        no_ad = FakeTour([[{"id": "player_wrapper"}]])
+        no_ad = FakeTour([[{"id": "player_wrapper"}, {"testId": "theatre-video-zoom"}]])
         self.assertFalse(offtour._wait_out_stream_ad(no_ad, FakeRec(), sleep=sleeps.append))
         self.assertEqual([], restarts)
         self.assertEqual([], sleeps)
@@ -708,12 +1010,317 @@ class ParallelWatchAndPageAliases(unittest.TestCase):
         self.assertEqual([1], restarts)
         self.assertEqual([2, 2], sleeps)
 
+        react = FakeTour([[{"id": "0x1FE", "testId": "theatre-ad-overlay"}], [{"testId": "theatre-video-zoom"}]])
+        self.assertTrue(offtour._wait_out_stream_ad(react, FakeRec(), sleep=sleeps.append))
+        self.assertEqual([1, 1], restarts)
+        self.assertEqual([2, 2, 2], sleeps)
+
     def test_switches_that_redraw_includes_features_with_subcontrols_and_presets(self):
         redraw = offtour.switches_that_redraw()
         self.assertIn("playback.live_captions", redraw)
         self.assertIn("playback.hide_buttons", redraw)
         self.assertIn("playback.default_quality", redraw)
         self.assertNotIn("playback.clip_download", redraw)
+
+
+class AdConditionAndCooldown(unittest.TestCase):
+    def test_read_ad_completion_ms_reads_twitch_app_prefs_xml(self):
+        from unittest import mock
+        d = mock.Mock(package="tv.twitch.android.app")
+        d.shell.return_value = '<map><long name="lastAdCompletionTime" value="1700000250000" /></map>'
+        self.assertEqual(1700000250000, offtour._read_ad_completion_ms(d))
+        d.shell.assert_called_once_with("cat", "/data/data/tv.twitch.android.app/shared_prefs/twitch_app_prefs.xml")
+        d.shell.side_effect = RuntimeError("adb down")
+        self.assertEqual(0, offtour._read_ad_completion_ms(d))
+        no_pkg = mock.Mock(package="")
+        no_pkg.shell.return_value = '<long name="lastAdCompletionTime" value="999" />'
+        self.assertEqual(0, offtour._read_ad_completion_ms(no_pkg))
+        self.assertEqual(0, offtour._read_ad_completion_ms("plain-string"))
+
+    def test_wait_out_preroll_cooldown_waits_for_pref_or_monotonic_and_restarts_capture(self):
+        from unittest import mock
+        d = mock.Mock(package="tv.twitch.android.app")
+        d.shell.return_value = '<map><long name="lastAdCompletionTime" value="1000000" /></map>'
+        sleeps, restarts = [], []
+        rec = mock.Mock(last_ad_pref_ms=0, last_ad_monotonic=None)
+        rec.restart.side_effect = lambda: restarts.append(1)
+        # wall=1100.0 -> 100 s elapsed since 1000.0 -> 200 s left + 5 s pad.
+        waited = offtour._wait_out_preroll_cooldown(d, rec, sleep=sleeps.append, now=lambda: 500.0, wall=lambda: 1100.0)
+        self.assertTrue(waited)
+        self.assertEqual([205.0], sleeps)
+        self.assertEqual([1], restarts)
+        self.assertEqual(1000000, rec.last_ad_pref_ms)
+
+        # Past 300 s on pref, but live ad seen 60 s ago via monotonic -> 240 s + 5 s pad.
+        sleeps.clear()
+        restarts.clear()
+        rec.last_ad_monotonic = 440.0
+        waited = offtour._wait_out_preroll_cooldown(d, rec, sleep=sleeps.append, now=lambda: 500.0, wall=lambda: 1500.0)
+        self.assertTrue(waited)
+        self.assertEqual([245.0], sleeps)
+        self.assertEqual([1], restarts)
+
+        # Past 300 s on both -> no sleep, still restarts capture so waited and non-waited VOD windows match.
+        sleeps.clear()
+        restarts.clear()
+        waited = offtour._wait_out_preroll_cooldown(d, rec, sleep=sleeps.append, now=lambda: 800.0, wall=lambda: 1500.0)
+        self.assertFalse(waited)
+        self.assertEqual([], sleeps)
+        self.assertEqual([1], restarts)
+
+        # Device clock slightly ahead of host wall clock (pref_ms > wall) still waits the full 300 s + 5 s pad.
+        sleeps.clear()
+        restarts.clear()
+        rec.last_ad_monotonic = None
+        d.shell.return_value = '<map><long name="lastAdCompletionTime" value="1000500" /></map>'
+        self.assertTrue(offtour._wait_out_preroll_cooldown(d, rec, sleep=sleeps.append, now=lambda: 800.0, wall=lambda: 1000.0))
+        self.assertEqual([305.0], sleeps)
+        self.assertEqual([1], restarts)
+
+        # Zero elapsed monotonic still waits full cooldown; zero pref_ms with small wall clock does not wait.
+        sleeps.clear()
+        restarts.clear()
+        d.shell.return_value = "<map />"
+        rec.last_ad_monotonic = 500.0
+        self.assertTrue(offtour._wait_out_preroll_cooldown(d, rec, sleep=sleeps.append, now=lambda: 500.0, wall=lambda: 100.0))
+        self.assertEqual([305.0], sleeps)
+        sleeps.clear()
+        restarts.clear()
+        rec.last_ad_monotonic = None
+        self.assertFalse(offtour._wait_out_preroll_cooldown(d, rec, sleep=sleeps.append, now=lambda: 500.0, wall=lambda: 100.0))
+        self.assertEqual([], sleeps)
+        self.assertEqual([1], restarts)
+
+    def test_wait_out_stream_ad_notes_live_ad_on_recorder(self):
+        noted, restarts, sleeps = [], [], []
+
+        class FakeRec:
+            def note_live_ad(self):
+                noted.append(1)
+
+            def restart(self):
+                restarts.append(1)
+
+        class FakeTour:
+            views_available = True
+
+            def __init__(self, frames):
+                self.frames = list(frames)
+
+            def view_nodes(self):
+                return self.frames.pop(0) if self.frames else []
+
+        t = FakeTour([[{"id": "ad_countdown_text"}], [{"id": "player_wrapper"}]])
+        self.assertTrue(offtour._wait_out_stream_ad(t, FakeRec(), sleep=sleeps.append))
+        self.assertEqual([1], noted)
+        self.assertEqual([1], restarts)
+
+    def test_blocked_ad_request_hosts_are_still_caught_on_matching_real_shape_runs(self):
+        ad_hosts = {"gql.twitch.tv", "edge.ads.twitch.tv", "s.amazon-adsystem.com", "usher.ttvnw.net"}
+        base = [{"home": screen(tls={"gql.twitch.tv"}), "vod": screen({"Video#v"}, ad_hosts)}]
+        clean = [{"home": screen(tls={"gql.twitch.tv"}), "vod": screen({"Video#v"}, ad_hosts)}]
+        blocked = [{"home": screen(tls={"gql.twitch.tv"}), "vod": screen({"Video#v"}, ad_hosts - {"edge.ads.twitch.tv", "s.amazon-adsystem.com"})}]
+        self.assertEqual({}, offtour.compare(base, clean, anywhere=True))
+        self.assertEqual(
+            {"vod": {"tls": {"onlyA": ["edge.ads.twitch.tv", "s.amazon-adsystem.com"]}}},
+            offtour.compare(base, blocked, anywhere=True),
+        )
+
+    def test_restart_variant_runs_unblocked_after_restart_prior_visit_and_records_ads(self):
+        import argparse
+        from unittest import mock
+
+        keys = [offtour.SIGNED_OUT, "ads.ad_server"]
+        phases = []
+
+        class FakeWorker:
+            serial = "emulator-5578"
+            out = pathlib.Path("emulator-5578")
+            clear_or_install_patched = lambda self: True
+
+            def run(self, label, install, settings, journey, use_views=False):
+                t = argparse.Namespace(d=self, out=self.out, variant=settings.get("ads.ad_server", False))
+                rec = argparse.Namespace(label=label, screens=offtour.RunResult(), restart=lambda: None,
+                                         close=lambda: None, inherit_ad_state=lambda other: None)
+                journey(t, rec)
+                return rec.screens
+
+        def fake_watch(t, rec, switch_off=None, on=False):
+            if isinstance(rec, offtour.FirstVisit):
+                rec.video = True
+                rec.captured = True
+                rec.vod_ad = not t.variant or len(phases) > 0
+                rec.tls = {"gql.twitch.tv", "edge.ads.twitch.tv"}
+                phases.append((rec.label, t.variant))
+                return
+            rec.screens["home"] = dict(screen(tls={"gql.twitch.tv"}), ad=False)
+            rec.screens["vod"] = dict(screen({"Video#v"}, {"gql.twitch.tv", "edge.ads.twitch.tv"}), ad=True)
+
+        a = argparse.Namespace(runs=1, pages="restart", watch_keep_on="")
+        with mock.patch.object(offtour.tour, "titles", return_value=({}, set())), \
+                mock.patch.object(offtour.pairwise, "write_settings", return_value=True), \
+                mock.patch.object(offtour, "start_again", side_effect=lambda t, w: w()), \
+                mock.patch.object(offtour, "journey_watch", side_effect=fake_watch):
+            rep = offtour._run_watch(a, [FakeWorker()], keys)
+
+        self.assertEqual([], rep["blind"] + rep["variants"]["restart"]["blind"])
+        self.assertEqual({}, rep["variants"]["restart"]["differences"])
+        base_ads = rep["baselines"]["restart"]["ads"][0]
+        var_ads = rep["variants"]["restart"]["ads"][0]
+        self.assertTrue(base_ads["vod"])
+        self.assertEqual(["guest"], [p["phase"] for p in base_ads["prior"]])
+        self.assertEqual(["on", "after_restart"], [p["phase"] for p in var_ads["prior"]])
+        self.assertEqual(["edge.ads.twitch.tv", "gql.twitch.tv"], var_ads["prior"][1]["tls"])
+
+    def test_restart_canary_catches_blocked_ad_traffic_after_warming(self):
+        import argparse
+        from unittest import mock
+
+        keys = [offtour.SIGNED_OUT, "ads.ad_server"]
+        kept_state = {}
+
+        class FakeWorker:
+            serial = "emulator-5578"
+            out = pathlib.Path("emulator-5578")
+            clear_or_install_patched = lambda self: True
+
+            def run(self, label, install, settings, journey, use_views=False):
+                t = argparse.Namespace(d=self, out=self.out, label=label, ad_blocked=settings.get("ads.ad_server", False))
+                rec = argparse.Namespace(label=label, screens=offtour.RunResult(), restart=lambda: None,
+                                         close=lambda: None, inherit_ad_state=lambda other: None)
+                journey(t, rec)
+                return rec.screens
+
+        def fake_write(serial, names, values, out):
+            kept_state["ad_blocked"] = values[names.index("ads.ad_server")]
+            return True
+
+        def fake_start_again(t, write):
+            ok = write()
+            t.ad_blocked = kept_state["ad_blocked"]
+            return ok
+
+        def fake_watch(t, rec, switch_off=None, on=False):
+            if isinstance(rec, offtour.FirstVisit):
+                rec.video = True
+                return
+            hosts = {"gql.twitch.tv"} if t.ad_blocked else {"gql.twitch.tv", "edge.ads.twitch.tv"}
+            rec.screens["home"] = dict(screen(tls={"gql.twitch.tv"}), ad=False)
+            rec.screens["vod"] = dict(screen({"Video#v"}, hosts), ad=not t.ad_blocked)
+
+        a = argparse.Namespace(runs=1, pages="restart", watch_keep_on="ads.ad_server")
+        with mock.patch.object(offtour.tour, "titles", return_value=({}, set())), \
+                mock.patch.object(offtour.pairwise, "write_settings", side_effect=fake_write), \
+                mock.patch.object(offtour, "start_again", side_effect=fake_start_again), \
+                mock.patch.object(offtour, "journey_watch", side_effect=fake_watch):
+            rep = offtour._run_watch(a, [FakeWorker()], keys)
+
+        self.assertEqual([], rep["blind"] + rep["variants"]["restart"]["blind"])
+        self.assertEqual(
+            {"vod": {"tls": {"onlyA": ["edge.ads.twitch.tv"]}}},
+            rep["variants"]["restart"]["differences"],
+        )
+
+    def test_first_visit_records_prior_hosts_and_ad_state_without_leaking_capture(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as folder:
+            d = mock.Mock(serial="emulator-5578", package="tv.twitch.android.app")
+            d.shell.side_effect = [
+                '<map><long name="lastAdCompletionTime" value="1000" /></map>',
+                '<map><long name="lastAdCompletionTime" value="1500" /></map>',
+                '<map><long name="lastAdCompletionTime" value="1800" /></map>',
+                '<map><long name="lastAdCompletionTime" value="2000" /></map>',
+            ]
+
+            def fake_adb(*args):
+                if args[:4] == ("emu", "network", "capture", "start"):
+                    (pathlib.Path(folder) / args[4]).write_bytes(b"\x00" * 32)
+                return ""
+
+            d.adb.side_effect = fake_adb
+            with mock.patch.object(offtour.offdiff, "capture_folder", return_value=pathlib.Path(folder)), \
+                    mock.patch.object(offtour.netlog, "hosts", return_value={"tls": {"edge.ads.twitch.tv"}, "dns": set()}), \
+                    mock.patch.object(offtour, "read_screen", return_value=([{"id": "chomment_root_view"}], True)):
+                fv = offtour.FirstVisit(d, label="base-prior")
+                self.assertFalse(fv.vod_ad)
+                fv.record("home", 0)
+                self.assertFalse(fv.live_ad)
+                fv.record("stream", 0)
+                self.assertTrue(fv.live_ad)
+                fv.record("vod", 0)
+                fv.close()
+                adb_calls = d.adb.call_count
+                fv.close()
+                self.assertEqual(adb_calls, d.adb.call_count)
+            summary = fv.summary("guest")
+            self.assertTrue(summary["video"])
+            self.assertTrue(summary["captured"])
+            self.assertTrue(summary["ads"]["live"])
+            self.assertTrue(summary["ads"]["vod"])
+            self.assertEqual(["edge.ads.twitch.tv"], summary["tls"])
+
+            # Overlay-only VOD ad (without pref advance) still sets vod_ad and run_ads reports live from either stream screen.
+            d2 = mock.Mock(serial="emulator-5578", package="tv.twitch.android.app")
+            d2.shell.return_value = '<map><long name="lastAdCompletionTime" value="1000" /></map>'
+            d2.adb.side_effect = fake_adb
+            def read_with_overlay(dev, needs, use_views=False, ad_seen=None):
+                if ad_seen is not None:
+                    ad_seen.append(True)
+                return ([{"id": "chomment_root_view"}], True)
+            with mock.patch.object(offtour.offdiff, "capture_folder", return_value=pathlib.Path(folder)), \
+                    mock.patch.object(offtour.netlog, "hosts", return_value={"tls": set(), "dns": set()}), \
+                    mock.patch.object(offtour, "read_screen", side_effect=read_with_overlay):
+                fv2 = offtour.FirstVisit(d2, label="overlay-prior")
+                fv2.record("vod", 0)
+                fv2.close()
+            self.assertTrue(fv2.vod_ad)
+            self.assertTrue(offtour.run_ads({"stream": {"ad": True}})["live"])
+            self.assertTrue(offtour.run_ads({"stream.on": {"ad": True}})["live"])
+
+    def test_recorder_record_marks_ad_from_overlay_or_pref_advance(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as folder:
+            d = mock.Mock(serial="emulator-5578", package="tv.twitch.android.app")
+            d.shell.side_effect = [
+                '<map><long name="lastAdCompletionTime" value="1000" /></map>',  # __init__
+                "1234",  # home pidof
+                '<map><long name="lastAdCompletionTime" value="1000" /></map>',  # home pref
+                "1234",  # stream pidof
+                '<map><long name="lastAdCompletionTime" value="1000" /></map>',  # stream pref (ad via note_live_ad)
+                "1234",  # channel pidof
+                '<map><long name="lastAdCompletionTime" value="1000" /></map>',  # channel pref (must stay ad=False)
+                "1234",  # vod pidof
+                '<map><long name="lastAdCompletionTime" value="5000" /></map>',  # vod pref advanced
+            ]
+
+            def fake_adb(*args):
+                if args[:4] == ("emu", "network", "capture", "start"):
+                    (pathlib.Path(folder) / args[4]).write_bytes(b"\x00" * 32)
+                return ""
+
+            d.adb.side_effect = fake_adb
+            t = mock.Mock(d=d)
+            with mock.patch.object(offtour.offdiff, "capture_folder", return_value=pathlib.Path(folder)), \
+                    mock.patch.object(offtour.netlog, "hosts", return_value={"tls": {"gql.twitch.tv"}, "dns": set()}), \
+                    mock.patch.object(offtour, "read_screen", return_value=([{"class": "V", "id": "chomment_root_view"}], True)):
+                rec = offtour.Recorder(t, pathlib.Path(folder), "run0")
+                rec.record("home", 0)
+                self.assertIsNone(rec.last_ad_monotonic)
+                rec.note_live_ad()
+                rec.record("stream", 0)
+                rec.record("channel", 0)
+                rec.record("vod", 0)
+                rec.close()
+            self.assertTrue(rec.screens["home"]["captured"])
+            self.assertFalse(rec.screens["home"]["ad"])
+            self.assertTrue(rec.screens["stream"]["ad"])
+            self.assertFalse(rec.screens["channel"]["ad"])
+            self.assertTrue(rec.screens["vod"]["captured"])
+            self.assertTrue(rec.screens["vod"]["ad"])
 
 
 if __name__ == "__main__":

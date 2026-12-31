@@ -37,6 +37,11 @@ public final class SavedPlaces {
     private SavedPlaces() {
     }
 
+    /** The name of Maps' intent handler method: the patch puts it here. */
+    private static String handlerName() {
+        return "";
+    }
+
     /**
      * Injection point: the start of Maps' intent handler. [home] / [work]: Maps' saved Home / Work right now (null
      * while unknown). True = the request is held back; Maps gets it again later.
@@ -83,12 +88,16 @@ public final class SavedPlaces {
     private static void replay(Object handler, Intent intent, Uri referrer) {
         if (waiting != intent) return;          // a newer request came, or this one is done
         try {
-            for (Method m : handler.getClass().getDeclaredMethods()) {
-                Class<?>[] p = m.getParameterTypes();
-                if (m.getReturnType() == boolean.class && p.length == 2 && p[0] == Intent.class && p[1] == Uri.class) {
-                    m.setAccessible(true);
-                    m.invoke(handler, intent, referrer);
-                    return;
+            // By its name: Maps' class can have another method that takes the same.
+            for (Class<?> c = handler.getClass(); c != null; c = c.getSuperclass()) {
+                for (Method m : c.getDeclaredMethods()) {
+                    Class<?>[] p = m.getParameterTypes();
+                    if (m.getReturnType() == boolean.class && p.length == 2 && p[0] == Intent.class && p[1] == Uri.class
+                            && m.getName().equals(handlerName())) {
+                        m.setAccessible(true);
+                        m.invoke(handler, intent, referrer);
+                        return;
+                    }
                 }
             }
             Log.e(TAG, "Maps' intent handler not found");

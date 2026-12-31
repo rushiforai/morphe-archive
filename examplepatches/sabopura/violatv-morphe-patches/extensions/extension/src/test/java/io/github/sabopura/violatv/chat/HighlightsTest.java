@@ -12,6 +12,8 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Activity;
@@ -19,12 +21,14 @@ import android.app.Application;
 import android.content.res.Resources;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 
 import java.util.Arrays;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.core.Features;
@@ -162,6 +166,111 @@ public class HighlightsTest {
         assertEquals(View.VISIBLE, header[1].getVisibility());
         assertEquals(View.VISIBLE, header[2].getVisibility());
         Highlights.start(mock(Application.class));
+    }
+
+    @Test
+    public void reactGiftOffersAndRankingsHideWithoutTakingDownTheRestOfTheCarousel() {
+        Activity activity = mock(Activity.class);
+        ViewGroup carousel = (ViewGroup) header(activity)[0];
+        int tag = "react_test_id".hashCode();
+        View offer = view(ViewGroup.class, "0x22E", View.VISIBLE);
+        View ranking = view(ViewGroup.class, "0x244", View.VISIBLE);
+        View notice = view(ViewGroup.class, "0x24A", View.VISIBLE);
+        View offscreen = view(ViewGroup.class, "0x250", View.GONE);
+        when(carousel.getTag(tag)).thenReturn("chat-top-banner-carousel-scroller");
+        when(offer.getTag(tag)).thenReturn("channel-leaderboard-strip-pressable");
+        when(ranking.getTag(tag)).thenReturn("channel-leaderboard-strip-pressable");
+        when(notice.getTag(tag)).thenReturn("highlight-pinned-chat");
+        when(offscreen.getTag(tag)).thenReturn("channel-leaderboard-strip-pressable");
+        when(carousel.getChildCount()).thenReturn(4);
+        when(carousel.getChildAt(0)).thenReturn(offer);
+        when(carousel.getChildAt(1)).thenReturn(ranking);
+        when(carousel.getChildAt(2)).thenReturn(notice);
+        when(carousel.getChildAt(3)).thenReturn(offscreen);
+
+        Highlights.hide(activity, carousel);
+        assertEquals(View.GONE, offer.getVisibility());
+        assertEquals(View.GONE, ranking.getVisibility());
+        assertEquals(View.VISIBLE, carousel.getVisibility());
+        assertEquals(View.VISIBLE, notice.getVisibility());
+        Switches.set(Features.CHAT_HIDE_HIGHLIGHTS, false);
+        Highlights.hide(activity, carousel);
+        assertEquals(View.VISIBLE, offer.getVisibility());
+        assertEquals(View.VISIBLE, ranking.getVisibility());
+        assertEquals(View.GONE, offscreen.getVisibility());
+    }
+
+    @Test
+    public void lateRankingsAndTheirUpdatesHideUntilTheSwitchIsOff() {
+        Activity activity = mock(Activity.class);
+        ViewGroup decor = (ViewGroup) header(activity)[0];
+        ViewTreeObserver observer = mock(ViewTreeObserver.class);
+        when(decor.isAttachedToWindow()).thenReturn(true);
+        when(decor.getViewTreeObserver()).thenReturn(observer);
+        when(observer.isAlive()).thenReturn(true);
+        Highlights.hide(activity, decor);
+        Highlights.hide(activity, decor);
+        ArgumentCaptor<ViewTreeObserver.OnPreDrawListener> listener = ArgumentCaptor.forClass(ViewTreeObserver.OnPreDrawListener.class);
+        verify(observer).addOnPreDrawListener(listener.capture());
+        ViewTreeObserver.OnPreDrawListener draw = listener.getValue();
+        assertTrue(draw.onPreDraw());
+        assertTrue(draw.onPreDraw());
+        // The tag without "-scroller" is on an empty sibling, not an ancestor of the pages.
+        String id = "chat-top-banner-carousel-scroller";
+        verify(decor).findViewWithTag(id);
+
+        ViewGroup carousel = (ViewGroup) view(ViewGroup.class, "strip", View.VISIBLE);
+        when(carousel.isAttachedToWindow()).thenReturn(true);
+        when(carousel.getTag()).thenReturn(id);
+        View page = view(ViewGroup.class, "rank", View.VISIBLE);
+        when(page.getTag("react_test_id".hashCode())).thenReturn("channel-leaderboard-strip-pressable");
+        when(carousel.getChildCount()).thenReturn(1);
+        when(carousel.getChildAt(0)).thenReturn(page);
+        when(decor.findViewWithTag(id)).thenReturn(carousel);
+        when(decor.getDrawingTime()).thenReturn(1_000L);
+        assertTrue(draw.onPreDraw());
+        assertEquals(View.GONE, page.getVisibility());
+        page.setVisibility(View.VISIBLE);
+        assertTrue(draw.onPreDraw());
+        assertEquals(View.GONE, page.getVisibility());
+        verify(decor, times(2)).findViewWithTag(id);
+
+        when(carousel.isAttachedToWindow()).thenReturn(false);
+        page.setVisibility(View.VISIBLE);
+        when(decor.findViewWithTag(id)).thenReturn(null);
+        when(decor.getDrawingTime()).thenReturn(2_000L);
+        assertTrue(draw.onPreDraw());
+        assertEquals(View.VISIBLE, page.getVisibility());
+        when(carousel.isAttachedToWindow()).thenReturn(true);
+        when(decor.findViewWithTag(id)).thenReturn(carousel);
+        when(decor.getDrawingTime()).thenReturn(3_000L);
+        assertTrue(draw.onPreDraw());
+        assertEquals(View.GONE, page.getVisibility());
+        Switches.set(Features.CHAT_HIDE_HIGHLIGHTS, false);
+        Highlights.hide(activity, decor);
+        verify(observer).removeOnPreDrawListener(draw);
+        assertEquals(View.VISIBLE, page.getVisibility());
+        assertTrue(draw.onPreDraw());
+        assertEquals(View.VISIBLE, page.getVisibility());
+    }
+
+    @Test
+    public void aFailedCarouselLookupRestoresWhatWeHidAndLetsTheFrameDraw() {
+        Activity activity = mock(Activity.class);
+        View[] header = header(activity);
+        View decor = header[0];
+        ViewTreeObserver observer = mock(ViewTreeObserver.class);
+        when(decor.isAttachedToWindow()).thenReturn(true);
+        when(decor.getViewTreeObserver()).thenReturn(observer);
+        when(observer.isAlive()).thenReturn(true);
+        Highlights.hide(activity, decor);
+        assertEquals(View.GONE, header[1].getVisibility());
+        when(decor.findViewWithTag("chat-top-banner-carousel-scroller")).thenThrow(new IllegalStateException());
+        ArgumentCaptor<ViewTreeObserver.OnPreDrawListener> listener = ArgumentCaptor.forClass(ViewTreeObserver.OnPreDrawListener.class);
+        verify(observer).addOnPreDrawListener(listener.capture());
+        assertTrue(listener.getValue().onPreDraw());
+        assertTrue(Guard.failed(Features.CHAT_HIDE_HIGHLIGHTS));
+        assertEquals(View.VISIBLE, header[1].getVisibility());
     }
 
     @Test

@@ -317,9 +317,12 @@ final class MapChip {
             int kmh = Double.isNaN(speed) || gearRead == BydGear.PARK ? -1 : (int) Math.round(speed);
             boolean miles = MapsUnits.miles();
             view.set(kmh >= 0 && miles ? (int) Math.round(speed / MapsUnits.KM_PER_MILE) : kmh, percent, fuel, night(activity),
-                    MapsUnits.shown(UiDensityPatch.isThai(activity)));
+                    MapsUnits.shown(UiDensityPatch.language(activity)));
             place(activity, view);
-            if (view.getVisibility() != View.VISIBLE) view.setVisibility(View.VISIBLE);
+            if (view.getVisibility() != View.VISIBLE) {
+                view.setVisibility(View.VISIBLE);
+                view.post(MusicCard::pillMoved);
+            }
             lastSpeed = kmh;
             lastPercent = percent;
             lastFuel = fuel;
@@ -339,7 +342,10 @@ final class MapChip {
 
     private static void hide(String reason) {
         Chip view = chip.get();
-        if (view != null && view.getVisibility() != View.GONE) view.setVisibility(View.GONE);
+        if (view != null && view.getVisibility() != View.GONE) {
+            view.setVisibility(View.GONE);
+            view.post(MusicCard::pillMoved);
+        }
         if (shown || !reason.equals(hidden)) {
             boolean was = shown;
             shown = false;
@@ -352,7 +358,8 @@ final class MapChip {
         }
     }
 
-    private static boolean night(Context context) {
+    /** Whether Maps shows its night colors now. */
+    static boolean night(Context context) {
         Boolean given = ColorScheme.givenNight();
         return given != null ? given : ColorScheme.nightColors(context);
     }
@@ -386,7 +393,11 @@ final class MapChip {
      * trip bar keeps clear of it: below a pill at the top, above one at the bottom). Main thread.
      */
     static int[] inWindow(View other) {
-        Chip view = chip.get();
+        return inWindow(chip.get(), other);
+    }
+
+    /** The same for another view of ours, the music card. */
+    static int[] inWindow(View view, View other) {
         if (view == null || view.getParent() == null || view.getVisibility() != View.VISIBLE || view.getHeight() == 0) return null;
         if (view.getRootView() != other.getRootView()) return null;
         int[] at = new int[2];
@@ -397,6 +408,13 @@ final class MapChip {
     /** Whether the pill goes top right: Maps' cards on the left, which is also Maps' layout before it read the seat. */
     static boolean onRight() {
         return !DriverSide.RIGHT.equals(DriverSide.cardsSide());
+    }
+
+    /** A corner's name in our Settings dialogs: the pill's and the music card's. */
+    static String cornerLabel(boolean top, boolean right, AppLanguage.Language language) {
+        if (language.isThai()) return (right ? "มุมขวา" : "มุมซ้าย") + (top ? "บน" : "ล่าง");
+        if (language.isSpanish()) return (top ? "Arriba a la " : "Abajo a la ") + (right ? "derecha" : "izquierda");
+        return (top ? "Top " : "Bottom ") + (right ? "right" : "left");
     }
 
     // A corner away from Maps' cards, 16 dp in. At the top: below a status bar only when the pill's parent lies under
@@ -417,22 +435,9 @@ final class MapChip {
             if (top) {
                 if (insets != null) edge += Math.max(0, insets.getSystemWindowInsetTop() - where[1]);
             } else {
-                int under = view.getRootView().getHeight() - where[1] - parent.getHeight();
-                if (insets != null) edge += Math.max(0, insets.getSystemWindowInsetBottom() - under);
-                int boxTop = boxTop(activity, parent, where, right);
-                if (boxTop == NO_ID) {
-                    edge += view.dp(FIXED_BOTTOM_DP) - margin;
-                    now = "bottom_fixed";
-                } else if (boxTop != NOT_THERE) {
-                    // 4 dp clear of Maps' sign, or of its logo without a sign.
-                    edge = Math.max(edge, parent.getHeight() - boxTop + view.dp(4));
-                    now = "above_maps_box";
-                }
-                int cardTop = tripCardTop(activity, parent, where, right, margin + view.widest() + view.dp(8));
-                if (cardTop != NOT_THERE && parent.getHeight() - cardTop + view.dp(8) > edge) {
-                    edge = parent.getHeight() - cardTop + view.dp(8);
-                    now = "above_trip_card";
-                }
+                Corner corner = corner(activity, view, right, view.widest());
+                edge = corner.edge;
+                now = corner.rule;
             }
         }
         if (!now.equals(position)) {
@@ -447,8 +452,51 @@ final class MapChip {
         params.gravity = gravity;
         params.setMargins(margin, topMargin, margin, bottomMargin);
         view.setLayoutParams(params);
-        // The trip bar keeps clear of the pill: drawn again after this layout, not at its next guidance update.
+        // The music card and the trip bar keep clear of the pill: placed and drawn again after this layout.
+        view.post(MusicCard::pillMoved);
         view.post(TripProgressBar::pillMoved);
+    }
+
+    /** A place at the bottom corner: the margin from the parent's bottom, and the rule behind it (the report's position). */
+    static final class Corner {
+        final int edge;
+        final String rule;
+
+        Corner(int edge, String rule) {
+            this.edge = edge;
+            this.rule = rule;
+        }
+    }
+
+    /**
+     * Where [view], [width] px wide, goes at the bottom corner on [right]'s side of its parent, 16 dp in: above a bar
+     * under the parent, just above Maps' logo and speed limit sign when they show there, and above the trip card where
+     * that leaves no room beside it.
+     */
+    static Corner corner(Activity activity, View view, boolean right, int width) {
+        View parent = (View) view.getParent();
+        int[] where = new int[2];
+        parent.getLocationInWindow(where);
+        int margin = M3.px(activity, 16), clear = M3.px(activity, 8), edge = margin;
+        String rule = "bottom";
+        WindowInsets insets = view.getRootWindowInsets();
+        int under = view.getRootView().getHeight() - where[1] - parent.getHeight();
+        if (insets != null) edge += Math.max(0, insets.getSystemWindowInsetBottom() - under);
+        int boxTop = boxTop(activity, parent, where, right);
+        if (boxTop == NO_ID) {
+            edge += M3.px(activity, FIXED_BOTTOM_DP) - margin;
+            rule = "bottom_fixed";
+        } else if (boxTop != NOT_THERE) {
+            // 4 dp clear of Maps' sign, or of its logo without a sign.
+            edge = Math.max(edge, parent.getHeight() - boxTop + M3.px(activity, 4));
+            rule = "above_maps_box";
+        }
+        int cardTop = tripCardTop(activity, parent, where, right, margin + width + clear);
+        if (cardTop != NOT_THERE && parent.getHeight() - cardTop + clear > edge) {
+            edge = parent.getHeight() - cardTop + clear;
+            rule = "above_trip_card";
+        }
+        return new Corner(edge, rule);
     }
 
     /** One of Maps' views at the bottom, found by its id. */
@@ -573,8 +621,8 @@ final class MapChip {
      * 1 dp edge; 44 dp high, with a soft shadow only on top of Maps' content.
      */
     static final class Chip extends View {
-        private static final int NIGHT_FILL = 0xF2131314, NIGHT_TEXT = 0xFFE3E3E3, NIGHT_UNIT = 0xFF9AA0A6, NIGHT_LINE = 0xFF444746;
-        private static final int DAY_FILL = 0xFFFFFFFF, DAY_TEXT = 0xFF1F1F1F, DAY_UNIT = 0xFF5F6368, DAY_LINE = 0xFFDADCE0;
+        static final int NIGHT_FILL = 0xF2131314, NIGHT_TEXT = 0xFFE3E3E3, NIGHT_UNIT = 0xFF9AA0A6, NIGHT_LINE = 0xFF444746;
+        static final int DAY_FILL = 0xFFFFFFFF, DAY_TEXT = 0xFF1F1F1F, DAY_UNIT = 0xFF5F6368, DAY_LINE = 0xFFDADCE0;
         private String unit = "km/h";
         /** The pump is drawn in this square, scaled to {@link #pumpSize}. */
         private static final float PUMP_BOX = 24;
@@ -662,10 +710,14 @@ final class MapChip {
 
         // "Speed 62 km/h, battery 78%", then ", fuel 45%" on a hybrid; without a speed from "Battery" on.
         private static String description(int speed, int battery, int fuel, MapsUnits.Shown units) {
-            boolean thai = units.thai;
-            String text = speed >= 0 ? (thai ? "ความเร็ว " : "Speed ") + speed + " " + units.speed : "";
-            if (battery >= 0) text += (text.isEmpty() ? thai ? "แบต " : "Battery " : thai ? " แบต " : ", battery ") + battery + "%";
-            if (fuel >= 0) text += (text.isEmpty() ? thai ? "น้ำมัน " : "Fuel " : thai ? " น้ำมัน " : ", fuel ") + fuel + "%";
+            AppLanguage.Language language = units.language;
+            String text = speed >= 0 ? language.choose("Speed ", "ความเร็ว ", "Velocidad ") + speed + " " + units.speed : "";
+            if (battery >= 0) text += (text.isEmpty()
+                    ? language.choose("Battery ", "แบต ", "Batería ")
+                    : language.choose(", battery ", " แบต ", ", batería ")) + battery + "%";
+            if (fuel >= 0) text += (text.isEmpty()
+                    ? language.choose("Fuel ", "น้ำมัน ", "Combustible ")
+                    : language.choose(", fuel ", " น้ำมัน ", ", combustible ")) + fuel + "%";
             return text;
         }
 

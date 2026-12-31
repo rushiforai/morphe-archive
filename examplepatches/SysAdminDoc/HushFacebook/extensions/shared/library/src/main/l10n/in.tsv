@@ -322,6 +322,8 @@ Only reels from accounts I follow	Hanya reel dari akun yang saya ikuti
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Tab Reels hanya menampilkan reel dari orang dan Halaman yang kamu ikuti, mulai dari kumpulan berikutnya yang dimuat Facebook. Tab ini bisa lebih lama terisi. Mati secara bawaan.
 Filters ran out of reels, so these aren't filtered.	Filter kehabisan reel, jadi ini tak difilter.
 Home ends here. Suggested posts past it are hidden.	Beranda berakhir di sini. Saran disembunyikan.
+Home ends here. Posts past it are ones you've seen.	Beranda berakhir di sini. Postingan setelahnya sudah kamu lihat.
+Home ends here. Suggested and seen posts past it are hidden.	Beranda berakhir di sini. Saran dan postingan yang sudah dilihat disembunyikan.
 Download quality	Kualitas unduhan
 Choose quality on each save	Pilih kualitas setiap menyimpan
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Tombol Unduh pada reel dan "Unduh ke ponsel" pada video menampilkan pilihan kualitas dulu, lalu yang Anda pilih yang disimpan. Kualitas unduhan tetap seperti semula.
@@ -498,6 +500,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	Urutan komentar bawaan
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	Gunakan urutan di bawah. Pilihan pada postingan berlaku hingga mulai ulang. Tautan komentar mempertahankan urutan Facebook.
+Comment order in post menus	Urutan komentar di menu postingan
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	Menambahkan Urutan komentar ke menu tiga titik postingan, untuk akun yang komentarnya tidak menampilkan urutan untuk dipilih. Urutan yang dipilih di sana dipakai saat membuka komentar postingan itu hingga mulai ulang.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Sembunyikan ringkasan komentar Meta AI
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row
@@ -2810,6 +2814,8 @@ Block button on reaction lists	Tombol blokir di daftar reaksi
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Di daftar orang yang bereaksi pada postingan, tombol di setiap baris, seperti Tambahkan teman atau Kirim pesan, menjadi Blokir. Satu ketukan membuka layar blokir Facebook.
 Hold a profile picture to see it bigger	Tahan foto profil untuk melihatnya lebih besar
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Di daftar orang yang menanggapi postingan, tahan foto seseorang untuk melihatnya dalam ukuran besar. Ketuk atau Kembali untuk menutupnya, dan ketukan biasa tetap membuka profilnya. Selama ini aktif, daftar memuat foto yang lebih besar.
+Open the picture with a tap	Buka foto dengan sekali ketuk
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Saat Tahan foto profil untuk melihatnya lebih besar aktif, sekali ketuk pada foto seseorang juga membukanya dalam ukuran besar. Mengetuk namanya atau bagian lain di baris itu tetap membuka profilnya.
 Couldn't open Block for this person.	Tidak bisa membuka Blokir untuk orang ini.
 this person	orang ini
 Most viewed on profile Reels	Paling banyak dilihat di Reels profil
@@ -4142,3 +4148,14 @@ Reaction face size	Ukuran ikon reaksi
 How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Seberapa besar ikon reaksi di bawah postingan, di atas komentar, dan pada komentar, dalam persen dari ukuran Facebook, dari %1$s sampai %2$s. Kosongkan untuk %3$s. Perubahan terlihat pada postingan yang ditampilkan setelahnya.
 Reaction faces show at %1$s percent of Facebook's size.	Ikon reaksi tampil pada %1$s persen dari ukuran Facebook.
 Full-screen videos and reels lose the count under their Like icon too.	Video layar penuh dan reel juga kehilangan angka di bawah ikon Suka.
+Mark as read	Tandai sudah dibaca
+Marked as read. Home won't show it again.	Ditandai sudah dibaca. Beranda tidak akan menampilkannya lagi.
+Show seen posts until Facebook restarts	Tampilkan postingan yang sudah dilihat sampai Facebook dimulai ulang
+Seen posts are hidden again.	Postingan yang sudah dilihat disembunyikan lagi.
+Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Postingan yang sudah dilihat muncul di Beranda sampai Facebook dimulai ulang. Tarik Beranda ke bawah untuk memuatnya.
+Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	Mengembalikan postingan yang sudah kamu lihat ke Beranda untuk sementara. Sakelar dan daftarnya tetap sama.
+Push notifications need %1$s	Notifikasi push memerlukan %1$s
+This phone doesn't have it. Install it, then restart Facebook.	Ponsel ini tidak memilikinya. Pasang, lalu mulai ulang Facebook.
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Ponsel ini punya %1$s sebagai gantinya. Pasang yang disebut di atas, atau patch Facebook lagi dengan %1$s dipilih di %2$s.
+Ambient mode behind reels	Mode ambien di belakang reels
+The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Bilah hitam di sekitar reel atau video layar penuh yang tidak memenuhi layar menampilkan salinan warnanya yang lembut dan diredupkan. Gambar utuh tetap ada.

@@ -144,7 +144,7 @@ val locketHoldShutterPatch = patch(
             """.trimIndent())
         }
 
-        // Keep the physical release observable while selecting Video replaces the Compose pointer handler.
+        // Observe secondary downs before Compose can arm a hold, and releases across the Video rebind.
         val activity = LocketMainActivityOnCreateFingerprint.matchSingle().classDef
         if (activity.methods.any { it.name == "dispatchTouchEvent" }) {
             throw PatchException("Expected MainActivity to inherit dispatchTouchEvent.")

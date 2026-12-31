@@ -2,12 +2,16 @@ package me.toidicakhia.patches
 
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class SmaliExtensionContractTest {
     private val directCallRegex = Regex(
         """Lme/toidicakhia/extension/([^;\s"${'$'}]+);->([A-Za-z0-9_]+)\(([^)]*)\)""",
+    )
+    private val instanceInvokePrefixRegex = Regex(
+        """\binvoke-(?:virtual|direct|interface|super)(?:/range)?\s+\{(?:[^{}]|\${'$'}\{[^}]*\})*\}\s*,\s*$""",
     )
     private val classDescriptorRegex = Regex("""Lme/toidicakhia/extension/([^;\s"${'$'}]+);""")
     private val constDescriptorRegex = Regex(
@@ -29,7 +33,14 @@ class SmaliExtensionContractTest {
         "synchronized", "native", "abstract", "default", "strictfp",
     )
 
-    private data class JavaMethodDecl(val isPublicStatic: Boolean, val paramCount: Int, val isVarargs: Boolean) {
+    private data class JavaMethodDecl(
+        val isPublic: Boolean,
+        val isStatic: Boolean,
+        val paramCount: Int,
+        val isVarargs: Boolean,
+    ) {
+        val isPublicStatic: Boolean get() = isPublic && isStatic
+        val isPublicInstance: Boolean get() = isPublic && !isStatic
         fun matchesArity(expected: Int): Boolean = if (isVarargs) expected >= paramCount - 1 else expected == paramCount
     }
 
@@ -65,7 +76,13 @@ class SmaliExtensionContractTest {
             return javaFile
         }
 
-        fun verifyMethod(relPatchPath: String, classPath: String, methodName: String, expectedArity: Int?) {
+        fun verifyMethod(
+            relPatchPath: String,
+            classPath: String,
+            methodName: String,
+            expectedArity: Int?,
+            requiresStatic: Boolean = true,
+        ) {
             checkedCalls.add("$classPath->$methodName/${expectedArity ?: "?"}")
             val javaFile = verifyClass(relPatchPath, classPath) ?: return
             val javaSrc = readStrippedJava(javaFile)
@@ -76,20 +93,23 @@ class SmaliExtensionContractTest {
                 )
                 return
             }
-            val publicStaticDecls = declarations.filter { it.isPublicStatic }
-            if (publicStaticDecls.isEmpty()) {
+            val matchingDecls = declarations.filter {
+                if (requiresStatic) it.isPublicStatic else it.isPublicInstance
+            }
+            val requiredKind = if (requiresStatic) "public static" else "public instance"
+            if (matchingDecls.isEmpty()) {
                 failures.add(
-                    "$relPatchPath: method '$methodName' in Lme/toidicakhia/extension/$classPath; (${javaFile.name}) must be public static",
+                    "$relPatchPath: method '$methodName' in Lme/toidicakhia/extension/$classPath; (${javaFile.name}) must be $requiredKind",
                 )
                 return
             }
-            if (expectedArity != null && publicStaticDecls.none { it.matchesArity(expectedArity) }) {
-                val foundArities = publicStaticDecls.joinToString(", ") {
+            if (expectedArity != null && matchingDecls.none { it.matchesArity(expectedArity) }) {
+                val foundArities = matchingDecls.joinToString(", ") {
                     if (it.isVarargs) "${it.paramCount - 1}+" else it.paramCount.toString()
                 }
                 failures.add(
                     "$relPatchPath: method '$methodName' in Lme/toidicakhia/extension/$classPath; (${javaFile.name}) " +
-                        "has public static arity [$foundArities], expected $expectedArity",
+                        "has $requiredKind arity [$foundArities], expected $expectedArity",
                 )
             }
         }
@@ -111,7 +131,8 @@ class SmaliExtensionContractTest {
             // 2. Direct inline Lme/toidicakhia/extension/...;->method(args) calls.
             for (match in directCallRegex.findAll(text)) {
                 val arity = countSmaliParams(match.groupValues[3])
-                verifyMethod(relPath, match.groupValues[1], match.groupValues[2], arity)
+                val requiresStatic = !isInstanceInvoke(text, match.range.first)
+                verifyMethod(relPath, match.groupValues[1], match.groupValues[2], arity, requiresStatic)
             }
 
             // 3. File-level descriptor constants interpolated as $CONST->method(args) or ${CONST}->method(args).
@@ -123,7 +144,8 @@ class SmaliExtensionContractTest {
                 )
                 for (match in callRegex.findAll(text)) {
                     val arity = countSmaliParams(match.groupValues[2])
-                    verifyMethod(relPath, classPath, match.groupValues[1], arity)
+                    val requiresStatic = !isInstanceInvoke(text, match.range.first)
+                    verifyMethod(relPath, classPath, match.groupValues[1], arity, requiresStatic)
                 }
             }
 
@@ -185,6 +207,37 @@ class SmaliExtensionContractTest {
             failures.isEmpty(),
             "Found ${failures.size} broken smali extension contract reference(s):\n${failures.joinToString("\n")}",
         )
+    }
+
+    @Test
+    fun `distinguishes static and instance smali invoke prefixes`() {
+        val instanceSamples = listOf(
+            "invoke-virtual {v1, v0}, ",
+            "invoke-virtual/range {v0 .. v1}, ",
+            "invoke-virtual {v3, v${'$'}caption}, ",
+            "invoke-virtual {v${'$'}{reg}}, ",
+            "invoke-direct {v0}, ",
+            "invoke-interface {v0, v1}, ",
+            "invoke-super {p0}, ",
+        )
+        for (sample in instanceSamples) {
+            assertEquals(true, isInstanceInvoke(sample, sample.length), "Expected instance invoke for: $sample")
+        }
+
+        val staticSamples = listOf(
+            "invoke-static {v0}, ",
+            "invoke-static/range {p0 .. p0}, ",
+            "invoke-virtual {v0}, Lfoo;->a()V\ninvoke-static {}, ",
+            "\"",
+        )
+        for (sample in staticSamples) {
+            assertEquals(false, isInstanceInvoke(sample, sample.length), "Expected static/non-instance for: $sample")
+        }
+    }
+
+    private fun isInstanceInvoke(text: String, matchStart: Int): Boolean {
+        val lineStart = text.lastIndexOf('\n', matchStart - 1).let { if (it < 0) 0 else it + 1 }
+        return instanceInvokePrefixRegex.containsMatchIn(text.substring(lineStart, matchStart))
     }
 
     private fun stripJavaComments(src: String): String {
@@ -282,7 +335,8 @@ class SmaliExtensionContractTest {
             val (paramCount, isVarargs) = countJavaParams(rawParams)
             result.add(
                 JavaMethodDecl(
-                    isPublicStatic = "public" in modifierTokens && "static" in modifierTokens,
+                    isPublic = "public" in modifierTokens,
+                    isStatic = "static" in modifierTokens,
                     paramCount = paramCount,
                     isVarargs = isVarargs,
                 ),

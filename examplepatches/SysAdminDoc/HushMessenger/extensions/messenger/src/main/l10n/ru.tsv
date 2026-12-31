@@ -3,6 +3,7 @@
 controls	Функции
 app	Приложение
 inbox	Список чатов
+stories_notes	Истории и заметки
 search	Поиск
 chat_menu	Меню чата
 chat_previews	Предпросмотр чата
@@ -40,6 +41,9 @@ quick_access	Быстрый доступ
 access_help	Нажмите и удерживайте значок Messenger на главном экране, чтобы открыть «Patch controls» или «Restart Messenger». Настройки HushMessenger также можно открыть из меню приложений.
 hide_drawer_icon	Скрыть значок в меню приложений
 hide_drawer_icon_help	Доступ останется через «Меню» Messenger или ярлык значка Messenger на главном экране.
+second_icon_title	О втором значке
+second_icon_text	В меню приложений может появиться второй значок Messenger. Он открывает настройки HushMessenger, а не ещё одну копию Messenger. Чтобы убрать его, включите «Скрыть значок в меню приложений».
+second_icon_open	Открыть настройку
 settings_in_recents	Настройки в «Недавних»
 settings_in_recents_help	Выйдите из настроек кнопкой «Домой» или «Недавние», и их карточка останется в «Недавних», чтобы вы могли вернуться туда, где были. Если закрыть их кнопкой «Назад», карточки не останется. Когда это выключено, карточка исчезает, как только вы уходите.
 hide_menu_row	Скрыть строку в «Меню»
@@ -187,6 +191,21 @@ call_recording_saved_channel	Сохранённые записи звонков
 call_recording_saved_title	Запись звонка сохранена
 call_recording_share	Поделиться
 call_recording_send	Отправить в чат
+call_recording_lists	Находить записи в звонках и чатах
+call_recording_lists_help	Нажмите в списке «Звонки» на записанный звонок, и в его панели появится кнопка «Воспроизвести запись». У чата с записями появляется «Записи звонков» на странице сведений и в меню, которое открывается, если нажать и удерживать чат в списке. С кем был каждый звонок, хранится в списке только на этом телефоне. Записи, сделанные до включения, узнаются по имени файла.
+call_recording_see_all	Посмотреть записи
+call_recording_play	Воспроизвести запись
+call_recording_list_row	Записи звонков
+call_recording_list_count	Записи звонков (%d)
+call_recording_list_for	Звонки с %s, сначала новые.
+call_recording_list_all	Все звонки, записанные на этом телефоне, сначала новые.
+call_recording_list_empty	Записей нет.
+call_recording_list_play	Воспроизвести
+call_recording_list_delete	Удалить
+call_recording_list_deleted	Запись удалена
+call_recording_list_gone	Этой записи больше нет
+call_recording_list_cant_open	Не удалось открыть запись
+call_recording_list_cant_delete	Не удалось удалить запись
 call_captions_unsupported	Нужен Android 13 или новее. Ваш выбор сохранён.
 call_captions_speak	Читать субтитры вслух
 call_captions_speak_help	Читает каждый субтитр вслух голосом телефона, когда он закончен. Используйте наушники, чтобы собеседники его не слышали.
@@ -232,6 +251,9 @@ pinned_chats_by_activity	Сортировать закреплённые чат�
 pinned_chats_by_activity_help	Располагает закреплённые чаты по последнему сообщению, сначала самые новые: и те, что хранит Messenger, и те, что закреплены на этом телефоне. Остальные чаты остаются на своих местах. Эта функция работает, даже если «Закреплять больше чатов» выключено, и тогда располагает те, что хранит Messenger.
 exact_time_full	Всегда показывать дату и время
 exact_time_full_help	Каждый чат в списке показывает дату с годом и время последнего сообщения в порядке даты, принятом на вашем телефоне, а не только время для сегодняшних и день недели для этой недели. Это занимает больше места, поэтому от последнего сообщения видно меньше.
+instant_gallery_button	Кнопка галереи рядом с затвором
+instant_gallery_button_help	Затвор снова делает снимки, а кнопка галереи рядом с ним открывает галерею. Выбранное фото уходит как Instant. Если выйти, ничего не отправится.
+instant_gallery_button_label	Отправить Instant из галереи
 hidden_chats_hide	Скрыть из списка чатов
 hidden_chats_show	Показать в списке чатов
 hidden_chats_hidden	Скрыто из списка чатов
@@ -403,6 +425,9 @@ chat_folders_name_taken	Папка с таким названием уже ес�
 chat_folders_full	Больше папок создать нельзя
 # context: chat_folders_failed, the toast when a folder change couldn't be saved, mostly because HushMessenger doesn't know yet which account is signed in. Opening the chat list once tells it.
 chat_folders_failed	Не сохранено. Сначала откройте список чатов.
+# context: chat_folder_chips, chat_folder_chips_help, a switch under Chat folders and its help. It adds a tab for each folder to Messenger's own All / Unread / Groups row above the chat list. Hide inbox tabs is the subtabs switch, so use its translated name.
+chat_folder_chips	Показывать папки во вкладках списка чатов
+chat_folder_chips_help	Каждая папка получает свою вкладку после вкладок «Все», «Непрочитанные» и «Группы» Messenger над вашими чатами, и её можно открыть одним нажатием. Нажатие на одну из вкладок Messenger снова показывает все чаты. Когда включено «Скрыть вкладки списка чатов», вкладок нет, поэтому нажмите и удерживайте логотип.
 # context: chat_folders, the Chat menu switch that adds Add to folder to the menu you get when you press and hold a chat, and lets a long press on the Messenger logo at the top of the chat list show one folder. Use the same words for Add to folder, All chats, Family and Work as the rows above.
 chat_folders.title	Папки чатов
 chat_folders.description	Добавляет «Добавить в папку» в меню, которое открывается, если нажать и удерживать чат, чтобы раскладывать чаты по своим папкам, например «Семья» или «Работа». Нажмите и удерживайте логотип Messenger вверху списка чатов, чтобы показать одну папку, и её название займёт место логотипа, пока вы не выберете «Все чаты». Папки хранятся на этом телефоне, а поиск и уведомления по-прежнему охватывают все чаты. Создавайте, переименовывайте и удаляйте папки ниже.
@@ -477,6 +502,14 @@ see_through_tab_bar_picked	«%1$s» появится после перезапу
 see_through_tab_bar_help	«Матовая» размывает чаты под панелью на Android 12 и новее, а сквозь «Самую прозрачную» их видно больше всего.
 story_row_size_picked	Размер ряда историй: %1$s
 story_row_size_help	%1$s ближе всего к размеру в Messenger, а %2$s самый маленький.
+message_effect_none	Без эффекта
+message_effect_love	Любовь
+message_effect_celebration	Праздник
+message_effect_fire	Огонь
+message_effect_gift	Подарок
+message_effect_picked	Эффект сообщений: %1$s
+message_effect_picked_none	Сообщения уходят без эффекта
+message_effect_help	Это эффекты, которые предлагает собственная строка эффектов Messenger. С «Без эффекта» сообщения уходят как есть.
 thin_story_rings_picked	Кольца историй: %1$s
 thin_story_rings_help	%1$s ближе всего к кольцу в Messenger, а %2$s самое тонкое.
 hidden_words_words	Слова для скрытия
@@ -561,7 +594,7 @@ tab_icons_tab_mesetting	Ваш профиль
 tab_icons_size	Размер значков
 tab_icons_size_help	Ваши картинки и контурные значки рисуются в этом размере. %1$s заполняет всё место, которое Messenger отводит под значок, а %2$s примерно как собственные значки Messenger. Перезапустите Messenger, чтобы увидеть изменение.
 tab_icons_size_picked	Значки будут %1$s после перезапуска Messenger
-own_chat_sounds_help	«Отправка» звучит, когда ваше сообщение уходит, «Отправлено», когда оно дошло, а «Сообщение в приложении», когда приходит сообщение при открытом Messenger. «Просмотрено» звучит, когда кто-то видит ваше сообщение, а «Печатает», когда собеседник начинает печатать, оба только в открытом чате и только когда Messenger сыграл бы свой звук. «Доставлено» звучит, когда ваше сообщение доставлено в открытом чате. У Messenger нет звука для этого, поэтому он молчит, пока вы не выберете файл. Выберите файл .ogg, .mp3, .m4a или .wav до %1$d МБ для любого из них или «Без звука», чтобы он молчал. Уведомление о новом сообщении звучит, когда приходит уведомление о сообщении, с громкостью уведомлений, из отдельного канала в настройках уведомлений Android. Остальные звучат с громкостью, выбранной выше. Если её не менять, это системная громкость телефона, и это касается и звуков Messenger.
+own_chat_sounds_help	«Отправка» звучит, когда ваше сообщение уходит, «Отправлено», когда оно дошло, а «Сообщение в приложении», когда приходит сообщение при открытом Messenger. «Просмотрено» звучит, когда кто-то видит ваше сообщение, а «Печатает», когда собеседник начинает печатать, оба только в открытом чате и только когда Messenger сыграл бы свой звук. «Доставлено» звучит, когда ваше сообщение доставлено в открытом чате. У Messenger нет звука для этого, поэтому он молчит, пока вы не выберете файл. «Клавиатура» звучит, когда вы нажимаете на поле сообщения и открывается клавиатура. Выберите файл .ogg, .mp3, .m4a или .wav до %1$d МБ для любого из них или «Без звука», чтобы он молчал. Уведомление о новом сообщении звучит, когда приходит уведомление о сообщении, с громкостью уведомлений, из отдельного канала в настройках уведомлений Android. Остальные звучат с громкостью, выбранной выше. Если её не менять, это системная громкость телефона, и это касается и звуков Messenger. «Насколько громко звучат» убавляет их оттуда до трёх четвертей, половины или четверти.
 own_chat_sounds_sound_send	Отправка
 own_chat_sounds_sound_sent	Отправлено
 own_chat_sounds_sound_in_app	Сообщение в приложении
@@ -570,11 +603,18 @@ own_chat_sounds_sound_typing	Печатает
 own_chat_sounds_sound_new_message	Уведомление о новом сообщении
 own_chat_sounds_channel	%1$s (ваш звук)
 own_chat_sounds_sound_delivered	Доставлено
+own_chat_sounds_sound_keyboard	Клавиатура
 own_chat_sounds_volume_title	Громкость звуков
 own_chat_sounds_volume_system	Системная громкость
 own_chat_sounds_volume_notification	Громкость уведомлений
 own_chat_sounds_volume_media	Громкость мультимедиа
 own_chat_sounds_volume_picked	Звуки чата: %1$s
+own_chat_sounds_level_title	Насколько громко звучат
+own_chat_sounds_level_100	Полная
+own_chat_sounds_level_75	Три четверти
+own_chat_sounds_level_50	Половина
+own_chat_sounds_level_25	Четверть
+own_chat_sounds_level_picked	Громкость звуков чата: %1$s
 own_chat_sounds_choose	Выбрать
 own_chat_sounds_remove	Убрать
 own_chat_sounds_silent	Без звука
@@ -633,6 +673,8 @@ choice_off	Выключено: %s
 appearance	Внешний вид
 material_you_black	Чисто чёрная тёмная тема
 material_you_black_help	Использует чисто чёрный цвет с Material You в Messenger. Светлая тема не меняется.
+material_you_black_surfaces	Чисто чёрные меню и панели
+material_you_black_surfaces_help	При включённой чисто чёрной тёмной теме серые меню, панели, страницы профилей и строка поиска в Messenger тоже становятся чёрными.
 material_you_light	Акцент в светлой теме
 material_you_light_help	Окрашивает синие цвета Messenger в светлой теме тоже в ваш акцентный цвет. Серые и белый остаются как есть.
 material_you_light_grays	Серые цвета в светлой теме
@@ -808,6 +850,8 @@ tab_instants_show_pending_on	Вкладка Instants появится после
 tab_instants_show_pending_off	Вкладка Instants исчезнет после перезапуска Messenger
 tab_menu_show_pending_on	Вкладка «Меню» появится после перезапуска Messenger
 tab_menu_show_pending_off	Вкладка «Меню» исчезнет после перезапуска Messenger
+tab_search_show_pending_on	Вкладка «Поиск» появится после перезапуска Messenger
+tab_search_show_pending_off	Вкладка «Поиск» исчезнет после перезапуска Messenger
 tab_notifications_pending_on	Вкладка «Уведомления» скроется после перезапуска Messenger
 tab_notifications_pending_off	Вкладка «Уведомления» вернётся после перезапуска Messenger
 tab_stories_pending_on	Вкладка «Истории» скроется после перезапуска Messenger
@@ -881,6 +925,15 @@ message_log_now	Только что
 message_log_ago	%s назад
 message_log_quiet_chats	Записывать чаты без уведомлений
 message_log_quiet_chats_help	Также записывает сообщения из чатов с выключенными уведомлениями и из чатов, которые вы ограничили, без уведомлений. Если уведомления Messenger выключены в настройках Android, сообщает Facebook, что они включены, поэтому сообщения продолжают приходить на телефон для журнала, а Android по-прежнему ничего не показывает. Ограниченные зашифрованные чаты ничего не присылают на телефон, поэтому они по-прежнему видны, только когда вы ищете этого человека.
+message_log_own	Записывать отправленные вами сообщения
+message_log_own_help	Также записывает сообщения, которые вы отправляете с этого телефона, как Вы, чтобы в журнале чата были видны обе стороны. Фото, видео и другие вложения записываются по типу, без самого файла. Ваши собственные сообщения с отменённой отправкой не отмечаются.
+message_log_you	Вы
+message_log_you_to	Вы (%s)
+message_log_sent_voice	Голосовое сообщение
+message_log_sent_sticker	Стикер
+message_log_sent_file	Файл
+message_log_sent_gif	GIF
+message_log_sent_other	Вложение
 message_log_save_expiring	Сохранять сообщения перед удалением
 message_log_save_expiring_help	Прямо перед тем, как журнал удалит сообщение, оно добавляется в текстовый файл в Download/Messenger, по одному файлу в месяц. Этот файл не зашифрован, поэтому приложения с доступом к вашим файлам могут его прочитать.
 message_log_search	Поиск по сообщениям и именам
@@ -1050,6 +1103,19 @@ hide_read_receipts_chats_unlisted	Эта версия не может читат
 mark_read	Отметить как прочитанное
 mark_read_done	Отмечено как прочитанное
 mark_read_nothing	Нечего отмечать как прочитанное
+mark_all_read_row	Отметить все как прочитанные
+mark_all_read_row_seen	Отправители видят «Просмотрено», как для одного чата
+mark_all_read_row_here	Только на этом телефоне, «Просмотрено» никто не видит
+mark_all_read_clear_row	Сбросить число непрочитанных
+mark_all_read_clear_row_detail	Убирает текущее число с «Чатов» и значка. Новые сообщения считаются дальше.
+mark_all_read_done_one	Отмечен %d чат. Отправитель видит «Просмотрено».
+mark_all_read_done_many	Отмечено чатов: %d. Видят «Просмотрено».
+mark_all_read_here_one	Отмечен %d чат только на этом телефоне.
+mark_all_read_here_many	Отмечено чатов только на этом телефоне: %d.
+mark_all_read_none	Нет непрочитанных чатов
+mark_all_read_failed	Не удалось отметить чаты
+mark_all_read_cleared	Число непрочитанных сброшено
+mark_all_read_nothing_counted	Нечего сбрасывать
 save_view_once	Кнопка сохранения для одноразового просмотра
 save_view_once_help	Добавляет кнопку «Сохранить» на фото с одноразовым просмотром и Quicksnap, пока включено «Разрешить скриншоты». Одно нажатие сохраняет само фото, без кнопок и поля сообщения Messenger, в ваши картинки в Pictures/Messenger, чтобы вы не потеряли его, когда фото закроется или его отправку отменят. На видео сохраняется кадр, на который вы смотрите.
 save_view_once_button	Сохранить
@@ -1122,6 +1188,8 @@ stories.title	Скрыть истории и заметки
 stories.description	Скрывает ряд историй и заметок над вашими чатами и кольца историй вокруг фото профиля.
 story_create_tile.title	Скрыть «Создать историю»
 story_create_tile.description	Убирает плитку «Создать историю» из начала ряда историй и заметок над вашими чатами. На этой плитке находятся ваша история и заметка, поэтому они исчезают вместе с ней.
+story_others.title	Только ваша история и заметка
+story_others.description	Оставляет в ряду историй и заметок над вашими чатами только вашу плитку с вашей историей и заметкой и убирает плитки всех остальных.
 instants_button.title	Скрыть кнопку Instants
 instants_button.description	Скрывает кнопку +, которая выезжает у правого края списка чатов, и такую же под всплывающими чатами. Обе открывают Instants.
 subtabs.title	Скрыть вкладки списка чатов
@@ -1130,6 +1198,8 @@ inbox_typing.title	Набор текста в списке чатов
 inbox_typing.description	Пишет «печатает» поверх последнего сообщения чата в списке, пока собеседник набирает текст, а не только когда вы в чате. Эта функция уже есть в Messenger, но сервер Meta держит её выключенной. Перезапустите Messenger, чтобы она заработала.
 inbox_search_bar.title	Оставить строку поиска
 inbox_search_bar.description	Возвращает строку поиска вверху списка чатов, если Messenger заменил её значком поиска. Перезапустите Messenger, чтобы увидеть изменение. Если значка у вас не было, ничего не изменится.
+tab_search_show.title	Показать вкладку «Поиск»
+tab_search_show.description	Добавляет «Поиск» на панель внизу, где Messenger показывает его в некоторых аккаунтах, и убирает строку или значок поиска вверху списка чатов. Включите ещё «Оставить строку поиска», чтобы оставить и то и другое. Перезапустите Messenger, чтобы увидеть изменение.
 search_suggested.title	Скрыть «Рекомендуемые» в поиске
 search_suggested.description	Скрывает предложенных людей вверху поиска, пока вы ничего не ввели. Люди по-прежнему находятся, когда вы их ищете.
 search_reels.title	Скрыть недавние Reels в поиске
@@ -1227,6 +1297,8 @@ emoji_drawer.title	Вернуть старую панель эмодзи
 emoji_drawer.description	Возвращает прежний вид клавиатуры эмодзи, выключая новый дизайн от Meta. Перезапустите Messenger, чтобы увидеть изменение. Если нового дизайна у вас не было, ничего не изменится.
 emoji_search.title	Оставлять поиск на эмодзи
 emoji_search.description	Если печатать при открытой клавиатуре эмодзи, поиск больше не переключается на стикеры. Клавиатура остаётся на эмодзи.
+message_effect.title	Отправлять каждое сообщение с эффектом
+message_effect.description	Текстовые сообщения, которые вы пишете в чате, уходят с эффектом, выбранным ниже, например «Любовь» или «Огонь», как будто вы выбрали его в строке эффектов Messenger. Сообщение, которому вы сами дали эффект, сохраняет ваш, а фото, стикеры и лайки уходят как есть.
 chat_promotions.title	Скрыть промоакции в чатах
 chat_promotions.description	Скрывает рекламные баннеры внутри переписок.
 ad_context_banner.title	Скрыть рекламные баннеры в чатах с компаниями
@@ -1338,6 +1410,8 @@ external_browser.title	Открывать ссылки в браузере
 external_browser.description	Открывает веб-ссылки (http и https) в браузере по умолчанию. Другие типы ссылок работают как раньше.
 link_player.title	Видео по ссылкам в чате
 link_player.description	Видео с YouTube, TikTok, Instagram или Facebook, которым поделились, воспроизводится в окне поверх чата, а не переводит вас в приложение или браузер. Видео идёт из собственного плеера сайта, а окно не хранит файлы cookie. Короткие ссылки (кроме youtu.be), истории Facebook и всё, что не является страницей видео, открываются как всегда.
+facebook_links_app.title	Ссылки Facebook в приложении Facebook
+facebook_links_app.description	Открывает ссылки на Facebook (facebook.com, fb.com и fb.watch) в приложении Facebook, а не во встроенном браузере Messenger. Пропатченный Messenger не может понять, что в Facebook выполнен вход в ваш аккаунт, поэтому без этой настройки открывает каждую ссылку на Facebook в своём браузере. Без приложения Facebook ссылки открываются как обычно.
 bubbles.title	Разрешить всплывающие окна чатов
 bubbles.description	Выберите ниже «Как в Messenger», «Всплывающие чаты» или «Всплывающие окна Android». Для всплывающих окон Android нужен Android 11 или новее, поддерживаемый аккаунт и разрешение на уведомления. После изменения перезапустите Messenger.
 analytics_uploads.title	Остановить отправку аналитики
@@ -1429,6 +1503,10 @@ hide_status_bar.title	Скрыть строку состояния
 hide_status_bar.description	Скрывает строку состояния Android с часами и зарядом батареи на экранах Messenger, включая чаты, звонки и эти настройки. Проведите вниз от верхнего края экрана, чтобы ненадолго её увидеть. Панель навигации Android внизу остаётся как есть.
 enter_sends.title	Отправка клавишей Enter на клавиатуре
 enter_sends.description	В чате клавиша Enter подключённой или сопряжённой клавиатуры отправляет сообщение, а Shift+Enter начинает новую строку. Enter экранной клавиатуры остаётся как есть.
+hide_keyboard_on_send.title	Скрывать клавиатуру после отправки
+hide_keyboard_on_send.description	Закрывает экранную клавиатуру, как только вы отправляете сообщение из поля сообщения в чате, чтобы было видно больше чата. Нажмите на поле, чтобы вернуть её.
+thick_cursor.title	Более толстый курсор в поле сообщения
+thick_cursor.description	Рисует мигающий курсор в поле сообщения чата толще, синим цветом Messenger или вашим цветом Material You, если он включён, чтобы его было легче заметить. Нужен Android 10 или новее.
 keep_old_icons.title	Оставить старые значки
 keep_old_icons.description	Оставляет привычные значки на панели вкладок, в чатах и меню, когда Meta пробует на вашем аккаунте свои перерисованные значки. Если Messenger никогда не показывал вам новые значки, ничего не меняется. После изменения перезапустите Messenger.
 # context: group_content, a small-caps label over a group of settings pages on the main page (chats, notifications, calls, links). Keep it short.
@@ -1545,6 +1623,8 @@ chats_background.description	Ставит выбранную здесь карт
 # context: exact_time, a switch for the chat list. The example time follows the language's own clock style.
 exact_time.title	Точное время в списке чатов
 exact_time.description	Показывает в списке чатов время, когда пришло последнее сообщение каждого чата, например 15:42, а не сколько времени прошло. У чатов за последнюю неделю добавляется день, у более старых дата.
+mark_all_read.title	Отметить все как прочитанные
+mark_all_read.description	Нажмите и удерживайте «Чаты» на панели внизу, чтобы открыть меню. «Отметить все как прочитанные» отмечает каждый непрочитанный чат в списке прочитанным, как «Отметить как прочитанное» в одном чате, поэтому отправители видят «Просмотрено», если не включено «Прочитано только на этом телефоне». «Сбросить число непрочитанных» убирает застрявшее число с «Чатов» и значка приложения, а новые сообщения считаются с этого момента. После включения перезапустите Messenger.
 # context: chat_lock, a switch that adds Lock this chat to Messenger's chat long-press menu; Pause all changes and Lock these settings are HushMessenger's own rows
 chat_lock.title	Блокировать выбранные чаты
 chat_lock.description	Добавляет «Заблокировать чат» в меню, которое открывается, если нажать и удерживать чат. Заблокированный чат остаётся пустым, пока его не откроет отпечаток пальца, лицо или блокировка экрана, и снова блокируется, когда вы выходите из Messenger. Его уведомления говорят «Новое сообщение», без слов и без отправителя. Нужны Android 11 или новее и блокировка экрана. «Приостановить все изменения» тоже отключает это, поэтому заблокируйте и настройки HushMessenger.
@@ -1576,3 +1656,54 @@ forward_several_stopped	Остановлено на %1$d из %2$d
 risk_short	Meta видит переключатели с красным !, поэтому оставьте их выключенными, если беспокоитесь.
 # context: see_them, a button on that card, before Got it, that searches the settings for the switches marked with a red !
 see_them	Показать
+# context: chat_tags_row, the row Chat tags adds to the menu you get when you press and hold a chat in the chat list. It opens a sheet where you pick that chat's tags. Keep the trailing three dots.
+chat_tags_row	Метки…
+# context: chat_tags_title, the title of that sheet
+chat_tags_title	Метки
+# context: chat_tags_for, the line under that sheet's title. %1$s is the chat's name.
+chat_tags_for	Метки чата «%1$s»
+# context: chat_tags_none, shown in settings under the Chat tags switch while there are no tags. Tags is the menu row's name.
+chat_tags_none	Меток пока нет. Создайте метку здесь или нажмите и удерживайте чат в списке чатов и выберите «Метки».
+# context: chat_tags_none_yet, shown in the Tags sheet while there are no tags yet
+chat_tags_none_yet	Меток пока нет. Назовите метку ниже, и этот чат её получит.
+# context: chat_tags_new_hint, the placeholder in the field where you type a tag's name. Work and Family are only examples: use common ones.
+chat_tags_new_hint	Название метки, например «Работа» или «Семья»
+# context: chat_tags_new, the button next to that field that makes a new tag with the name typed
+chat_tags_new	Новая метка
+# context: chat_tags_made, the toast after a new tag was made
+chat_tags_made	Метка создана
+# context: chat_tags_count_one, the line under a tag in settings: how many chats have it, when %d is 1
+chat_tags_count_one	%d чат
+# context: chat_tags_count_many, the same line for any other number (%d)
+chat_tags_count_many	Чатов: %d
+# context: chat_tags_color, a button under a tag in settings that gives the tag the next of a few colors. It shares a row with two other buttons: keep it short.
+chat_tags_color	Цвет
+# context: chat_tags_recolored, the toast after that button. %1$s is the tag's name.
+chat_tags_recolored	Новый цвет метки «%1$s»
+# context: chat_tags_rename, a button under a tag in settings that opens the Rename tag sheet. Keep it short.
+chat_tags_rename	Переименовать
+# context: chat_tags_rename_title, the title of the sheet that renames a tag
+chat_tags_rename_title	Переименовать метку
+# context: chat_tags_delete, a button under a tag in settings that deletes the tag at once and takes it off every chat. Keep it short.
+chat_tags_delete	Удалить
+# context: chat_tags_deleted, the toast after a tag was deleted. %1$s is the tag's name.
+chat_tags_deleted	Метка «%1$s» удалена
+# context: chat_tags_name_blank, a toast when New tag or Save is tapped with no name typed
+chat_tags_name_blank	Введите название метки
+# context: chat_tags_name_taken, a toast when the name typed is another tag's already
+chat_tags_name_taken	Метка с таким названием уже есть
+# context: chat_tags_full, a toast when there are as many tags as there can be
+chat_tags_full	Больше меток создать нельзя
+# context: chat_tags_failed, a toast when a tag couldn't be saved because Messenger hasn't shown which account is signed in yet
+chat_tags_failed	Не сохранено. Сначала откройте список чатов.
+# context: chat_tags_in_place, a switch under Chat tags. The preview is the last message's text a chat shows under its name in the chat list.
+chat_tags_in_place	Метки вместо превью
+# context: chat_tags_in_place_help, the line under that switch
+chat_tags_in_place_help	Чат с метками показывает в строке под названием только метки, без последнего сообщения. Чаты без меток по-прежнему показывают последнее сообщение.
+# context: chat_tags_folders, a switch under Chat tags that lists the tags next to the folders Chat folders makes
+chat_tags_folders	Метки как папки
+# context: chat_tags_folders_help, the line under that switch. Chat folders is the name of that other switch: use its translated name.
+chat_tags_folders_help	Если нажать и удерживать логотип Messenger, ваши метки появятся рядом с папками, и одним нажатием можно показать только чаты с этой меткой. Нужны включённые «Папки чатов».
+# context: chat_tags, the switch that lets you put your own colored labels on chats in the chat list
+chat_tags.title	Метки чатов
+chat_tags.description	Добавляет «Метки» в меню, которое открывается, если нажать и удерживать чат, чтобы помечать чаты по-своему, например «Работа» или «Семья», каждую метку своим цветом. Метки чата показываются маленькими цветными ярлыками перед его последним сообщением в списке чатов. Метки хранятся на этом телефоне. Создавайте, переименовывайте, перекрашивайте и удаляйте метки ниже.

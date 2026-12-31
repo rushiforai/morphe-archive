@@ -19,7 +19,6 @@
 package me.toidicakhia.extension.locket.friends;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -31,6 +30,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.locket.ui.LocketModal;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
@@ -39,9 +39,6 @@ import me.toidicakhia.extension.locket.ui.LocketUiKit;
  */
 public final class LocketFriendRows {
     private static final String TAG = "LocketFriendRows";
-    /** Default-argument bit of the row's subtitle parameter. */
-    private static final int SUBTITLE_DEFAULT_BIT = 8;
-
     private static final List<WeakReference<Object>> WRAPPED = new ArrayList<>();
     private static volatile Map<String, String> friends = Collections.emptyMap();
 
@@ -76,19 +73,24 @@ public final class LocketFriendRows {
                 && friends.containsKey(uid);
     }
 
-    /** Hook: subtitle for a row, or the stock one for people who are not friends yet. */
+    /** Hook: decorates the resolved subtitle inside the row's Compose restart scope. */
     public static String subtitle(Object person, String stock) {
         String uid = LocketPins.idOf(person);
-        if (!showsInfo(uid) || stock != null) {
-            return stock;
+        String line = stock;
+        if (stock == null && showsInfo(uid)) {
+            line = format(usernameOf(person, uid), uid);
+            if (LocketSettings.PIN_FRIENDS.isActive() && LocketPins.isPinned(uid)) {
+                line = "\uD83D\uDCCC " + line;
+            }
         }
-        String line = format(usernameOf(person, uid), uid);
-        return LocketSettings.PIN_FRIENDS.isActive() && LocketPins.isPinned(uid) ? "\uD83D\uDCCC " + line : line;
-    }
-
-    /** Hook: clears the "use default subtitle" bit when {@link #subtitle} supplied one. */
-    public static int defaults(Object person, String subtitle, int mask) {
-        return subtitle != null && showsInfo(LocketPins.idOf(person)) ? mask & ~SUBTITLE_DEFAULT_BIT : mask;
+        if (LocketFriendBirthdays.isApplied()) {
+            LocketComposeBridge.observeFriendRows();
+            String badge = LocketFriendBirthdays.badgeOverride(uid, line);
+            if (badge != null) {
+                return badge;
+            }
+        }
+        return line;
     }
 
     /** Hook: adds tap and long-press to a friend's row. */
@@ -154,6 +156,10 @@ public final class LocketFriendRows {
             labels.add(LocketStrings.t(LocketPins.isPinned(uid) ? "locket.unpin" : "locket.pin_to_top"));
             actions.add(() -> togglePin(activity, uid, name));
         }
+        if (LocketFriendBirthdays.canEdit(uid)) {
+            labels.add(LocketStrings.t("locket.edit_friend_birthday"));
+            actions.add(() -> LocketFriendBirthdays.showEditor(activity, uid, name));
+        }
         LocketFriendInfo.UserRecord record = LocketFriendInfo.findByUid(uid);
         if (record != null) {
             labels.add(LocketStrings.t("locket.user_info"));
@@ -162,10 +168,7 @@ public final class LocketFriendRows {
         if (labels.isEmpty()) {
             return;
         }
-        LocketUiKit.showIfAlive(activity, new AlertDialog.Builder(activity)
-                .setTitle(name)
-                .setItems(labels.toArray(new String[0]), (dialog, which) -> actions.get(which).run())
-                .create());
+        LocketModal.showMenu(activity, name, labels, null, which -> actions.get(which).run());
     }
 
     public static void togglePin(Activity activity, String id, String name) {

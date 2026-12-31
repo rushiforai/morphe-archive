@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing release tag to edit (example: v1.10.1)'
+        description: 'Existing release tag, or v2.5.3..v2.7.0 for the 13 formatting-only corrections'
         required: true
         type: string
       confirmation:
@@ -29,7 +29,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Restore historical Morphe app scopes (formatting only)
+        if: inputs.tag == 'v2.5.3..v2.7.0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 -B .github/scripts/restore-morphe-note-scopes.py --apply
       - name: Update one explicitly selected release
+        if: inputs.tag != 'v2.5.3..v2.7.0'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -49,4 +55,5 @@ jobs:
             printf '\n' >> /tmp/edited-release-body
             cat "$note" >> /tmp/edited-release-body
           fi
+          sed -E -i 's/^([*+-] )nicoid: /\1**nicoid:** /' /tmp/edited-release-body
           gh release edit "$TAG" --notes-file /tmp/edited-release-body

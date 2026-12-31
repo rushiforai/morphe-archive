@@ -22,6 +22,16 @@ final class Layouts {
         c.zone(OPEN, null, "Open " + now.appName, new RectF(0, 0, width, height));
         float edge = Math.min(width, height) < 110 ? 10 : 12;
         RectF r = new RectF(edge, edge, width - edge, height - edge);
+        // One narrow cell: the lists show covers, the others the cover and play, or the player when it is tall.
+        if (r.width() < 100 && !widget.equals("QuickPicks") && !widget.equals("UpNext") && !widget.endsWith("Cover")) {
+            if (r.height() < 130) {
+                bigCover(c, r);
+            } else {
+                c.tile(r);
+                portrait(c, inset(r, 8), true, true);
+            }
+            return c;
+        }
         switch (widget) {
             case "SongStrip":
                 c.tile(r);
@@ -87,7 +97,7 @@ final class Layouts {
         RectF on = new RectF(cover.left + 8, cover.bottom - 8 - text - 12, cover.right - 8, cover.bottom - 8);
         if (small && on.width() < 110) {
             // Only play has room on it.
-            float k = clamp(on.width() * .5f, 44, 56);
+            float k = Math.min(clamp(on.width() * .5f, 44, 56), Math.min(on.width(), cover.height() - 16));
             key(c, playIcon(c), PLAY, playLabel(c), box(on.right - k, on.bottom - k, k, k), true, 32);
             return;
         }
@@ -104,7 +114,7 @@ final class Layouts {
             c.zone(LIKE, null, c.now.liked ? "Unlike" : "Like", like);
             right = like.left;
         }
-        song(c, new RectF(on.left + 12, on.top, right, on.bottom), size, artist, false);
+        song(c, new RectF(on.left + 12, on.top + 4, right, on.bottom - 4), size, artist, false);
         if (keys > 0) {
             RectF below = new RectF(r.left, r.bottom - keys, r.right, r.bottom);
             c.tile(below);
@@ -211,6 +221,22 @@ final class Layouts {
         else row(c, inset(b, 8), strip >= 90, false);
     }
 
+    /** The song, its progress and the keys; only the keys where the song has no room above them. */
+    private static void karaokeKeys(Card c, RectF in) {
+        if (in.height() < 66) {
+            keys(c, in, 28, 1.25f);
+            return;
+        }
+        float keys = clamp(in.height() * .48f, 38, 84);
+        float title = clamp(in.height() * .125f, 15, 24), artist = clamp(title * .74f, 12, 17);
+        boolean bar = in.height() >= 110;
+        float text = Math.min(in.height() - keys - 6, Card.lineHeight(title) + Card.lineHeight(artist));
+        float all = text + (bar ? 12 + 6 + 12 : 6) + keys, top = in.centerY() - all / 2;
+        song(c, box(in.left, top, in.width(), text), title, artist, true);
+        if (bar) c.bar(box(in.left, top + text + 12, in.width(), 6), false);
+        keys(c, box(in.left, top + all - keys, in.width(), keys), 28, 1.25f);
+    }
+
     /** Cover, large lyrics and the player, side by side over the whole width of the screen. */
     private static void karaokeBar(Card c, RectF r) {
         if (r.width() < 540 && r.height() >= 170) {
@@ -229,15 +255,7 @@ final class Layouts {
         if (side < 100) {
             keys(c, inset(b, 7), 30, 1.2f);
         } else {
-            RectF in = inset(b, b.height() < 110 ? 8 : 12);
-            float keys = clamp(in.height() * .48f, 38, 84);
-            float title = clamp(in.height() * .125f, 15, 24), artist = clamp(title * .74f, 12, 17);
-            boolean bar = in.height() >= 110;
-            float text = Math.min(in.height() - keys - 6, Card.lineHeight(title) + Card.lineHeight(artist));
-            float all = text + (bar ? 12 + 6 + 12 : 6) + keys, top = in.centerY() - all / 2;
-            song(c, box(in.left, top, in.width(), text), title, artist, true);
-            if (bar) c.bar(box(in.left, top + text + 12, in.width(), 6), false);
-            keys(c, box(in.left, top + all - keys, in.width(), keys), 28, 1.25f);
+            karaokeKeys(c, inset(b, b.height() < 110 ? 8 : 12));
         }
         RectF a = new RectF(left, r.top, b.left - GAP, r.bottom);
         c.tile(a);
@@ -261,21 +279,30 @@ final class Layouts {
             return;
         }
         int columns = r.width() >= 620 ? 2 : 1;
-        int rows = Math.max(1, (int) ((r.height() + GAP) / (52 + GAP)));
+        int rows = Math.max(1, (int) ((r.height() + GAP) / (48 + GAP)));
         rows = Math.min(rows, (items.size() + columns - 1) / columns);
-        float h = Math.min(84, (r.height() - (rows - 1) * GAP) / rows), w = (r.width() - (columns - 1) * GAP) / columns;
+        float h = (r.height() - (rows - 1) * GAP) / rows, w = (r.width() - (columns - 1) * GAP) / columns;
+        // Rows fill the place, unless they would get very high.
+        if (h > 108) h = 84;
         for (int i = 0; i < rows * columns && i < items.size(); i++) {
             Now.Item item = items.get(i);
             RectF at = box(r.left + i / rows * (w + GAP), r.top + i % rows * (h + GAP), w, h);
             c.fill(at, Math.min(14, h / 3), c.look.tile);
-            float cover = Math.max(20, h - 12);
+            if (w < 100) {
+                // No room for its name.
+                float only = Math.min(h, w) - 12;
+                c.cover(c.covers.get(item.art), box(at.centerX() - only / 2, at.centerY() - only / 2, only, only), Math.min(9, only / 4));
+                c.zone(QUEUE, item.queueId + " " + item.title, "Play " + item.title, at);
+                continue;
+            }
+            float cover = Math.max(20, Math.min(h - 12, w * .3f));
             c.cover(c.covers.get(item.art), box(at.left + 6, at.centerY() - cover / 2, cover, cover), Math.min(9, cover / 4));
             float right = at.right - 12;
             if (w >= 210) {
                 c.icon(Icons.PLAY, right - 11, at.centerY(), clamp(h * .4f, 20, 28), c.look.main);
                 right -= 32;
             }
-            float title = clamp(h * .29f, 14, 21);
+            float title = clamp(Math.min(h * .29f, (right - at.left - cover - 16) / 6), 14, 21);
             lines(c, new RectF(at.left + 6 + cover + 10, at.top + 4, right, at.bottom - 4), item.title, item.subtitle, title, clamp(title * .8f, 12, 16), false);
             c.zone(QUEUE, item.queueId + " " + item.title, "Play " + item.title, at);
         }
@@ -345,7 +372,7 @@ final class Layouts {
             float top = clamp(r.height() * .42f, 78, r.width() * 1.1f);
             RectF a = box(r.left, r.top, r.width(), top);
             c.tile(a);
-            player(c, inset(a, top < 120 ? 8 : 14), true);
+            player(c, inset(a, top < 140 ? 8 : 14), true);
             float lists = r.height() - top >= 210 ? clamp(r.height() * .16f, 72, 130) : 0;
             queue(c, new RectF(r.left, a.bottom + GAP, r.right, r.bottom - (lists > 0 ? lists + GAP : 0)), 130);
             if (lists > 0) playlists(c, new RectF(r.left, r.bottom - lists, r.right, r.bottom));
@@ -369,8 +396,8 @@ final class Layouts {
     private static void player(Card c, RectF r, boolean bar) {
         float shape = r.width() / r.height();
         if (shape < 1.05f && r.height() >= 100) portrait(c, r, bar, true);
-        else if (r.height() < 108 || shape >= 3.2f && r.height() < 136) row(c, r, bar && r.height() >= 54, true);
-        else if (shape >= 2.35f && r.height() >= 120) beside(c, r);
+        else if (r.height() < 92 || shape >= 3.6f && r.height() < 104) row(c, r, bar && r.height() >= 54, true);
+        else if (shape >= 2.35f) beside(c, r);
         else classic(c, r);
     }
 
@@ -382,7 +409,7 @@ final class Layouts {
             c.bar(new RectF(whole.left, whole.bottom - 6, whole.right, whole.bottom), false);
         }
         float h = r.height(), gap = 7, k = clamp(h / 68, .8f, r.width() < 330 ? 1 : 1.25f), play = 48 * Math.max(1, k), side = 40 * Math.max(1, k);
-        float cover = Math.min(h, r.width() * (r.width() < 330 ? .3f : .4f)), room = r.width() - cover - gap;
+        float cover = Math.min(h, r.width() * (r.width() < 380 ? .3f : .4f)), room = r.width() - cover - gap;
         boolean previous = room - play - 2 * side - 3 * gap >= 88;
         boolean next = previous || room - play - side - 2 * gap >= 72;
         boolean like = mayLike && previous && c.now.canLike && room - play - 3 * side - 4 * gap >= 210;
@@ -549,6 +576,8 @@ final class Layouts {
     private static void keys(Card c, RectF r, float icon, float big, float gap) {
         float h = r.height();
         icon = clamp(h * .5f, 20, icon + 8);
+        // A little too narrow for all three: play gets no wider than the others, before "previous" is left out.
+        if ((r.width() - 2 * gap) / (2 + big) < LEAST_KEY) big = clamp((r.width() - 2 * gap) / LEAST_KEY - 2, 1, big);
         if (h > r.width() * 1.15f && h >= 2 * 44 + gap && r.width() < 3 * LEAST_KEY + 2 * gap) {
             // A narrow column: above each other.
             boolean three = h >= 3 * 46 + 2 * gap;
@@ -611,19 +640,38 @@ final class Layouts {
             one = r.height();
         }
         if (size < 9) return;
-        // A title that is only a little too long gets smaller letters rather than "…".
-        float wide = c.textWidth(title, size, 500);
-        if (wide > w && wide * .8f <= w && size * .8f >= 12) {
-            size *= Math.max(.8f, w / wide * .99f);
+        // A title that is too long gets smaller letters, or two lines, before it is cut with "…".
+        List<String> parts = java.util.Collections.singletonList(title);
+        float least = Math.min(size, Math.max(13, size * .72f));
+        for (float s = size; c.textWidth(title, size, 500) > w; s -= .5f) {
+            size = Math.max(s, least);
             one = Card.lineHeight(size);
+            boolean two = r.height() + 1 >= 2 * one + under;
+            if (two && (size == least || inTwo(c, title, w, size))) {
+                parts = c.wrap(title, w, size, 500, 2);
+                break;
+            }
+            if (size == least) break;
         }
-        List<String> parts = r.height() >= 2 * one + under && c.textWidth(title, size, 500) > w ? c.wrap(title, w, size, 500, 2) : java.util.Collections.singletonList(title);
         float y = r.centerY() - (parts.size() * one + under) / 2;
         for (String s : parts) {
             c.text(s, r.left, y, w, size, 500, c.look.strong, centered);
             y += one;
         }
-        if (under > 0) c.text(below, r.left, y, w, belowSize, 400, c.look.soft, centered);
+        if (under > 0) {
+            float wide = c.textWidth(below, belowSize, 400), fits = Math.max(11, belowSize * .82f);
+            if (wide > w && fits < belowSize) belowSize = clamp(belowSize * w / wide * .99f, fits, belowSize);
+            c.text(below, r.left, y, w, belowSize, 400, c.look.soft, centered);
+        }
+    }
+
+    /** Whether a title fits into two lines without a word being cut in the middle. */
+    private static boolean inTwo(Card c, String title, float w, float size) {
+        String whole = title.trim();
+        List<String> parts = c.wrap(whole, w, size, 500, 2);
+        if (parts.size() < 2) return true;
+        char after = whole.charAt(Math.min(parts.get(0).length(), whole.length() - 1));
+        return c.textWidth(parts.get(1), size, 500) <= w && (after == ' ' || !Character.isLetterOrDigit(after) || Character.isIdeographic(after));
     }
 
     private static void head(Card c, RectF r, String icon, String text) {
@@ -645,6 +693,11 @@ final class Layouts {
             most = Math.max(1, (int) (r.height() / Card.lineHeight(size)));
             lines = c.wrap(text, r.width(), size, 400, most);
         }
+        // Rather two even lines than one with a single word below it.
+        if (lines.size() == 2 && c.textWidth(lines.get(1), size, 400) < r.width() * .4f) {
+            List<String> even = c.wrap(text, Math.min(r.width(), c.textWidth(text, size, 400) * .6f), size, 400, 2);
+            if (c.textWidth(even.get(even.size() - 1), size, 400) <= r.width()) lines = even;
+        }
         float y = r.centerY() - lines.size() * Card.lineHeight(size) / 2;
         for (String s : lines) {
             c.text(s, r.left, y, r.width(), size, 400, c.look.soft, true);
@@ -663,14 +716,19 @@ final class Layouts {
             sentence(c, r, c.now.lyricsNote == null ? "No lyrics" : c.now.lyricsNote, clamp(r.height() / 6, 13, 22));
             return;
         }
-        float size = clamp(r.height() / share, least, clamp(r.width() / 11, least, 44)), small = size * .8f, gap = size * .38f;
+        float size = clamp(r.height() / share, least, clamp(r.width() / 11, least, 44)), small, gap, used;
+        if (r.width() < 200) least = 13;
         int at = Math.max(0, Math.min(all.length - 1, c.now.line));
         boolean marked = c.now.timed && c.now.line >= 0;
-        List<String> now = c.wrap(shown(all[at]), r.width(), marked ? size : small, marked ? 500 : 400, 3);
-        float used = now.size() * Card.lineHeight(marked ? size : small);
-        while (used > r.height() && now.size() > 1) {
-            now = c.wrap(shown(all[at]), r.width(), marked ? size : small, marked ? 500 : 400, now.size() - 1);
-            used = now.size() * Card.lineHeight(marked ? size : small);
+        List<String> now;
+        // A long line gets smaller letters before it is cut with "…".
+        for (; ; size = Math.max(least, size - 1)) {
+            small = size * .8f;
+            gap = size * .38f;
+            float own = marked ? size : small;
+            now = c.wrap(shown(all[at]), r.width(), own, marked ? 500 : 400, Math.max(1, Math.min(4, (int) (r.height() / Card.lineHeight(own)))));
+            used = now.size() * Card.lineHeight(own);
+            if (size <= least || c.textWidth(now.get(now.size() - 1), own, marked ? 500 : 400) <= r.width()) break;
         }
         List<List<String>> before = new ArrayList<>(), after = new ArrayList<>();
         int up = at - 1, down = at + 1;

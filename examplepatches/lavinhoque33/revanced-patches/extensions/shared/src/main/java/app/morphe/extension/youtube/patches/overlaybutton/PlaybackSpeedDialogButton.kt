@@ -19,7 +19,6 @@ import app.morphe.extension.youtube.shared.PlayerControlButton
 import app.morphe.extension.youtube.shared.RootView.isAdProgressTextVisible
 import app.morphe.extension.youtube.shared.VideoInformation
 import app.morphe.extension.youtube.utils.VideoUtils
-import app.morphe.extension.youtube.videoplayer.PlayerIcons
 
 @Suppress("unused")
 object PlaybackSpeedDialogButton {
@@ -103,7 +102,7 @@ object PlaybackSpeedDialogButton {
             // Replace rather than mutate: the player's shadow wrapper caches the rendered icon.
             button.setImageDrawable(SpeedLabel(label, button.resources.displayMetrics.density))
             PlayerControlButton.applyIconShadow(button)
-            button.contentDescription = StringRef.str("revanced_overlay_button_speed_label_current", label)
+            button.contentDescription = StringRef.str("revanced_overlay_button_speed_label_current", "${label}x")
         }
         displayedSpeed = speed
     }
@@ -113,8 +112,7 @@ object PlaybackSpeedDialogButton {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textAlign = Paint.Align.CENTER
-            val bold = PlayerIcons.name("morphe_player_speed").endsWith("_bold")
-            typeface = Typeface.create("sans-serif-condensed", if (bold) Typeface.BOLD else Typeface.NORMAL)
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
         }
 
         override fun onBoundsChange(bounds: Rect) {
@@ -122,7 +120,7 @@ object PlaybackSpeedDialogButton {
 
             // Reserve the same width for every standard preset, including two decimal places.
             paint.textSize = minOf(maxSize, bounds.height().toFloat())
-            val width = maxOf(paint.measureText("8.88x"), paint.measureText(label))
+            val width = maxOf(paint.measureText("8.88"), paint.measureText(label))
             paint.textSize *= minOf(1f, bounds.width() * 0.9f / width)
         }
 

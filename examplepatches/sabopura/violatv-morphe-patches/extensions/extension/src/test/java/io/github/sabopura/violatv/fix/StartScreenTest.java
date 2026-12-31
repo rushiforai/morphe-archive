@@ -9,37 +9,18 @@ import android.app.Activity;
 import android.content.Intent;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.util.Arrays;
 
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
-import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /**
  * The start screen's wait and its one routing. On the JVM the bridges are empty and the main
  * thread's Handler does not run what is posted, so the fallback is called directly.
  */
-public class StartScreenTest {
-    @Before
-    @After
-    public void reset() throws ReflectiveOperationException {
-        Field failed = Guard.class.getDeclaredField("FAILED");
-        failed.setAccessible(true);
-        Arrays.fill((boolean[]) failed.get(null), false);
-        switches(Features.DEFAULT_ON.clone());
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
-    }
-
+public class StartScreenTest extends Switches.TestCase {
     @Test
     public void aStartScreenRoutesOnce() {
         Object screen = new Object();
@@ -51,10 +32,8 @@ public class StartScreenTest {
     }
 
     @Test
-    public void offTwitchRoutesAsItWould() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.FIX_START_SCREEN] = false;
-        switches(values);
+    public void offTwitchRoutesAsItWould() {
+        Switches.defaultsWithOff(Features.FIX_START_SCREEN);
         Object screen = new Object();
         assertFalse(StartScreen.alreadyRouted(screen));
         assertFalse(StartScreen.alreadyRouted(screen));
@@ -114,13 +93,13 @@ public class StartScreenTest {
     }
 
     @Test
-    public void aFailureLeavesTwitchAsItIs() throws ReflectiveOperationException {
+    public void aFailureLeavesTwitchAsItIs() {
         StartScreen.fallback(new WeakReference<>("not a start screen"));
         assertTrue(Guard.failed(Features.FIX_START_SCREEN));
         assertFalse(StartScreen.alreadyRouted(new Object()));
         reset();
         assertTrue(Features.CORE_SELF_REPAIR < Features.FIX_START_SCREEN);
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.FIX_START_SCREEN));
+        Switches.truncateAt(Features.FIX_START_SCREEN);
         assertFalse(StartScreen.onCreate(new Object()));
         assertFalse(StartScreen.alreadyRouted(new Object()));
         assertFalse(StartScreen.alreadyFollowed(new Object()));

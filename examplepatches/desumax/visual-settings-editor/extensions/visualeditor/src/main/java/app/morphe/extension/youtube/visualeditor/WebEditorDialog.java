@@ -80,14 +80,16 @@ import app.morphe.extension.shared.settings.Setting;
 final class WebEditorDialog extends Dialog {
 
     private static final String ORIGIN = "https://visual-editor.morphe.local/";
+    static final String PAGE = ORIGIN + "index.html";
 
     private final Activity activity;
     /** Icons the page asked for (Bridge.icon), drawn once per app run. */
     private static final java.util.Map<String, String> ICON_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private final SettingsBridge bridge = new SettingsBridge();
     private final WebView web;
-    /** Live titles, entries, defaults and availability, read on the main thread before the page loads. */
+    /** Live titles, entries, defaults and availability, read on the main thread while the page loads (metaRead: they are there). */
     private JSONObject meta = new JSONObject();
+    private final java.util.concurrent.CountDownLatch metaRead = new java.util.concurrent.CountDownLatch(1);
     /** The settings screen to open at, by Morphe's key; null: the main menu. */
     @Nullable private final String screen;
     /**
@@ -137,7 +139,6 @@ final class WebEditorDialog extends Dialog {
     /** The page's background colour, which the window behind it takes (the page sends it, MorpheApp.backdrop). */
     private volatile int backdrop;
 
-    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     WebEditorDialog(Activity activity, @Nullable String screen) {
         super(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
         EngineWarmup.opened = true;
@@ -147,6 +148,11 @@ final class WebEditorDialog extends Dialog {
         backdrop = themeBackground(activity);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
 
+        barsHeld = keptBars(activity);
+        if (barsHeld == null && Build.VERSION.SDK_INT >= 30) { // the first visit: what the screen itself has now
+            WindowInsets now = activity.getWindowManager().getCurrentWindowMetrics().getWindowInsets();
+            if (!now.isVisible(WindowInsets.Type.ime())) barsHeld = bars(now);
+        }
         root = new FrameLayout(activity);
         root.setBackgroundColor(backdrop);
         // Until the page has drawn, the editor shows nothing at all: YouTube's settings stay on
@@ -158,14 +164,8 @@ final class WebEditorDialog extends Dialog {
         // Keep the editor inside the status bar and navigation bar (edge-to-edge is enforced on
         // new Android versions, which drew test 1 under the status bar).
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            int top, bottom, left, right;
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                top = i.top; bottom = i.bottom; left = i.left; right = i.right;
-            } else {
-                top = insets.getSystemWindowInsetTop(); bottom = insets.getSystemWindowInsetBottom();
-                left = insets.getSystemWindowInsetLeft(); right = insets.getSystemWindowInsetRight();
-            }
+            Rect bars = barsHeld != null ? barsHeld : bars(insets);
+            int bottom = bars.bottom;
             // Android reports the keyboard's full height as it starts to rise. The page keeps its height until the
             // keyboard stands: ended at once, it left an empty block of background where the keyboard was still to come.
             // The page is told, so what is being typed in moves up at once. A keyboard going away gives its room back at once.
@@ -174,7 +174,7 @@ final class WebEditorDialog extends Dialog {
                 js("window.morpheKeyboard && morpheKeyboard(" + Math.round(rising / v.getResources().getDisplayMetrics().density) + ")");
             }
             keyboardRising = rising > 0;
-            v.setPadding(left, top, right, keyboardRising ? now : bottom);
+            v.setPadding(bars.left, bars.top, bars.right, keyboardRising ? now : bottom);
             // (the WebView would pan the page away from a keyboard that lies over it)
             return overKeyboard && keyboardRising && Build.VERSION.SDK_INT >= 30
                     ? new WindowInsets.Builder(insets).setInsets(WindowInsets.Type.ime(), android.graphics.Insets.NONE).build() : insets;
@@ -183,7 +183,9 @@ final class WebEditorDialog extends Dialog {
             root.setWindowInsetsAnimationCallback(new WindowInsetsAnimation.Callback(WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
                 @Override
                 public void onPrepare(WindowInsetsAnimation animation) {
-                    if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0) keyboardMoving = true;
+                    if ((animation.getTypeMask() & WindowInsets.Type.ime()) == 0) return;
+                    keyboardMoving = true;
+                    barsHeld = null; // (search tapped at once: the keyboard's room counts)
                 }
 
                 @Override
@@ -200,54 +202,11 @@ final class WebEditorDialog extends Dialog {
             });
         }
 
-        // Remote debugging only on the Android emulator (ro.kernel.qemu), never on a phone: the
-        // development loop drives and screenshots the editor through Chrome DevTools.
-        // On a phone only in a debug run, switched on from a computer for this boot:
-        //   adb shell setprop debug.morphe.ve 1
-        // The page then also records every frame (window.__trace, app-pre.js) and logs it (trace below).
-        if (isEmulator() || debugRun()) WebView.setWebContentsDebuggingEnabled(true);
-        web = new WebView(activity);
-        web.setBackgroundColor(backdrop);
         // The page comes in once it has drawn its first screen (MorpheApp.ready), so the WebView's
         // loading frames never show (the whole root is invisible until then).
-        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
-        s.setMediaPlaybackRequiresUserGesture(true);
-        s.setTextZoom(100);
-        // Android's WebView draws no text smaller than 8 px by default; the editor's small story phones use 6 to 7.5 px
-        // text, which then came out wider on the phone than in the preview and wrapped ("Search settings" in Show
-        // settings search history). With no minimum the phone draws exactly what the preview draws.
-        s.setMinimumFontSize(1);
-        s.setMinimumLogicalFontSize(1);
-        web.addJavascriptInterface(new Bridge(), "MorpheApp");
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return serve(request.getUrl().toString());
-            }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return !request.getUrl().toString().startsWith(ORIGIN); // no navigation away
-            }
-
-            // The page itself could not load: back to the regular list, saying why.
-            @Override
-            public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
-                if (request != null && request.isForMainFrame()) fail();
-            }
-
-            // The WebView's renderer crashed or was killed: same, and YouTube keeps running.
-            @Override
-            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
-                fail();
-                return true;
-            }
-        });
+        EarlyPage early = EarlyPage.take(activity);
+        web = early != null ? early.web : newPage(activity, new Bridge(), this::fail, null, false);
+        web.setBackgroundColor(backdrop);
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         mirror = new NativeDialogMirror(activity, new NativeDialogMirror.Page() {
@@ -305,6 +264,8 @@ final class WebEditorDialog extends Dialog {
                 }
             }
         }
+        if (early != null) early.start(new Bridge(), this::fail);
+        else web.loadUrl(PAGE); // (loads beside the reading below: the page asks for the settings once its scripts are there)
         try {
             JSONObject m = LiveSettings.meta();
             for (java.util.Iterator<String> it = m.keys(); it.hasNext(); ) {
@@ -349,9 +310,79 @@ final class WebEditorDialog extends Dialog {
             meta = m; // not changed after this; state() hands it to the page as it is
         } catch (Throwable ex) {
             Logger.printException(() -> "Visual editor: live settings unavailable", ex);
+        } finally {
+            metaRead.countDown();
         }
-        web.loadUrl(ORIGIN + "index.html");
         web.postDelayed(this::reveal, 2500); // in case the page never reports ready
+        open++;
+    }
+
+    /**
+     * The WebView of the editor's page, not loading yet. fail: the page can't be shown; loaded: it has all its files;
+     * waits: nothing of it runs until it is told to ({@link EarlyPage}).
+     */
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface", "JavascriptInterface"})
+    static WebView newPage(Context context, Object app, Runnable fail, @Nullable Runnable loaded, boolean waits) {
+        // Remote debugging only on the Android emulator (ro.kernel.qemu), never on a phone: the
+        // development loop drives and screenshots the editor through Chrome DevTools.
+        // On a phone only in a debug run, switched on from a computer for this boot:
+        //   adb shell setprop debug.morphe.ve 1
+        // The page then also records every frame (window.__trace, app-pre.js) and logs it (trace below).
+        if (isEmulator() || debugRun()) WebView.setWebContentsDebuggingEnabled(true);
+        WebView web = new WebView(context);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setTextZoom(100);
+        // Android's WebView draws no text smaller than 8 px by default; the editor's small story phones use 6 to 7.5 px
+        // text, which then came out wider on the phone than in the preview and wrapped ("Search settings" in Show
+        // settings search history). With no minimum the phone draws exactly what the preview draws.
+        s.setMinimumFontSize(1);
+        s.setMinimumLogicalFontSize(1);
+        web.addJavascriptInterface(app, "MorpheApp");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return serve(request.getUrl().toString(), waits);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return !request.getUrl().toString().startsWith(ORIGIN); // no navigation away
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (loaded != null) loaded.run();
+            }
+
+            // The page itself could not load: back to the regular list, saying why.
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request != null && request.isForMainFrame()) fail.run();
+            }
+
+            // The WebView's renderer crashed or was killed: same, and YouTube keeps running.
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                fail.run();
+                return true;
+            }
+        });
+        return web;
+    }
+
+    /** What the status bar, the navigation bar, a cutout and the keyboard cover, on each side. */
+    static Rect bars(WindowInsets insets) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            return new Rect(i.left, i.top, i.right, i.bottom);
+        }
+        return new Rect(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
     }
 
     @Override
@@ -412,7 +443,8 @@ final class WebEditorDialog extends Dialog {
         presentationPending = true;
         // the first editor since YouTube started (a cold WebView) draws more frames out of sight: entry4 filmed its
         // one remaining undrawn frame there
-        afterPresented(then, coldStart ? PRESENTED_FRAMES_COLD : PRESENTED_FRAMES);
+        // (over the empty screen an undrawn frame is not seen: it has the same colour)
+        afterPresented(then, !MenuPicture.shown() ? 1 : coldStart ? PRESENTED_FRAMES_COLD : PRESENTED_FRAMES);
     }
 
     private void afterPresented(Runnable then, int frames) {
@@ -468,11 +500,61 @@ final class WebEditorDialog extends Dialog {
             win.setAttributes(lp);
         }
         web.evaluateJavascript("window.morpheEnter && window.morpheEnter()", null);
+        if (MenuPicture.shown()) {
+            MenuPicture.passTap(web);
+            root.postDelayed(() -> MenuPicture.takeOff(backdrop), PICTURE_OFF_MS); // (under the editor by then: two windows, two clocks)
+        }
         // The page tells when its motion has ended (Bridge.entered); this timer is the fallback, whichever comes first runs.
         root.postDelayed(this::settleAfterEnter, ENTER_MS + 30);
+        root.postDelayed(this::letBarsGo, BARS_HOLD_MS);
     }
 
+    /**
+     * The bars' room of the last visit (keptBars), used until the opening is over; null: the room Android tells. The menu
+     * fits its cards to the page's height, so a room that changes while the editor opens moves the whole menu up and down
+     * again: a phone that hides its gesture bar can still tell a new window of the bar first, and one whose status bar is
+     * higher than its cutout moves everything while that bar is missing.
+     */
+    @Nullable private Rect barsHeld;
+    private static final long BARS_HOLD_MS = 1200;
+    private static final String BARS = "menu_bars";
+
+    @Nullable
+    static Rect keptBars(Activity activity) {
+        String kept = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(BARS + MenuPicture.screen(activity), null);
+        return kept == null ? null : Rect.unflattenFromString(kept);
+    }
+
+    /** The opening is over: the bars' room follows Android again, and is kept for the next opening. */
+    private void letBarsGo() {
+        if (destroyed) return;
+        barsHeld = null;
+        root.requestApplyInsets();
+        WindowInsets now = root.getRootWindowInsets();
+        // (not with a keyboard up, which counts as a bar)
+        if (now == null || Build.VERSION.SDK_INT >= 30 && now.isVisible(WindowInsets.Type.ime())) return;
+        activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(BARS + MenuPicture.screen(activity), bars(now).flattenToString()).apply();
+    }
+
+    private static final long PICTURE_OFF_MS = 300;
     private boolean enterSettled;
+    /** When a finger last touched the editor. */
+    private volatile long touchedAt;
+    /** This touch began on the menu's picture. */
+    private boolean onPicture;
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        touchedAt = e.getEventTime();
+        // on the menu's picture, seen through this window: the page gets the tap once it is in, so that a
+        // card never opens out of sight
+        if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) onPicture = !revealed && MenuPicture.shown();
+        if (!onPicture) return super.dispatchTouchEvent(e);
+        MenuPicture.touch(root, e);
+        if (revealed) MenuPicture.passTap(web);
+        return true;
+    }
 
     private void settleAfterEnter() {
         if (destroyed || !revealed || enterSettled) return;
@@ -492,7 +574,7 @@ final class WebEditorDialog extends Dialog {
     // ------------------------------------------------------------------ files
 
     @Nullable
-    private static WebResourceResponse serve(String url) {
+    private static WebResourceResponse serve(String url, boolean waits) {
         if (!url.startsWith(ORIGIN)) {
             // No network from inside YouTube's settings.
             return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", null, new ByteArrayInputStream(new byte[0]));
@@ -506,7 +588,9 @@ final class WebEditorDialog extends Dialog {
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, new ByteArrayInputStream(new byte[0]));
         }
         try {
-            return new WebResourceResponse(mime(path), "utf-8", new ByteArrayInputStream(unpack(parts)));
+            byte[] file = unpack(parts);
+            if (waits && path.equals("index.html")) file = EarlyPage.held(new String(file, "UTF-8")).getBytes("UTF-8");
+            return new WebResourceResponse(mime(path), "utf-8", new ByteArrayInputStream(file));
         } catch (Exception ex) {
             Logger.printException(() -> "Visual editor: could not unpack " + url, ex);
             return null;
@@ -537,7 +621,7 @@ final class WebEditorDialog extends Dialog {
     // ------------------------------------------------------------------ bridge
 
     /** Called from the page's JavaScript thread: anything touching views goes to the main thread. */
-    private final class Bridge {
+    final class Bridge {
         /**
          * Live values, YouTube version and metadata. A setting whose value can't be read is left
          * out (the page then hides it); if nothing can be read, returns "" and the page goes back
@@ -546,6 +630,7 @@ final class WebEditorDialog extends Dialog {
         @JavascriptInterface
         public String state() {
             try {
+                metaRead.await();
                 JSONObject values = new JSONObject();
                 // (a copy: this runs on the bridge's thread, and Morphe sorts and adds to its list on the main one)
                 for (Setting<?> s : new java.util.ArrayList<>(Setting.allLoadedSettings())) {
@@ -569,6 +654,8 @@ final class WebEditorDialog extends Dialog {
                 out.put("ytDark", ytDark);
                 // the colour behind everything, which the page wears from its first paint (app-pre.js)
                 out.put("backdrop", String.format("#%06x", backdrop & 0xFFFFFF));
+                // the menu's picture is on the screen already: the page comes in under it, without a motion
+                out.put("picture", MenuPicture.shown());
                 String accent = systemAccent(activity);
                 if (accent != null) out.put("accent", accent);
                 JSONObject device = deviceInfo(activity);
@@ -767,6 +854,15 @@ final class WebEditorDialog extends Dialog {
         @JavascriptInterface
         public String available() {
             return LiveSettings.available().toString();
+        }
+
+        /** The menu rests, and what it looks like; "": the menu left does not look like its kept picture ({@link MenuPicture#take}). */
+        @JavascriptInterface
+        public void menuLook(String look) {
+            long now = touchedAt;
+            Utils.runOnMainThread(() -> {
+                if (!destroyed && revealed) MenuPicture.take(activity, getWindow(), look, () -> touchedAt == now);
+            });
         }
 
         /** The page's entering motion has ended (app-post.js morpheEnter). */
@@ -1418,6 +1514,8 @@ final class WebEditorDialog extends Dialog {
     }
 
     private boolean destroyed;
+    /** Editors made and not closed yet. */
+    static int open;
 
     /** Closes the editor together with the Morphe settings screen, without showing the list. */
     private void leaveSettings() {
@@ -1533,6 +1631,7 @@ final class WebEditorDialog extends Dialog {
     public void dismiss() {
         activity.getApplication().unregisterActivityLifecycleCallbacks(life);
         uncover();
+        MenuPicture.takeOff(backdrop);
         unregisterPredictiveBack();
         messagesBack();
         mirror.revealAll(); // a Morphe dialog the page was showing is Morphe's again, never left unseen
@@ -1543,6 +1642,7 @@ final class WebEditorDialog extends Dialog {
         }
         if (destroyed) return;
         destroyed = true;
+        open--;
         try {
             web.stopLoading();
             web.destroy();
@@ -1593,8 +1693,8 @@ final class WebEditorDialog extends Dialog {
         return dark ? 0xFF0F0F0F : 0xFFFFFFFF;
     }
 
-    /** Where the page's last colour is kept per theme (two ints). */
-    private static final String PREFS = "morphe_visual_editor_entry";
+    /** Where the page's last colour is kept per theme (two ints), and what the menu's picture looks like (MenuPicture). */
+    static final String PREFS = "morphe_visual_editor_entry";
 
     static boolean isYouTubeDark(Activity activity) {
         try {

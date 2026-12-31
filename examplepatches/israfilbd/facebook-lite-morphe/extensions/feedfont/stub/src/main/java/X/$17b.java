@@ -1,8 +1,6 @@
 package X;
 
-/** X.17b: rasterized glyph (atlas + slot). */
+/** X.17b: atlas slot. A01 = left, A03 = top, A02 = right, A00 = bottom. */
 public final class $17b {
-    public $17b($17Y atlas, $17a slot) {
-        throw new UnsupportedOperationException();
-    }
+    public int A00, A01, A02, A03;
 }

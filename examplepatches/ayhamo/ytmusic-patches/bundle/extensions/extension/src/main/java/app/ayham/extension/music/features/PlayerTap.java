@@ -26,6 +26,9 @@ public final class PlayerTap {
     private static final String TAG = "Ayham";
     private static final String FORMAT_CLASS = "bnb";
     private static final List<WeakReference<Object>> players = new ArrayList<>();
+    /** patch_getPlaybackState, looked up once per player class (asked on every tick); guarded by players. */
+    private static Class<?> stateOf;
+    private static Method stateGet;
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static List<Field> path;
     private static String last = "";
@@ -144,8 +147,12 @@ public final class PlayerTap {
                     players.remove(i);
                     continue;
                 }
-                Method state = p.getClass().getMethod("patch_getPlaybackState");
-                if ((int) state.invoke(p) == 3) return p;
+                Class<?> k = p.getClass();
+                if (k != stateOf) {
+                    stateGet = k.getMethod("patch_getPlaybackState");
+                    stateOf = k;
+                }
+                if ((int) stateGet.invoke(p) == 3) return p;
             }
         }
         return null;

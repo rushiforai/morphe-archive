@@ -65,30 +65,25 @@ final class GboardPatchesRestoreResultFeature
                     summaryRows));
         }
 
-        // Action section: Restart Gboard + Toggle technical key-by-key details (unified accented cards)
-        List<GboardPatchesSettingsContract.Row> actionRows = new ArrayList<>();
-        actionRows.add(GboardBackupActionCardFactory.create(
-                text(R.string.gboard_patches_backup_restart_gboard_title),
-                text(R.string.gboard_patches_backup_restart_gboard_summary),
-                true,
-                () -> GboardPatchesSettingsContract.requestTargetRestart(host)));
+        // Toggle technical key-by-key details card
         if (!result.getModules().isEmpty()) {
-            actionRows.add(GboardBackupActionCardFactory.create(
-                    text(showTechnicalDetails
-                            ? R.string.gboard_patches_backup_hide_details
-                            : R.string.gboard_patches_backup_show_details),
+            List<GboardPatchesSettingsContract.Row> detailToggleRows = Collections.singletonList(
+                    GboardBackupActionCardFactory.create(
+                            text(showTechnicalDetails
+                                    ? R.string.gboard_patches_backup_hide_details
+                                    : R.string.gboard_patches_backup_show_details),
+                            null,
+                            true,
+                            () -> {
+                                showTechnicalDetails = !showTechnicalDetails;
+                                GboardPatchesSettingsContract.refresh(host);
+                            }));
+            sections.add(new GboardPatchesSettingsContract.Section(
                     null,
-                    true,
-                    () -> {
-                        showTechnicalDetails = !showTechnicalDetails;
-                        GboardPatchesSettingsContract.refresh(host);
-                    }));
+                    null,
+                    GboardPatchesSettingsContract.SectionStyle.DEFAULT,
+                    detailToggleRows));
         }
-        sections.add(new GboardPatchesSettingsContract.Section(
-                text(R.string.gboard_patches_backup_restore_result_title),
-                null,
-                GboardPatchesSettingsContract.SectionStyle.DEFAULT,
-                actionRows));
 
         // Expand technical key-by-key details when requested OR automatically for failed modules
         for (GboardPatchesBackupManager.ModuleResult module : result.getModules()) {
@@ -117,9 +112,19 @@ final class GboardPatchesRestoreResultFeature
                     rows));
         }
 
+        GboardPatchesSettingsContract.CommandRow restartAction =
+                new GboardPatchesSettingsContract.CommandRow(
+                        text(R.string.gboard_patches_backup_restart_gboard_title),
+                        text(R.string.gboard_patches_backup_restart_gboard_summary),
+                        true,
+                        () -> GboardPatchesSettingsContract.requestTargetRestart(host));
+
         return new GboardPatchesSettingsContract.Screen(
                 getEntryTitle(), "Gboard", getEntryTitle(), null,
-                status, sections);
+                status, sections,
+                GboardPatchesSettingsContract.RefreshPolicy.none(),
+                GboardPatchesSettingsContract.PanelStyle.FLAT,
+                restartAction);
     }
 
     private String overallSummary() {

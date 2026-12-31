@@ -59,7 +59,9 @@ val dexBackupExtension = tasks.register("dexBackupExtension") {
 }
 
 dependencies {
-    backupAndroidStubs("com.google.android:android:4.1.1.4") { isTransitive = false }
+    // School Planner requires API 23. Compile against its JobScheduler and Keystore APIs
+    // without requiring a local Android SDK or bundling framework classes.
+    backupAndroidStubs("org.robolectric:android-all:6.0.1_r3-robolectric-r1") { isTransitive = false }
     testImplementation(files(compileBackupExtension))
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)

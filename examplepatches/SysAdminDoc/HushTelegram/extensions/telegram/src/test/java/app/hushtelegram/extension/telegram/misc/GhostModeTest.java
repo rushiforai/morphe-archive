@@ -8,17 +8,22 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.telegram.tgnet.RequestDelegate;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
 import org.telegram.tgnet.tl.TL_stories;
+import org.telegram.ui.LaunchActivity;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -37,6 +42,7 @@ import app.hushtelegram.extension.shared.settings.PauseForTests;
 import app.hushtelegram.extension.shared.settings.SettingReadsForTests;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
 import app.hushtelegram.extension.telegram.settings.Settings;
+import app.hushtelegram.extension.telegram.settings.SettingsEntry;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -374,6 +380,7 @@ public class GhostModeTest {
         sent.signedIn.addAll(Arrays.asList(0, 2));
         GhostMode.onTelegramStart();
         Utils.awaitBackgroundTasksForTests();
+        mainScreenShown();
         assertTrue("off at launch should send nothing", sent.requests.isEmpty());
 
         // Watcher was registered at start, so turning both on sends every signed-in account offline.
@@ -382,13 +389,88 @@ public class GhostModeTest {
         idle();
         assertEquals(Arrays.asList(0, 2), sent.accounts);
 
-        // Starting with both already on sends every signed-in account offline right away.
+        // Starting with both already on sends every signed-in account offline once the main screen shows.
         sent.requests.clear();
         sent.accounts.clear();
         GhostMode.onTelegramStart();
         Utils.awaitBackgroundTasksForTests();
+        mainScreenShown();
         assertEquals(Arrays.asList(0, 2), sent.accounts);
         for (Object request : sent.requests) assertTrue(((TL_account.updateStatus) request).offline);
+    }
+
+    /**
+     * #175: Telegram reads its accounts while its main screen is created, after the application has
+     * started, so at start the list is empty and the accounts go offline only once that screen shows.
+     */
+    @Test public void aStartWithGhostModeOnSendsTheAccountsOfflineOnceTelegramHasReadThem() throws Exception {
+        Settings.GHOST_MODE.save(true);
+        Settings.GHOST_ONLINE.save(true);
+        GhostMode.onTelegramStart();
+        Utils.awaitBackgroundTasksForTests();
+        otherScreenShown();
+        assertTrue("sent before Telegram read its accounts", sent.requests.isEmpty());
+
+        sent.signedIn.addAll(Arrays.asList(0, 2));
+        mainScreenShown();
+        assertEquals(Arrays.asList(0, 2), sent.accounts);
+        for (Object request : sent.requests) assertTrue(((TL_account.updateStatus) request).offline);
+        assertTrue(HookStatus.report().toString(),
+                HookStatus.report().get(0).endsWith("Counted: accounts sent offline 2"));
+
+        // Coming back to the main screen later sends nothing more.
+        mainScreenShown();
+        assertEquals(2, sent.requests.size());
+    }
+
+    /**
+     * An empty account list at start must not end the launch path silently (#175): it's counted, and
+     * the next time the main screen shows tries again.
+     */
+    @Test public void noSignedInAccountWhenTheMainScreenShowsIsCountedAndTriedAgain() throws Exception {
+        Settings.GHOST_MODE.save(true);
+        Settings.GHOST_ONLINE.save(true);
+        GhostMode.onTelegramStart();
+        Utils.awaitBackgroundTasksForTests();
+        mainScreenShown();
+        assertTrue(sent.requests.isEmpty());
+        assertTrue(HookStatus.report().toString(), HookStatus.report().stream()
+                .anyMatch(row -> row.contains("Counted: no signed-in account to send offline 1")));
+
+        sent.signedIn.add(1);
+        mainScreenShown();
+        assertEquals(Collections.singletonList(1), sent.accounts);
+    }
+
+    /** With Ghost mode off when the main screen first shows, nothing goes and nothing is counted. */
+    @Test public void aStartWithGhostModeOffSendsNothingAtTheMainScreen() throws Exception {
+        sent.signedIn.add(0);
+        GhostMode.onTelegramStart();
+        Utils.awaitBackgroundTasksForTests();
+        mainScreenShown();
+        assertTrue(sent.requests.isEmpty());
+        assertTrue(HookStatus.report().toString(), HookStatus.report().stream().noneMatch(row -> row.contains("Counted")));
+    }
+
+    /** Telegram's main screen coming to the front, the way the lifecycle watcher sees it. */
+    private static void mainScreenShown() throws Exception {
+        screenShown(LaunchActivity.class);
+    }
+
+    private static void otherScreenShown() throws Exception {
+        screenShown(Activity.class);
+    }
+
+    private static void screenShown(Class<? extends Activity> kind) throws Exception {
+        ActivityController<? extends Activity> screen = Robolectric.buildActivity(kind).setup();
+        SettingsEntry.OpenWhenResumed watcher = new SettingsEntry.OpenWhenResumed();
+        try {
+            watcher.onActivityResumed(screen.get());
+            Utils.awaitBackgroundTasksForTests();
+        } finally {
+            watcher.onActivityPaused(screen.get());
+            screen.pause().stop().destroy();
+        }
     }
 
     @Test public void coldStartRequestOnBackgroundThreadWaitsForSettingsReadiness() throws Exception {

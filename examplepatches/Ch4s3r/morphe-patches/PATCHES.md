@@ -1,6 +1,16 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0** (`main`) · **3 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.3.0** (`main`) · **5 patches** across **5 apps** · back to [README](README.md)
+
+---
+
+## Beeper (com.beeper.android)
+
+**Supported versions:** `4.66.2`
+
+| Patch | Details |
+|---|---|
+| **Unlock merged chats** | Removes the free-tier limit on how many chats can be merged, so chat merging is unrestricted. |
 
 ---
 
@@ -21,6 +31,16 @@
 | Patch | Details |
 |---|---|
 | **Remove GDPR consent popup** | Stops the Google UMP / GDPR consent dialog from appearing on launch so the app opens straight to the menu. Reports consent as already obtained; client-side only. |
+
+---
+
+## Recipe Keeper (com.tudorspan.recipekeeper)
+
+**Supported versions:** `3.46.1.0`
+
+| Patch | Details |
+|---|---|
+| **Unlock Recipe Keeper Pro** | Unlocks all Pro features (unlimited recipes and cross-device sync) by forcing the licensing checks in RecipeKeeper.Core to report a Pro licence. For testing on your own device. |
 
 ---
 

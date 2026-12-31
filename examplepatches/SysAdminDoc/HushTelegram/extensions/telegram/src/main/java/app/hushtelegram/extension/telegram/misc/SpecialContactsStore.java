@@ -14,6 +14,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -259,6 +261,36 @@ final class SpecialContactsStore {
         new AtomicFile(fileOf(account, id)).delete();
         reindex();
         return true;
+    }
+
+    /**
+     * What a duress passcode clears: everyone [accounts] tracks and their files, or everyone and
+     * the whole folder when [accounts] is null. Done in place, so a hook holding this store finds
+     * nobody rather than writing someone back. False when a file stayed.
+     */
+    synchronized boolean forget(List<Integer> accounts) {
+        boolean gone = true;
+        if (accounts == null) {
+            people.clear();
+            gone = deleteTree(root);
+        } else {
+            for (int account : accounts) {
+                if (!validAccount(account)) continue;
+                people.remove(account);
+                gone &= deleteTree(new File(root, Integer.toString(account)));
+            }
+        }
+        reindex();
+        return gone;
+    }
+
+    /** Deletes [file] and what's in it, without following a link out of it. False when something stayed. */
+    private static boolean deleteTree(File file) {
+        if (!Files.isSymbolicLink(file.toPath())) {
+            File[] children = file.listFiles();
+            if (children != null) for (File child : children) deleteTree(child);
+        }
+        return file.delete() || Files.notExists(file.toPath(), LinkOption.NOFOLLOW_LINKS);
     }
 
     /** Empties a person's history and keeps tracking them. False when they aren't tracked or it couldn't be saved. */

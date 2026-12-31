@@ -192,6 +192,8 @@ val muteAllNotificationsPatch = patch(
     description = "Blocks @All and forced notifications in muted group chats, configurable per group in the group options.",
     default = true,
 ) {
+    category("Notifications")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

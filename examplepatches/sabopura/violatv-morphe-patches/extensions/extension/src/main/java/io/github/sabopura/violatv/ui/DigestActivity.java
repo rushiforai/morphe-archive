@@ -31,6 +31,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import io.github.sabopura.violatv.appearance.CustomFonts;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.watch.Digest;
@@ -81,6 +82,7 @@ public final class DigestActivity extends Activity {
             scroll.addView(page);
             root.addView(scroll);
             setContentView(root);
+        CustomFonts.watch(root);
             getWindow().setStatusBarColor(palette.background);
             getWindow().setNavigationBarColor(palette.background);
             SettingsActivity.barIcons(getWindow(), palette.dark, Build.VERSION.SDK_INT);

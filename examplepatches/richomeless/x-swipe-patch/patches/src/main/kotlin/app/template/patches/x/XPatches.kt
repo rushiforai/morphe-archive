@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.resourcePatch
@@ -25,6 +26,7 @@ private const val AMBIENT_CLASS = "Lapp/template/extension/xswipe/AmbientGlow"
 private const val ORIENTATION_CLASS = "Lapp/template/extension/xswipe/OrientationFollow"
 private const val AUDIO_BYPASS_CLASS = "Lapp/template/extension/xswipe/AudioFocusBypass;"
 private const val AUDIO_DUCK_CLASS = "Lapp/template/extension/xswipe/AudioDuck;"
+private const val DUCK_SPACES_CLASS = "Lapp/template/extension/xswipe/DuckSpaces;"
 private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 private const val SETTINGS_CLASS = "Lapp/template/extension/xswipe/SwipeSettings;"
 private const val PIKO_SETTINGS_REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsRegistry;"
@@ -40,6 +42,7 @@ internal val COMPATIBILITY_X = Compatibility(
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x000000,
     targets = listOf(
+        AppTarget(version = "12.54.3-prod.01"),
         AppTarget(version = "12.53.0-prod.01")
     )
 )
@@ -208,7 +211,7 @@ val ambientModePatch = patch(
     description = "Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
     default = false
 ) {
-    category("Video & audio")
+    category("Xperimental")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch)
@@ -405,11 +408,11 @@ private object LeaseReleaseFingerprint : Fingerprint(
 
 @Suppress("unused")
 val duckOtherAudioPatch = patch(
-    name = "Duck other audio",
-    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes.",
+    name = "Background audio fades",
+    description = "When an X video plays, audio from other apps (YouTube, Spotify) fades down instead of stopping. Needs those apps set to ignore \"audio focus\"; without that, Android stops them completely when the video starts.",
     default = false
 ) {
-    category("Video & audio")
+    category("Xperimental")
     compatibleWith(COMPATIBILITY_X)
 
     dependsOn(xExtensionPatch)
@@ -795,16 +798,24 @@ val loginTokenPatch = patch(
     }
 }
 
-/** One row of participant avatars in a Space, X 12.53.0-prod.01. */
-private object SpacesRowFingerprint : Fingerprint(
-    definingClass = "Lcom/x/spaces/ui/room/b;",
-    returnType = "V",
-    parameters = listOf(
-        "Ljava/util/List;", "I", "Z", "Z", "Ljava/lang/Long;", "Z",
-        "Lkotlin/jvm/functions/Function1;", "Lkotlinx/coroutines/flow/j;", "Ljava/lang/String;",
-        "Landroidx/compose/ui/Modifier;", "Landroidx/compose/runtime/Composer;", "I", "I",
-    ),
-)
+/**
+ * One row of participant avatars in a Space. In 12.53 it lives in
+ * com.x.spaces.ui.room.b with a flow/j parameter; in 12.54.3 R8 moved it to
+ * mlkit_vision_common.o6 with flow/k, so it is matched by shape.
+ */
+private fun MutableMethod.isSmoothSpacesRowMethod(): Boolean {
+    val parameters = parameterTypes.map { it.toString() }
+    return returnType == "V" && parameters.size == 13 &&
+        parameters[0] == "Ljava/util/List;" && parameters[1] == "I" &&
+        parameters[2] == "Z" && parameters[3] == "Z" &&
+        parameters[4] == "Ljava/lang/Long;" && parameters[5] == "Z" &&
+        parameters[6] == "Lkotlin/jvm/functions/Function1;" &&
+        parameters[7].startsWith("Lkotlinx/coroutines/flow/") &&
+        parameters[8] == "Ljava/lang/String;" &&
+        parameters[9] == "Landroidx/compose/ui/Modifier;" &&
+        parameters[10] == "Landroidx/compose/runtime/Composer;" &&
+        parameters[11] == "I" && parameters[12] == "I"
+}
 
 private const val SPACE_SLIDE_CLASS = "Lapp/template/extension/xswipe/SpaceSlide;"
 
@@ -820,7 +831,12 @@ val smoothSpacesPatch = patch(
     dependsOn(xExtensionPatch)
 
     execute {
-        val method = SpacesRowFingerprint.method
+        val oldRoom = mutableClassDefBy("Lcom/x/spaces/ui/room/b;")
+        val is1253 = oldRoom.methods.any { it.isSmoothSpacesRowMethod() }
+        val room = if (is1253) oldRoom else mutableClassDefBy(
+            "Lcom/google/android/gms/internal/mlkit_vision_common/o6;"
+        )
+        val method = room.methods.first { it.isSmoothSpacesRowMethod() }
         val instructions = method.implementation!!.instructions.toList()
         // The call that draws one cell: its first parameter is the participant, its seventh
         // the cell's Modifier.
@@ -849,7 +865,7 @@ private const val SPACE_ORDER_CLASS = "Lapp/template/extension/xswipe/SpaceOrder
 @Suppress("unused")
 val speakerOrderPatch = patch(
     name = "Open mics first",
-    description = "Experimental: in a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts.",
+    description = "In a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts.",
     default = true
 ) {
     category("Spaces")
@@ -860,7 +876,18 @@ val speakerOrderPatch = patch(
     execute {
         var hooked = 0
         // The room and its sheet split the participant list into rows with chunked().
-        for (method in mutableClassDefBy("Lcom/x/spaces/ui/room/b;").methods) {
+        // 12.53: both calls in room/b. 12.54.3: o6 (sheet grid) and e6 (room).
+        val oldRoom = mutableClassDefBy("Lcom/x/spaces/ui/room/b;")
+        val is1253 = oldRoom.methods.any { it.isSmoothSpacesRowMethod() }
+        val gridClasses = if (is1253) {
+            listOf(oldRoom)
+        } else {
+            listOf(
+                mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/o6;"),
+                mutableClassDefBy("Lcom/google/android/gms/internal/mlkit_vision_common/e6;"),
+            )
+        }
+        for (gridClass in gridClasses) for (method in gridClass.methods) {
             val instructions = method.implementation?.instructions?.toList() ?: continue
             for (index in instructions.indices.reversed()) {
                 val instruction = instructions[index]
@@ -882,7 +909,7 @@ val speakerOrderPatch = patch(
                 hooked++
             }
         }
-        check(hooked > 0) { "Open mics first: participant list not found" }
+        check(hooked == 2) { "Open mics first: participant list not found" }
     }
 }
 
@@ -966,7 +993,8 @@ private object BlurLevelFingerprint : Fingerprint(
     ),
 )
 
-/* Disabled 2026-12-24 at user request; hidden from Morphe list, kept for possible revival.
+/* Nearly horizontal swipe switches home timelines.
+   Disabled 2026-12-24 at user request; hidden from Morphe list, kept for possible revival.
 @Suppress("unused")
 val forceProgressiveBlurPatch = patch(
     name = "Force progressive blur",
@@ -1006,3 +1034,237 @@ val forceProgressiveBlurPatch = patch(
     }
 }
 */
+
+
+// Spaces listener playback is HLS through a dedicated ExoPlayer handed to
+// com.x.spaces.audio.c (classes13); video audibility flips go through
+// com.x.media.playback.audiofocus.j (classes2). Names are X 12.53 obfuscation.
+private object SpacesPlayerCreatedFingerprint : Fingerprint(
+    definingClass = "Lcom/x/spaces/audio/c;",
+    name = "h",
+    returnType = "V",
+    parameters = listOf("Landroidx/media3/exoplayer/j0;"),
+)
+
+private object SpacesPlayerReleasedFingerprint : Fingerprint(
+    definingClass = "Lcom/x/spaces/audio/c;",
+    name = "d",
+    returnType = "V",
+    parameters = listOf("Landroidx/media3/exoplayer/j0;"),
+)
+
+private object VideoAudibleFingerprint : Fingerprint(
+    definingClass = "Lcom/x/media/playback/audiofocus/j;",
+    name = "b",
+    returnType = "V",
+    parameters = listOf("Lcom/x/media/playback/audiofocus/d;", "Z"),
+)
+
+private object VideoTrackerGoneFingerprint : Fingerprint(
+    definingClass = "Lcom/x/media/playback/audiofocus/j;",
+    name = "c",
+    returnType = "V",
+    parameters = listOf("Lcom/x/media/playback/audiofocus/d;"),
+)
+
+// Persistent video-settings component. Its class name moved between
+// releases (settings/persistent/c in 12.53, .../d in 12.54.3, and the first
+// parameter's holder playback/b -> playback/a), so it is matched by
+// constructor shape plus the muted-preference string, not by class name.
+private object PersistentVideoSettingsFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf(
+        "Lcom/x/media/playback/",
+        "Lcom/arkivanov/decompose/e;",
+        "Lcom/x/common/api/q;",
+        "Lcom/x/media/playback/fs/a;",
+        "Lcom/x/media/playback/settings/persistent/j;",
+        "Ljava/lang/Boolean;",
+    ),
+    filters = listOf(
+        app.morphe.patcher.string("persistent_video_settings_muted")
+    ),
+)
+
+@Suppress("unused")
+val duckSpacesForVideoPatch = patch(
+    name = "Quiet Space, video unmuted",
+    description = "While you listen to a Space, a video opens unmuted and the Space lowers to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
+    default = true
+) {
+    category("Spaces")
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        SpacesPlayerCreatedFingerprint.method.addInstructions(
+            0,
+            "invoke-static {p1}, $DUCK_SPACES_CLASS->registerSpacesPlayer(Ljava/lang/Object;)V"
+        )
+        SpacesPlayerReleasedFingerprint.method.addInstructions(
+            0,
+            "invoke-static {p1}, $DUCK_SPACES_CLASS->unregisterSpacesPlayer(Ljava/lang/Object;)V"
+        )
+        VideoAudibleFingerprint.method.addInstructions(
+            0,
+            "invoke-static {p1, p2}, $DUCK_SPACES_CLASS->onVideoAudible(Ljava/lang/Object;Z)V"
+        )
+        VideoTrackerGoneFingerprint.method.addInstructions(
+            0,
+            "invoke-static {p1}, $DUCK_SPACES_CLASS->onVideoTrackerGone(Ljava/lang/Object;)V"
+        )
+
+        // Auto-unmute in a Space: the settings component seeds its initial
+        // muted state with `if (isInSpace) muted = true else ...`, ignoring
+        // the saved/explicit value. Flip that one constant to false so the
+        // video opens unmuted; the audible flip above then ducks the Space.
+        // Verified identical in 12.53 and 12.54.3 (26 registers, 7 ins):
+        //   iget-object v12, v1, playback/<holder>;.f:flow/<...>;
+        //   ... getValue/Boolean.booleanValue -> v12
+        //   if-eqz v12, +4 ; const/4 v13, 1 ; goto <seed state>
+        // The register is read back from the instruction, not assumed.
+        val settings = PersistentVideoSettingsFingerprint.method
+        val instructions = settings.implementation!!.instructions.toList()
+        val mutedTrue = instructions.indices.filter { index ->
+            index in 8 until instructions.lastIndex &&
+                instructions[index - 1].opcode ==
+                    com.android.tools.smali.dexlib2.Opcode.IF_EQZ &&
+                instructions[index].opcode ==
+                    com.android.tools.smali.dexlib2.Opcode.CONST_4 &&
+                (instructions[index] as?
+                    com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction)
+                    ?.narrowLiteral == 1 &&
+                instructions[index + 1].opcode ==
+                    com.android.tools.smali.dexlib2.Opcode.GOTO &&
+                (index - 8 until index).any { j ->
+                    val field = (instructions[j] as? ReferenceInstruction)?.reference as?
+                        com.android.tools.smali.dexlib2.iface.reference.FieldReference
+                    field?.name == "f" &&
+                        field.definingClass.startsWith("Lcom/x/media/playback/") &&
+                        field.type.startsWith("Lkotlinx/coroutines/flow/")
+                }
+        }
+        check(mutedTrue.size == 1) {
+            "Quiet Space, video unmuted: isInSpace muted=true branch " +
+                "not found exactly once in this X version"
+        }
+        val mutedRegister = (instructions[mutedTrue.single()] as
+            com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+        settings.replaceInstruction(mutedTrue.single(), "const/4 v$mutedRegister, 0x0")
+    }
+}
+
+private const val CLEAN_SHARE_CLASS = "Lapp/template/extension/xswipe/CleanShareLinks;"
+
+/**
+ * The function that appends the share-source code ("s=" plus the
+ * destination code: 19 for copy, 08 for WhatsApp, and so on) to a copied
+ * or externally shared link. It is a static helper merged into an
+ * obfuscated holder class whose name and method name move between
+ * releases (mlkit_vision_text_common/e0.i in 12.53,
+ * mlkit_vision_barcode/pf.q in 12.54.3), so it is matched by its stable
+ * signature - the destination enum keeps its real package - plus the
+ * "s=" string, which occurs in exactly this one method in both versions.
+ * Both the copy-link path and the external-share path call it.
+ */
+private object ShareSourceAppendFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Lcom/x/share/impl/attribution/k;",
+    ),
+    filters = listOf(
+        app.morphe.patcher.string("s=")
+    ),
+)
+
+@Suppress("unused")
+val cleanShareLinksPatch = patch(
+    name = "Clean share links",
+    description = "Copied and shared post links carry no tracking: X does not create an attributed share link that identifies you as the sharer, and no s= source code is added to the link.",
+    default = true
+) {
+    category("Interface")
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        // Force the share-attribution switch off at the same injection
+        // point as the glass patch, but reversed: X then takes its own
+        // attribution-off path and never asks the server for a tracked
+        // link. Unique label so all switch patches can be enabled together.
+        val forceFalse = """
+            invoke-static {p1}, $CLEAN_SHARE_CLASS->isDisabled(Ljava/lang/String;)Z
+            move-result v0
+            if-eqz v0, :xs_clean_share_not_disabled
+            const/4 v0, 0x0
+            return v0
+            :xs_clean_share_not_disabled
+            nop
+        """
+        FeatureSwitchGetBooleanFingerprint.method.addInstructions(0, forceFalse)
+        FeatureSwitchPeekBooleanFingerprint.method.addInstructions(0, forceFalse)
+
+        // The source-code append must not gain an early return: Piko's
+        // NewX custom-sharing-domain patch fingerprints this same method
+        // (getCode, "s=", concat, return) and requires exactly one
+        // return-object, so a second return fails its patching outright.
+        // Instead the four-part concat call right after the "s=" string
+        // is swapped in place for our helper with the identical
+        // signature, which returns only the link. The method's shape -
+        // instruction sequence and single return - is unchanged, so
+        // Piko's fingerprint still matches whichever bundle runs first,
+        // and its domain rewrite then applies to the cleaned link.
+        val append = ShareSourceAppendFingerprint.method
+        val instructions = append.implementation!!.instructions.toList()
+        val sourceKeyIndices = instructions.mapIndexedNotNull { index, instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as?
+                com.android.tools.smali.dexlib2.iface.reference.StringReference
+            index.takeIf { reference?.string == "s=" }
+        }
+        check(sourceKeyIndices.size == 1) {
+            "Clean share links: \"s=\" not found exactly once in the " +
+                "share-source append method in this X version"
+        }
+        val concatIndex = sourceKeyIndices.single() + 1
+        val concat = instructions.getOrNull(concatIndex)
+        val concatReference = (concat as? ReferenceInstruction)?.reference as? MethodReference
+        check(
+            concatReference != null &&
+                concatReference.returnType == "Ljava/lang/String;" &&
+                concatReference.parameterTypes.map { it.toString() } ==
+                List(4) { "Ljava/lang/String;" }
+        ) {
+            "Clean share links: four-part concat after \"s=\" not found " +
+                "in this X version"
+        }
+        val target = "$CLEAN_SHARE_CLASS->withoutSourceCode(" +
+            "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;" +
+            "Ljava/lang/String;)Ljava/lang/String;"
+        val replacement = when (concat) {
+            is FiveRegisterInstruction -> {
+                val registers = listOf(
+                    concat.registerC, concat.registerD, concat.registerE,
+                    concat.registerF, concat.registerG,
+                ).take(concat.registerCount)
+                check(registers.size == 4) {
+                    "Clean share links: concat register count is not 4"
+                }
+                "invoke-static { ${registers.joinToString(", ") { "v$it" }} }, $target"
+            }
+            is RegisterRangeInstruction -> {
+                check(concat.registerCount == 4) {
+                    "Clean share links: concat register count is not 4"
+                }
+                val first = concat.startRegister
+                val last = first + concat.registerCount - 1
+                "invoke-static/range { v$first .. v$last }, $target"
+            }
+            else -> error("Clean share links: concat is not an invoke in this X version")
+        }
+        append.replaceInstruction(concatIndex, replacement)
+    }
+}

@@ -39,8 +39,11 @@ private object RegisterScreenCaptureCallbacksFingerprint : Fingerprint(
             definingClass = "Landroid/app/Activity;",
             name = "registerScreenCaptureCallback",
         ),
-        string("android.permission.DETECT_SCREEN_RECORDING"),
+        // 593 moved the recording permission lookup to a separate method.
     ),
+    custom = { method, _ ->
+        method.definingClass == Android14ScreenCaptureCheckFingerprint.classDef.type
+    },
 )
 
 @Suppress("unused")

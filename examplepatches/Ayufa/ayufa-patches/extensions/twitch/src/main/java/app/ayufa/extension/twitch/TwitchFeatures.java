@@ -3,6 +3,7 @@ package app.ayufa.extension.twitch;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.SpannedString;
+import android.text.style.BackgroundColorSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StrikethroughSpan;
 
@@ -19,6 +20,7 @@ import java.util.Map;
 @SuppressWarnings("unused")
 public final class TwitchFeatures {
     private static final int DELETED_TEXT_COLOR = 0x99A0A8C0;
+    private static final int DELETED_HIGHLIGHT_COLOR = 0x33FF5252;
 
     private static final Map<String, Boolean> CLAIMED_IDS = Collections.synchronizedMap(
             new LinkedHashMap<String, Boolean>(32, 0.75f, true) {
@@ -59,6 +61,9 @@ public final class TwitchFeatures {
         SpannableStringBuilder sb = new SpannableStringBuilder(body);
         sb.setSpan(new StrikethroughSpan(), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.setSpan(new ForegroundColorSpan(DELETED_TEXT_COLOR), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (TwitchSettings.isHighlightDeletedMessagesEnabled()) {
+            sb.setSpan(new BackgroundColorSpan(DELETED_HIGHLIGHT_COLOR), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
         return new SpannedString(sb);
     }
 
@@ -69,12 +74,20 @@ public final class TwitchFeatures {
         if (start < sb.length()) {
             sb.setSpan(new StrikethroughSpan(), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             sb.setSpan(new ForegroundColorSpan(DELETED_TEXT_COLOR), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (TwitchSettings.isHighlightDeletedMessagesEnabled()) {
+                sb.setSpan(new BackgroundColorSpan(DELETED_HIGHLIGHT_COLOR), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
         }
         return sb;
     }
 
     public static boolean ignoreChatClears() {
         return TwitchSettings.isIgnoreChatClearsEnabled();
+    }
+
+    /** Bytecode hook: when enabled, keeps the real text of censored chat messages instead of stars. */
+    public static boolean revealCensoredMessages() {
+        return TwitchSettings.isRevealCensoredMessagesEnabled();
     }
 
     // -------------------------------------------------------------------------

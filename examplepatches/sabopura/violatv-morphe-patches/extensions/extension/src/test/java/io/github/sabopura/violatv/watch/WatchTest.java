@@ -33,7 +33,6 @@ import android.content.res.Resources;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
@@ -320,6 +319,30 @@ public class WatchTest {
         verify(notifications, never()).notify(anyString(), anyInt(), any());
         // Told all the same: allowing notifications later brings no backlog.
         assertTrue(store.getString(Seen.KEY, "").contains("g|42|overwatch"));
+        assertFalse(Guard.failed(Watch.FEATURE));
+    }
+
+    @Test
+    public void restoringPermissionAfterMoreThanFiveMatchesDoesNotSendABacklog() throws Exception {
+        String[] logins = new String[8];
+        org.json.JSONArray users = new org.json.JSONArray();
+        for (int i = 0; i < logins.length; i++) {
+            logins[i] = "viewer" + i;
+            users.put(new JSONObject().put("login", logins[i])
+                    .put("stream", new JSONObject().put("id", "s" + i).put("title", "chess")));
+        }
+        watching(logins);
+        Switches.list(Features.LIST_INTERFACE_WATCH_WORDS, "chess");
+        String answer = new JSONObject().put("data", new JSONObject().put("users", users)).toString();
+        try (MockedStatic<StitchedAds> gql = mockStatic(StitchedAds.class)) {
+            gql.when(() -> StitchedAds.fetchText(anyString(), anyString(), anyInt())).thenReturn(answer);
+            when(notifications.areNotificationsEnabled()).thenReturn(false);
+            Watch.look(app, () -> false);
+            assertTrue(store.getString(Seen.KEY, "").contains("w|s7|chess"));
+            when(notifications.areNotificationsEnabled()).thenReturn(true);
+            Watch.look(app, () -> false);
+        }
+        verify(notifications, never()).notify(anyString(), anyInt(), any());
         assertFalse(Guard.failed(Watch.FEATURE));
     }
 

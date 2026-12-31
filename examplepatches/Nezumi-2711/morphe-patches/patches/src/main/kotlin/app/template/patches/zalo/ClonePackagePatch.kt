@@ -160,6 +160,8 @@ val clonePackagePatch = patch(
     description = "Installs an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.",
     default = false,
 ) {
+    category("App & system")
+
     compatibleWith(cloneCompatibility)
     dependsOn(nativeSignaturePatch, clonePackageResources)
     clonePackageOption()

@@ -1,0 +1,37 @@
+--- androidx/viewpager/widget/ViewPager.smali
++++ androidx/viewpager/widget/ViewPager.smali
+@@ -782,6 +782,14 @@
+ 
+     if-eqz v5, :cond_46
+ 
++    move-object v5, v1
++
++    check-cast v5, Le/e/a/k3;
++
++    iget-object v5, v5, Le/e/a/k3;->k:Le/e/a/l3/g;
++
++    invoke-static {v4, v5}, Le/e/a/BookPage268;->bind(Ljava/lang/Object;Ljava/lang/Object;)V
++
+     instance-of v5, v4, Lcom/sauzask/nicoid/NicoidCommentListFragment;
+ 
+     if-eqz v5, :cond_3a
+@@ -852,6 +860,10 @@
+ 
+     move-result-object v5
+ 
++    iget-object v6, v4, Le/e/a/k3;->k:Le/e/a/l3/g;
++
++    invoke-static {v5, v6}, Le/e/a/BookPage268;->bind(Ljava/lang/Object;Ljava/lang/Object;)V
++
+     :try_start_6e
+     invoke-virtual {v5}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+ 
+@@ -992,6 +1004,8 @@
+     move-object p1, v5
+ 
+     check-cast p1, Lcom/sauzask/nicoid/NicoidNGListFragment;
++
++    invoke-static {p1, v4}, Le/e/a/LocalNgUi268;->bindPlayerOwner(Lcom/sauzask/nicoid/NicoidNGListFragment;Ljava/lang/Object;)V
+ 
+     iget-object v4, v4, Le/e/a/k3;->p:Le/e/a/v;
+ 

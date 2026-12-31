@@ -19,7 +19,6 @@
 package me.toidicakhia.extension.locket.account;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
@@ -27,10 +26,9 @@ import android.os.SystemClock;
 import java.util.ArrayList;
 import java.util.List;
 import kotlin.jvm.functions.Function0;
-import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.extra.LocketExtraEntry;
-import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.locket.ui.LocketModal;
 import org.json.JSONObject;
 
 /**
@@ -107,11 +105,7 @@ public final class LocketAccountWelcome {
         for (JSONObject entry : saved) {
             labels.add(LocketAccounts.label(entry));
         }
-        LocketUiKit.showIfAlive(activity, new AlertDialog.Builder(activity)
-                .setTitle(LocketStrings.t("locket.account_return"))
-                .setItems(labels.toArray(new String[0]), (dialog, which) ->
-                        LocketAccounts.confirmSwitch(activity, saved.get(which).optString("id")))
-                .setNegativeButton(LocketStrings.t("locket.account_stay"), null)
-                .create());
+        LocketModal.showMenu(activity, "locket.account_return", labels, "locket.account_stay",
+                which -> LocketAccounts.confirmSwitch(activity, saved.get(which).optString("id")));
     }
 }

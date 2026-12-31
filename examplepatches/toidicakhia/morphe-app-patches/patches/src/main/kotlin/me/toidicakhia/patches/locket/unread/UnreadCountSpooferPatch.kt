@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.literal
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainActivityOnResumeFingerprint
@@ -40,10 +41,12 @@ val locketUnreadCountSpoofPatch = patch(
             "invoke-static {p0}, $EXTENSION->initialize(Landroid/content/Context;)V")
         LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(1,
             "invoke-static {p0}, $EXTENSION->trackActivity(Landroid/app/Activity;)V")
-        LocketUnreadBottomPillFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {}, $EXTENSION->markApplied()V")
-            addInstruction(1, "invoke-static {p0}, $EXTENSION->spoofCount(I)I")
-            addInstruction(2, "move-result p0")
-        }
+        hookUnreadCount(LocketUnreadBottomPillFingerprint.matchSingle().method)
     }
+}
+
+internal fun hookUnreadCount(method: MutableMethod) = with(method) {
+    addInstruction(0, "invoke-static {}, $EXTENSION->markApplied()V")
+    addInstruction(1, "invoke-static/range {p0 .. p0}, $EXTENSION->spoofCount(I)I")
+    addInstruction(2, "move-result p0")
 }

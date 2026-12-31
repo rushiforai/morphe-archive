@@ -853,14 +853,17 @@ public final class LocketAlwaysOnFlash {
                 brightnessBoostApplied = false;
                 float restoreValue = savedBrightness;
                 savedBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
-                if (LocketSettings.CAMERA_BRIGHTNESS_BOOST.isActive()) {
-                    lp.screenBrightness = 1.0f;
-                } else {
-                    lp.screenBrightness = restoreValue;
-                }
+                lp.screenBrightness = restoreValue;
                 window.setAttributes(lp);
+                LocketBrightnessBoost.apply(activity);
                 LocketLogger.d(TAG, "Front brightness boost OFF (restored=" + lp.screenBrightness + ")");
             }
+        }
+    }
+
+    static boolean isFrontBrightnessOverrideActive() {
+        synchronized (BRIGHTNESS_LOCK) {
+            return brightnessBoostApplied;
         }
     }
 

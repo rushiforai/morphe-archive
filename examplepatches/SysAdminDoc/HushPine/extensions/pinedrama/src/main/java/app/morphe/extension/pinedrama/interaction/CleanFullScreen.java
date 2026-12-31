@@ -40,7 +40,9 @@ import java.util.WeakHashMap;
  * title and uploader that show for three seconds as each episode starts. The countdown is asked
  * for at one place and the hook there answers from the switch. The title is asked for as an
  * episode starts, and the viewer's one clean mode setter also swaps the title-only mode for the
- * fully clean one, so it can't come in by any other path either.
+ * fully clean one, so it can't come in by any other path either. Opening the viewer and each new
+ * episode also flash everything over the video for three seconds on the way to clean, which with
+ * the bars below kept hidden leaves the title and uploader showing, so only a tap keeps that.
  *
  * <p>In clear display, the bottom bar (close, episode picker, pause and speed), each video's
  * progress bar and Android's status and navigation bars. With those bars gone the window is
@@ -67,6 +69,8 @@ public final class CleanFullScreen {
     private static volatile Bar current;
     /** A finger is on the window's screen right now. Main thread only. */
     private static boolean fingerDown;
+    /** A tap on the full screen viewer is the one asking for its next flash. Main thread only. */
+    private static boolean tapShows;
 
     private CleanFullScreen() {}
 
@@ -104,6 +108,42 @@ public final class CleanFullScreen {
         return true;
     }
 
+    /** A tap on the full screen viewer is about to show what's over the video for a few seconds. */
+    public static void tapShowsControls() {
+        HookStatus.bound(FAMILY, "landscape tap");
+        tapShows = true;
+    }
+
+    /**
+     * The full screen viewer is about to show everything over the video for three seconds before
+     * going clean. Opening it, every new episode and coming back from comments or a share all ask
+     * for that, and with the switch on only a tap still gets it (#15, the title and uploader).
+     *
+     * @return true to go clean right away
+     */
+    public static boolean skipControlsFlash() {
+        HookStatus.bound(FAMILY, "landscape controls flash");
+        boolean tap = tapShows;
+        tapShows = false;
+        if (tap || !on()) return false;
+        Logger.printDebug(() -> "Clean full screen: no title and uploader before the video goes clean");
+        return true;
+    }
+
+    /**
+     * The full screen viewer's older controls, the ones PineDrama runs while its newer layout is
+     * off, have just seen the video start. They show the title and uploader as the viewer opens
+     * and each new episode starts, and fade them a few seconds later (#15).
+     *
+     * @return true to fade them now instead
+     */
+    public static boolean playModeNow() {
+        HookStatus.bound(FAMILY, "landscape video start");
+        if (!on()) return false;
+        Logger.printDebug(() -> "Clean full screen: the title and uploader fade as the video starts");
+        return true;
+    }
+
     /**
      * True while clear display runs with Android's status and navigation bars hidden. The window
      * is then taller than the shape PineDrama sizes its videos for, and its own sizing stretches
@@ -130,6 +170,7 @@ public final class CleanFullScreen {
     static void resetForTests() {
         current = null;
         fingerDown = false;
+        tapShows = false;
         WATCHED.clear();
     }
 

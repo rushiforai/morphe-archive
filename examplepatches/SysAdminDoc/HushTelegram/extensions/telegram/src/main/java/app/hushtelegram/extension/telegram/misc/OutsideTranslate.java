@@ -109,6 +109,7 @@ public final class OutsideTranslate {
     private static final String UNSCOPED_CHATS = "chats";
     private static final String AI_ADDRESS = "ai_address";
     private static final String AI_MODEL = "ai_model";
+    /** The AI service's key, sealed by {@link SecretPrefs}. */
     private static final String AI_KEY = "ai_key";
     private static final String AI_STYLE = "ai_style";
     /** Whether the Translator app on this phone does it, in place of the AI service or Google. */
@@ -716,7 +717,7 @@ public final class OutsideTranslate {
                 try {
                     SharedPreferences saved = prefs();
                     service = new AiTranslate.Service(saved.getString(AI_ADDRESS, AiTranslate.DEFAULT_ADDRESS),
-                            saved.getString(AI_MODEL, AiTranslate.DEFAULT_MODEL), saved.getString(AI_KEY, ""),
+                            saved.getString(AI_MODEL, AiTranslate.DEFAULT_MODEL), SecretPrefs.read(saved, AI_KEY),
                             saved.getString(AI_STYLE, ""));
                     if (saved.getBoolean(TRANSLATOR_APP, false)) service = service.withApp();
                 } catch (Throwable unreadable) {
@@ -751,7 +752,7 @@ public final class OutsideTranslate {
             try {
                 SharedPreferences.Editor edit = prefs().edit().remove(TRANSLATOR_APP);
                 if (next.enabled()) {
-                    edit.putString(AI_ADDRESS, next.address).putString(AI_MODEL, next.model).putString(AI_KEY, next.key);
+                    edit.putString(AI_ADDRESS, next.address).putString(AI_MODEL, next.model).putString(AI_KEY, SecretPrefs.seal(next.key));
                     if (next.style.isEmpty()) edit.remove(AI_STYLE);
                     else edit.putString(AI_STYLE, next.style);
                 } else {

@@ -12,6 +12,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
@@ -41,7 +42,7 @@ import java.util.Map;
 public final class YooseeModSettings {
     private static final String PREFS_NAME = "morphe_yoosee_mod";
     private static final String ROW_TAG = "morphe_yoosee_mod_row";
-    private static final String MOD_VERSION = "1.4.0";
+    private static final String MOD_VERSION = "1.4.1";
     private static final String MICROG_PACKAGE = "app.morphe.android.gms";
     private static final String MICROG_SETTINGS_ACTIVITY = "org.microg.gms.ui.SettingsActivity";
     private static final String MICROG_DOWNLOAD_URL = "https://github.com/MorpheApp/MicroG-RE/releases/latest";
@@ -62,6 +63,7 @@ public final class YooseeModSettings {
     // Camera & Player
     public static final String KEY_REMOVE_WATERMARK = "remove_watermark";
     public static final String KEY_KEEP_SCREEN_ON = "keep_screen_on";
+    public static final String KEY_HW_DECODE = "hw_decode";
 
     // Privacy & System
     public static final String KEY_FAST_START = "fast_start";
@@ -74,6 +76,8 @@ public final class YooseeModSettings {
 
     // GwellAdType.INTEGRAL_INCENTIVE_AD_TYPE.value == 6
     private static final int AD_TYPE_REWARDED = 6;
+    // GwPlayerOption.HWDecFlag.GW_PLAYER_VIDEO_HWDEC_PRIORITY == 2
+    private static final int HW_DEC_VIDEO_FLAG = 2;
 
     // Color palette matching Yoosee's modern blue UI
     private static final int COLOR_PRIMARY = Color.parseColor("#1677FF");
@@ -189,6 +193,7 @@ public final class YooseeModSettings {
         putDebug("选择开发者页面的版本", "Chọn phiên bản trang Debug", "Select Developer Page Version");
         putDebug("进入新版", "Vào bản mới", "New Version");
         putDebug("进入旧版", "Vào bản cũ", "Legacy Version");
+        putDebug("Debug模式才看得到", "Chỉ hiển thị trong chế độ Debug", "Visible in Debug mode only");
     }
 
     private static void putDebug(String zh, String vi, String en) {
@@ -337,16 +342,25 @@ public final class YooseeModSettings {
 
         // Handle dynamic template strings used in Compose Debug UI
         if (text.startsWith("共 ") && text.endsWith(" 项")) {
-            String count = text.substring(2, text.length() - 2);
-            return vi ? ("Tổng " + count + " mục") : ("Total " + count + " items");
+            int end = text.length() - 2;
+            if (end > 2) {
+                String count = text.substring(2, end);
+                return vi ? ("Tổng " + count + " mục") : ("Total " + count + " items");
+            }
         }
         if (text.startsWith("确定要删除选中的 ") && text.endsWith(" 项吗？")) {
-            String count = text.substring(9, text.length() - 3);
-            return vi ? ("Xóa " + count + " mục đã chọn?") : ("Delete " + count + " selected items?");
+            int end = text.length() - 4;
+            if (end > 9) {
+                String count = text.substring(9, end);
+                return vi ? ("Xóa " + count + " mục đã chọn?") : ("Delete " + count + " selected items?");
+            }
         }
         if (text.startsWith("确定要删除「") && text.endsWith("」吗？")) {
-            String item = text.substring(6, text.length() - 3);
-            return vi ? ("Xóa \"" + item + "\"?") : ("Delete \"" + item + "\"?");
+            int end = text.length() - 3;
+            if (end > 6) {
+                String item = text.substring(6, end);
+                return vi ? ("Xóa \"" + item + "\"?") : ("Delete \"" + item + "\"?");
+            }
         }
         if (text.startsWith("确定要删除“")) {
             boolean recursive = text.contains("（将递归删除目录内容）");
@@ -362,10 +376,13 @@ public final class YooseeModSettings {
             }
         }
         if (text.startsWith("预设 ") && text.endsWith(" 已应用（等待用户点击保存）")) {
-            String preset = text.substring(3, text.length() - 13);
-            return vi
-                    ? ("Đã áp dụng cấu hình mẫu " + preset + " (bấm Lưu để xác nhận)")
-                    : ("Preset " + preset + " applied (tap Save to confirm)");
+            int end = text.length() - 14;
+            if (end > 3) {
+                String preset = text.substring(3, end);
+                return vi
+                        ? ("Đã áp dụng cấu hình mẫu " + preset + " (bấm Lưu để xác nhận)")
+                        : ("Preset " + preset + " applied (tap Save to confirm)");
+            }
         }
         if (text.startsWith("已删除: ")) {
             return (vi ? "Đã xóa: " : "Deleted: ") + text.substring(5);
@@ -381,15 +398,19 @@ public final class YooseeModSettings {
             return (vi ? "Đã xóa / Lỗi: " : "Deleted / Failed: ") + rest;
         }
         if (text.startsWith("「") && text.endsWith("」是预置配置项，不允许删除")) {
-            String item = text.substring(1, text.length() - 13);
-            return vi
-                    ? ("\"" + item + "\" là cấu hình mặc định, không thể xóa")
-                    : ("\"" + item + "\" is a built-in config and cannot be deleted");
+            int end = text.length() - 13;
+            if (end > 1) {
+                String item = text.substring(1, end);
+                return vi
+                        ? ("\"" + item + "\" là cấu hình mặc định, không thể xóa")
+                        : ("\"" + item + "\" is a built-in config and cannot be deleted");
+            }
         }
         return text;
     }
 
-    // Hardware Decode & QPlayer controls backed by Yoosee's DebugKeyValueKit (ci.a)
+    // QPlayer is backed by Yoosee's DebugKeyValueKit (ci.a).
+    // Hardware Decode is backed by our SharedPreferences and applied in DebugApiImpl.getEncodeDecodeOption().
     private static Object getDebugKvInstance() {
         try {
             Class<?> cls = Class.forName("ci.a");
@@ -400,22 +421,15 @@ public final class YooseeModSettings {
         }
     }
 
-    public static boolean isHwDecodeEnabled() {
-        try {
-            Object inst = getDebugKvInstance();
-            if (inst != null) {
-                Method m = inst.getClass().getMethod("c");
-                Object res = m.invoke(inst);
-                if (res instanceof Boolean) {
-                    return (Boolean) res;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return true;
+    private static boolean isDefaultHwDecodeEnabled() {
+        String[] abis32 = Build.SUPPORTED_32_BIT_ABIS;
+        String[] abis64 = Build.SUPPORTED_64_BIT_ABIS;
+        boolean has32 = abis32 != null && abis32.length > 0;
+        boolean has64 = abis64 != null && abis64.length > 0;
+        return !has32 || has64;
     }
 
-    public static void setHwDecodeEnabled(boolean enabled) {
+    private static void syncLegacyHwDecode(boolean enabled) {
         try {
             Object inst = getDebugKvInstance();
             if (inst != null) {
@@ -424,6 +438,35 @@ public final class YooseeModSettings {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    public static boolean isHwDecodeEnabled() {
+        return getBool(KEY_HW_DECODE, isDefaultHwDecodeEnabled());
+    }
+
+    public static void setHwDecodeEnabled(boolean enabled) {
+        SharedPreferences prefs = getPrefs(null);
+        if (prefs != null) {
+            prefs.edit().putBoolean(KEY_HW_DECODE, enabled).apply();
+        }
+        syncLegacyHwDecode(enabled);
+    }
+
+    /**
+     * Hooked into DebugApiImpl.getEncodeDecodeOption()I (read by LivePlayer & SDPlaybackPlayer).
+     * Leaves Yoosee's default or ComposeDebugActivity KMP override untouched until the user
+     * explicitly toggles HW Decode in Mod Settings.
+     */
+    public static int applyHwDecodeOption(int originalOption) {
+        SharedPreferences prefs = getPrefs(null);
+        if (prefs == null || !prefs.contains(KEY_HW_DECODE)) {
+            return originalOption;
+        }
+        boolean enabled = prefs.getBoolean(KEY_HW_DECODE, isDefaultHwDecodeEnabled());
+        if (enabled) {
+            return originalOption < 0 ? HW_DEC_VIDEO_FLAG : (originalOption | HW_DEC_VIDEO_FLAG);
+        }
+        return originalOption < 0 ? 0 : (originalOption & ~HW_DEC_VIDEO_FLAG);
     }
 
     public static boolean isQPlayerEnabled() {
@@ -1133,7 +1176,7 @@ public final class YooseeModSettings {
         LinearLayout sysCard = buildGroupCard(context);
         addSwitchRow(context, sysCard, prefs, KEY_FAST_START, true,
                 tr(context, "Khởi động nhanh", "Fast start"),
-                tr(context, "Bỏ độ trễ 500ms Logo, bỏ nạp sớm WebView & SDK quảng cáo", "Skip 500ms splash hold, eager WebView pre-init & ad SDKs"), true);
+                tr(context, "Bỏ độ trễ 500ms Logo & bỏ nạp SDK quảng cáo lúc mở app", "Skip 500ms splash hold & ad SDK init on launch"), true);
         addSwitchRow(context, sysCard, prefs, KEY_DISABLE_APP_UPDATE, true,
                 tr(context, "Tắt kiểm tra & nhắc cập nhật app", "Disable in-app updates"),
                 tr(context, "Tránh cập nhật đè làm mất bản patch Yoosee Mod", "Prevent updates from overwriting the patched app"), true);
@@ -1183,6 +1226,8 @@ public final class YooseeModSettings {
             @Override
             public void onClick(View v) {
                 prefs.edit().clear().apply();
+                setQPlayerEnabled(false);
+                syncLegacyHwDecode(isDefaultHwDecodeEnabled());
                 dialog.dismiss();
                 Toast.makeText(context, tr(context, "Đã đặt lại cài đặt mặc định", "Settings reset to defaults"), Toast.LENGTH_SHORT).show();
                 showSettingsDialog(context);

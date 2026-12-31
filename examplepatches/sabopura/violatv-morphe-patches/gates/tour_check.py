@@ -60,13 +60,20 @@ def ui_nodes(xml):
     for n in root.iter("node"):
         numbers = [int(v) for v in re.findall(r"-?\d+", n.get("bounds") or "")]
         rid = n.get("resource-id") or ""
+        name = rid.split(":id/")[-1] if ":id/" in rid else ""
+        # React Native channel cards have no Android resource prefix. Only map their actual images.
+        if n.get("class") == "android.widget.ImageView":
+            if re.fullmatch(r"category-video-card-[0-9]+-thumbnail", rid):
+                name = "vod_thumbnail"
+            elif re.fullmatch(r"category-clip-thumbnail-[A-Za-z0-9_-]+", rid):
+                name = "clip_thumbnail"
         nodes.append({
             "text": n.get("text") or "", "desc": n.get("content-desc") or "",
-            "id": rid.split(":id/")[-1] if ":id/" in rid else "", "class": n.get("class") or "",
+            "id": name, "class": n.get("class") or "", "testId": rid if ":id/" not in rid else "",
             "package": n.get("package") or "",
             "bounds": tuple(numbers) if len(numbers) == 4 else (0, 0, 0, 0),
             "clickable": n.get("clickable") == "true", "checkable": n.get("checkable") == "true",
-            "checked": n.get("checked") == "true",
+            "checked": n.get("checked") == "true", "selected": n.get("selected") == "true",
         })
     return nodes
 
@@ -160,7 +167,7 @@ def _derive(views, view):
 def view_nodes(views):
     """The views shown, in the shape of uiautomator's nodes (text, desc, id, bounds...): what the tour reads when
     uiautomator can't read the screen (it waits for the screen to be still, which a stream with its chat flowing
-    never is). Compose and React Native draw inside one view, so their parts are missing here."""
+    never is). React Native exposes some controls only by their testID in the view's tag."""
     nodes = []
     for view in views:
         if not view["visible"] or area(view["bounds"]) == 0:
@@ -168,6 +175,7 @@ def view_nodes(views):
         desc = view["props"].get("accessibility:getContentDescription()", "")
         nodes.append({"text": view["text"] or "", "desc": "" if desc == "null" else desc,
                       "id": view["id"].split("/", 1)[-1] if view["id"] != "NO_ID" else "", "class": view["class"],
+                      "testId": view["props"].get("getTag()", ""),
                       "package": "", "bounds": view["bounds"], "clickable": view["clickable"], "checkable": False,
                       "checked": False})
     return nodes
@@ -227,6 +235,31 @@ def unlabeled_problems(views, screen):
             and not view["class"].endswith("EditText") and not said(view)]
 
 
+def _behind_player(views, label):
+    """The landing page stays VISIBLE behind full-screen playback. Its pixels can be video, even dots."""
+    page = label
+    while page["parent"] is not None and page["id"] != "id/viewer_landing_layout":
+        page = views[page["parent"]]
+    if page["id"] != "id/viewer_landing_layout":
+        return False
+    for layer in views:
+        # On React playback the TextureView is translucent, but its fullscreen host is opaque.
+        if layer["id"] not in ("id/theatre_root_container", "id/player_wrapper", "id/fullscreen_layout") or layer["props"].get("drawing:isOpaque()") != "true":
+            continue
+        while layer["parent"] is not None and layer["visible"] and inside(label["bounds"], layer["bounds"], 0):
+            # The reported sizes ignore a running scale animation. Be conservative during transitions.
+            if any(_number(layer["props"], "drawing:" + prop, 1) != 1
+                   for prop in ("getAlpha()", "getTransitionAlpha()", "getScaleX()", "getScaleY()")):
+                break
+            if layer["parent"] == page["parent"]:
+                if (layer["id"] == "id/fullscreen_layout" and layer["index"] > page["index"]
+                        and _number(layer["props"], "drawing:getZ()") >= _number(page["props"], "drawing:getZ()")):
+                    return True
+                break
+            layer = views[layer["parent"]]
+    return False
+
+
 def layout_problems(views, screen, density, measure, nodes=(), image=None):
     """What is wrong with ViolaTV's views on [screen]: off the screen, zero sized while shown, text cut short,
     two of them on top of each other, a button too small to hit. Text cut short is looked for on ViolaTV's views
@@ -257,6 +290,8 @@ def layout_problems(views, screen, density, measure, nodes=(), image=None):
             problems.append(problem("offscreen", screen, name, f"{view['bounds']} outside {root}"))
         if text and view["textSize"] > 0 and view["ellipsize"] and image is not None and not text.rstrip().endswith(("…", "...")):
             shown = ellipsis_drawn(image, view) if (view["violatv"] or NUMBER.fullmatch(text.strip()) or len(text.strip()) > 5) else None
+            if shown is not None and _behind_player(views, view):
+                shown = None
             meant = shown is not None and shown > 2 and name in ONE_LINE_OF_A_MESSAGE and not NUMBER.fullmatch(text.strip())
             if shown is not None and not meant and (view["violatv"] or NUMBER.fullmatch(text.strip())):
                 problems.append(problem("cut", screen, name, f"{text[:60]!r} is drawn ending in an ellipsis"))
@@ -353,7 +388,12 @@ def purple_problems(views, screen, image, density):
         cls = short(view["class"])
         left, top, right, bottom = view["bounds"]
         video = cls.endswith(("TextureView", "SurfaceView"))
-        if video or ("Image" in cls and right - left >= picture and bottom - top >= picture):
+        # Stream cards use a 40 dp profile photo. Its colour belongs to the streamer.
+        parent = views[view["parent"]] if view["parent"] is not None else None
+        avatar = (cls == "AppCompatImageView" and parent is not None
+                  and parent["class"] == "tv.twitch.android.core.ui.kit.primitives.avatar.Avatar"
+                  and view["bounds"] == parent["bounds"])
+        if video or avatar or ("Image" in cls and right - left >= picture and bottom - top >= picture):
             mask[max(0, top):max(0, bottom), max(0, left):max(0, right)] = 0
     joined = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, numpy.ones((PURPLE_JOIN, PURPLE_JOIN), numpy.uint8))
     count, _, stats, _ = cv2.connectedComponentsWithStats(joined, 8)
@@ -490,8 +530,8 @@ def dedupe(problems):
 
 
 def hidden_problems(nodes, screen, on, checked, table, strings):
-    """What a hiding feature that is on still lets show on [screen]: a node whose resource id is one the rule
-    names, or whose whole text or description is one of the rule's texts. [on] and [checked] are the feature
+    """What a hiding feature that is on still lets show on [screen]: a node whose id or testID
+    matches the rule, or whose whole text or description matches one of its texts. [on] and [checked] are the feature
     ids and check keys that are on; [strings] turns a Twitch string's name into its texts (English and
     Japanese), with %d and %s as wildcards."""
     problems = []
@@ -509,9 +549,10 @@ def hidden_problems(nodes, screen, on, checked, table, strings):
                 if area(node["bounds"]) == 0:
                     continue
                 by_id = node["id"] in rule.get("ids", [])
+                by_test_id = node.get("testId") in rule.get("testIds", [])
                 by_text = any(m.fullmatch(s.strip()) for m in matchers for s in (node["text"], node["desc"]) if s.strip())
-                if by_id or by_text:
-                    shown = node["text"] or node["desc"] or node["id"]
+                if by_id or by_test_id or by_text:
+                    shown = node["testId"] if by_test_id else node["text"] or node["desc"] or node["id"]
                     problems.append(problem("hidden", screen, f"{feature}/{rule['name']}", f"{shown[:60]!r} {node['bounds']}"))
                     break
     return problems
@@ -580,6 +621,37 @@ AFTER = 0.6
 AROUND_SECONDS = 0.1
 
 
+def scroll_explains(ref, now, x, y, w, h):
+    """Check whether the strip is part of a scrolling picture. Estimate the motion above and
+    below the candidate independently, then check that it predicts the strip itself."""
+    import cv2
+    import numpy
+    pad = max(1, round(now.shape[0] / 10))
+    if y < pad or y + h + pad > now.shape[0]:
+        return False
+
+    def shift(top):
+        start = max(0, top - 2 * pad)
+        patch = now[top:top + pad, x:x + w]
+        search = ref[start:top + 3 * pad, x:x + w]
+        scores = cv2.matchTemplate(search, patch, cv2.TM_CCOEFF_NORMED)[:, 0]
+        best = int(scores.argmax())
+        # Adjacent rows can share a peak. A stationary match or a rival peak is ambiguous.
+        rivals = scores[abs(numpy.arange(len(scores)) - best) > 1]
+        runner_up = max(scores[top - start], rivals.max(initial=-1.0))
+        if scores[best] < 0.85 or scores[best] - runner_up < 0.2:
+            return 0
+        return start + best - top
+
+    dy = shift(y - pad)
+    if not dy or dy != shift(y + h):
+        return False
+    # In bars(), even the faintest detected loss averages more than 5 brightness levels
+    # (0.2 * 0.7 * TELLS * (1 - DARKER)). Only allow smaller coding differences here.
+    predicted = ref[y + dy:y + dy + h, x:x + w]
+    return numpy.abs(now[y:y + h, x:x + w] - predicted).mean() <= 5
+
+
 def bars(before, now, after):
     """The bars in brightness [now] that neither [before] nor [after] shows (each an H x W array, the same part of
     three frames): at least 15% of the width, 0.6% to 6% of the height, darker than before across at least 70% of what
@@ -601,6 +673,8 @@ def bars(before, now, after):
             continue
         told = int(tells[y:y + h, x:x + w].sum())
         if told >= 0.2 * w * h and darker[y:y + h, x:x + w].sum() >= 0.7 * told:
+            if scroll_explains(before, now, x, y, w, h) or scroll_explains(after, now, x, y, w, h):
+                continue
             found.append((int(x), int(y), int(x + w), int(y + h)))
     return found
 

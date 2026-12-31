@@ -404,6 +404,17 @@ public final class ZaxorSettingsPage {
     static final long FEATURE3_VISIBLE_PROFILE_IMAGE_EXPORT = 1L << 22;
     static final long FEATURE3_WATCH_AUDIO = 1L << 23;
     static final long FEATURE3_CONVERSATION_STYLE = 1L << 24;
+    static final long FEATURE3_CUSTOM_SYSTEM_MESSAGE_PILL = 1L << 25;
+
+    static final long FEATURE3_INSTALL_APK_FROM_CHAT = 1L << 31;
+
+    static final long FEATURE3_OPEN_DOCUMENTS_IN_APP = 1L << 32;
+
+    static final long FEATURE3_SEND_LONG_TEXT_AS_FILE = 1L << 33;
+
+    static final long FEATURE3_HIGHLIGHT_CHATS = 1L << 34;
+
+    static final long FEATURE3_FAKE_GROUP_ROLE = 1L << 35;
 
     private static final String PREF_MASK_1 = "_x0r_cached_mask_1";
     private static final String PREF_MASK_2 = "_x0r_cached_mask_2";
@@ -638,7 +649,10 @@ public final class ZaxorSettingsPage {
                 | FEATURE3_HIDDEN_CHAT_SHIELD
                 | FEATURE3_GROUP_NOTIFS_BY_CONVERSATION | FEATURE3_INBOX_TYPING_INDICATOR
                 | FEATURE3_CALL_AUDIO_ROUTE_GUARD | FEATURE3_SMARTWATCH_CALL_NOTICE
-                | FEATURE3_COMPOSER_ICON_ARRANGER)) != 0;
+                | FEATURE3_COMPOSER_ICON_ARRANGER | FEATURE3_CUSTOM_SYSTEM_MESSAGE_PILL
+                | FEATURE3_INSTALL_APK_FROM_CHAT | FEATURE3_OPEN_DOCUMENTS_IN_APP
+                | FEATURE3_SEND_LONG_TEXT_AS_FILE | FEATURE3_HIGHLIGHT_CHATS
+                | FEATURE3_FAKE_GROUP_ROLE)) != 0;
         String typingLabel = vietnamese ? "Ẩn trạng thái đang nhập" : "Hide typing status";
         String readLabel = vietnamese ? "Ẩn trạng thái đã xem" : "Hide read receipts";
         String markAsReadLabel = vietnamese ? "Hiện nút Đánh dấu đã xem" : "Show Mark as read button";
@@ -1523,6 +1537,22 @@ public final class ZaxorSettingsPage {
             ZaloUi.setRowNote(ZaloUi.rowTitle(locRow), locLabel, locNote, darkMode);
             SettingsSearch.tagKeywords(locRow, "custom location map pin coordinates fake gps gui vi tri tuy chon ban do toa do");
         }
+        if ((features3 & FEATURE3_CUSTOM_SYSTEM_MESSAGE_PILL) != 0) {
+            String pillLabel = vietnamese ? "Tùy chỉnh thông báo hệ thống (Pill)" : "Custom System Message Pill";
+            String pillNote = vietnamese
+                ? "Biến dòng thông báo vào/rời/duyệt nhóm thành thẻ bo tròn riêng từng nhóm với {name}, {mention}, ảnh nền, gom nhóm và xem trước"
+                : "Styles group join/leave/approval notices into custom rounded pills per group with placeholders, media, batching & live preview";
+            View pillRow = ZaloUi.toggleRow(list, context, pillLabel, "chat",
+                prefs.getBoolean(ZaxorPrefs.CUSTOM_SYSTEM_MESSAGE_PILL, false), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.CUSTOM_SYSTEM_MESSAGE_PILL, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(pillRow), pillLabel, pillNote, darkMode);
+            SettingsSearch.tagKeywords(pillRow, "custom system message pill group join leave approved template tuy chinh thong bao he thong nhom");
+            String studioTitle = vietnamese ? "Mở Studio thông báo hệ thống & Xem trước" : "Open System Pill Studio & Live Preview";
+            View pillStudioBtn = ZaloUi.row(context, studioTitle, ZaloUi.zdsIcon(context, "palette", darkMode), true, darkMode, null);
+            pillStudioBtn.setOnClickListener(v -> app.zaxor.extension.zalo.chat.CustomSystemMessagePill.showStudioDialog(context));
+            list.addView(pillStudioBtn);
+            SettingsSearch.tagKeywords(pillStudioBtn, "system pill studio preview template");
+        }
         if ((features3 & FEATURE3_GROUP_NOTIFS_BY_CONVERSATION) != 0) {
             String grpLabel = vietnamese ? "Tách thông báo theo từng cuộc trò chuyện" : "Separate notifications per conversation";
             String grpNote = vietnamese
@@ -1576,6 +1606,66 @@ public final class ZaxorSettingsPage {
                 ? "Ẩn hoặc đổi thứ tự các nút cạnh ô nhập tin" : "Hide or reorder the buttons beside the message box", darkMode);
             list.addView(iconRow);
             SettingsSearch.tagKeywords(iconRow, "composer input bar icon button arrange hide reorder sap xep an thanh nhap tin");
+        }
+        if ((features3 & FEATURE3_INSTALL_APK_FROM_CHAT) != 0) {
+            String apkLabel = vietnamese ? "Cài file .APK trực tiếp từ khung chat" : "Install APK files directly from chats";
+            String apkNote = vietnamese
+                ? "Chạm vào tệp .apk trong chat để mở trình cài đặt Android ngay lập tức thay vì bắt lưu về máy trước"
+                : "Opens Android's package installer directly when tapping an .apk attachment in chat";
+            View apkRow = ZaloUi.toggleRow(list, context, apkLabel, "my_documents",
+                prefs.getBoolean(ZaxorPrefs.INSTALL_APK_FROM_CHAT, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.INSTALL_APK_FROM_CHAT, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(apkRow), apkLabel, apkNote, darkMode);
+            SettingsSearch.tagKeywords(apkRow, "apk install package installer chat file cai dat ung dung");
+        }
+        if ((features3 & FEATURE3_OPEN_DOCUMENTS_IN_APP) != 0) {
+            String docLabel = vietnamese ? "Mở tài liệu (PDF/TXT/HTML) ngay trong Zalo" : "Open documents (PDF/TXT/HTML) in app";
+            String docNote = vietnamese
+                ? "Xem nhanh tệp PDF, văn bản thuần và HTML an toàn bằng trình xem tích hợp mà không cần app ngoài"
+                : "Opens PDF, plain text, and sanitized HTML attachments inside KazeXor's built-in viewer";
+            View docRow = ZaloUi.toggleRow(list, context, docLabel, "my_documents",
+                prefs.getBoolean(ZaxorPrefs.OPEN_DOCUMENTS_IN_APP, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.OPEN_DOCUMENTS_IN_APP, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(docRow), docLabel, docNote, darkMode);
+            SettingsSearch.tagKeywords(docRow, "pdf document viewer txt html in app mo tai lieu");
+        }
+        if ((features3 & FEATURE3_SEND_LONG_TEXT_AS_FILE) != 0) {
+            String longLabel = vietnamese ? "Nới giới hạn ký tự & gửi văn bản dài thành .TXT" : "Expand composer limit & send long text as .txt";
+            String longNote = vietnamese
+                ? "Mở rộng giới hạn nhập liệu lên 100.000 ký tự và tự động đóng gói tin nhắn quá dài thành tệp .txt"
+                : "Raises composer limit to 100,000 characters and exports oversized messages as .txt files";
+            View longRow = ZaloUi.toggleRow(list, context, longLabel, "edit",
+                prefs.getBoolean(ZaxorPrefs.SEND_LONG_TEXT_AS_FILE, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.SEND_LONG_TEXT_AS_FILE, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(longRow), longLabel, longNote, darkMode);
+            SettingsSearch.tagKeywords(longRow, "long text file txt limit composer van ban dai");
+        }
+        if ((features3 & FEATURE3_HIGHLIGHT_CHATS) != 0) {
+            String hlLabel = vietnamese ? "Đánh dấu nổi bật hội thoại (Aurora)" : "Highlight chats (Aurora)";
+            String hlNote = vietnamese
+                ? "Nhấn giữ hội thoại trong danh sách để tô viền & nền nổi bật Aurora cho các cuộc trò chuyện quan trọng"
+                : "Long-press any conversation to toggle an Aurora accent border & tint for priority threads";
+            View hlRow = ZaloUi.toggleRow(list, context, hlLabel, "star",
+                prefs.getBoolean(ZaxorPrefs.CHAT_HIGHLIGHT_ENABLED, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.CHAT_HIGHLIGHT_ENABLED, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(hlRow), hlLabel, hlNote, darkMode);
+            SettingsSearch.tagKeywords(hlRow, "highlight chat star danh dau noi bat hoi thoai");
+        }
+        if ((features3 & FEATURE3_FAKE_GROUP_ROLE) != 0) {
+            int curRole = app.zaxor.extension.zalo.chat.FakeGroupRoleController.getMode(context);
+            String[] roleNames = vietnamese
+                ? new String[] { "Mặc định (Vai trò thật)", "Trưởng nhóm (Local)", "Phó nhóm (Local)" }
+                : new String[] { "Default (Real role)", "Group Owner (Local)", "Group Admin (Local)" };
+            String roleLabel = vietnamese ? "Giả lập vai trò nhóm (Local UI)" : "Group role display override (Local)";
+            View roleRow = ZaloUi.row(context, roleLabel, ZaloUi.zdsIcon(context, "shield", darkMode), true, darkMode, null);
+            ZaloUi.setRowNote(ZaloUi.rowTitle(roleRow), roleLabel, roleNames[curRole], darkMode);
+            roleRow.setOnClickListener(v -> {
+                int next = (app.zaxor.extension.zalo.chat.FakeGroupRoleController.getMode(context) + 1) % 3;
+                prefs.edit().putInt(ZaxorPrefs.FAKE_GROUP_ROLE_MODE, next).apply();
+                ZaloUi.setRowNote(ZaloUi.rowTitle(roleRow), roleLabel, roleNames[next], darkMode);
+            });
+            list.addView(roleRow);
+            SettingsSearch.tagKeywords(roleRow, "fake group role admin owner truong nhom pho nhom");
         }
         if ((features2 & FEATURE2_MESSAGE_BOOKMARKS) != 0) {
             addMessageBookmarksRows(list, context, prefs, darkMode, vietnamese);
@@ -4893,6 +4983,25 @@ public final class ZaxorSettingsPage {
         customEmojiRowRef[0] = customRow;
         customEmojiSwitchRef[0] = findSwitch(customRow);
         customRow.setVisibility(hideBar ? View.GONE : View.VISIBLE);
+
+        String currentDefault = app.zaxor.extension.zalo.chat.ReactionControls.getDefaultReactionEmoji(context);
+        String defLabel = vietnamese ? "Cảm xúc mặc định (thay nút tim)" : "Default reaction (replaces heart)";
+        String defSub = currentDefault.isEmpty()
+            ? (vietnamese ? "Mặc định của Zalo (❤️) — chạm để chọn, giữ để đặt lại" : "Zalo default (❤️) — tap to pick, long-press to reset")
+            : (vietnamese ? "Đang chọn: " + currentDefault + " — chạm để đổi, giữ để đặt lại" : "Active: " + currentDefault + " — tap to change, long-press to reset");
+        View defRow = ZaloUi.row(context, defLabel, ZaloUi.zdsIcon(context, "heart", darkMode), true, darkMode, null);
+        ZaloUi.setRowNote(ZaloUi.rowTitle(defRow), defLabel, defSub, darkMode);
+        defRow.setOnClickListener(v -> app.zaxor.extension.zalo.chat.EmojiReactionDialog.show(context, darkMode, vietnamese, emoji -> {
+            prefs.edit().putString(ZaxorPrefs.DEFAULT_REACTION_EMOJI, emoji).apply();
+            ZaloUi.setRowNote(ZaloUi.rowTitle(defRow), defLabel, vietnamese ? "Đang chọn: " + emoji + " — chạm để đổi, giữ để đặt lại" : "Active: " + emoji + " — tap to change, long-press to reset", darkMode);
+        }));
+        defRow.setOnLongClickListener(v -> {
+            prefs.edit().remove(ZaxorPrefs.DEFAULT_REACTION_EMOJI).apply();
+            ZaloUi.setRowNote(ZaloUi.rowTitle(defRow), defLabel, vietnamese ? "Mặc định của Zalo (❤️) — chạm để chọn, giữ để đặt lại" : "Zalo default (❤️) — tap to pick, long-press to reset", darkMode);
+            return true;
+        });
+        group.addView(defRow);
+        SettingsSearch.tagKeywords(defRow, "default reaction emoji heart cam xuc mac dinh tha tim");
     }
 
     private static void addInstantDeleteEffectRows(LinearLayout list, Context context, SharedPreferences prefs,

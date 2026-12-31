@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.1** (`main`) · **1 patch** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.3** (`main`) · **1 patch** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -10,6 +10,6 @@
 
 | Patch | Details |
 |---|---|
-| **CSV export of shift history** | Adds a "シフト履歴をCSVエクスポート" row to the Settings screen. Exports all locally stored shifts (transactions.db / TS_SHIFT_DATA) to Downloads/ShiftBoard/*.csv. Login and existing features are not modified. |
+| **CSV export of shift history** | Adds a "シフト履歴をCSVエクスポート" row to the Settings screen. Exports all locally stored shifts (transactions.db / TS_SHIFT_DATA) to Downloads/ShiftBoard/shiftboard_shifts_*.csv and workplaces to Downloads/ShiftBoard/shiftboard_workplaces_*.csv with the same timestamp. Workplaces come from shop.db / WorkPlace, with GroupDto and shift-history fallbacks. Login and existing features are not modified. |
 
 ---

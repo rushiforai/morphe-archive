@@ -58,7 +58,8 @@ export const IDS = parametersOf(Ids);
 /**
  * The tools over `rows`. `told` hears of each row a call gives the model. Without `rank` there is no
  * search, and without `sources` the messages cannot be read. `messagesNote` says what the texts of
- * messages are not for, and `most` is how many rows one read gives, by default every linked one.
+ * messages are not for, `most` is how many rows one read gives, by default every linked one, and
+ * `describe` is how the model reads a row.
  */
 export function lookupTools(options: {
   rows: ReadonlyArray<Known>;
@@ -67,13 +68,14 @@ export function lookupTools(options: {
   sources?: Sources;
   messagesNote: string;
   most?: number;
+  describe?: (row: Known) => string;
 }): Record<'read', AgentTool> & Partial<Record<'search' | 'messages', AgentTool>> {
-  const { rows, told, rank, sources, most = Infinity } = options;
+  const { rows, told, rank, sources, most = Infinity, describe = describeRow } = options;
   const byNode = new Map(rows.map((row) => [row.nodeId, row]));
   const byRevision = new Map(rows.map((row) => [row.revision, row]));
   const tell = (given: ReadonlyArray<Known>) => {
     told?.(given);
-    return given.map(describeRow);
+    return given.map(describe);
   };
   return {
     read: {

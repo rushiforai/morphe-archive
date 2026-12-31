@@ -5,10 +5,10 @@ patches {
     about {
         name = "Anime Witcher Patches"
         description = "Patches for Anime Witcher: remove stock ads, add a Start.io banner, rebrand, and customize playback and TV support"
-        source = "git@github.com:user/anime-witcher-patches.git"
-        author = "User"
-        contact = "na"
-        website = "https://www.animewitcher.com/"
+        source = "https://github.com/catsmoker/anime-witcher-patches"
+        author = "Catsmoker"
+        contact = "https://catsmoker.is-a.dev/"
+        website = "https://catsmoker.is-a.dev/"
         license = "GPLv3"
     }
 

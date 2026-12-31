@@ -99,6 +99,11 @@ export type Block = Readonly<{
   /** The chips the text holds. */
   chips: ReadonlyArray<Chip>;
   /**
+   * The chips the text does not hold, each with why in `unsent`. With it, the composer shows these
+   * and `chips` in place of the snapshot's, so a chip that stands for several things may shrink.
+   */
+  left?: ReadonlyArray<Chip>;
+  /**
    * Called at most once: after the message this block went out with is stored, or after Crack took
    * the reroll this block was written for, also when the reply before the message holds the block.
    */
@@ -134,6 +139,13 @@ export type Snapshot = Readonly<{
   prepare?: (signal: AbortSignalLike) => Promise<Fit>;
   /** How many milliseconds the message may wait for `prepare`. Without it, two seconds. */
   wait?: number;
+  /**
+   * For a block that goes after the reply: what goes after the player's text instead when there is no
+   * reply to hold the block, or no space in it. Asked after `prepare`, and only once the reply surely
+   * holds nothing of the plugin. Send is held while picks fit in neither place. Without it, or when
+   * writing onto the reply failed, the message goes out without the block.
+   */
+  inMessage?: () => Snapshot | Held | null;
 }>;
 
 /** Picks that cannot go out as shown, for the player to resolve before the message is sent. */
@@ -142,6 +154,15 @@ export type Held = Readonly<{ problem: string; picks: ReadonlyArray<Chip> }>;
 export interface Contributor {
   /** The name the player knows the plugin by. */
   name: string;
+  /** Draws two or more automatic chips as one. `over` says there is no space for the chip's text. */
+  AutoChips?: Component<{
+    items: ReadonlyArray<{
+      chip: Chip;
+      over: boolean;
+      onPress: () => void;
+      onRemove?: () => void;
+    }>;
+  }>;
   /**
    * Where the block goes: before or after what the player typed, or after the reply the message
    * answers, which has room for far more and holds the block until the answer starts, whatever
@@ -168,7 +189,8 @@ export interface Contributor {
   /**
    * That the plugin's block went wrong in a stored message: 'stuck' when it could not be taken out
    * as its `cleanup` said and is still there, and 'unadded' when it could not be written onto the
-   * message for a reroll, or onto the reply before a message, which then goes out without it.
+   * message for a reroll, or onto the reply before a message, which then goes out without it. A
+   * block that went into the message instead, as `inMessage` says, is not told.
    */
   edited?: (event: Readonly<{ room: Room; messageId: string; what: 'stuck' | 'unadded' }>) => void;
   /** Takes one chip out of the draft the input holds. Without it, the plugin's chips cannot be taken out. */

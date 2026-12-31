@@ -102,7 +102,8 @@ public final class Badges {
             Object sender = SENDER.get();
             if (on(Features.CHAT_THIRD_PARTY_BADGES) && sender != null) {
                 loadBadges();
-                List<String[]> extra = badges.get(String.valueOf(spadeId(userOf(sender))));
+                Object userId = userOf(sender);
+                List<String[]> extra = userId == null ? null : badges.get(String.valueOf(spadeId(userId)));
                 if (extra != null) {
                     List<Object> all = new ArrayList<>();
                     for (Object badge : twitchs) all.add(badge);

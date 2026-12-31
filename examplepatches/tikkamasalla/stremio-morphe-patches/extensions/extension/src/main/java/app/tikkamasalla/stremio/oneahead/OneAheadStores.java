@@ -492,6 +492,20 @@ public final class OneAheadStores {
             return r != null && r.appliesTo(size, hash) ? r : null;
         }
 
+        /**
+         * Reads a stored result file for a season scan without binding to a specific release's
+         * fileSize/headHash (used by FastIntro partial-template length corroboration when features/
+         * holds a stand-in proxy .oafc while results/ holds the playing file's .oars).
+         */
+        public synchronized OneAheadResult loadAnyFile(File f, String videoId) {
+            try {
+                if (f == null || !f.isFile()) return null;
+                return readFile(f, videoId);
+            } catch (RuntimeException bad) {
+                return null;
+            }
+        }
+
         private static OneAheadResult readFile(File f, String videoId) {
             if (f == null || !f.isFile()) return null;
             try {

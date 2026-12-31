@@ -24,7 +24,8 @@ fun main() {
 
 internal fun selectPatchArchive(libsDir: File): File = libsDir.listFiles { file ->
     val fileName = file.name
-    file.isFile && !fileName.contains("javadoc") && !fileName.contains("sources") && fileName.endsWith(".mpp")
+    file.isFile && fileName.endsWith(".mpp") &&
+        !fileName.endsWith("-javadoc.mpp") && !fileName.endsWith("-sources.mpp")
 }?.maxByOrNull { it.lastModified() }
     ?: error("No .mpp patch archive found in ${libsDir.absolutePath}")
 

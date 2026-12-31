@@ -43,10 +43,17 @@ private const val SCREENSHOT_SECRET = "Lorg/telegram/tgnet/TLRPC\$TL_decryptedMe
  * Telegram 13.2 inlined `sendScreenshotMessage` into `retrySendMessage`, so the two notification
  * sites (regular chat: [TL_messages_sendScreenshotNotification][SCREENSHOT_REQUEST], secret chat:
  * [TL_decryptedMessageActionScreenshotMessages][SCREENSHOT_SECRET]) now live in one large method.
- * Each site is preceded by a chain of guard checks (user not null, flags not zero, user not self)
- * that branch forward past the notification block on failure. The patch inserts a hook right before
- * each `new-instance` instruction, after the guards have passed, and jumps to the same skip target
+ * Each site is preceded by a chain of guard checks (user not null, flags not zero, user not self;
+ * for a secret chat, a chat that's ready) that branch forward past the notification block on
+ * failure. The patch inserts a hook right behind the last of them and jumps to the same skip target
  * the guards use. Off by default.
+ *
+ * The 13.4 builds (web 74219, Play 74211, Plus 22790) no longer watch for screenshots at all: R8 left
+ * none of MediaController's screenshot observer, so `sendScreenshotMessage` kept one caller and went
+ * into `retrySendMessage`, and the only notice left is one Telegram retries from its queue. Its
+ * `resendMessage` is the queued message, never null, so in the secret chat block the notice parts
+ * from the dead new-notice branch right after the ready-chat guard, which is why the hook sits
+ * behind the guard and not at the `new-instance`.
  */
 @Suppress("unused")
 val suppressScreenshotNotificationPatch = bytecodePatch(
@@ -90,7 +97,8 @@ val suppressScreenshotNotificationPatch = bytecodePatch(
         }
 
         val code = mutableMethod.implementation?.instructions?.toList()!!
-        var hooked = 0
+        // Every site is read before the first insert, so no index or skip target moves under another.
+        val sites = mutableListOf<Triple<Int, com.android.tools.smali.dexlib2.iface.instruction.Instruction, Int>>()
 
         for ((type, label) in listOf(SCREENSHOT_REQUEST to "regular", SCREENSHOT_SECRET to "secret")) {
             val niIndices = code.indices.filter {
@@ -111,27 +119,33 @@ val suppressScreenshotNotificationPatch = bytecodePatch(
             }
             val niIndex = niIndices.single()
 
-            val skipTarget = findSkipTarget(code, niIndex)
-            if (skipTarget == null) {
+            val guard = findSkipGuard(code, niIndex)
+            if (guard == null) {
                 patchLog.warning("$PATCH: no guard branch found before the $label screenshot notification. Skipped.")
                 continue
             }
+            // Right behind the last guard, so the notice Telegram retries passes the hook too: in the
+            // secret chat block the retried notice parts from a new one after that guard.
+            val index = guard.first + 1
+            // const/4 and invoke name v15 at most, and the skip target mustn't read what the hook writes.
+            val free = mutableMethod.freeLocalsAt(PATCH, index, 1, targets = listOf(guard.second)).single()
+            sites += Triple(index, mutableMethod.getInstruction(guard.second), free)
+        }
 
-            val free = mutableMethod.freeLocalsAt(PATCH, niIndex, 1, highest = 255).single()
+        for ((index, skip, free) in sites.sortedByDescending { it.first }) {
             mutableMethod.addInstructionsWithLabels(
-                niIndex,
+                index,
                 """
                     const/4 v$free, 0x1
                     invoke-static {v$free}, $SCREENSHOT_SUPPRESS
                     move-result v$free
                     if-nez v$free, :hush_skip
                 """,
-                ExternalLabel("hush_skip", mutableMethod.getInstruction(skipTarget)),
+                ExternalLabel("hush_skip", skip),
             )
-            hooked++
         }
 
-        if (hooked == 0) {
+        if (sites.isEmpty()) {
             patchLog.warning("$PATCH: no screenshot notification sites could be hooked.")
         }
         enableStatus("suppressScreenshotNotification")
@@ -139,11 +153,11 @@ val suppressScreenshotNotificationPatch = bytecodePatch(
 }
 
 /**
- * Walks backward from [niIndex] looking for a conditional branch that jumps forward past it.
- * The guards (user not null, flag not zero, user not self) all branch to the same skip target past
- * the notification block.
+ * Walks backward from [niIndex] looking for a conditional branch that jumps forward past it, and
+ * gives that branch's index and its target. The guards (user not null, flag not zero, user not self;
+ * a secret chat that's ready) all branch to the same skip target past the notification block.
  */
-private fun findSkipTarget(code: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>, niIndex: Int): Int? {
+private fun findSkipGuard(code: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>, niIndex: Int): Pair<Int, Int>? {
     val addresses = IntArray(code.size)
     var addr = 0
     for (i in code.indices) {
@@ -163,7 +177,7 @@ private fun findSkipTarget(code: List<com.android.tools.smali.dexlib2.iface.inst
         ) continue
         val targetAddr = addresses[i] + inst.codeOffset
         val target = indexOfAddress(targetAddr) ?: continue
-        if (target > niIndex) return target
+        if (target > niIndex) return i to target
     }
     return null
 }

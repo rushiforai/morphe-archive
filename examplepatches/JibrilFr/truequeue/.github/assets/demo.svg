@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="560" viewBox="0 0 840 560" role="img" aria-labelledby="title description">
+  <title id="title">TrueQueue in YouTube Music</title>
+  <desc id="description">A song of a playlist is swiped to the right. It joins the end of the section named In your queue, which plays before the rest of the playlist.</desc>
+  <defs><linearGradient id="c0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E76F51"/><stop offset="1" stop-color="#F4A261"/></linearGradient><linearGradient id="c1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#264653"/><stop offset="1" stop-color="#2A9D8F"/></linearGradient><linearGradient id="c2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B5179E"/><stop offset="1" stop-color="#7209B7"/></linearGradient><linearGradient id="c3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#577590"/><stop offset="1" stop-color="#90BE6D"/></linearGradient><linearGradient id="c4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4361EE"/><stop offset="1" stop-color="#4CC9F0"/></linearGradient><linearGradient id="c5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F9C74F"/><stop offset="1" stop-color="#F3722C"/></linearGradient><linearGradient id="c6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#43AA8B"/><stop offset="1" stop-color="#F9C74F"/></linearGradient>
+    <clipPath id="left"><rect x="30" y="20" width="360" height="520" rx="28"/></clipPath>
+    <clipPath id="right"><rect x="450" y="20" width="360" height="520" rx="28"/></clipPath>
+  </defs>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #fff; }
+    .heading { font-size: 22px; font-weight: 700; }
+    .section { font-size: 15px; font-weight: 700; }
+    .song { font-size: 15px; font-weight: 600; }
+    .artist, .note { font-size: 13px; fill: #A9A9B4; }
+    .button { font-size: 13px; font-weight: 600; fill: #A9A9B4; }
+    #swiped, #green, #finger, #message, #before, #after, #added, #rest { animation-duration: 8s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+    #swiped { animation-name: swipe; }
+    #green { animation-name: green; }
+    #finger { animation-name: finger; }
+    #message { animation-name: message; }
+    #before { animation-name: hide; }
+    #after, #added { animation-name: show; }
+    #rest { animation-name: down; }
+    @keyframes swipe { 0%, 14% { transform: translateX(0); } 26%, 30% { transform: translateX(136px); } 36%, 100% { transform: translateX(0); } }
+    @keyframes green { 0%, 13% { opacity: 0; } 14%, 36% { opacity: 1; } 37%, 100% { opacity: 0; } }
+    @keyframes finger { 0%, 8% { opacity: 0; transform: translateX(0); } 13% { opacity: .9; transform: translateX(0); } 26% { opacity: .9; transform: translateX(136px); } 31%, 99% { opacity: 0; transform: translateX(136px); } 100% { opacity: 0; transform: translateX(0); } }
+    @keyframes message { 0%, 32% { opacity: 0; } 36%, 60% { opacity: 1; } 65%, 100% { opacity: 0; } }
+    @keyframes hide { 0%, 36% { opacity: 1; } 38%, 96% { opacity: 0; } 98%, 100% { opacity: 1; } }
+    @keyframes show { 0%, 36% { opacity: 0; } 42%, 95% { opacity: 1; } 98%, 100% { opacity: 0; } }
+    @keyframes down { 0%, 34% { transform: translateY(0); } 40%, 95% { transform: translateY(60px); } 99%, 100% { transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) {
+      #swiped, #green, #finger, #message, #before, #after, #added, #rest { animation: none; }
+      #finger, #message, #before { opacity: 0; }
+      #swiped { transform: translateX(136px); }
+      #rest { transform: translateY(60px); }
+    }
+  </style>
+  <g clip-path="url(#left)">
+    <rect x="30" y="20" width="360" height="520" fill="#121218"/>
+    <text x="46" y="68" class="heading">Road trip</text>
+    <text x="46" y="90" class="note">Playlist, 24 songs</text>
+    <g transform="translate(30 112)"><rect x="16" y="8" width="44" height="44" rx="6" fill="url(#c0)"/><text x="76" y="27" class="song">Paper Lanterns</text><text x="76" y="46" class="artist">The Evening Set</text><g fill="#9A9AA5"><circle cx="332" cy="22" r="2.2"/><circle cx="332" cy="30" r="2.2"/><circle cx="332" cy="38" r="2.2"/></g></g>
+    <g transform="translate(30 176)"><rect x="16" y="8" width="44" height="44" rx="6" fill="url(#c1)"/><text x="76" y="27" class="song">Slow Tide</text><text x="76" y="46" class="artist">Marin and Co</text><g fill="#9A9AA5"><circle cx="332" cy="22" r="2.2"/><circle cx="332" cy="30" r="2.2"/><circle cx="332" cy="38" r="2.2"/></g></g>
+    <g id="green"><rect x="30" y="240" width="360" height="60" fill="#2BA640"/><g transform="translate(54 256)" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2 4h26M2 14h16M2 24h16M27 13v14M20 20h14"/></g></g>
+    <g id="swiped"><g transform="translate(30 240)"><rect width="360" height="60" fill="#121218"/><rect x="16" y="8" width="44" height="44" rx="6" fill="url(#c2)"/><text x="76" y="27" class="song">Neon Orchard</text><text x="76" y="46" class="artist">Vela</text><g fill="#9A9AA5"><circle cx="332" cy="22" r="2.2"/><circle cx="332" cy="30" r="2.2"/><circle cx="332" cy="38" r="2.2"/></g></g></g>
+    <g transform="translate(30 304)"><rect x="16" y="8" width="44" height="44" rx="6" fill="url(#c3)"/><text x="76" y="27" class="song">Long Way Home</text><text x="76" y="46" class="artist">The Evening Set</text><g fill="#9A9AA5"><circle cx="332" cy="22" r="2.2"/><circle cx="332" cy="30" r="2.2"/><circle cx="332" cy="38" r="2.2"/></g></g>
+    <g transform="translate(30 368)"><rect x="16" y="8" width="44" height="44" rx="6" fill="url(#c4)"/><text x="76" y="27" class="song">Glass Houses</text><text x="76" y="46" class="artist">Ida Moon</text><g fill="#9A9AA5"><circle cx="332" cy="22" r="2.2"/><circle cx="332" cy="30" r="2.2"/><circle cx="332" cy="38" r="2.2"/></g></g>
+    <circle id="finger" cx="150" cy="272" r="17" fill="#fff" opacity="0"/>
+    <g id="message"><rect x="122" y="470" width="176" height="42" rx="21" fill="#33333D"/><text x="210" y="496" text-anchor="middle" class="song">Added to queue</text></g>
+  </g>
+  <rect x="30" y="20" width="360" height="520" rx="28" fill="none" stroke="#3A3A46" stroke-width="2"/>
+  <g clip-path="url(#right)">
+    <rect x="450" y="20" width="360" height="520" fill="#121218"/>
+    <text x="466" y="60" class="section">Now playing</text>
+    <g transform="translate(450 72)"><rect x="16" y="8" width="44" height="44" rx="6" fill="url(#c0)"/><text x="76" y="27" class="song">Paper Lanterns</text><text x="76" y="46" class="artist">The Evening Set</text><path d="M316 25h22M316 35h22" stroke="#9A9AA5" stroke-width="2.4" stroke-linecap="round"/></g>
+    <text id="before" x="466" y="164" class="section">In your queue (2)</text>
+    <text id="after" x="466" y="164" class="section">In your queue (3)</text>
+    <text x="794" y="164" text-anchor="end" class="button">Clear</text>
+    <g transform="translate(450 176)"><rect x="16" y="8" width="44" height="44" rx="6" fill="url(#c5)"/><text x="76" y="27" class="song">Golden Hour</text><text x="76" y="46" class="artist">Vela</text><path d="M316 25h22M316 35h22" stroke="#9A9AA5" stroke-width="2.4" stroke-linecap="round"/></g>
+    <g transform="translate(450 236)"><rect x="16" y="8" width="44" height="44" rx="6" fill="url(#c6)"/><text x="76" y="27" class="song">Kites</text><text x="76" y="46" class="artist">Ida Moon</text><path d="M316 25h22M316 35h22" stroke="#9A9AA5" stroke-width="2.4" stroke-linecap="round"/></g>
+    <g id="added"><rect x="456" y="298" width="348" height="56" rx="10" fill="#5B45D6" opacity=".35"/><g transform="translate(450 296)"><rect x="16" y="8" width="44" height="44" rx="6" fill="url(#c2)"/><text x="76" y="27" class="song">Neon Orchard</text><text x="76" y="46" class="artist">Vela</text><path d="M316 25h22M316 35h22" stroke="#9A9AA5" stroke-width="2.4" stroke-linecap="round"/></g></g>
+    <g id="rest"><text x="466" y="328" class="section">Next from: Road trip</text>
+    <g transform="translate(450 340)"><rect x="16" y="8" width="44" height="44" rx="6" fill="url(#c1)"/><text x="76" y="27" class="song">Slow Tide</text><text x="76" y="46" class="artist">Marin and Co</text><path d="M316 25h22M316 35h22" stroke="#9A9AA5" stroke-width="2.4" stroke-linecap="round"/></g>
+    <g transform="translate(450 400)"><rect x="16" y="8" width="44" height="44" rx="6" fill="url(#c3)"/><text x="76" y="27" class="song">Long Way Home</text><text x="76" y="46" class="artist">The Evening Set</text><path d="M316 25h22M316 35h22" stroke="#9A9AA5" stroke-width="2.4" stroke-linecap="round"/></g></g>
+  </g>
+  <rect x="450" y="20" width="360" height="520" rx="28" fill="none" stroke="#3A3A46" stroke-width="2"/>
+</svg>

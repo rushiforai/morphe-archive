@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.28.3** (`main`) · **73 patches** across **18 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.28.4** (`main`) · **73 patches** across **18 apps** · back to [README](README.md)
 
 ---
 
@@ -130,7 +130,7 @@
 
 <img src="https://publicmetadata.co.uk/com.streetwriters.notesnook" width="48" height="48" alt="">
 
-**Supported versions:** `3.4.18`
+**Supported versions:** `3.4.19`
 
 | Patch | Details |
 |---|---|
@@ -199,7 +199,7 @@
 
 <img src="https://publicmetadata.co.uk/com.urbandroid.sleep" width="48" height="48" alt="">
 
-**Supported versions:** `20261206`
+**Supported versions:** `20261226`
 
 | Patch | Details |
 |---|---|
@@ -265,7 +265,7 @@
 
 <img src="https://publicmetadata.co.uk/tv.trakt.trakt" width="48" height="48" alt="">
 
-**Supported versions:** `3.34.2`
+**Supported versions:** `3.34.3`
 
 | Patch | Details |
 |---|---|

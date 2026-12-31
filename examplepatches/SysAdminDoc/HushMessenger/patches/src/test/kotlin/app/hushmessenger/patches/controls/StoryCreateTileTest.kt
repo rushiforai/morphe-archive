@@ -5,10 +5,12 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -17,7 +19,8 @@ import kotlin.test.assertTrue
 /** The stories unit's row builder and its own tile, as 589 names them. */
 private const val ST_BUILDER = "LX/2Wf;"
 private const val ST_TILE = "LX/28z;"
-private const val ST_HOOK_SIZE = 3
+/** The own tile's call and cast, the extension's answer and its jump, the empty list into five lists and null into one. */
+private const val ST_HOOK_SIZE = 15
 private val ST_LISTS = IMMUTABLE_LIST.repeat(5)
 
 /** 589's builder: the own tile first, then the presence source and the five lists. */
@@ -75,6 +78,32 @@ class StoryCreateTileTest {
         assertEquals(before.map { it.opcode }, code.drop(ST_HOOK_SIZE).map { it.opcode })
     }
 
+    /**
+     * #224: with Only your own story and note on, the five lists (v32 to v36 in 589) take Guava's empty list and the
+     * reels tile between them and the own tile (v31) takes null; off, the jump lands on the builder's own first line.
+     */
+    @Test fun everyoneElsesTilesGoOnlyWhileTheExtensionSaysSo() {
+        val method = stBuilder()
+        hook(method)
+        val code = method.stCode()
+        assertEquals(STORY_OTHERS_CALL, code[3].stReference())
+        assertEquals(Opcode.MOVE_RESULT, code[4].opcode)
+        assertEquals(0, (code[4] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.IF_EQZ, code[5].opcode)
+        assertEquals(0, (code[5] as OneRegisterInstruction).registerA)
+        assertEquals(ST_HOOK_SIZE, (code[5] as BuilderOffsetInstruction).target.location.index)
+        assertEquals(EMPTY_IMMUTABLE_LIST, code[6].stReference())
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, code[7].opcode)
+        assertEquals(0, (code[7] as OneRegisterInstruction).registerA)
+        assertEquals(listOf(32, 33, 34, 35, 36), code.subList(8, 13).map { (it as TwoRegisterInstruction).registerA })
+        assertTrue(code.subList(8, 13).all { it.opcode == Opcode.MOVE_OBJECT_FROM16 && (it as TwoRegisterInstruction).registerB == 0 })
+        assertEquals(Opcode.CONST_4, code[13].opcode)
+        assertEquals(0, (code[13] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.MOVE_OBJECT_FROM16, code[14].opcode)
+        assertEquals(31, (code[14] as TwoRegisterInstruction).registerA)
+        assertEquals(0, (code[14] as TwoRegisterInstruction).registerB)
+    }
+
     /** 588's builder took one more argument ahead of the tile: 41 registers, `this` v32, the tile second, v34. */
     @Test fun the588BuilderStillHooksItsSecondArgument() {
         val method = stBuilder(id = STORY_TRAY_588, locals = 32)
@@ -85,6 +114,19 @@ class StoryCreateTileTest {
         val code = method.stCode()
         assertEquals(listOf(34), code[0].stRange())
         assertEquals(ST_TILE, code[2].stReference())
+        assertEquals(listOf(36, 37, 38, 39, 40), code.subList(8, 13).map { (it as TwoRegisterInstruction).registerA })
+        assertEquals(35, (code[14] as TwoRegisterInstruction).registerA)
+    }
+
+    /** Only your own story and note has no hook of its own: selecting it alone hooks the builder the same way. */
+    @Test fun onlyYourOwnRidesTheCreateStoryHook() {
+        assertEquals(setOf(STORY_CREATE_TILE), controlHooks.getValue("story_others"))
+        val method = stBuilder()
+        val before = method.stCode().size
+        injectControl("story_others", mapOf(STORY_CREATE_TILE to listOf(method)))
+        assertEquals(before + ST_HOOK_SIZE, method.stCode().size)
+        hook(method)
+        assertEquals(before + ST_HOOK_SIZE, method.stCode().size)
     }
 
     @Test fun theTileRegisterIsReadFromTheParametersWhateverTheLocals() {
@@ -123,10 +165,18 @@ class StoryCreateTileTest {
         assertEquals(null, stBuilder(flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value).storyCreateTileRegister())
     }
 
-    /** move-result-object and check-cast can't reach past v255. */
+    /** move-result-object, check-cast and move-object/from16 can't reach past v255, and the last list sits six past the tile. */
     @Test fun aTileRegisterPastTheEightBitRangeIsRefused() {
         val method = stBuilder(locals = 255)
         assertEquals(256, method.storyCreateTileRegister())
         assertFailsWith<PatchException> { method.validateStoryCreateTile() }
+        assertFailsWith<PatchException> { stBuilder(locals = 249).validateStoryCreateTile() }
+        stBuilder(locals = 248).validateStoryCreateTile()
+    }
+
+    /** The extension's answer goes in v0, so a builder with no local before `this` is refused. */
+    @Test fun aBuilderWithNoLocalIsRefused() {
+        assertFailsWith<PatchException> { stBuilder(locals = 0).validateStoryCreateTile() }
+        stBuilder(locals = 1).validateStoryCreateTile()
     }
 }

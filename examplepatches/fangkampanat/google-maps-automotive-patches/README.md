@@ -11,7 +11,7 @@ Google Maps Automotive on a BYD DiLink 3 head unit (Android 10) with [Morphe Mic
 ### Screen
 
 - **Display size**: Makes everything in Maps smaller or larger with − and +, for example to fit split screen.
-- **Language**: English or Thai for this app, whatever the head unit's language.
+- **Language**: English, Thai or Spanish for this app, whatever the head unit's language.
 - **Driver side**: Puts Maps' cards on the driver's side.
 - **Day/night colors**: By headlights, by time (18:00 to 06:00 by default) or the head unit's own mode.
 - **3D buildings** in the map layer menu.
@@ -21,7 +21,8 @@ Google Maps Automotive on a BYD DiLink 3 head unit (Android 10) with [Morphe Mic
 - **Vehicle icon**: A 3D car on the map instead of the arrow: a BYD Dolphin, Atto 3, Seal or Sealion 7, or Google's car, SUV or truck. The one you choose is downloaded once (up to 0.3 MB): BYD cars from this project's server, the others from Google. The arrow is the default.
 - **Floating window**: During guidance, when the camera, another app or Home covers Maps, a small window shows the next turn, the map and the arrival time. On BYD it shows only in D, and after P, R or N only once the car has been in D for 30 seconds, so it never covers the rear camera. After you start guidance, keep Maps open for about 10 seconds, or about 30 while driving, so the window can get ready. It needs "Display over other apps", which the Floating window row in Maps' Settings opens. If the window doesn't show on Android 12 or newer, turn on "Use picture-in-picture" in that row.
 - **Cluster map**: If Maps also draws a map on the instrument cluster, it uses the main map's colors and layers.
-- **HUD and instrument cluster**, off by default: During guidance, the next turn on the head-up display, and BYD's turn card or Google's map on the instrument cluster. Its row in Settings shows only on BYD cars that let apps do this. Made for the Sealion 7, not tested on a car yet.
+- **Music card**, off by default: The song that plays, with its cover and buttons, in one of three corners of the full-screen map. When you turn it on in Settings, tap **Do it now** to let Maps see what plays. After you start the car, the card's play button starts the music app you choose, or the one that played last.
+- **HUD and instrument cluster**, off by default: During guidance, the next turn on the head-up display, and BYD's turn card or Google's map on the instrument cluster. Its row in Settings shows only on BYD cars that let apps do this. Made for the Sealion 7, where the HUD, the turn card and both maps on the cluster work.
 
 ### BYD battery (EV)
 
@@ -38,7 +39,7 @@ Google Maps Automotive on a BYD DiLink 3 head unit (Android 10) with [Morphe Mic
 ### More
 
 - **Send to car** from phone Google Maps on the same Google account, with a status check. Navigation to a place you send starts by itself after 10 seconds; the Send to car row in Settings turns that off.
-- **BYD navigation volume** for spoken directions.
+- **BYD navigation volume** for spoken directions. If they're too loud even at the car's lowest volume, turn them down with − and + in the **Voice volume** row.
 - **BYD motion sensors**: On cars with the Dolphin's, the Seal's or the Sealion 7's sensors, Maps uses the car's gyro, accelerometer and speed to place the arrow between GPS fixes.
 - **Even map motion**: Maps shows its map frames at even intervals, so the map moves with fewer small jerks.
 - **Position and arrow**: The arrow is steadier while you drive, stop and go through tunnels. On Android 10, GPS keeps working while another app covers Maps during guidance. Each is a switch in one Settings row.
@@ -55,7 +56,7 @@ Most features have a row in Maps' Settings. All patches except Search card start
 
 Tested on a BYD Dolphin (DiLink 3.0, Android 10) with Morphe MicroG 8.0.1.
 
-- Other BYD models, DiLink 5 and Android 11 or newer are untested.
+- Other BYD models, DiLink 5 and Android 11 or newer are untested, except the HUD and instrument cluster on the Sealion 7.
 - BYD battery starts on for every BYD on DiLink 3 that has BYD's energy tables. If the car's own data is too far from its table, or the car refuses the battery readings, it starts off and the dialog says why. On DiLink 5 it starts off.
 - Plug-in hybrids are untested.
 
@@ -108,7 +109,7 @@ Reports leave out your location, e-mail, VIN and push tokens, and are deleted af
 ## Patches list
 
 <!-- PATCHES_START -->
-[v0.3.1](https://github.com/fangkampanat/google-maps-automotive-patches/releases/tag/v0.3.1) · 27 patches
+[v0.3.2](https://github.com/fangkampanat/google-maps-automotive-patches/releases/tag/v0.3.2) · 28 patches
 
 Eligible versions: 26.11.300005.E.
 
@@ -119,16 +120,17 @@ Eligible versions: 26.11.300005.E.
 | BYD battery (EV) | Feeds the BYD battery into Maps' EV routing (battery on arrival, chargers). On by default on DiLink 3 cars with BYD's energy tables, unless the car's own data is too far from the table; off on DiLink 5. A plug-in hybrid on DiLink 3 gets its battery and fuel level only, as Maps can't calculate the battery on arrival for a car that also uses fuel. A Settings row turns it on or off and sets the battery to arrive with at charging stops and at the destination, whether Maps adds charging stops by itself, and the car's fastest DC charging for the charging times (Auto learns it from the car's DC charges). By default Maps also sends the battery percentage and this car's energy model to your Google account, so Google Maps on your phone can show the battery; a switch there turns that off. |  |
 | BYD location flicker fix | Holds back BYD's brief location off/on flips for up to 3 s, so Maps does not flash its location lockout. |  |
 | BYD motion sensors | On BYD cars with the Dolphin's, the Seal's or the Sealion 7's motion sensors, Maps' dead reckoning between GPS fixes uses the car's gyroscope, accelerometer and speed (on DiLink 3 the speed needs BYD battery on). Tested on a Dolphin, a Seal and a Sealion 7. |  |
-| BYD navigation volume | Plays Maps' spoken directions on BYD's navigation volume instead of the media volume. |  |
+| BYD navigation volume | Plays Maps' spoken directions on BYD's navigation volume instead of the media volume. The Voice volume row in Settings makes them quieter than the lowest volume of the car. |  |
 | Battery icon | Shows the battery on arrival and at chargers as a horizontal battery with the percentage inside, green, yellow or red by level, where Maps shows the percentage beside its battery icon (guidance card, stops, search results). On BYD the map also shows the car's speed and battery, and a plug-in hybrid's fuel level, in a bottom corner. A Battery icon row in Settings switches back to Maps' icon, moves the speed and battery to the top or turns them off. |  |
 | Charging networks and station details | Turns on parts of Maps that Google keeps off on some cars: choosing your charging networks (EV payment filters in Settings), the networks a station takes, and how to find the charger, with photos. Each shows only where Google has the data. |  |
 | Even map motion | Shows the map's frames at even intervals, so the map and the floating window move with fewer small jerks. A frame may come up to 0.03 s later. |  |
 | Floating Maps window | Shows the next turn, the map and the arrival time in a small window at the bottom right during guidance, when the camera, another app or Home covers Maps. Tap the window to open Maps; drag it to move it, or drag its top-left corner to resize it. On BYD it shows only in D; after P, R or N it comes back after 30 s in D. It needs "Display over other apps"; its Settings row opens that page, turns the window on or off, keeps it off Home and sets its size and opacity. |  |
 | Google Maps Automotive for MicroG | Runs Google Maps for Android Automotive on Android 10 with Morphe MicroG 8.0.1, named "Maps" unless the App name option says otherwise. Adds display size, language, driver side and day/night color settings, a problem report, an update check and a safe mode. The cluster map uses the main map's colors and satellite layer. | • App name |
 | Google account switch | Choose which Morphe MicroG account Maps uses, in a Google account row in Settings. Another app signed with your key, or adb, can switch it with the broadcast app.morphe.mapsautomotive.SWITCH_ACCOUNT or app.morphe.android.apps.maps.automotive.SWITCH_ACCOUNT sent to Maps' package. |  |
-| HUD and instrument cluster | For BYD cars with a head-up display or an instrument cluster that takes navigation from apps (known from a Sealion 7, not tested on one yet). During guidance: the next turn on the HUD, and BYD's turn card or Google's map on the cluster. Off by default: choose in the HUD and instrument cluster row in Settings, which other cars do not show. |  |
+| HUD and instrument cluster | For BYD cars with a head-up display or an instrument cluster that takes navigation from apps (known from a Sealion 7, where the HUD, the turn card and both maps on the cluster work). During guidance: the next turn on the HUD, and BYD's turn card or Google's map on the cluster. Off by default: choose in the HUD and instrument cluster row in Settings, which other cars do not show. |  |
 | Home and Work shortcuts | Turns the third and fourth icons under the search box into Home and Work, but keeps a charging or gas station icon there. Tap Home or Work to start the route to the place saved in your Google account. |  |
 | Location in the background | On Android 10, keeps Maps' GPS working while another app covers Maps during guidance or with Maps in a launcher's frame, with a notification. A switch in the Position and arrow row in Settings. |  |
+| Music card | Shows the song that plays in one of three corners of the map while Maps is full screen: its cover, name and artist, with previous, play or pause, and next. After the car starts, its play button starts the music app you choose, or the one that played last. Works with music apps as they are. Off by default: turn it on in the Music card row in Settings, which asks for Android's permission. |  |
 | Navigation speech | Lets Maps use the head unit's text-to-speech voice for spoken directions when Google's online voice has none ready, so you hear street names instead of short canned prompts. |  |
 | Position priority | Starts Maps' position and guidance threads at a higher CPU priority, so the arrow doesn't fall behind while another app keeps the head unit busy. A switch in the Position and arrow row in Settings. |  |
 | Search card starts collapsed | The home screen's search card opens collapsed to the search box; the chevron expands it. |  |

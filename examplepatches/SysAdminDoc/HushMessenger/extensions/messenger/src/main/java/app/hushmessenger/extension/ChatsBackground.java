@@ -15,7 +15,9 @@ import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -24,7 +26,8 @@ import java.util.Map;
  * their own: the solid colour behind them belongs to a view further out. The home screen's view already goes inside
  * Swipe between tabs' frame, so the picture becomes that frame's background, and while Chats is the open tab the solid
  * colours on the full-size views between the frame and the list come off, each put back when another tab opens. The
- * header and the tab bar keep theirs, since neither covers the screen.
+ * header and the tab bar keep theirs, since neither covers the screen. A page Messenger opens over Chats in the same
+ * place (Marketplace, Message requests, Spam) keeps its colour too, so the chat list under it stays hidden (#445).
  */
 public final class ChatsBackground {
     static final String KEY = "chats_background";
@@ -190,7 +193,53 @@ public final class ChatsBackground {
             }
             if (!(view instanceof ViewGroup)) return;
             ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) clear(group.getChildAt(i), width, height, depth + 1);
+            List<View> pages = new ArrayList<>();
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (!page(child, width, height)) {
+                    clear(child, width, height, depth + 1);
+                } else if (stackedOver(child, pages, width, height)) {
+                    // #445: Marketplace, Message requests and Spam open as a page over Chats while the route still says
+                    // Chats. That page keeps Messenger's colour, or the chat list under it shows through.
+                    giveBack(child);
+                } else {
+                    pages.add(child);
+                    clear(child, width, height, depth + 1);
+                }
+            }
+        }
+
+        /** A full-size view with views inside it, the shape of a tab's page or a page opened over one. */
+        private static boolean page(View view, int width, int height) {
+            return view instanceof ViewGroup && ((ViewGroup) view).getChildCount() > 0 && view.getVisibility() == View.VISIBLE
+                && view.getWidth() >= width * WIDE && view.getHeight() >= height * TALL;
+        }
+
+        /** Whether [view] is laid out in the same place as a page drawn before it, so it covers that page. */
+        private static boolean stackedOver(View view, List<View> pages, int width, int height) {
+            for (View below : pages) {
+                if (Math.abs(view.getLeft() - below.getLeft()) < width * (1 - WIDE)
+                    && Math.abs(view.getTop() - below.getTop()) < height * (1 - WIDE)) return true;
+            }
+            return false;
+        }
+
+        /** The colours taken off [view] and the views in it go back. */
+        private void giveBack(View view) {
+            java.util.Iterator<Map.Entry<View, Drawable>> each = taken.entrySet().iterator();
+            while (each.hasNext()) {
+                Map.Entry<View, Drawable> entry = each.next();
+                if (!inside(entry.getKey(), view)) continue;
+                if (entry.getKey().getBackground() == null) entry.getKey().setBackground(entry.getValue());
+                each.remove();
+            }
+        }
+
+        private static boolean inside(View view, View outer) {
+            for (Object at = view; at instanceof View; at = ((View) at).getParent()) {
+                if (at == outer) return true;
+            }
+            return false;
         }
 
         /** Every background taken off goes back, and the frame stops drawing the picture. */

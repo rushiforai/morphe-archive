@@ -145,6 +145,27 @@ public final class LocketSettingsPage {
             });
         }
 
+        if (LocketSettings.captionPatchRegistered()) {
+            addSection(content, activity, "Aqua Caption Studio", entries, card -> {
+                addActionRow(card, activity, "Ghi chú của tôi",
+                    "Thêm 6 câu riêng vào khay ghi chú sau khi chụp",
+                    () -> CaptionStudio.edit(activity, false), entries);
+                addDivider(card, activity);
+                addCycleRow(card, activity, "Màu nền", "Chạm để đổi màu chuyển sắc",
+                    CaptionStudio::palette, CaptionStudio::nextColor, entries);
+                addDivider(card, activity);
+                addActionRow(card, activity, "Ngày hẹn / kỷ niệm",
+                    "Đếm ngược hoặc đếm số ngày bên nhau",
+                    () -> CaptionStudio.edit(activity, true), entries);
+                addDivider(card, activity);
+                addToggle(card, activity, "Thêm mẫu phần trăm pin", "Cập nhật khi Locket tải khay ghi chú",
+                    CaptionStudio.BATTERY, false, entries, null);
+                addDivider(card, activity);
+                addToggle(card, activity, "Bật bộ chọn nhạc", "Dùng bộ chọn của Locket nếu có. Mở lại ứng dụng sau khi đổi.",
+                    CaptionStudio.MUSIC, true, entries, null);
+            });
+        }
+
         // 2. Camera & Video
         if (LocketSettings.cameraPatchRegistered()) {
             addSection(content, activity, "Camera & Video", entries, card -> {

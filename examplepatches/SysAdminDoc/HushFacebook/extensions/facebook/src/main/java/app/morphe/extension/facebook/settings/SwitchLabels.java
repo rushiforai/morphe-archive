@@ -212,6 +212,7 @@ final class SwitchLabels {
         if (setting == Settings.DOWNLOAD_STORIES) return L10n.t("Save any story");
         if (setting == Settings.SAVE_STORY_PHOTOS) return L10n.t("Save photo on more stories");
         if (setting == Settings.DEFAULT_COMMENT_ORDER) return L10n.t("Default comment order");
+        if (setting == Settings.COMMENT_ORDER_IN_POST_MENU) return L10n.t("Comment order in post menus");
         if (setting == Settings.DEFAULT_GROUP_ORDER) return L10n.t("Default group order");
         if (setting == Settings.HIDE_META_AI_SUMMARIES) return L10n.t("Hide Meta AI comment summaries");
         if (setting == Settings.LIKE_ONLY) return L10n.t("Like only");
@@ -248,6 +249,7 @@ final class SwitchLabels {
         if (setting == Settings.COMMENT_BLOCK_BUTTON) return L10n.t("Block button on comments");
         if (setting == Settings.REACTOR_BLOCK_BUTTON) return L10n.t("Block button on reaction lists");
         if (setting == Settings.HOLD_REACTOR_PICTURE) return L10n.t("Hold a profile picture to see it bigger");
+        if (setting == Settings.TAP_REACTOR_PICTURE) return L10n.t("Open the picture with a tap");
         if (setting == Settings.POST_MENU_BLOCK) return L10n.t("Block in a post's menu");
         if (setting == Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS) return L10n.t("Hide related groups");
         if (setting == Settings.HIDE_SHOP_LINK_COMMENTS) return L10n.t("Hide comments with shop links");
@@ -354,6 +356,7 @@ final class SwitchLabels {
         if (setting == Settings.SKIP_STILL_WATCHING) return L10n.t("Skip \"Are you still watching?\"");
         if (setting == Settings.FILL_REELS) return L10n.t("Fill the screen with reels");
         if (setting == Settings.FILL_EVERY_REEL) return L10n.t("Fill every reel");
+        if (setting == Settings.REEL_AMBIENT) return L10n.t("Ambient mode behind reels");
         if (setting == Settings.PINCH_HIDE_REEL_DETAILS) return L10n.t("Pinch to hide reel buttons");
         if (setting == Settings.PLAY_FEED_REELS_WHOLE) return L10n.t("Play whole reels in the feed's Reels row");
         if (setting == Settings.UNCROPPED_FEED_REELS) return L10n.t("Show feed reels uncropped");

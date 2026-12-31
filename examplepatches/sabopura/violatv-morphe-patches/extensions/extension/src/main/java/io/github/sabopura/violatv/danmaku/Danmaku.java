@@ -133,6 +133,12 @@ public final class Danmaku {
         return on() && layer != null && layer.shown();
     }
 
+    /** A cheer may lose its chat row only if this filter lets it fly. Use the same emote parsing as send. */
+    public static boolean accepts(List<?> tokens) {
+        String mode = Settings.choice(Features.CHOICE_DANMAKU_CHAT_FILTER);
+        return CommentFilter.ALL.equals(mode) || CommentFilter.apply(lineOf(tokens), mode) != null;
+    }
+
     /**
      * Sends [line] from [user] (shown as [name]) across [layer], unless it is empty, the chat filters hide it for
      * what it [says] (a censored word as itself, as the chat's own rows are matched; the line shows its stars), or

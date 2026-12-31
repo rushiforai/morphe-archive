@@ -5,4 +5,7 @@ public abstract class j1 {
     public short d;
     public int e;
     public int f;
+
+    /** Concrete in the stub so subclasses compile; the real classes override it. */
+    public String getName() { return null; }
 }

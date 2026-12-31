@@ -162,6 +162,18 @@ public class GesturesTest {
     }
 
     @Test
+    public void anOpenPlayerMenuOwnsTheMoveEvenOnTheBrightnessSide() {
+        MotionEvent move = event(MotionEvent.ACTION_MOVE, LEFT, 130);
+        try (MockedStatic<PlayerHold> hold = mockStatic(PlayerHold.class)) {
+            assertFalse(Gestures.intercept(screen, event(MotionEvent.ACTION_DOWN, LEFT, 300)));
+            hold.when(() -> PlayerHold.follow(screen, move)).thenReturn(true);
+            assertTrue(Gestures.intercept(screen, move));
+            assertEquals(Gestures.NONE, Fields.read(Gestures.class, "side"));
+            assertEquals(false, Fields.read(Gestures.class, "claimed"));
+        }
+    }
+
+    @Test
     public void theStreamScreenIsTwitchsClass() {
         assertEquals(Gestures.THEATRE, screen.getClass().getName());
     }
@@ -480,7 +492,7 @@ public class GesturesTest {
 
     @Test
     public void theNoteIsReusedOnTheSameWindowAndMovesToANewOne() {
-        Gestures.hideNote(screen);
+        Gestures.hideNote();
         assertTrue("no note, nothing to take away", later.isEmpty());
         Gestures.showNote(screen, "a");
         Gestures.showNote(screen, "b");
@@ -503,7 +515,7 @@ public class GesturesTest {
         assertTrue(held instanceof java.lang.ref.WeakReference);
         assertEquals(note(), ((java.lang.ref.WeakReference<?>) held).get());
         ((java.lang.ref.WeakReference<?>) held).clear();
-        Gestures.hideNote(screen);
+        Gestures.hideNote();
         Gestures.showNote(screen, "b");
         assertEquals(2, notes.constructed().size());
     }

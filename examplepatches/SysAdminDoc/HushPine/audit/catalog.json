@@ -3147,7 +3147,7 @@
           },
           {
             "probe": "report",
-            "expect": "target_version: 48\\.3\\.3"
+            "expect": "target_version: 48\\.3\\.4"
           }
         ],
         "auto": true
@@ -4429,7 +4429,7 @@
             "extras": {
               "op": "stop"
             },
-            "expect": "\\\"target\\\": \\\"PineDrama 48\\.3\\.3\\\"[\\s\\S]*\\\"gate_count\\\": [1-9]"
+            "expect": "\\\"target\\\": \\\"PineDrama 48\\.3\\.4\\\"[\\s\\S]*\\\"gate_count\\\": [1-9]"
           }
         ],
         "auto": true
@@ -5505,6 +5505,32 @@
     "notes": "The server's search_vertical_tab_config can name a tab with an unfilled template such as ${drama_tab_name}, which only some accounts receive. Owed natural check: on such an account, search results show the Drama tab under its real name."
   },
   {
+    "name": "Turn profiles and comment pictures on tablets",
+    "category": "Interface",
+    "default": true,
+    "kind": "infrastructure",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/foldable/TabletRotationPatch.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/foldable/TabletRotation.java"
+    ],
+    "settings": [],
+    "surface": "other",
+    "checks": [
+      {
+        "id": "registered",
+        "what": "The patch applied: it registered itself with the build details.",
+        "steps": [
+          {
+            "probe": "report",
+            "expect": "registered_switches:[^\\n]*\\btabletRotation\\b"
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "Ported from Hushfeed. The extension's pineDramaSupportsLandscape stub is rewritten as a call to PineDrama's own landscape check (X.0cxV.LIZ on 48.3.4, found by its ' supportLandscape: false, r: device not tablet' log line). UserProfileHostActivity.onCreate asks to follow the device on its way out, and PhotoDetailActivityV2's setRequestedOrientation override (two superclass requests on 48.3.4) asks the extension first, while its LLLLLJLJLL helper's direct portrait request goes through that override. On a phone or an upright tablet nothing changes. Owed natural check, on a tablet PineDrama lets turn (Android 15 or lower): in landscape, open a profile from search and a comment's picture, and neither flips the screen to portrait."
+  },
+  {
     "name": "Foldable split comment view",
     "category": "Comments",
     "default": true,
@@ -5960,6 +5986,61 @@
       }
     ],
     "notes": "A puzzle is something PineDrama raises when it wants to, so the audit cannot make one appear; a quiet account may never see one. When one is shown, the gate decides by whether a write (follow, like, comment, repost, save, post, message, gift, purchase) went out in the last 15 seconds (CaptchaGate.WRITE_WINDOW_MS), whether the route is sign-in, SMS or two-step, or whether nobody is signed in; browsing puzzles are hidden. The info line 'CAPTCHA ...' and Hook status 'risk check hooks' appear when a check reaches the decision. The audit does not follow, like or post, so the write-window side is not exercised."
+  },
+  {
+    "name": "Hide caption extras",
+    "category": "Interface",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/captionextras/HideCaptionExtrasPatch.kt",
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/captionextras/CaptionSearchWords.kt",
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/captionextras/CaptionHashtags.kt",
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/captionextras/CaptionTranslateLink.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/feed/CaptionSearchWords.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/feed/CaptionHashtags.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/feed/CaptionTranslateLink.java"
+    ],
+    "settings": [
+      {
+        "key": "hide_caption_search_words",
+        "default": false,
+        "type": "bool",
+        "row": "Hide search words in captions"
+      },
+      {
+        "key": "hide_caption_hashtags",
+        "default": false,
+        "type": "bool",
+        "row": "Hide hashtags in captions"
+      },
+      {
+        "key": "hide_caption_translate_link",
+        "default": false,
+        "type": "bool",
+        "row": "Hide See translation under captions"
+      }
+    ],
+    "surface": "feed",
+    "checks": [
+      {
+        "id": "patch-applied",
+        "what": "SettingsStatus.hideCaptionExtrasEnabled is true, so every caption hook took and the extension loaded them.",
+        "steps": [
+          {
+            "probe": "fields",
+            "extras": {
+              "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
+              "names": "hideCaptionExtrasEnabled"
+            },
+            "expect": "\\bhideCaptionExtrasEnabled=true\\b",
+            "waitMs": 1500
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "Ported from Hushfeed's Hide caption extras (#777 there). Three switches on the Feed screen page: search words go back to plain text at the method that finishes a caption (it asks the switch along with PineDrama's own translated flag), hashtags come out of the finished caption, the folded short text, the server translation and photo post captions before the caption is measured, and the See translation link, Translating and See original stay away on videos and photo posts. The fixture tests hold each hook on 48.3.4. Whether a given video's caption has a search word, hashtags or a translate link is up to the feed, so the runner only checks that the patch loaded. Check on a phone: turn each switch on, find a caption with dotted search words, hashtags and See translation (a foreign-language video), and each one goes away on the next video; turn it off and they come back."
   },
   {
     "name": "Hide comment popup ads",
@@ -6749,6 +6830,44 @@
       }
     ],
     "notes": "What is on screen depends on what the server serves to the test account (promotions and the rewards shortcut are account and region features), so there is no automatic view id check. The patch filters PineDrama's TouchPoint model objects (NormalPendant, TimerPendant, SunshinePendant, CoinBottomTab, BottomTabBubble) before the UI binds them and nulls them, which leaves nothing to find in the view tree either way. Both switches are restart-flagged. hide_profile_rewards_shortcut hides the gift box when the profile header binds it, so on 47.1.4 a live flip left it on a profile TikTok had already drawn, even after opening the profile again; after a restart it is gone (2026-10-16), and the check restarts TikTok after each set."
+  },
+  {
+    "name": "Hide hashtag page button",
+    "category": "Feed",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/hashtagpage/HideHashtagPageButtonPatch.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/feed/HashtagPageButton.java"
+    ],
+    "settings": [
+      {
+        "key": "hide_hashtag_button",
+        "default": false,
+        "type": "bool",
+        "row": "Hide the hashtag page button"
+      }
+    ],
+    "surface": "other",
+    "checks": [
+      {
+        "id": "patch-applied",
+        "what": "SettingsStatus.hideHashtagButtonEnabled is true, so the hashtag page's onResume took the hook and the extension loaded it.",
+        "steps": [
+          {
+            "probe": "fields",
+            "extras": {
+              "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
+              "names": "hideHashtagButtonEnabled"
+            },
+            "expect": "\\bhideHashtagButtonEnabled=true\\b",
+            "waitMs": 1500
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "The hashtag half of Hushfeed's Hide sound page buttons (#535 there). PineDrama keeps TikTok's hashtag page (ChallengeDetailActivity) but has no sound page, so only this half came over. The hook runs first in the page's onResume and watches its layout for ShootAssem's container (48.3.4:l_c, the third id ShootAssem loads, after the label and the icon), hiding every visible copy outside the scrolling lists and putting them back when the switch goes off. The id is held by RuntimeViewIdAnchorsTest. Check on a phone: open a hashtag page from a video's caption or search, and with the switch on the camera button at the bottom is gone; turn it off, leave and reopen the page, and it's back. The runner doesn't open a hashtag page."
   },
   {
     "name": "Hide inbox items",
@@ -7788,6 +7907,43 @@
       }
     ],
     "notes": "This extends Hide CAPTCHA popups to PineDrama's account safety (Turing) check. It is off by default because it sits on the account checks; SMS and two-step checks always show. It uses the same switch (hide_browsing_captcha_popups, restart-required), so its observable behavior is the same hard-to-provoke thing: a puzzle raised while only browsing. Registered-and-in-dex is the applied proof; there is no way to raise a risk-control puzzle on demand."
+  },
+  {
+    "name": "Hide TikTok's sticker sets",
+    "category": "Comments",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/comment/HideTikTokStickerSetsPatch.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/comment/StickerSets.java"
+    ],
+    "settings": [
+      {
+        "key": "hide_tiktok_sticker_sets",
+        "default": false,
+        "type": "bool",
+        "row": "Hide TikTok's sticker sets"
+      }
+    ],
+    "surface": "comments",
+    "checks": [
+      {
+        "id": "injected",
+        "what": "The patched dex carries the sticker set filter and the patch registered itself. (The dex-string step shows the extension class is shipped; the registered-switch step is what shows the patch ran.)",
+        "steps": [
+          {
+            "apk": "dex-string",
+            "expect": "Lapp/morphe/extension/pinedrama/comment/StickerSets;"
+          },
+          {
+            "probe": "report",
+            "expect": "registered_switches:[^\\n]*\\bhideTikTokStickerSets\\b"
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "Hushfeed #640. PineDrama keeps TikTok's sticker panel: its sets collector (Y.AgS128S0100000_4.emit$64 on 48.3.4) gets the account's sets as one list and splits it with the curated check (X.0U7A.LJII) between the curated sets section (StickerPanelAssemViewModel.MQ0) and the sticker sets section. StickerSets.panelSets takes the whole list before the split and, with the switch on, drops the sets TikTok's own sticker accounts made, curated sets you didn't make and sets with no author, and keeps the ones you made, added or subscribed to. Check on a phone: open a video's comments, tap the sticker button, and with the switch on TikTok's own sets leave the panel while Emoji and the store button stay; turn it off and they come back. Opening the panel needs the comment box's sticker button, which the runner doesn't drive."
   },
   {
     "name": "Hide video overlays",
@@ -10239,6 +10395,46 @@
       }
     ],
     "notes": "Issue #191. PineDrama sizes the sheet from a server mode: 68 or 73 percent of the content view, a config ratio, or a fixed dimen when the mode is 0. The patch answers the height method with the content view's full height and lifts a mode of 0 to 1 so the panel asks for it. The height is cached in a static field, which the switch bypasses rather than clears, so flipping it needs no restart. Whether the sheet reaches the top and still drags down to close is a look on the phone, which the log line stands in for."
+  },
+  {
+    "name": "Paused video buttons",
+    "category": "Interface",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/pausedbuttons/PausedVideoButtonsPatch.kt",
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/videooverlays/PauseIcon.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/interaction/PausedVideoButtons.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/interaction/PictureTranslate.java"
+    ],
+    "settings": [
+      {
+        "key": "paused_translate",
+        "default": false,
+        "type": "bool",
+        "row": "Show Translate on paused videos"
+      }
+    ],
+    "surface": "feed",
+    "checks": [
+      {
+        "id": "patch-applied",
+        "what": "SettingsStatus.pausedVideoButtonsEnabled is true, so both play button components' fade-in hooks went in and the extension loaded them.",
+        "steps": [
+          {
+            "probe": "fields",
+            "extras": {
+              "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
+              "names": "pausedVideoButtonsEnabled"
+            },
+            "expect": "\\bpausedVideoButtonsEnabled=true\\b",
+            "waitMs": 1500
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "Ported from Hushfeed's Paused video buttons, Translate only. PlayButtonComponent and PlayButtonComponentTemp (48.3.4 hB0 in each) hand their icon to PausedVideoButtons.shown once it is VISIBLE and before View.animate() fades it in; the Translate button follows the icon and leaves with it. A tap reads the paused frame through FrameSaver.onScreen and hands a JPEG from the cache picture/ folder, which 48.3.4's com.ss.android.ttmd.video.fileprovider shares, to Google Translate, the Google app (Lens) or a chooser. Left out from Hushfeed: Find song (HushPine has no Shazam lookup), the crop screen's Translate button (VisualSearchDetailSingleActivity is only a router entry in PineDrama's base APK) and photo posts' pictures. Judged by hand: with paused_translate on, tap a playing drama to pause it, Translate shows right of the play icon, tapping it opens Google Translate or Lens with the frame, and tapping the play icon plays the video again."
   },
   {
     "name": "Picture-in-picture",
@@ -14056,6 +14252,134 @@
     "notes": "One of the two tasks runs when the phone boots, which the audit cannot trigger. The in-app update prompt that the description says may stop is server-driven and not reproducible. skip_update_checks is restart-gated."
   },
   {
+    "name": "Smaller text sizes",
+    "category": "Interface",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/textsize/SmallerTextSizesPatch.kt",
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/textsize/TextSizeSites.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/font/SmallerTextSizes.java"
+    ],
+    "settings": [
+      {
+        "key": "smaller_text_sizes",
+        "default": false,
+        "type": "bool",
+        "row": "Smaller text sizes",
+        "restart": true
+      }
+    ],
+    "surface": "other",
+    "checks": [
+      {
+        "id": "patch-applied",
+        "what": "SettingsStatus.smallerTextSizesEnabled is true, so every hook point was found and the extension loaded it.",
+        "steps": [
+          {
+            "probe": "fields",
+            "extras": {
+              "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
+              "names": "smallerTextSizesEnabled"
+            },
+            "expect": "\\bsmallerTextSizesEnabled=true\\b",
+            "waitMs": 1500
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "Ported from Hushfeed's Smaller text sizes (#476 there, inxomnyaa's pull request). PineDrama keeps TikTok's Text size page (Settings and privacy > Accessibility, DynamicFontSizeFragment), a mode from 0 to 3 under dynamic_font_mode, and X.0XM3's LIZ()F and LIZJ()F turn it into the factor its density rewrites scale the whole interface by, 1.0 for mode 0 (48.3.4). With the switch on the slider (X.0M3n) gets three positions below mode 0, smaller_text_size_level keeps the one confirmed (factors 0.93, 0.87 and 0.8) and PineDrama still stores mode 0. The switch has a row; the level has none, the slider writes it. UI scale reads the same manager but scales the factor at each rewrite's read, after LIZ()F answers, so with both on the sizes multiply. Check on a phone: switch on, restart, open Text size, confirm the leftmost stop, restart, and everything is smaller than at PineDrama's smallest; with UI size below 100 as well it's smaller again; switch off and restart, and PineDrama's smallest is back."
+  },
+  {
+    "name": "Split activity list",
+    "category": "Inbox",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/SplitActivityListPatch.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/ActivitySplit.java"
+    ],
+    "settings": [
+      {
+        "key": "split_activity_list",
+        "default": false,
+        "type": "bool",
+        "row": "Split the Activity page"
+      },
+      {
+        "key": "split_activity_likes_first",
+        "default": false,
+        "type": "bool",
+        "row": "(kept by the split page's swap button, no row)"
+      },
+      {
+        "key": "split_activity_bottom_hidden",
+        "default": false,
+        "type": "bool",
+        "row": "(kept by the split page's hide button, no row)"
+      }
+    ],
+    "surface": "inbox",
+    "checks": [
+      {
+        "id": "patch-applied",
+        "what": "SettingsStatus.splitActivityListEnabled is true, so the Activity page's hooks and fragment bridge went in and the extension loaded them.",
+        "steps": [
+          {
+            "probe": "fields",
+            "extras": {
+              "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
+              "names": "splitActivityListEnabled"
+            },
+            "expect": "\\bsplitActivityListEnabled=true\\b",
+            "waitMs": 1500
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "Ported from Hushfeed's Split activity list. With split_activity_list on, Inbox > Activity shows the newest comments on top and likes below, each scrolling on its own, with a bar that swaps them or hides the lower one (saved in split_activity_likes_first and split_activity_bottom_hidden). Picking another list from Activity still shows just that list. PineDrama renames the fields of ResultFragmentData and GroupFilterStruct that TikTok keeps, so ActivitySplit reads 48.3.4's names, which SplitActivityListAnchorsTest proves from each class's toString; the notice groups (comments 44, likes 3) are AwemeNoticeBuildConfigService's on 48.3.4. The page's rows depend on the account's activity, so the layout is judged by hand: open Inbox > Activity with the switch on and the page shows Comments over Likes, the swap and hide buttons work, picking Likes or Mentions from the title dropdown shows only that list, and with the switch off the page is PineDrama's own."
+  },
+  {
+    "name": "Group likes per comment",
+    "category": "Inbox",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/GroupActivityLikesPatch.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/ActivityLikeBundler.java"
+    ],
+    "settings": [
+      {
+        "key": "bundle_activity_likes",
+        "default": false,
+        "type": "bool",
+        "row": "Group likes per comment"
+      }
+    ],
+    "surface": "inbox",
+    "checks": [
+      {
+        "id": "patch-applied",
+        "what": "SettingsStatus.bundleActivityLikesEnabled is true, so the page handler and cell bind hooks went in and the extension loaded them.",
+        "steps": [
+          {
+            "probe": "fields",
+            "extras": {
+              "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
+              "names": "bundleActivityLikesEnabled"
+            },
+            "expect": "\\bbundleActivityLikesEnabled=true\\b",
+            "waitMs": 1500
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "Ported from Hushfeed's Group likes per comment. With bundle_activity_likes on, each page of the Likes list (notice group 3) folds like rows (type 41) for the same sub type, video and comment into the newest one before NotificationResultViewModel.UQ0 builds the list: counts add up, likers merge by uid up to five, unread carries over, and PineDrama's own cell renders the total. LOAD_MORE pages fold into rows already on screen and the list is redrawn; every other load reason starts over. Works with Split activity list, whose Likes list has its own view model. The rows depend on the account's likes, so it is judged by hand: on an account with a comment that got likes at different times, open Inbox > Activity > Likes with the switch on and that comment shows as one row with the whole count, scrolling down folds older rows into it, and with the switch off the list is PineDrama's own."
+  },
+  {
     "name": "Stay on the video in full screen",
     "category": "Playback",
     "default": true,
@@ -15233,6 +15557,43 @@
     "notes": "Translation only has work to do when the comments on screen are in another language than the target: with a phone in English and an all-English comment list the translator reads the page and ignores it ('loaded.batch ignored items=' lines), which still satisfies the first check's loaded.batch alternative but proves less. translate_into is left blank so PineDrama's own target is used. #143: the server sets feed_translation_reverse=1 and/or pure_feed_reverse per account. The first takes See translation off descriptions, captions, photo titles and stickers (every CLATranslatabilityServiceImpl check on 47.1.4) and hides the Language page rows. The second only hides the rows there. Bring back PineDrama's translation answers both on the Language page and the first one everywhere (a restart is needed for videos, since PineDrama keeps the first answer for the process)."
   },
   {
+    "name": "Translate one comment",
+    "category": "Comments",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/translation/CommentLanguagesPatch.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/translation/CommentLanguages.java"
+    ],
+    "settings": [
+      {
+        "key": "comment_translation_languages",
+        "default": "",
+        "type": "string",
+        "row": "Comment translation languages"
+      }
+    ],
+    "surface": "comments",
+    "checks": [
+      {
+        "id": "injected",
+        "what": "The patched dex carries the per-comment translator and the patch registered itself. (The dex-string step shows the extension class is shipped; the registered-switch step is what shows the patch ran.)",
+        "steps": [
+          {
+            "apk": "dex-string",
+            "expect": "Lapp/morphe/extension/pinedrama/translation/CommentLanguages;"
+          },
+          {
+            "probe": "report",
+            "expect": "registered_switches:[^\\n]*\\bcommentLanguages\\b"
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "Hushfeed #704. The request stub gets PineDrama's own one-comment text request, rebuilt from the batch text request (X/0Tx2.LJ(List, X/0TsR, boolean) on 48.3.4: MultiTranslationBody's comment writer and serializer, the service factory X/08iK.LIZJ with host X/09CY.LIZJ, the service call X/0Tyb.LIZIZ(trgLang, body, group, 2) and the stream's blockingFirst). The answer is CommentMultiTranslationResult with CommentTranslationResult rows. The rows are handed over at the comment cell bind (BaseCommentCell, the same site Comment tools uses). Check on a phone: set Comment translation languages to en, es, open a video's comments, tap Translate under one comment and one reply, and each shows English and Spanish under the original; Show original folds them, and other comments stay as they were. Only a tap starts a translation, so the runner can't drive it."
+  },
+  {
     "name": "Trust user certificates",
     "category": "Privacy",
     "default": false,
@@ -15794,5 +16155,50 @@
       }
     ],
     "notes": "Importing a .ttf/.otf (imported_font) needs a file chosen in the Android picker and is not exercised; the 'imported' bound name would appear then. The hook records on the first typeface request after the process starts, hence every phase restarts. How the text looks on screen is a visual review the hook status stands in for."
+  },
+  {
+    "name": "Account cleanup",
+    "category": "Privacy",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/privacy/AccountCleanupPatch.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/privacy/AccountCleanup.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/privacy/AccountCleanupSources.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/privacy/CleanupRunner.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/privacy/CleanupBox.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/privacy/CleanupRange.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/privacy/TikTokCalls.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/settings/preference/AccountCleanupPreference.java",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/settings/preference/CleanupRangePreference.java"
+    ],
+    "settings": [
+      {
+        "key": "account_cleanup_range",
+        "default": "",
+        "type": "string",
+        "row": "Date range"
+      }
+    ],
+    "surface": "settings",
+    "checks": [
+      {
+        "id": "patch-applied",
+        "what": "SettingsStatus.accountCleanupEnabled is true, so the patch is in this APK, its service bridges were filled and the extension loaded it.",
+        "steps": [
+          {
+            "probe": "fields",
+            "extras": {
+              "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
+              "names": "accountCleanupEnabled"
+            },
+            "expect": "\\baccountCleanupEnabled=true\\b",
+            "waitMs": 1500
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "Ported from Hushfeed's Account cleanup with only the parts proven on PineDrama 48.3.4: Remove all reposts (UpvoteApi getRepostVideoListMerged with the Reposts tab's scene, carriers and experiments, then deleteUpvote), Clear Favorites (X.05LJ listcollection and collect, then X.0WtG removeinvalid) and Remove all notifications (notice group 602 through INetworkApi doGet and doPost on the API host), with the date range. Remove all likes, the comment removals, the unfollow picker and the picked-posts grid stay out. CleanupRunner's pacing is Hushfeed's unchanged: 1.5 s plus up to 1.5 s random before every request, one request at a time, stop on the first refusal except a notification PineDrama refuses alone, and a wait while PineDrama isn't on screen. The rows change the signed-in account, so no automatic check presses them. Run them by hand on a test account after seeding a few reposts, Favorites and notifications: each shows a five second countdown with Cancel, then a box with a running count and Stop, then the count it reached, and the Reposts tab, Favorites and Activity come back empty."
   }
 ]

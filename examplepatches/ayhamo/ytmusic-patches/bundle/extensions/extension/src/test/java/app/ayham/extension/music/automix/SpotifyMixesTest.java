@@ -25,8 +25,8 @@ public class SpotifyMixesTest {
 
     /**
      * Rule 4: a mix with no bars and no curves keeps its own length: its named lanes are drawn in seconds, so the
-     * planner's longer window still ends the mix where Spotify's ends (bearsjourney's 5 s How Deep Is Your Love >
-     * Shake It Off, which played over 12 s; the extension's test of 2026-12-11).
+     * planner's longer window still ends the mix where Spotify's ends (a 5 s mix
+     * that played over 12 s; the extension's test of 2026-12-11).
      */
     @Test
     public void aMixWithNoBarsKeepsItsLength() {

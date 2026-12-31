@@ -457,6 +457,12 @@ While your phone is locked, voice and round video messages don't start, resume o
 Unlock your phone to play voice and video messages.	Отключете телефона, за да пуснете гласови и видеосъобщения.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the locked phone part of Play voice messages one at a time.
 voice playback while locked	гласово възпроизвеждане при заключен екран
+# context: Title of a switch under Play voice messages one at a time on the Playback page. Telegram profiles can show a song under the person's details; a tap on it normally stops whatever is playing and plays that song
+Keep my music playing when I tap a profile's track	Музиката ми да продължава при докосване на песен в профил
+# context: Summary under the Keep my music playing when I tap a profile's track switch. The player is Telegram's music player screen
+A tap on the music on someone's profile opens the player without stopping what's playing. With nothing playing, their track starts as usual.	Докосване на музиката в нечий профил отваря плейъра, без да спира това, което звучи. Ако нищо не звучи, песента от профила започва както обикновено.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Play voice messages one at a time that handles a tap on the song on a profile
+taps on a profile's music	докосванията на музиката в профил
 Stop vibrations on taps	Без вибрации при докосване
 Taps, long presses, swipes and wrong entries no longer vibrate the phone. Incoming calls still vibrate, and notifications follow your own settings.	Докосванията, дългите натискания, плъзганията и грешните въвеждания вече не карат телефона да вибрира. Входящите обаждания пак вибрират, а известията следват вашите настройки.
 Turn off reaction effects	Изключване на ефектите на реакциите
@@ -674,6 +680,10 @@ View edits bar under edited messages	лентата с редакции под �
 Keep view-once and timed media	Запазване на медия за еднократно гледане и със самоунищожение
 # context: that switch's summary. "The sender doesn't see them opened" means the sender's app never shows the media as opened or played.
 View-once and timed photos, videos and voice messages someone sends you stay in the chat after you open them, with no timer. The sender doesn't see them opened. Secret chats work as usual.	Снимките, видеата и гласовите съобщения за еднократно гледане или със самоунищожение, които някой ви изпрати, остават в чата, след като ги отворите, без таймер. Подателят не вижда, че сте ги отворили. Тайните чатове работят както обикновено.
+# context: a switch right under Keep view-once and timed media, off by default (#82). "It" is the kept view-once or timed media. Turned on, opening it tells the sender it was opened, but only when read receipts go out (Ghost mode isn't holding them back).
+Mark kept media opened with your read receipts	Отбелязване на запазената медия като отворена заедно с потвърждението за прочитане
+# context: that switch's summary. "Mark as opened" is the message menu row of that name and "Ghost mode" is HushTelegram's switch of that name; use their translations.
+Opening kept media tells the sender it was opened whenever your read receipts go out, so it's gone for them as usual. Your copy stays. Mark as opened also sends that message's read receipt when Ghost mode holds it back.	Когато потвържденията ви за прочитане се изпращат, отварянето на запазена медия казва на подателя, че е отворена, и при него тя изчезва както обикновено. Вашето копие остава. „Отбележи като отворено“ изпраща и потвърждението за прочитане на това съобщение, когато режимът „Призрак“ го задържа.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep deleted messages that keeps view-once and timed media.
 view-once and timed media	медията за еднократно гледане и със самоунищожение
 # context: a fifth switch under Keep deleted messages (#82). Turned on, messages, photos and videos in secret chats stay on this phone when their self-destruct timer runs out. The other person's copy still goes on their own timer. Same secret chat term as Also save from secret chats.
@@ -684,8 +694,20 @@ Messages, photos and videos in secret chats stay on this phone when their self-d
 self-destructing secret chat messages	самоунищожаващите се съобщения в тайни чатове
 # context: added to the summary of Keep self-destructing secret chat messages when the patched app can also hold what the other person deletes in a secret chat (#120). "Marked deleted" means the deleted label next to the time, the same as Keep deleted messages shows.
 With Keep deleted messages on, a message the other person deletes in a secret chat stays too, marked deleted.	При включено „Запазване на изтритите съобщения“ остава и съобщение, което другият човек изтрие в таен чат, отбелязано като изтрито.
+# context: added to the summary of Keep self-destructing secret chat messages (#82). "Timer" is the secret chat's self-destruct timer; "marked deleted" means the deleted label next to the time, the same as Keep deleted messages shows.
+With Keep deleted messages on, a message whose timer ran out is marked deleted.	При включено „Запазване на изтритите съобщения“ съобщение, чийто таймер е изтекъл, се отбелязва като изтрито.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep deleted messages that keeps secret chat messages the other person deletes.
 secret chat messages the other person deletes	съобщенията в тайни чатове, изтрити от другия човек
+# context: added to the summary of Keep self-destructing secret chat messages when the patched app can also hold a secret chat the other person deletes for both of you (#82). The chat stays ended; a new secret chat they start shows as a separate chat.
+With Keep deleted messages on, a secret chat the other person deletes stays in your chats with its messages.	При включено „Запазване на изтритите съобщения“ таен чат, който другият човек изтрие, остава в чатовете ви заедно със съобщенията си.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep deleted messages that keeps a whole secret chat the other person deletes for both of you.
+secret chats the other person deletes	тайните чатове, изтрити от другия човек
+# context: added to the summary of Keep self-destructing secret chat messages when the patched app can also keep a secret chat's messages after the other person clears its history for both of you (#82). "Clears its history" is Telegram's Clear history; the messages show the deleted label.
+With Keep deleted messages on, a secret chat's messages stay, marked deleted, when the other person clears its history for both of you.	При включено „Запазване на изтритите съобщения“ съобщенията в таен чат остават, отбелязани като изтрити, когато другият човек изчисти историята му и за двама ви.
+# context: the summary of Keep self-destructing secret chat messages when the patched app keeps all three: the other person's deletes, secret chats they delete, and history they clear for both of you (#82, #120). It stands for the four "With Keep deleted messages on" sentences above in one, so the page name is said once. "Keep deleted messages" is HushTelegram's page; "clear its history" is Telegram's Clear history.
+With Keep deleted messages on, a message whose timer ran out is marked deleted, and one the other person deletes stays too, marked deleted. A secret chat they delete stays in your chats with its messages, and if they clear its history for both of you, its messages stay, marked deleted.	При включено „Запазване на изтритите съобщения“ съобщение, чийто таймер е изтекъл, се отбелязва като изтрито, а съобщение, което другият човек изтрие, също остава, отбелязано като изтрито. Таен чат, който той изтрие, остава в чатовете ви заедно със съобщенията си, а ако изчисти историята му и за двама ви, съобщенията му остават, отбелязани като изтрити.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep deleted messages that keeps a secret chat's messages when the other person clears its history for both of you.
+secret chat history the other person clears	историята на тайни чатове, изчистена от другия човек
 # context: a sixth switch under Keep deleted messages (#71). Turned on, a group or channel that removes you or bans you stays in the chat list with the messages this phone already saved, and opens read-only. Same removed and banned terms Telegram uses for a member an admin takes out.
 Keep chats you're removed from	Запазване на чатовете, от които сте премахнати
 # context: that switch's summary. "Let it go" means deleting the kept chat from the chat list removes it for good, from the list and from this phone.
@@ -1338,10 +1360,14 @@ Gallery folder	Папка в галерията
 Pictures/Telegram and Movies/Telegram (Telegram's own)	Pictures/Telegram и Movies/Telegram (тези на Telegram)
 # context: Summary under the gallery folder row. %1$s is the picked folder name, like DCIM/Telegram.
 Photos and videos you save to the gallery go to %1$s. Camera photos and automatic saving keep Telegram's folders.	Снимките и видеоклиповете, които запазвате в галерията, отиват в %1$s. Снимките от камерата и автоматичното запазване остават в папките на Telegram.
+# context: Summary under the gallery folder row when the patched app copies camera photos and automatically saved media into a picked folder. %1$s is the picked folder name, like DCIM/Telegram.
+Photos and videos you save to the gallery go to %1$s. A folder you pick also gets a copy of camera photos and automatic saves.	Снимките и видеоклиповете, които запазвате в галерията, отиват в %1$s. Папка, която изберете, получава и копие на снимките от камерата и автоматично запазените файлове.
 # context: Line in the settings import preview when the file changes only the gallery folder.
 The gallery folder will change.	Папката в галерията ще се промени.
 # context: Lowercase noun phrase in a status line. It names the part of Save downloaded files that picks the gallery folder.
 gallery folder for saved photos and videos	папка в галерията за запазените снимки и видеоклипове
+# context: Lowercase noun phrase in a status line. It names the part of Save downloaded files that copies camera photos and automatically saved media into the picked gallery folder.
+camera photos and automatic saves in the gallery folder	снимки от камерата и автоматично запазени файлове в папката на галерията
 # context: Conversations page row title under Translation service, and the title of the language list it opens. Tapping it picks the language outside translations are written in.
 Translate into	Превеждане на
 # context: Summary under the Translate into row. %1$s is the picked language's name, or Telegram's language.
@@ -1575,6 +1601,19 @@ Set a Telegram passcode first.	Първо задай парола в Telegram.
 Passcode needed	Нужна е парола
 # context: Row summary of Chats to hide while Passcode for hidden chats is on; the names stay out of sight
 Locked with your Telegram passcode.	Заключено с паролата ти за Telegram.
+# context: Switch under Hide picked chats on the Chat list page (#66). Chats locked from the long press menu ask for the Telegram app passcode before they open.
+Lock picked chats	Заключване на избрани чатове
+# context: Summary of Lock picked chats. The long press menu is the chat list's menu behind the three dots after long pressing chats. "Unlocks with your fingerprint" is Telegram's Unlock with Fingerprint passcode setting.
+Chats you lock from the chat list's long press menu ask for your Telegram passcode before they open, from the chat list, search, a notification or a link alike. If Telegram unlocks with your fingerprint, so do locked chats. A chat stays unlocked until you leave Telegram. Turning this off asks for the passcode, and so does pausing HushTelegram while it's on. Names and message previews still show in the chat list and in notifications.	Чатовете, които заключиш от менюто при задържане в списъка с чатове, искат паролата ти за Telegram, преди да се отворят, било от списъка с чатове, търсенето, известие или връзка. Ако Telegram се отключва с отпечатъка ти, заключените чатове също. Чатът остава отключен, докато не излезеш от Telegram. Изключването на този ключ иска паролата, както и поставянето на HushTelegram на пауза, докато е включен. Имената и прегледите на съобщенията пак се виждат в списъка с чатове и в известията.
+# context: Items in the chat list's long press menu (the three dots), shown while Lock picked chats is on. Lock chat locks the selected chats, and Unlock chat shows instead when every selected chat is locked. Unlock chat is also the title of the fingerprint prompt a locked chat shows.
+Lock chat	Заключи чата
+Unlock chat	Отключи чата
+# context: Toast after Unlock chat took the selected chats off the locked list
+Unlocked.	Отключено.
+# context: Button on the fingerprint prompt a locked chat shows. It asks for the Telegram passcode instead.
+Use passcode	Използвай паролата
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Lock picked chats.
+locking picked chats	заключването на избрани чатове
 # context: Hint in the passcode box that asks for the Telegram app passcode
 Telegram passcode	Парола за Telegram
 # context: Instruction above the passcode box that asks for the Telegram app passcode
@@ -1789,6 +1828,12 @@ Pause videos when you leave Telegram	Пауза на видеоклиповет�
 A round video, or a video playing with sound in a chat, pauses when you switch apps or lock your phone, and stays paused until you tap it. Voice messages and music keep playing.	Кръгло видеосъобщение или видеоклип, който се възпроизвежда със звук в чат, спира на пауза, когато преминете към друго приложение или заключите телефона, и остава на пауза, докато не го докоснете. Гласовите съобщения и музиката продължават.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that pauses a video when you leave the app.
 pausing videos when you leave Telegram	пауза на видеоклиповете при излизане от Telegram
+# context: Title of a switch on the Playback page.
+Stop a video's download when you close it	Спиране на изтеглянето на видео при затваряне
+# context: Summary of that switch. The arrow is the download button on a video in a chat. "One Telegram started on its own" means a download from Telegram's automatic media download.
+A video you only watched stops downloading when you close it or swipe to the next one. A download you started with its arrow, or one Telegram started on its own, keeps going.	Видеоклип, който само сте гледали, спира да се изтегля, щом го затворите или превъртите към следващия. Изтегляне, започнато от вас със стрелката или от самия Telegram, продължава.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that stops a video's download when you close it.
+stopping a video's download when you close it	спиране на изтеглянето на видео при затваряне
 # context: a short toast. The phone has no app that can open the video, so it opens in Telegram's own viewer instead.
 No app can play this video	Няма приложение за това видео
 # context: a short toast. The video couldn't be sent to the player app while it downloads, so it opens in Telegram's own viewer instead.
@@ -2700,6 +2745,12 @@ Banner picture zoom	Мащаб на картината в банера
 %1$s. Higher shows the middle of your picture larger.	%1$s. При по-висока стойност средата на картината ви е по-едра.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of New Year look all year that paints the chat list's top bar with colors or a picture.
 the chat list banner	банера на списъка с чатове
+# context: Title of a switch on the Look and feel page, under the chat list banner rows. With it on, the title at the top of screens such as Settings sits in the middle of the top bar instead of just past the back arrow.
+Centered titles	Заглавия в средата
+# context: Summary under the Centered titles switch. The top bar is the bar at the top of each screen; the back arrow is at its start and the screen's buttons at its end.
+Puts each screen's title in the middle of the top bar, with its subtitle under it. A title too long to sit in the middle without running under the back arrow or the buttons stays where Telegram puts it. Restart Telegram to see the change.	Поставя заглавието на всеки екран в средата на горната лента, с подзаглавието под него. Заглавие, твърде дълго, за да стои в средата, без да влиза под стрелката за назад или бутоните, остава там, където го поставя Telegram. Рестартирайте Telegram, за да видите промяната.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Centered titles part of New Year look all year.
+centered titles	заглавията в средата
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Bookmark in the message menu and the Bookmarks page
 bookmarking messages	добавянето на отметки към съобщения
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Remind me in the message menu
@@ -2830,6 +2881,12 @@ Show when forwards were first sent	Показване кога е изпрате
 A forwarded message's header also shows the date and time it was first sent, after Forwarded from. The date comes with the message, so nothing more is asked of Telegram.	Заглавието на препратено съобщение показва и датата и часа, когато е изпратено за първи път, след „Препратено от“. Датата идва със съобщението, така че от Telegram не се иска нищо повече.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that shows when a forwarded message was first sent
 forward dates	датите на препратените съобщения
+# context: Title of a switch under Show user and chat IDs (survey #91). It adds how many times a channel post was forwarded after the post's view count in a chat
+Show how often posts were forwarded	Показване колко пъти са препратени публикациите
+# context: Summary under the Show how often posts were forwarded switch. The view count is the number Telegram shows beside the eye on a channel post
+A channel post shows how many times it was forwarded, after its view count. The number comes with the post, so nothing more is asked of Telegram.	Публикацията в канал показва колко пъти е препратена, след броя на прегледите. Броят идва с публикацията, така че от Telegram не се иска нищо повече.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that shows how many times a channel post was forwarded
+forward counts on channel posts	броя препращания на публикации в канали
 # context: File sizes on media (#169). Title of a switch under Show user and chat IDs. It prints the file size on photos, videos, GIFs, voice messages, round videos and music in a chat.
 Show file sizes on media	Показване на размера на файла върху медиите
 # context: Summary under that switch. The top corner is the corner of the picture; the length is the time a voice message, round video or song lasts, which Telegram prints next to it. Telegram stays as it is.
@@ -3835,8 +3892,10 @@ Your AI service is reading...	AI услугата ви чете...
 Read by your AI service	Прочетено от AI услугата ви
 # context: toast when the AI service has no model for voice messages yet. A model here is an AI model. Two lines of 28 characters at most
 Add a voice model to your service in settings	Добавете гласов модел към услугата си
-# context: name of a field in the editor of an AI service. A model here is an AI model that turns speech into text
-Model for voice messages (optional)	Модел за гласови съобщения (по избор)
+# context: name of a field in the editor of an AI service. A model here is an AI model that turns speech into text. Read voice messages with your AI service needs it
+Model for reading voice messages	Модел за четене на гласови съобщения
+# context: small gray line under that field in the AI service editor. It says reading voice messages through this service only works with the field filled in
+Needed to read voice messages with this service.	Нужен е, за да се четат гласови съобщения с тази услуга.
 # context: under a voice message, or as an answer from the AI service, when the file is bigger than the service takes
 This message is too long for the service.	Това съобщение е твърде дълго за услугата.
 # context: under a voice message when the AI service turns it down. %1$d is the HTTP status, like 400
@@ -3857,3 +3916,17 @@ asking your own assistant about unread messages	питането на ваш с�
 the chat list's long press menu	менюто при задържане в списъка с чатове
 # context: names a part of a patch in the settings status, after a phrase like "not in this build:". The font code in messages is drawn in
 the font for code	шрифтът за код
+# context: Switch under Use system font on the Look and feel page, off by default. When on, emoji are drawn with the phone's own emoji font instead of Telegram's built-in emoji pictures
+Use system emoji	Системни емоджи
+# context: Help text of the Use system emoji switch. The message box is the field a message is typed in. Custom emoji are Telegram Premium's custom emoji
+Emoji in chats, the chat list, the message box and the emoji keyboard are drawn in your phone's style instead of Telegram's. Animated and custom emoji stay as they are, and so does any emoji your phone can't draw. Restart Telegram to see the change.	Емоджитата в чатовете, списъка с чатове, полето за съобщение и клавиатурата за емоджи се рисуват в стила на телефона ви вместо в този на Telegram. Анимираните и персонализираните емоджита остават същите, както и всяко емоджи, което телефонът ви не може да нарисува. Рестартирайте Telegram, за да видите промяната.
+# context: names a part of a patch in the settings status, after a phrase like "not in this build:". Emoji drawn with the phone's own emoji font
+emoji in your phone's style	емоджита в стила на телефона ви
+# context: Name of an app icon color in Telegram's App Icon picker: Telegram's paper plane on a deep navy blue.
+Navy	Тъмносиньо
+# context: Name of an app icon color in Telegram's App Icon picker: Telegram's paper plane on a silver gray.
+Silver	Сребро
+# context: Name of an app icon color in Telegram's App Icon picker: Telegram's paper plane on a deep red.
+Crimson	Тъмночервено
+# context: Name of an app icon color in Telegram's App Icon picker: Telegram's paper plane on a coffee brown.
+Mocha	Мока

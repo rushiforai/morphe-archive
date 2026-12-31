@@ -459,6 +459,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Hide suggested people on profiles when the notifications' list builder and page were found too (#1291). */
+    public static boolean clearNotifications() {
+        return false;
+    }
+
     public static boolean profileHighlights() {
         return false;
     }
@@ -778,6 +783,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Expand captions when the reel caption tap's method was found too (discussion #1168). */
+    public static boolean reelCaptionInPlace() {
+        return false;
+    }
+
     public static boolean feedAudioIcon() {
         return false;
     }
@@ -1015,6 +1025,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Download any story when the story editor's save and its music stickers were found too (#1112). */
+    public static boolean storySongSave() {
+        return false;
+    }
+
     public static boolean videoDownload() {
         return false;
     }
@@ -1125,6 +1140,11 @@ public final class SettingsStatus {
 
     /** Rewritten by the Record calls patch. */
     public static boolean callRecorder() {
+        return false;
+    }
+
+    /** Rewritten by the Voice changer in calls patch. */
+    public static boolean voiceChanger() {
         return false;
     }
 

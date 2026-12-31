@@ -160,6 +160,8 @@ val saveMediaPatch = patch(
     description = "Adds Save to Gallery for avatars, profile covers, Stories, Zalo Video, and feed and post photos and videos.",
     default = true,
 ) {
+    category("Media & files")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

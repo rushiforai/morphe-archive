@@ -453,7 +453,9 @@ public final class LocketGallerySaver {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ContentValues done = new ContentValues();
                 done.put(MEDIASTORE_COL_IS_PENDING, 0);
-                resolver.update(destUri, done, null, null);
+                if (resolver.update(destUri, done, null, null) != 1) {
+                    return false;
+                }
             }
             committed = true;
             return true;

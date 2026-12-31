@@ -315,6 +315,8 @@ Only reels from accounts I follow	Só reels de contas que eu sigo
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	A aba Reels só mostra reels de pessoas e Páginas que você segue, a partir do próximo lote que o Facebook carregar. A aba pode demorar mais para encher. Desligado por padrão.
 Filters ran out of reels, so these aren't filtered.	Os filtros não acham mais reels. Estes vêm sem filtro.
 Home ends here. Suggested posts past it are hidden.	A Página inicial termina aqui. Sugestões ocultas.
+Home ends here. Posts past it are ones you've seen.	A Página inicial termina aqui. Você já viu as publicações seguintes.
+Home ends here. Suggested and seen posts past it are hidden.	A Página inicial termina aqui. Sugestões e publicações vistas ocultas.
 Download quality	Qualidade do download
 Choose quality on each save	Escolher a qualidade a cada download
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	O botão Baixar de um reel e o "Baixar no celular" de um vídeo mostram as qualidades primeiro, e é salva a que você escolher. A qualidade do download continua a mesma.
@@ -459,6 +461,8 @@ Hide Meta AI in search	Ocultar a Meta AI na pesquisa
 Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your search to Meta AI. Results for people, groups, pages and posts stay.	A pesquisa não mostra mais respostas da Meta AI nem convites Ask Meta AI, e não envia sua busca à Meta AI. Os resultados de pessoas, grupos, páginas e publicações continuam.
 Default comment order	Ordem padrão dos comentários
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	Usa a ordem abaixo. A ordem escolhida em uma publicação vale até o Facebook ser reiniciado. Links para comentários mantêm a ordem do Facebook.
+Comment order in post menus	Ordem dos comentários nos menus das publicações
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	Adiciona Ordem dos comentários ao menu de três pontos de uma publicação, para contas cujos comentários não mostram uma ordem para escolher. A ordem escolhida ali é a usada nos comentários dessa publicação até o Facebook ser reiniciado.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Ocultar os resumos de comentários da Meta AI
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row
@@ -2696,6 +2700,8 @@ Block button on reaction lists	Botão de bloquear nas listas de reações
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Na lista de pessoas que reagiram a uma publicação, o botão de cada linha, como Adicionar amigo ou Mensagem, vira Bloquear. Um toque abre a tela de bloqueio do Facebook.
 Hold a profile picture to see it bigger	Segure uma foto do perfil para vê-la maior
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Na lista de pessoas que reagiram a uma publicação, segure a foto de alguém para vê-la grande. Um toque ou Voltar a fecha, e um toque normal ainda abre o perfil. Enquanto isso estiver ativado, a lista carrega fotos maiores.
+Open the picture with a tap	Abrir a foto com um toque
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Com Segure uma foto do perfil para vê-la maior ativado, um único toque na foto de uma pessoa também a abre em tamanho grande. Um toque no nome ou em qualquer outro lugar da linha continua abrindo o perfil.
 Couldn't open Block for this person.	Não foi possível abrir Bloquear para esta pessoa.
 this person	essa pessoa
 Most viewed on profile Reels	Mais vistos nos Reels do perfil
@@ -4028,3 +4034,14 @@ Reaction face size	Tamanho dos ícones de reação
 How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	O tamanho dos ícones de reação embaixo das publicações, no topo dos comentários e nos comentários, em porcentagem do tamanho do Facebook, de %1$s a %2$s. Deixe em branco para %3$s. Uma mudança aparece nas publicações exibidas depois dela.
 Reaction faces show at %1$s percent of Facebook's size.	Os ícones de reação aparecem com %1$s por cento do tamanho do Facebook.
 Full-screen videos and reels lose the count under their Like icon too.	Os vídeos em tela cheia e os reels também perdem o número embaixo do ícone Curtir.
+Mark as read	Marcar como lido
+Marked as read. Home won't show it again.	Marcado como lido. A Página inicial não vai mostrar de novo.
+Show seen posts until Facebook restarts	Mostrar publicações vistas até o Facebook reiniciar
+Seen posts are hidden again.	As publicações vistas estão ocultas de novo.
+Seen posts show on Home until Facebook restarts. Pull Home down to load them.	As publicações vistas aparecem na Página inicial até o Facebook reiniciar. Puxe a Página inicial para baixo para carregá-las.
+Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	Traz de volta por enquanto as publicações que você já viu à Página inicial. A chave e a lista continuam como estão.
+Push notifications need %1$s	As notificações push precisam do %1$s
+This phone doesn't have it. Install it, then restart Facebook.	Este celular não tem. Instale e depois reinicie o Facebook.
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Este celular tem o %1$s no lugar. Instale o citado acima ou aplique o patch no Facebook de novo com o %1$s escolhido em %2$s.
+Ambient mode behind reels	Modo ambiente atrás dos reels
+The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	As barras pretas ao redor de um reel ou vídeo em tela cheia que não preenche a tela mostram uma cópia suave e escurecida das cores dele. A imagem inteira continua.

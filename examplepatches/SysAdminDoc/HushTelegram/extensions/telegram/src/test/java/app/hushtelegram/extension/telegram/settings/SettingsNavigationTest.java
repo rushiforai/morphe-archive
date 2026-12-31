@@ -56,6 +56,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
@@ -219,13 +220,11 @@ public class SettingsNavigationTest {
                         assertNotEquals(heading.getText().toString(), name);
                         assertCompleteText(title);
                         if (page.findPreference(group[i]) instanceof SwitchPreference
-                                || DescriptionInfo.markAt(title.getText()) >= 0) {
+                                || DescriptionInfo.marked(title)) {
                             // A switch's description, or what Export and Import do, sits behind
-                            // the ? at its name's end, and a screen reader hears the name alone.
-                            android.text.Spanned shown = (android.text.Spanned) title.getText();
-                            assertEquals(name, shown.toString().substring(0, name.length()));
-                            assertEquals(group[i] + " has no ? after its name", 1,
-                                    shown.getSpans(name.length(), shown.length(), android.text.style.ImageSpan.class).length);
+                            // the ? at its title's end, and a screen reader hears the name alone.
+                            assertEquals(name, title.getText().toString().substring(0, name.length()));
+                            assertTrue(group[i] + " has no ? after its name", DescriptionInfo.marked(title));
                             assertEquals(name, String.valueOf(title.getContentDescription()));
                             assertEquals(View.GONE, summary.getVisibility());
                         } else {
@@ -342,7 +341,8 @@ public class SettingsNavigationTest {
         assertEquals(position(HushTelegramPreferenceFragment.EDIT_HOURS_ROW) + 1, position(HushTelegramPreferenceFragment.EDITS_FOREVER_ROW));
         assertEquals(position(HushTelegramPreferenceFragment.EDITS_FOREVER_ROW) + 1, position(HushTelegramPreferenceFragment.CLEAR_EDITS));
         assertEquals(position(HushTelegramPreferenceFragment.CLEAR_EDITS) + 1, position(Settings.KEEP_TIMED_MEDIA.key));
-        assertEquals(position(Settings.KEEP_TIMED_MEDIA.key) + 1, position(Settings.KEEP_SECRET_TIMED.key));
+        assertEquals(position(Settings.KEEP_TIMED_MEDIA.key) + 1, position(Settings.KEEP_TIMED_OPENED.key));
+        assertEquals(position(Settings.KEEP_TIMED_OPENED.key) + 1, position(Settings.KEEP_SECRET_TIMED.key));
         assertEquals(position(Settings.KEEP_SECRET_TIMED.key) + 1, position(Settings.KEEP_REMOVED_CHATS.key));
         page.navigation.navigate(PatchFamily.Page.LOOK.title);
         assertEquals(position(Settings.CHANGE_STICKER_SIZE.key) + 1, position(HushTelegramPreferenceFragment.STICKER_SIZE_ROW));
@@ -418,61 +418,99 @@ public class SettingsNavigationTest {
         layout(dialog.getView());
     }
 
-    @Test public void overviewPauseAndUndoUpdateTheSavedSwitchAndRestartNotice() {
+    /**
+     * The main page's bar holds Back, the brand and Search, as on the settings template's main page,
+     * with no Pause pill beside them (device pass, 2026-12-30). Pause stays on its own page.
+     */
+    @Test public void theMainPagesBarHoldsNoPauseButton() {
         layout(dialog.getView());
-        // Nothing is paused, so no status card is drawn and Pause sits in the toolbar.
-        assertNotSame(page.getPreferenceScreen().getPreference(0), list().getItemAtPosition(0));
-        assertEquals(View.VISIBLE, dialog.pauseAction.getVisibility());
-        android.widget.Button action = statusAction();
-        assertSame(dialog.pauseAction, action);
-        assertEquals("Pause", action.getText().toString());
-        assertTrue(action.getMinimumWidth() <= Math.round(48 * action.getResources().getDisplayMetrics().density));
-        assertTrue("a keyboard on the button wouldn't show",
-                action.getBackground().isStateful());
-        action.performClick();
+        android.view.ViewGroup bar = (android.view.ViewGroup) pageTitle().getParent();
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            assertFalse("the bar shows a button: " + (child instanceof TextView ? ((TextView) child).getText() : child),
+                    child instanceof android.widget.Button && child.getVisibility() == View.VISIBLE);
+        }
+        page.navigation.navigate("Pause");
         ShadowLooper.idleMainLooper();
+        assertTrue("the Pause page lost its switch", page.navigation.showing("Pause"));
+        assertTrue(page.findPreference(BaseSettings.PAUSED.key) instanceof SwitchPreference);
+    }
+
+    @Test public void overviewUndoUpdatesTheSavedSwitchAndRestartNotice() {
+        layout(dialog.getView());
+        // Nothing is paused, so no status card is drawn.
+        assertNotSame(page.getPreferenceScreen().getPreference(0), list().getItemAtPosition(0));
+        page.navigation.navigate("Pause");
+        tap(BaseSettings.PAUSED.key);
+        assertTrue(page.navigation.back());
         layout(dialog.getView());
         assertTrue(BaseSettings.PAUSED.savedValue());
         // A pause waiting for a restart brings the card up, and the card carries the button.
         assertSame(page.getPreferenceScreen().getPreference(0), list().getItemAtPosition(0));
         assertTrue(((Preference) list().getItemAtPosition(0)).getSummary().toString()
                 .contains("pauses when Telegram restarts"));
-        assertEquals(View.GONE, dialog.pauseAction.getVisibility());
         list().setSelection(0);
         layout(dialog.getView());
-        action = statusAction();
-        assertNotSame(dialog.pauseAction, action);
+        android.widget.Button action = statusAction();
         assertEquals("Undo", action.getText().toString());
+        assertTrue(action.getMinimumWidth() <= Math.round(48 * action.getResources().getDisplayMetrics().density));
+        assertTrue("a keyboard on the button wouldn't show",
+                action.getBackground().isStateful());
         action.performClick();
         ShadowLooper.idleMainLooper();
         layout(dialog.getView());
         assertFalse(BaseSettings.PAUSED.savedValue());
-        assertEquals(View.VISIBLE, dialog.pauseAction.getVisibility());
-        assertEquals("Pause", statusAction().getText().toString());
+        assertNotSame("the card stayed after Undo", page.getPreferenceScreen().getPreference(0), list().getItemAtPosition(0));
         assertTrue(Settings.HIDE_ADS.savedValue());
     }
 
     /**
-     * The toolbar's Pause steps aside for the status card it brings up. On the S22 TalkBack's
-     * focus went with the button and nothing said what the tap did, so the card comes into view
-     * and takes the focus, even from far down the list.
+     * Paused, locked chats open like any other after the restart, so the status card's Pause takes
+     * the passcode they ask for, the way the Pause row does: a cancel or a wrong passcode leaves
+     * HushTelegram running, and only the right one pauses it. Moved here from the bar's Pause when
+     * that button went: the card's Pause goes through the same act() and its ask.
      */
-    @Test public void toolbarPauseHandsScreenReaderFocusToTheCard() {
-        android.view.accessibility.AccessibilityManager a11y = controller.get().getSystemService(android.view.accessibility.AccessibilityManager.class);
-        org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
-        org.robolectric.Shadows.shadowOf(a11y).setTouchExplorationEnabled(true);
-        layout(dialog.getView(), 500);
-        list().setSelection(titles().indexOf("Changed switches"));
-        layout(dialog.getView(), 500);
-        assertTrue("the list starts scrolled away from the top", list().getFirstVisiblePosition() > 0);
-        dialog.pauseAction.performClick();
-        ShadowLooper.idleMainLooper();
-        layout(dialog.getView(), 500);
-        Preference card = page.getPreferenceScreen().getPreference(0);
-        assertEquals(View.GONE, dialog.pauseAction.getVisibility());
-        assertEquals(0, list().getFirstVisiblePosition());
-        assertSame(card, list().getItemAtPosition(0));
-        assertEquals(String.valueOf(card.getTitle()), focusedTitle(a11y));
+    @Test public void theStatusCardsPauseAsksForThePasscodeWhileChatsAreLocked() {
+        PatchFamily.capabilitiesForTests = EnumSet.of(PatchFamily.Capability.HIDDEN_CHATS, PatchFamily.Capability.CHAT_LOCK,
+                PatchFamily.Capability.ULTRA_LITE);
+        app.hushtelegram.extension.telegram.misc.AppPasscodeForTests.use("2468");
+        Settings.CHAT_LOCK.save(true);
+        // Ultra lite mode brings the card up while nothing is paused, with Pause on it.
+        SwitchPreference lite = (SwitchPreference) page.findPreference(Settings.ULTRA_LITE.key);
+        try {
+            turn(lite, true);
+            assertEquals("Pause", statusAction().getText().toString());
+            statusAction().performClick();
+            ShadowLooper.idleMainLooper();
+            assertFalse("nothing is paused before the passcode", BaseSettings.PAUSED.savedValue());
+            // The settings dialog is the latest one until a question goes up over it.
+            android.app.Dialog latest = ShadowAlertDialog.getLatestDialog();
+            assertTrue("the card's Pause asks first", latest instanceof AlertDialog);
+            AlertDialog prompt = (AlertDialog) latest;
+            assertEquals("Passcode needed", String.valueOf(org.robolectric.Shadows.shadowOf(prompt).getTitle()));
+            prompt.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertFalse("a cancel leaves it running", BaseSettings.PAUSED.savedValue());
+
+            layout(dialog.getView());
+            statusAction().performClick();
+            ShadowLooper.idleMainLooper();
+            AlertDialog again = (AlertDialog) ShadowAlertDialog.getLatestDialog();
+            EditText typed = again.findViewById(android.R.id.edit);
+            typed.setText("1111");
+            again.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertFalse("a wrong passcode leaves it running", BaseSettings.PAUSED.savedValue());
+            typed.setText("2468");
+            again.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertTrue("the right one pauses it", BaseSettings.PAUSED.savedValue());
+        } finally {
+            app.hushtelegram.extension.telegram.misc.AppPasscodeForTests.restore();
+            Settings.CHAT_LOCK.resetToDefault();
+            Settings.ULTRA_LITE.resetToDefault();
+            app.hushtelegram.extension.telegram.misc.UltraLiteForTests.reset();
+        }
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -842,7 +880,6 @@ public class SettingsNavigationTest {
         assertFalse(restartShown());
         assertEquals("", restartStatus());
         assertTrue(page.navigation.back());
-        assertEquals(View.VISIBLE, dialog.pauseAction.getVisibility());
 
         app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.add(
                 Settings.HIDE_ADS.key);
@@ -1101,16 +1138,6 @@ public class SettingsNavigationTest {
             assertEquals(summary.getParent(), action.getParent());
             assertTrue("the button isn't under the text", action.getTop() >= summary.getBottom());
             assertEquals("Resume", action.getText().toString());
-
-            // Unpaused there is no card, and the toolbar's Pause goes under the screen title the same way.
-            PauseForTests.resume();
-            BaseSettings.PAUSED.resetToDefault();
-            recreate();
-            layout(dialog.getView());
-            assertEquals(View.VISIBLE, dialog.pauseAction.getVisibility());
-            assertEquals("Pause", dialog.pauseAction.getText().toString());
-            assertSame(pageTitle().getParent(), dialog.pauseAction.getParent());
-            assertTrue("the toolbar's button isn't under the title", dialog.pauseAction.getTop() >= pageTitle().getBottom());
         } finally {
             org.robolectric.RuntimeEnvironment.setFontScale(1f);
         }
@@ -1128,16 +1155,12 @@ public class SettingsNavigationTest {
         return null;
     }
 
-    /**
-     * The main page's button: the status card's when one is drawn, else the toolbar's Pause,
-     * Resume or Undo.
-     */
+    /** The status card's Pause, Resume or Undo, on the main page. */
     private android.widget.Button statusAction() {
         View first = list().getChildAt(0);
         View card = first == null ? null : first.findViewWithTag("hushtelegram_status_action");
-        if (card != null) return (android.widget.Button) card;
-        assertEquals("no card is drawn, so the toolbar has to carry the button", View.VISIBLE, dialog.pauseAction.getVisibility());
-        return dialog.pauseAction;
+        assertNotNull("no status card is drawn to carry the button", card);
+        return (android.widget.Button) card;
     }
 
     @Test public void searchUsesRealControlsAndClearReturnsHome() {
@@ -1534,18 +1557,12 @@ public class SettingsNavigationTest {
             assertFalse("Reset offered Undo while locked", dialog.undoShown());
             while (page.navigation.back()) { }
 
-            // The toolbar's Pause, and the Pause switch turned on.
-            layout(dialog.getView());
-            assertSame(dialog.pauseAction, statusAction());
-            assertEquals("Pause", statusAction().getText().toString());
-            ShadowToast.reset();
-            statusAction().performClick();
-            ShadowLooper.idleMainLooper();
-            assertFalse(BaseSettings.PAUSED.savedValue());
-            assertEquals(LOCKED_NOTE, ShadowToast.getTextOfLatestToast());
+            // The Pause switch turned on.
             page.navigation.navigate("Pause");
+            ShadowToast.reset();
             tap(BaseSettings.PAUSED.key);
             assertFalse(BaseSettings.PAUSED.savedValue());
+            assertEquals(LOCKED_NOTE, ShadowToast.getTextOfLatestToast());
             assertFalse(((SwitchPreference) page.findPreference(BaseSettings.PAUSED.key)).isChecked());
 
             // A pause set before the lock can still be taken back, by the switch or by Undo on the card.
@@ -1559,7 +1576,6 @@ public class SettingsNavigationTest {
             page.navigation.restartChanged();
             list().setSelection(0);
             layout(dialog.getView());
-            assertNotSame(dialog.pauseAction, statusAction());
             assertEquals("Undo", statusAction().getText().toString());
             statusAction().performClick();
             ShadowLooper.idleMainLooper();
@@ -1979,19 +1995,12 @@ public class SettingsNavigationTest {
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(sdk = 33)
     public void overviewActionKeepsItsFullTouchHeight() {
-        layout(dialog.getView());
-        View action = statusAction();
-        assertSame("the toolbar carries Pause while no card is drawn", dialog.pauseAction, action);
-        int minimum = Math.round(48 * action.getResources().getDisplayMetrics().density);
-        assertTrue("Pause touch target was clipped in the toolbar", action.getHeight() >= minimum);
-
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
         recreate();
         layout(dialog.getView());
-        action = statusAction();
-        assertNotSame(dialog.pauseAction, action);
-        assertNotNull(action);
+        View action = statusAction();
+        int minimum = Math.round(48 * action.getResources().getDisplayMetrics().density);
         assertTrue("Resume touch target was clipped to the text column", action.getHeight() >= minimum);
     }
 

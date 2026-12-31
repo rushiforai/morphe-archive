@@ -9,7 +9,7 @@
 // LiquidGlassEngine.Style at Morphe's fixed refraction and dispersion (90 %), in dp: how far the very edge is bent, how wide
 // the bent edge is (most, and as a part of the height), how much further blue and less far red is bent, and how much the whole
 // glass magnifies. (blurred glass is not split into colours: it cannot be seen there)
-import "./liquid.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./slider-glass.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { GLASS_DP } from "./stories/playback-more.js";
 import { glassBend } from "./morpheglass.js";

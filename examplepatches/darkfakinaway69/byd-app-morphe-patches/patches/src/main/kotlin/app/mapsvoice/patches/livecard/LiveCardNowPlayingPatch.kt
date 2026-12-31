@@ -34,15 +34,17 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import java.util.logging.Logger
 
-// "Live card: Now playing" (Google Maps Automotive) shows a card with the song YouTube Music is playing: its picture,
-// title and artist, previous / play-pause / next, a seek bar, and the song's lyrics, scrolling with it.
-// The music apps' side, "Live card: Now playing support" (Spotify, YouTube Music), is in ytmusic-spotify-for-byd-destroyer
-// (until 1.2.9 it was here): it lets Maps connect to their players and puts their lyrics in the session's extras.
+// "Live card: Now playing" (Google Maps Automotive) shows a card with the song playing: its picture, title and artist,
+// previous / play-pause / next, a seek bar, and the song's lyrics, scrolling with it.
 // - Maps: a starter (NowPlaying, a content provider Android creates when Maps starts) puts the card on Maps' main
-//   screen and, while Maps is on screen, connects to YouTube Music's player (its MediaBrowserService, as Android Auto
-//   does), to every music app of the "Music apps" option, and follows the one playing. The lyrics: those YouTube Music
-//   sends in its media session's extras (from Morphe's Third-party lyrics), else the lyrics YouTube Music itself shows
-//   (Maps asks YouTube Music's web service, like YouTube Music's website).
+//   screen and, while Maps is on screen, follows the music app playing.
+// - The players (owner, 2026-12-30): with notification access (MusicAccess, a service added to the manifest; it reads no
+//   notification) Android tells Maps which players there are, of any app, patched or not. BYD's Android has no screen for
+//   that access, so Maps asks for it through the head unit's own ADB (MusicAccessPrompt, CarAdb).
+// - The music apps' patch, "Live card: Now playing support" (in ytmusic-spotify-for-byd-destroyer), is needed for Spotify's
+//   lyrics only: it lets Maps connect to the app's player service and puts the lyrics in its session's extras. Patched
+//   apps also show without notification access. YouTube Music's lyrics Maps asks YouTube Music's web service for, like
+//   its website; a patched one also sends those of Morphe's Third-party lyrics.
 // - Maps: the map centre. Maps centres the map (and the car, while navigating) in its "safe area", the part of the
 //   screen no panel covers (26.10: SafeArea, lfh; its bounds lfi: the primary bounds for Maps' buttons, the route view
 //   bounds for the map's viewport). SafeArea's constructor first passes the route view's left and right edges
@@ -65,6 +67,8 @@ internal object SafeAreaToStringFingerprint : Fingerprint(
         string("SafeArea(safeAreaBounds="),
     ),
 )
+private const val LISTENER_ACTION = "android.service.notification.NotificationListenerService"
+private const val LISTENER_PERMISSION = "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
 private const val BROWSER_SERVICE_ACTION = "android.media.browse.MediaBrowserService"
 private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
 
@@ -79,9 +83,8 @@ private val musicAppsOption = stringOption(
     key = "musicApps",
     default = "",
     title = "Music apps",
-    description = "Leave empty for YouTube Music and Spotify. For other apps, type their package names (not their names), " +
-        "separated by commas, e.g. com.google.android.apps.youtube.music, com.spotify.music. " +
-        "With more than one, the card shows the app that is playing.",
+    description = "Leave empty: the card follows any music app. To limit it to some apps, type their package names (not " +
+        "their names), separated by commas, e.g. com.google.android.apps.youtube.music, com.spotify.music.",
     required = false,
 ) { it.isNullOrBlank() || musicApps(it).all(PACKAGE_NAME::matches) }
 
@@ -92,8 +95,8 @@ private fun musicApps(value: String) = value.split(',', ';', ' ', '\n', '\t').ma
 @Suppress("unused")
 val liveCardNowPlayingPatch = patch(
     name = "Live card: Now playing",
-    description = "Shows the song playing in YouTube Music or Spotify on the map, with its buttons and lyrics. " +
-        "Also patch the music app with \"Live card: Now playing support\".",
+    description = "Shows the song playing in any music app, or the car's radio, on the map, with its buttons. Lyrics for YouTube Music; for " +
+        "Spotify, also patch Spotify with \"Live card: Now playing support\". Turn it on in BYD Settings, Live cards.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
@@ -111,6 +114,16 @@ val liveCardNowPlayingPatch = patch(
                 setAttribute("android:name", "$EXTENSION.NowPlaying")
                 setAttribute("android:authorities", "$packageName.mapsvoice.nowplaying")
                 setAttribute("android:exported", "false")
+            }
+            // Notification access is given to this service. Exported: Android starts it, and only Android may.
+            application.appendChild("service") {
+                setAttribute("android:name", "$EXTENSION.MusicAccess")
+                setAttribute("android:label", "Maps")
+                setAttribute("android:exported", "true")
+                setAttribute("android:permission", LISTENER_PERMISSION)
+                appendChild("intent-filter") {
+                    appendChild("action") { setAttribute("android:name", LISTENER_ACTION) }
+                }
             }
             // Android 11+ shows an app only the packages it declares: Maps must see music players.
             val queries = manifest.elements("queries").firstOrNull() ?: manifest.root.appendChild("queries")

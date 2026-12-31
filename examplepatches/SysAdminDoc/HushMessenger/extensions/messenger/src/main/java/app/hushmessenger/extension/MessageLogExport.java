@@ -40,10 +40,12 @@ final class MessageLogExport {
     /** The words a file uses that aren't the messages' own. */
     static final class Labels {
         final String unknownChat, unsent, noText, attachment;
+        /** Who a message of yours is from (#441). */
+        final String you;
 
         Labels(SettingsText text) {
             this(text.get("message_log_unknown_thread"), text.get("message_log_unsent"), text.get("message_log_no_text"),
-                text.get("message_log_attachment"));
+                text.get("message_log_attachment"), text.get("message_log_you"));
         }
 
         Labels(String unknownChat, String unsent, String noText) {
@@ -51,10 +53,20 @@ final class MessageLogExport {
         }
 
         Labels(String unknownChat, String unsent, String noText, String attachment) {
+            this(unknownChat, unsent, noText, attachment, "You");
+        }
+
+        Labels(String unknownChat, String unsent, String noText, String attachment, String you) {
             this.unknownChat = unknownChat;
             this.unsent = unsent;
             this.noText = noText;
             this.attachment = attachment;
+            this.you = you;
+        }
+
+        /** Who sent a message: you, else whoever its notification named (empty when it named no one). */
+        String sender(MessageLog.Entry entry) {
+            return entry.mine ? you : entry.sender;
         }
 
         /** What a message reads as: its words, else what kind of message it was. */
@@ -129,7 +141,8 @@ final class MessageLogExport {
             for (MessageLog.Entry entry : oldestFirst) {
                 if (!entry.thread.equals(chat.thread)) continue;
                 out.append(stamp(entry.time));
-                if (!entry.sender.isEmpty()) out.append("  ").append(entry.sender);
+                String sender = labels.sender(entry);
+                if (!sender.isEmpty()) out.append("  ").append(sender);
                 if (entry.unsent) out.append("  (").append(labels.unsent).append(')');
                 out.append('\n').append(labels.body(entry)).append("\n\n");
             }
@@ -150,7 +163,7 @@ final class MessageLogExport {
         StringBuilder out = new StringBuilder(BYTE_ORDER_MARK).append("Date,Chat,Sender,Message,Unsent\r\n");
         for (int i = newestFirst.size() - 1; i >= 0; i--) {
             MessageLog.Entry entry = newestFirst.get(i);
-            out.append(stamp(entry.time)).append(',').append(cell(chats.get(entry.thread))).append(',').append(cell(entry.sender)).append(',')
+            out.append(stamp(entry.time)).append(',').append(cell(chats.get(entry.thread))).append(',').append(cell(labels.sender(entry))).append(',')
                 .append(cell(entry.text.isEmpty() && entry.attachment ? labels.attachment : entry.text)).append(',')
                 .append(entry.unsent ? "yes" : "").append("\r\n");
         }

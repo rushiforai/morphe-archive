@@ -478,7 +478,7 @@ final class CoachTalk {
             case ALLOW_MATE: tpl = "{move} allows forced mate in {n}. {best} defended."; emo = EMO_SHOCKED; num = hit.number; break;
             case BOTEZ_GAMBIT: tpl = "{move} leaves the queen undefended on {sq}. {best} kept her safe."; emo = EMO_SHOCKED; break;
             case HANG_PIECE: tpl = "{move} leaves the {piece} on {sq} undefended. {best} was safer."; emo = LichessMath.BLUNDER.equals(mark) ? EMO_ANGRY : EMO_CONCERNED; break;
-            case ALLOW_FORK: tpl = "After {move}, {reply} creates a fork on {sq}."; emo = EMO_CONCERNED; break;
+            case ALLOW_FORK: tpl = "After {move}, {reply} creates a fork on {sq}."; emo = LichessMath.BLUNDER.equals(mark) ? EMO_SHOCKED : EMO_CONCERNED; break;
             case MISSED_FREE_PIECE: tpl = "{best} won a free {piece} on {sq}."; emo = EMO_DISAPPOINTED; break;
             case MISSED_CCA: tpl = "{best} created a stronger forcing threat."; emo = EMO_THINKING; break;
             case BRILLIANT_SAC:

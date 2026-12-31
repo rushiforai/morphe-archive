@@ -1,3 +1,9 @@
+## [2.26.12.31.0549](https://github.com/OrangeTree-Dev/Morphe-Patches/releases/tag/v2.26.12.31.0549) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* Draw the AI tag with standard text styles
+
 ## [2.26.12.27.1725](https://github.com/OrangeTree-Dev/Morphe-Patches/releases/tag/v2.26.12.27.1725) (2026-12-27)
 
 * Stable release of the latest beta

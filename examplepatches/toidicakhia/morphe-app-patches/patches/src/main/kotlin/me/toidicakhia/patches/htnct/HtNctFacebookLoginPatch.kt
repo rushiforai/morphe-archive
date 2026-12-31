@@ -10,7 +10,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.shared.Constants.HTNCT_COMPATIBILITY
 
-private const val FB_LOGIN_REQUEST = "Lcom/facebook/login/q;"
+private const val FB_LOGIN_REQUEST = "Lcom/facebook/login/r;"
 private const val FB_LOGIN_BEHAVIOR_FIELD = "a"
 private const val FB_BEHAVIOR_WEB_ONLY = 4
 private const val FB_INITIAL_STATE = 1

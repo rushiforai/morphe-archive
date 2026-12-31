@@ -2,11 +2,13 @@ package app.ayham.extension.music.features;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.SystemClock;
 import android.util.Log;
 
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
@@ -34,6 +36,9 @@ public final class MusicVideoType {
     private static final String CLIENT_VERSION = "1.20260914.01.00";
 
     private static final Map<String, String> types = Collections.synchronizedMap(new HashMap<>());
+    /** When a lookup failed on the network (elapsedRealtime ms): asked again RETRY_MS later. */
+    private static final Map<String, Long> failedAt = Collections.synchronizedMap(new HashMap<>());
+    private static final long RETRY_MS = 60_000;
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
 
     private MusicVideoType() {
@@ -48,15 +53,26 @@ public final class MusicVideoType {
         return VIDEO.equals(types.get(videoId));
     }
 
-    /** Looks the id up once, in the background. */
+    /** A lookup that failed at [failedAt] (null: none did) isn't tried again yet. */
+    static boolean held(Long failedAt, long now) {
+        return failedAt != null && now - failedAt < RETRY_MS;
+    }
+
+    /** Looks the id up once, in the background; again after a network failure. */
     public static void request(String videoId) {
-        if (videoId == null || videoId.isEmpty() || types.containsKey(videoId)) return;
-        types.put(videoId, ""); // asked; a failure stays unknown (not a music video)
+        if (videoId == null || videoId.isEmpty() || types.containsKey(videoId)
+                || held(failedAt.get(videoId), SystemClock.elapsedRealtime())) return;
+        types.put(videoId, ""); // asked; unknown (not a music video) until it is answered
         worker.execute(() -> {
             try {
                 String type = lookup(videoId);
                 if (!type.isEmpty()) types.put(videoId, type);
+                failedAt.remove(videoId);
                 Log.i(TAG, "video type " + videoId + ": " + (type.isEmpty() ? "unknown" : type));
+            } catch (IOException e) {
+                failedAt.put(videoId, SystemClock.elapsedRealtime());
+                types.remove(videoId, ""); // (a type noted meanwhile stays)
+                Log.i(TAG, "video type " + videoId + " failed: " + e);
             } catch (Throwable t) {
                 Log.i(TAG, "video type " + videoId + " failed: " + t);
             }

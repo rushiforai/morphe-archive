@@ -56,6 +56,7 @@ import me.toidicakhia.patches.locket.history.isOverwrittenBeforeRead
 import me.toidicakhia.patches.locket.history.readsRegister
 import me.toidicakhia.patches.locket.history.writesRegister
 import me.toidicakhia.patches.locket.widget.patchWidgetRenderMethod
+import me.toidicakhia.patches.locket.widget.patchWidgetTimestamp
 
 class LocketBytecodeHelpersTest {
 
@@ -800,6 +801,37 @@ class LocketBytecodeHelpersTest {
         assertFailsWith<PatchException> {
             patchWidgetRenderMethod(method)
         }
+    }
+
+    @Test
+    fun `widget draws the post timestamp before publishing and includes it in accessibility text`() {
+        val method = buildMutableMethod(registerCount = 67, smaliBody = """
+            invoke-virtual {v1, v0, v12}, Landroid/widget/RemoteViews;->setImageViewBitmap(ILandroid/graphics/Bitmap;)V
+            goto :description
+            :description
+            invoke-virtual {v1, v0, v6}, Landroid/widget/RemoteViews;->setContentDescription(ILjava/lang/CharSequence;)V
+            return-void
+        """.trimIndent())
+
+        patchWidgetTimestamp(method)
+
+        val instructions = method.instructions.toList()
+        val image = instructions.indexOfFirst {
+            (it as? ReferenceInstruction)?.reference?.toString()?.contains("->setImageViewBitmap(") == true
+        }
+        val draw = instructions[image - 3] as FiveRegisterInstruction
+        assertTrue((draw as ReferenceInstruction).reference.toString().contains("LocketWidgetTimestamp;->draw("))
+        assertEquals(listOf(3, 12, 2), listOf(draw.registerC, draw.registerD, draw.registerE))
+        assertTrue(instructions.take(image).any {
+            (it as? ReferenceInstruction)?.reference?.toString() == "Liwg;->k:Ljava/lang/Long;"
+        })
+        val saveLabel = instructions[image + 1] as TwoRegisterInstruction
+        assertEquals(12 to 5, saveLabel.registerA to saveLabel.registerB)
+        val description = instructions[image + 3] as FiveRegisterInstruction
+        assertTrue((description as ReferenceInstruction).reference.toString().contains("LocketWidgetTimestamp;->setContentDescription("))
+        assertEquals(12, description.registerF)
+        val branch = instructions[image + 2] as OffsetInstruction
+        assertEquals(branch.codeUnits, branch.codeOffset)
     }
 
     // =========================================================================

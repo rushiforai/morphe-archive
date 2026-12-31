@@ -99,6 +99,7 @@ public class LiquidGlassView extends FrameLayout {
     private int hairlineColor = 0x1F000000;
     /** Opaque fill under the captured backdrop, for areas where the source draws nothing. */
     private int backdropBaseColor = Color.TRANSPARENT;
+    private Underlay backdropUnderlay;
 
     private float pressDepth;
     private float touchX;
@@ -256,6 +257,20 @@ public class LiquidGlassView extends FrameLayout {
     public void setBackdropBaseColor(int color) {
         backdropBaseColor = color;
         invalidate();
+    }
+
+    /** Draws what lies behind the source, in the source's coordinates; for a source without a background. */
+    public interface Underlay {
+        void draw(Canvas canvas);
+    }
+
+    public void setBackdropUnderlay(Underlay underlay) {
+        backdropUnderlay = underlay;
+        invalidate();
+    }
+
+    void drawBackdropUnderlay(Canvas canvas) {
+        if (backdropUnderlay != null) backdropUnderlay.draw(canvas);
     }
 
     int backdropBaseColor() {

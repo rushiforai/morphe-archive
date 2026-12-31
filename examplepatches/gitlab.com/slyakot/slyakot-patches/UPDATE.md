@@ -1,8 +1,8 @@
 # Maintainer guide: updating patches and building releases
 
 This document is for maintaining the patch bundle. End-user instructions live in
-[README.md](README.md). The bundle supports multiple apps (Child Growth Tracker, Codewords,
-LogicGames, TuneIn Radio, Unolingo); each app has its own package under
+[README.md](README.md). The bundle supports multiple apps (CBC Gem, Child Growth Tracker, Codewords,
+LogicGames, The Weather Network, TuneIn Radio, Unolingo); each app has its own package under
 `patches/src/main/kotlin/io/github/slyakotdev/patches/<app>/` and its own
 supported-version file in `scripts/` (see `scripts/check_app_update.py`).
 
@@ -27,7 +27,7 @@ Releases and update notifications are automated by `.gitlab-ci.yml`. In the GitL
    releases; the update check uses it to open issues.
 3. Add the **daily schedule**: **Build → Pipeline schedules → New schedule**
    (`https://gitlab.com/slyakot/slyakot-patches/-/pipeline_schedules`), description
-   `Check for app updates`, interval pattern `17 13 * * *` (UTC), target branch `main`,
+   `Check for app updates`, interval pattern `17 13 * * *` (UTC), target branch `dev`,
    **Active** checked. (This schedule already exists in the project; recreate it only
    if it was deleted.) Press **Run** (▶) once to verify the check opens no issue
    while all supported versions are current.
@@ -39,6 +39,7 @@ A scheduled GitLab pipeline (`.gitlab-ci.yml`, job `check_app_update`) runs dail
 (primary), RuStore (where listed) and APKPure, and compares the result with that
 app's supported-version file:
 
+- CBC Gem: `scripts/latest-cbcgem-version.txt`
 - Child Growth Tracker: `scripts/latest-app-version.txt`
 - LogicGames: `scripts/latest-logicgames-version.txt` (and `latest-logicgames2-version.txt`,
   `latest-logicgames3-version.txt`, `latest-logicgames4-version.txt`,
@@ -46,14 +47,17 @@ app's supported-version file:
   `latest-townandcountry-version.txt` for the rest of the LogicGames family)
 - Unolingo: `scripts/latest-unolingo-version.txt`
 - Codewords: `scripts/latest-codewords-version.txt`
+- The Weather Network: `scripts/latest-weathernetwork-version.txt`
 
 When a store reports a different version, it opens (or reuses) a GitLab issue per
 app titled `App update available: <app> <version>`.
 
-The issue is created with the maintainer's own token, and GitLab does not email people
-about their own activity by default. To get the email, turn on **Receive notifications
-about your own activity** under
-[Preferences → Notifications](https://gitlab.com/-/profile/notifications).
+The `check_app_update` job then **fails once on purpose**, so that GitLab emails the owner about a
+failed pipeline. (The issue is opened with the owner's own token, and GitLab does not email people
+about their own activity by default.) The next daily run finds the issue and passes. A job that
+keeps failing means that no store could be read.
+
+The schedule runs on `dev`, which always has the newest list of apps.
 
 To run the check locally without creating issues:
 
@@ -138,6 +142,9 @@ Known original signing certificates:
 - LogicGames (`com.andreasabbatini.logicgamestk`):
   SHA-1 `cc20e9e74030ac7a72a9483e531e77271ddbac6b`
   (`CN=Andrea Sabbatini`).
+- CBC Gem (`ca.cbc.android.cbctv`):
+  SHA-1 `a5bb3d1602f847d0937aa32d409536fb5b5d7899`
+  (`CN=CBC Mobile, OU=DP, O=MOT, L=Toronto, ST=ON, C=CA`).
 
 Morphe accepts `.apk`, `.xapk`, `.apks` and `.apkm`. A `.apk+` bundle is a zip containing
 `base.apk`, `split_config.*.apk`, `icon.png` and `apk+.json`; repack it as an `.xapk` by adding a
@@ -146,9 +153,123 @@ a template) and renaming the split files to `config.<qualifier>.apk`.
 
 ### 4.2 Check and update the patches, per app
 
-Decompile the new APK with jadx and/or apktool, then check the references each app's
-patches depend on:
+First see which patches still apply. The script tries every patch and reports each failure with
+its reason:
 
+```bash
+scripts/try-new-version.sh --build dist/<app>/<new-bundle>
+```
+
+"Applies" does not prove that a patch still works, so test the result too (`--keep patched.apk`,
+then `scripts/test-on-strawdroid.sh patched.apk`). For the patches that fail, decompile the new APK
+with jadx and/or apktool and check the references they depend on:
+
+- **CBC Gem** `11.56.0.253300` (220253300, R8-obfuscated; no PairIP or Play Integrity check):
+  - **How the patches find code** (`shared/AppCode.kt`): class and method names change with every
+    release, but each class keeps its source file name (`.source "TierHelper.kt"`). The patches ask
+    for "the one method in `TierHelper.kt` that looks like this", so most updates need no edits.
+    When something moved, patching stops with `Could not locate <what> in this CBC Gem version
+    (N matches in <file>)`: open that file (`rg -l '.source "<file>"' smali*`) and adjust the
+    description in the patch. The names below are those of `11.56.0.253300`, for orientation only.
+  - **Phone and Android TV are two builds** with the same package and version name. The version code
+    tells them apart: it ends in the last part of the version name for the phone (`11.56.0.253300` =
+    220253300) and is one higher for the TV (220253301). `COMPATIBILITY_CBCGEM_TV` declares the
+    TV build, and Morphe reads the build from the APK and offers only its patches. The TV app has its
+    own screens and player (`VideoActivityTv.kt`, `HomeFragmentTV.kt`) and no quality list;
+    `isTvApp` covers differences inside a patch (see "Android TV" below).
+    APKPure has only one build per version, so copy the TV build from a TV with `adb pull`
+    (`dist/cbcgem/CbcGem-TV_11.56.0.253300_arm64_v8a.apks`). Run `scripts/try-new-version.sh` on both.
+    Morphe Manager (2.13.0) lists a version once per source, so with two builds sharing it the
+    download link drops the TV marker and leads to the phone app. Splitting the source would not
+    help: Morphe's search finds no TV build of this version. Hence `BUILDS_NOTE` (shown in Expert
+    mode only) and the steps in README.md.
+  - **Older phone version to compare with**: `11.50.0.98246` (`dist/cbcgem/`). After changing how a
+    patch finds its code, run `scripts/try-new-version.sh` on it too. 13 of the 15 patches apply;
+    *Block third-party trackers* and *No nags* fail because that version does not have the
+    Conductrics tests and the tip bubbles yet.
+  - **Remove ads**: two edits. (a) `Lvs/a;->u` (`OttMediaContentProviderService.getAdsConfiguration`)
+    returns null. It is the single builder of the client-side (IMA) and server-inserted (DAI) ad
+    requests, so the original media URL plays. (b) `LJn/c;->g` (`AdDtoMapper`) returns an empty
+    `VideoAd`, which drops the pause ads and the scheduled live ads that do not go through (a).
+    Both are needed: (a) alone leaves pause ads, and (b) alone still builds DAI requests from the
+    stream-validation parameters. Banner ad units had no screen that shows them.
+  - **Unlock 1080p and CBC News Network** (`pro/UnlockPremiumPatch.kt`): two separate checks.
+    1080p: `LUp/a;->d()Z` (`UserMembershipStatusServiceImpl.hasHD`) returns true; the quality list
+    drops the 1080p tracks while it is false. This is decided in the app only. Premium programmes:
+    `LIo/a;->b` (`TierHelper`) answers "eligible" for the PREMIUM tier; MEMBER and STANDARD keep the
+    app's own checks. This removes only the app's lock. CBC's servers also check the signed claims
+    token (`Ai/ClaimsJwtPayload`), which cannot be faked locally, and may answer PremiumRequired
+    (error 33). To be confirmed with a signed-in free account on a phone.
+  - **True black OLED**: the app is always dark, so there is no `values-night` palette.
+    `grey1` (`#191919`) and every `gray1_*` opacity of it in `res/values/colors.xml` become
+    black, as do the bar/panel aliases of `grey2`, `android:navigationBarColor` in
+    `Base.Theme`, the `Theme.Ott.FullScreenDialog` window background (Settings), and the `grey2` page backgrounds in five layouts (`ott_show_contents`,
+    `ott_show_seasons`, `ott_show_lineup_item`, `ott_category_filters`, `fragment_ott_search`).
+    `grey2` itself is left alone because cards, dialogs and text fields use it. Compose screens
+    have their own copy of the palette as ARGB literals in `OttColor.kt`.
+    The Didomi consent page (Privacy Preferences) is a remote web page and stays grey.
+  - **Hide the privacy notice** (`misc/PrivacyNoticePatch.kt`): both edits are in
+    `AndroidDidomiDependency.kt`. The "SDK is ready" callback, and the app's only call of
+    `Didomi.setupUI` (which shows the notice), call `setUserDisagreeToAll()` if an answer is still
+    needed. Hiding the notice alone is not enough: the app treats a missing answer as "yes"
+    (`ConsentRunnerValidator`). On the phone, closing the notice is what triggers the notification
+    permission request.
+  - **Android TV** (names of `11.56.0.253300`):
+    - *Custom skip lengths*: `Lru/r;->p` (`Timeline.kt`) moves the seek bar by a fixed 15 second
+      `kotlin.time.Duration` (nanoseconds x 2) times +1 or -1. The remote's rewind and fast-forward
+      buttons use `SeekSteps`, whose class name is not obfuscated.
+    - *Clean up the home screen*: the collector `LSp/l$d;` in `HomeFragmentTV.kt` receives the rows.
+      The menu bar lies over the carousel, so without it the list gets a top margin.
+    - *Patch settings*: `AccountFragmentTv.kt` builds its list of pages from a string array and
+      reports a click by title, so the extra entry needs no resources. It is the first entry, so the
+      selected position moves from 0 to 1 (else the page opens blank).
+    - *Playback speed*: the Compose controls take the focus back from any other view, so the speed
+      label cannot be a button. A `Window.Callback` wrapper opens the menu when up did not move the
+      focus (`getFocusedRect` is the same before and after).
+    - To test on StrawDroid: `adb shell wm size 1920x1080`, `wm density 320`, start
+      `tv.tou.android.splash.views.activities.SplashScreenActivity` with `am start -n`, and use
+      `input keyevent` 19 to 23. Only trailers play without signing in. Reset with `wm size reset`
+      and `wm density reset`, and uninstall the TV app before installing the phone app.
+  - **Block third-party trackers** (`misc/`): the start-up of Kochava (`Lcm/q$a;->b`), Google Mobile
+    Ads (`Ltp/c;->a`, `InitializeMobileAdsInteractor`) and Facebook (`Ltp/d;->a`,
+    `FacebookSendEvent.execute`) returns early. Without Kochava, links use their original intent. The
+    Comscore provider returns the app's own `MediaTrackerNoOpImpl`. The Conductrics use cases
+    (`Lxi/{a,b,c,d};->a`) return null / Unit / Unit / false; only the "add to favourites" nudge reads
+    them. The three Adobe addresses in `ApplicationTrackingConfiguration` point to a closed local
+    port. The manifest turns off the Facebook and Mobile Ads providers, Firebase Analytics,
+    Crashlytics and Sessions, and drops the advertising ID permissions.
+    **Never block**: `services.radio-canada.ca` (`profiling/v1/gem/PlaybackStatus` = watch history,
+    `profiling/v1/gem/Bookmarks` = favourites) and `uie.*` (sign-in identity). CBC's own analytics
+    (`dal.data.cbc.ca`, logstash), Airship and Remote Config are left on. To check: capture DNS/SNI
+    during launch and trailer playback; `graph.facebook.com`, `*.kochava.com`,
+    `*.scorecardresearch.com`, `*.conductrics.com`, `*.crashlytics.com` and
+    `googleads.g.doubleclick.net` must not appear. The last one also shows up in logcat at launch
+    when it is not blocked.
+  - **Player patches** (`player/`): `PlayerHooksPatch` is the shared, unnamed dependency. It hooks
+    the player's creation, state changes and visible controls, and fills the stubs in
+    `PlayerHooks.java` with the obfuscated media3 calls. *Picture-in-picture* skips the player
+    screen's `onPause`/`onResume` work while floating. The player is shared by all player screens, so
+    a replaced floating screen must not reset it (`onDestroy`), and the error handler must ignore
+    `CancellationException`; otherwise starting a second video while one floats shows "Error 5107".
+    *Remember video quality* wraps the app's load and save of the quality, and sets media3's
+    `forceHighestSupportedBitrate` on Wi-Fi. The app itself stores one quality for all networks, so on
+    mobile data an unset choice means Automatic, never the Wi-Fi choice. *Custom skip lengths*
+    replaces the 15 seconds in `RewindUseCase.kt` and `FastForwardUseCase.kt`, and the icon and
+    screen-reader text in `PlaybackControls.kt`; its icons are copies of the Lottie files
+    `res/raw/{rewind,forward}_15.json` with another number.
+  - **Interface patches** (`ui/`): *Clean up the home screen* redirects only `OttHomeFragment`'s own
+    call to the row list, because the category and catch-up pages use the same list. Rows are
+    `Lineup.Carousel`, `Lineup.Content` (CBC's rows) and `Lineup.PersonalizedLineup(s)` (the user's).
+    `PatchSettingsPatch` (unnamed) adds the *Patch settings* page to the app's Settings, built from
+    the app's own row layouts (`ott_settings_text`, `ott_settings_switch`); choices are in the
+    `slyakot_patch_settings` preferences. *Unlock the developer menu* changes only the check on the
+    Settings page: the global flag also swaps in mock billing and another Cast receiver, so never
+    force it. Its options are listed in [docs/cbcgem-developer-menu.md](docs/cbcgem-developer-menu.md)
+    — re-check that list on app updates. In extension stubs use `p0` or `t0` registers, not `v0`,
+    which can be the same register as `p0` (VerifyError at launch).
+  - **Check that a phone test runs the patched app**: the patched output is a single APK that
+    loads its libraries from `base.apk`. `split_config.*.apk` paths or `IMASDK` lines in a
+    logcat mean the original `.xapk` is installed instead.
 - **Child Growth Tracker** `A.2026.12.15` / `A.2026.11.12` / `A.2026.11.07` (R8-obfuscated; class
   names change every release, so everything is located through strings and structure and one
   implementation covers all versions). Names below are `A.2026.12.15` / `A.2026.11.12`:
@@ -162,6 +283,33 @@ patches depend on:
   - **Fix unexpected logouts** (`ty.b` / `aw.b`): reloads the Firebase user at every start and signs out on any error except `network error`, including the cancellation when the activity (such as the widget settings) closes. The patch turns the `if-eqz` after the `network error` check into a `nop`; the earlier `User auth no longer valid` branch must stay.
   - **Credential Manager**: `CredentialManagerGoogleIdFingerprint` matches `onGetCredential` (string `com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL` followed by `setIsSystemProviderRequired`).
   - **MicroG**: exact GMS strings in `microg/MicroGStrings.kt`; `TYPE_GOOGLE_ID_TOKEN_CREDENTIAL` is redirected to `app.morphe...` (MicroG 8.0+; 7.x used `app.revanced`), while `TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL` and the AIDL descriptor must stay unchanged.
+- **The Weather Network** `7.18.1.11215` (native, R8-obfuscated) and `8.0.0.12544` (React Native; `com.pelmorex.WeatherEyeAndroid`):
+  - **PairIP strip** (`misc/PairIpStripPatch.kt`, dependency of every patch):
+    - 7.18 manifest: `<application android:name>` is changed from `com.pairip.application.Application` to `com.pelmorex.weathereyeandroid.unified.TwnApplication`; the PairIP `LicenseActivity` and `LicenseContentProvider` components are removed. `LicenseClient.initializeLicenseCheck` is made a no-op.
+    - 7.18 native: `lib/arm64-v8a/libpairipcore.so` becomes `libpairipcore_stub.so` (exports the no-op `ExecuteProgram` the three libraries import). `VMRunner.<clinit>` and `VMRunner.invoke` are neutralised. `libcomScore.so`, `libembrace-native.so` and `libquickjs.so` are patched at patch time by `misc/PairipNativeLibraryPatcher.kt` + `NativeElfPatcher.kt` using data under `patches/src/main/resources/weathernetwork/pairip/`: XOR the first `0xc7b0` bytes of `.text` with the recovered keystream, apply the non-relocation `.data` bytes recovered from a runtime dump (relocated slots are skipped), then add the 149/145/47 stripped GOT relocations with `libelf_jni_patcher.so` from hoodles/morphe-patches (GPLv3; linux_64, windows_64 and android_arm64 helpers are bundled; there is no macOS helper). The helper inserts a 0x1000-byte page at file offset 0x318 and appends a PT_LOAD with rebuilt dynsym/rela.plt; do not reorder the decrypt → `.data` patch → relocation steps.
+    - 7.18 strings: `StartupLauncher.launch` calls `PairipRestorer.restore()` (`extensions/extension/src/main/java/io/github/slyakotdev/extension/weathernetwork/PairipRestorer.java`), which reads the gzipped Base64 map in generated `PairipStringsData.java` and reflectively sets the 1,462 static String fields in 32 PairIP holder classes (verified 1462/1462 on StrawDroid; e.g. Firebase's library names depend on them).
+    - 7.18 virtualized: the 20 virtualized methods are replaced with their original bodies where the unvirtualized synthetic helpers make them clear: `DaggerBroadcastReceiver.onReceive` → `Ln10/a;->c(receiver, context)`, `AppCompatDelegateImpl$p$a.onReceive` → `d$001(this.a)`, `ActivityRecognitionBroadcastReceiver.onReceive` / `LocationUpdatesBroadcastReceiver.onReceive` → singletons `activitydetection.b.a.c` / `locationproviders.b.a.e`, `StreamVolumeManager$VolumeChangeReceiver.onReceive` → `handler.post(s2)`, `BroadcastReceiverConstraintTracker$broadcastReceiver$1.onReceive` → `k(intent)`, `CombineContinuationsWorker.doWork` → `Result.success(getInputData())`, `HeartbeatWorker`/`SavedLocationWorker`/`UploadWorker` → their upload service + success, `OnGoingNotificationUpdateWorker` → `bo/c0.a.b(this)` + `c().i()` + success. `BaseWorker.doWork` (Clarity) and the ads/IMA receivers and `OfflinePingSender` return success/no-op. If PairIP's wrappers or helper methods change in an update, re-check these replacements; the fake `VMRunner` assets are now unused and left in place.
+    - 8.0 manifest: `<application android:name>` is changed from `com.pairip.application.Application` to `com.pelmorex.gap.MainApplication`; the PairIP `LicenseActivity` and `LicenseContentProvider` components are removed; `LicenseClient.checkLicense`/`initializeLicenseCheck`, `com.pairip.application.Application.attachBaseContext` and `VMRunner.<clinit>`/`invoke` are neutralised. `StartupLauncher.launch` calls `PairipRestorerV8.restore()` instead of the PairIP VM.
+    - 8.0 native: `lib/arm64-v8a/libpairipcore.so` becomes the same no-op stub (`DT_NEEDED` imports of the two React Native libraries still resolve). `misc/PairIp8NativePatcher.kt` applies the recovered DT_INIT `.data` plaintext tables under `patches/src/main/resources/weathernetwork/pairip8/`: `reactnative.patch` (18 entries, 716 bytes) to `libreactnative.so` and `hermesvm.patch` (4 entries, 95 bytes) to `libhermesvm.so`; the `(file offset, length, bytes)` tables replace what the VM programs would decrypt at load time.
+    - 8.0 strings: `PairipRestorerV8` reads generated `PairipStringsDataV8` and reflectively sets 1,464 static String fields in 32 holder classes, logging `SlyakotPairipV8: Restored 1464 PairIP strings`.
+    - 8.0 trampolines and virtualization: the hidden runtime dex replaced 10 framework methods with `Method.invoke` trampolines; those bodies are inlined from `pairip8/trampolines/*.smali` (`misc/PairIp8Trampolines.kt`), with try/catch blocks re-added through `addCatch` (`MainApplication.onCreate` also needs one added local register). The remaining 20 VMRunner wrappers are replaced with reconstructed bodies from `pairip8/virtualized/*.smali` (`misc/PairIp8Virtualized.kt`); `GuardedAsyncTask.doInBackground` keeps its `RuntimeException` catch. Confirm the method list and instruction indexes against the 8.0 DEX before updating; hidden-dex dumps came from a Frida capture on the original APK.
+  - **Remove ads**:
+    - 7.18: `Lvm/a;->e()Z` (the RevenueCat `ad-free` entitlement getter used in 20 UI/ad call sites) returns true. Verified on StrawDroid 7.18.1.11215: the home banner, "Test Ad" slot and "Ad-Free" button are gone, the drawer and Settings open, `LocaleChangedReceiver` survives injection, and all three patched native libraries load. QuickJS and Embrace were also force-loaded through Frida (`u9.c.a()`, `s10.m.b()`) and returned cleanly. PairIP string restoration is logged as `SlyakotPairip: Restored 1462 PairIP strings`.
+    - 8.0: `EntitlementInfosMapperKt.map` inserts a synthetic active `ad-free` entitlement into `entitlements.active` (`identifier: "ad-free"`, `isActive: true`, `expirationDateMillis: null`). The insertion must go immediately after the branch-target `const-string v1, "active"` so both the empty and non-empty loop-exit paths run it. The JS `resolvePremiumSettings` then reports `isAdFree: true` (RevenueCat logs show `activeEntitlementIds:["ad-free"],"isAdFree":true`). Verified on StrawDroid (with a non-shipped Frida hook on `SysUtil.j` and `SoLoader.init` flags `| 0x200`, needed because StrawDroid is x86_64 while 8.0 is arm64-v8a only): onboarding and main screen load, Weather/Maps/News/Video tabs and Settings open without crashes, and the home "Ad-Free +" callout/banner and "Test Ad" slot are absent after the entitlement resolves. In 8.0 the Settings "Remove Ads" row is hidden by **Hide subscription & paywall** (the ad-free entitlement still comes from this mapper); no ad slot is displayed.
+  - **Disable telemetry & tracking** (`misc/DisableTelemetryPatch.kt`): manifest removes `com.google.android.gms.permission.AD_ID`, the three `ACCESS_ADSERVICES_*` permissions and `android.permission.AD_SERVICES_CONFIG` (plus 7.18's `android.adservices.AD_SERVICES_CONFIG` property), sets the advertising-ID/analytics/Firebase opt-out meta-data, disables the Mobile Ads/RNFB Crashlytics init providers, AppMeasurement service/receiver, AdService, Firebase Sessions service, Clarity upload job, Google Tag Manager service, `WidgetTrackingReceiver` and `PLSBootReceiver`, removes the Ads SDK app-id metadata, and removes all `com.google.firebase.crashlytics.*` registrars from `ComponentDiscoveryService`.
+    - 7.18: no-ops the app initializer paths for Mobile Ads/FIAM/Kochava (`Lmn/f;`), Firebase Performance wrapper (`Lmz/g;`), GA4 managers (`Ll00/d;`, `Ll00/a;`), Clarity (`Lso/c;`, `Lso/d;`), comScore (`Lin/d;`), the app's telemetry logger (`Lsy/d;`) and header-bidding SDKs (`Lxp/l;`, `Lxp/b;`, `Lxp/g;`, `Lwp/b;`); returns an inert `FirebaseCrashlytics` object with no-op `log`/`recordException`/`setCustomKey`; no-ops Embrace (`Embrace.start` both overloads, `Lbz/i;` `o`/`r`/`w`) and Marfeel Compass (`CompassTracking$Companion.initialize`, `Lov/a;` `a`/`b`/`c`/`e`/`f`/`g`); stops location breadcrumbs (`Lwz/c;` `i`/`l` no-op, `h` forced to the `PelmorexLocationProvider.stop` branch); makes `DataCollectionHelper.isAutomaticDataCollectionEnabled` false, returns an empty FIAM stream and no-ops FIAM display registration. Logcat check: no `FirebaseCrashlytics` initialization, no `libcrashlytics`, no `Sessions CRASHLYTICS` subscriber, no Embrace/Marfeel init, and `FA: App measurement deactivated via the manifest`; the FIAM runtime may still bind locally but must not log a campaign fetch.
+    - 8.0 (React Native): skips Mobile Ads initialisation, no-ops the RN ad config (`RNAdConfigModule.initialize`), ad params (`RNAdParamsModule.collectParameters`/`collectParametersForBrand` resolve empty maps), every ad request (`RNAdManagerModule.preloadBannerAd`/`preloadInterstitialAd` and the `ads/Q$b` and `RNSponsoredAdViewManager$b$d` coroutines; without this the uninitialized Mobile Ads SDK throws on a background thread and crashes the app from the second launch, when the splash screen preloads a banner), preroll, Kochava, Breadcrumbs, comScore, Clarity, Marfeel (`com.marfeel.reactnative.MarfeelSdkModule` all methods; `getRFV`/`getUserId` resolve empty strings), install-referrer lookups (`RNDeviceModule.getInstallReferrer`/`getInstallReferrerSync` and the background `RNDeviceInfo.g` lambda), Firebase Analytics/Crashlytics/FIAM/Performance bridges (Promises resolve null/false/empty), disables FIAM automatic collection/display, no-ops the app's `NativeLogger` (`Luf/v;` `b`/`c`/`e`/`g`/`h`), no-ops the Firebase Performance OkHttp interceptor, disables the RNFB Crashlytics init provider (`onCreate` returns true; `a`/`b`/`c` false) and sets the `rnfirebase_crashlytics_*` meta-data to false. Logcat check on StrawDroid: no `FirebaseCrashlytics`/`libcrashlytics`, no `RNFBCrashlyticsInit`, no `NativeLogger` backend upload, no native Clarity/comScore/Kochava/Breadcrumbs/Marfeel activity; App Measurement is deactivated via the manifest and FIAM logs "Automatic data collection is disabled, not attempting campaign fetch from service." RevenueCat is intentionally still configured so the ad-free entitlement works.
+  - **Hide subscription & paywall** (`pro/HideSubscriptionPatch.kt`): 7.18 sets `drawer_premium` and `no_ads_callout` to `gone` in `fragment_navigation_drawer.xml`, closes `PayWallActivity` after `super.onCreate` (`DaggerAppCompatActivity`), and no-ops RevenueCat's configuration/entitlement/purchase methods (`Lvm/a;->j` no-op; `a`/`g` return false; `b`/`c` return null; `f`/`k` return `kotlin.Unit` `Lz80/n0;->a`, matching their Kotlin return type). RevenueCat is disabled here, so use **Remove ads** to keep the ad-free entitlement. 8.0 closes RevenueCat `PaywallActivity`/`CustomerCenterActivity` (`androidx.activity.j`) after `super.onCreate`, resolves `RNPaywallsModule.presentPaywall`/`presentPaywallIfNeeded` with `"NOT_PRESENTED"` and `RNCustomerCenterModule.presentCustomerCenter` with null. The shared internal `misc/RuntimePatch.kt` (`weatherNetworkRuntimePatch`) installs `PatchUi.install` after `MainActivity.onCreate`'s `U$yfBT6dtw` call; `HideSubscriptionPatch` injects `PatchUi.enableHideSubscription()` at the start of `onCreate`, and only that flag makes the watcher hide `settings-item-remove-ads` (with go+translation collapse) and ad-free callouts. Verified on StrawDroid: full patch hides Remove Ads and ad-free home/settings callouts; exclusive `-e "Hide subscription & paywall"` still hides them without enabling Patch settings, while exclusive `-e "Patch settings"` leaves the Remove Ads row and Ad-Free callout visible.
+  - **No nags** (`misc/NoNagsPatch.kt`): 7.18 no-ops the in-app review flow (`Llq/c;`), review primer/feedback dialog (`Lmq/h;`), What's New sheet (`Lvn/a;`) and the Play update snackbar (`HubActivityScreen.D3`). 8.0 patches the Hermes bundle (`assets/index.android.bundle`, verified size 14,794,840 and header `c6 1f`) at functions 42625 (`isRatePromptEligible` → `false`), 47004 (`RateTheAppPrompt` → `null`), 49420 (`useWhatsNewTrigger` → `undefined`), 49473 (`findSurveyBlocker` → `true`; the trigger calls it directly, not `isSurveyEligible`, and the survey only appears from the second launch) and 43366 (`isFavouritesPrimerEligible` → `false`); the patch asserts the original byte prefix and function size before rewriting the bytecode and header word, then recomputes the bundle's trailing 20-byte SHA-1 footer. (Function 29060 `shouldShowTutorial` is Expo Router's developer tutorial, already false, and is deliberately not patched; no onboarding-tutorial claim.) Re-verify offsets/prefixes if the 8.0 JS bundle changes. On StrawDroid the full patch shows neither the survey prompt nor the "We've made some updates!" What's New sheet after onboarding, while the Hide-subscription-only variant does.
+  - **Skip splash delay** (`misc/SkipSplashDelayPatch.kt`): 8.0 only. Sets `SPLASH_MIN_DISPLAY_MS` from 1700 to 0: the operand of `LoadConstInt 1700` in Hermes function 34486, bundle offset 11341660. The splash screen still waits for startup loading, and for the splash ad when the user is not ad-free. Bundle edits by this patch and **No nags** go through `shared/HermesBundle.kt` (`editHermesBundle8`), which checks the bundle and updates its SHA-1.
+  - **Skip privacy consent prompt** (`misc/SkipPrivacyConsentPatch.kt`): `PatchUi.declineConsent()` calls `Didomi.setUserDisagreeToAll` only when `Didomi.isReady()` and `Didomi.getHasAnyStatus()` is false (now or through a ready-aware one-shot `onReady` proxy), so existing choices made in the app's privacy settings are preserved on later launches; `shouldUserStatusBeCollected`/`shouldConsentBeCollected` return false and `Didomi.setupUI` is a no-op. 7.18 additionally runs the completion callback directly in `Ljt/h;->N` and 8.0 resolves `DidomiModule.setupUI` with `0`. Verified on StrawDroid: no Didomi consent dialog appears on either version.
+  - **Patch settings** (`misc/PatchSettingsPatch.kt`, extension `PatchPreferences.java` / `PatchSettings.java` / `PatchUi.java`): SharedPreferences `slyakot_patch_settings`, keys `weather_only` and `true_black_oled` (default false) and `dark_grey_tiles` (default true) and `home_sky` (default false, 8.0 only), both only used with `true_black_oled`; written with `commit()`. `home_sky` keeps the `dynamic-weather-background` view visible where `hero-clipping-container` is a sibling (the home page) under a darkening foreground gradient (`showHomeSky`); the app's own page gradient is already mapped to black. `PatchUi` takes feature flags from `enablePatchSettings` / `enableHideSubscription`; when only Hide subscription is applied, stale toggles in the prefs file are ignored (`PatchUi` also exposes `overrideNightMode` and `resolveEmptyMap` helpers).
+    - 7.18: `TwnApplication.onCreate` prepends `PatchUi.installApplication` (sets the settings flag and registers lifecycle callbacks); `NewFragmentSettings.onCreateView` wraps the Compose view to add a native "Patch settings" row at the bottom with bottom navigation-bar inset handling; weather-only removes News/Video menu items, selects the first Weather item via `getSelectedItemId`/`setSelectedItemId` if a hidden News/Video item was selected, filters News/Video/`HORIZONTAL_SCROLL` cards to `SPACE` in `GridPatternCard.getType`, clears hidden deep links in `DeepLinkActivity.onCreate` with `intent.removeExtra` and blocks `hq/d.y` routing with the correct `if-eqz` branch; true black overrides R8-renamed `AppCompatDelegate.getDefaultNightMode()` (`Landroidx/appcompat/app/f;->o()I`) with `PatchUi.overrideNightMode` so dark mode is forced live when on and restored when off, mutates recoloured drawables and hides the dynamic background ImageView; Restart uses `recreate()`.
+    - 8.0: shared `weatherNetworkRuntimePatch` installs `PatchUi.install` after the `U$yfBT6dtw` setup call (before deep-link routing; calling it before `super.onCreate` forced an unwanted ActionBar); `PatchSettingsPatch` injects `PatchUi.enablePatchSettings()` at the start of `MainActivity.onCreate` and calls `clearHiddenDeepLink` in `onNewIntent`; a 180 ms main-thread polling watcher (Fabric screen transitions do not trigger Android global layout listeners) scans the view tree (`scanUi`) every tick and caches the resolved `react_test_id` id, hides `news-tab-item`/`video-tab-item` and the home `news-overview-*` views when weather-only is on (`closeNewsGap` moves the cards below News up, as the News position varies), gates the Settings overlay row (with bottom inset) behind the settings flag, and stops per-activity `Runnable`s on pause/destroy; true black maps `BackgroundStyleApplicator.setBackgroundColor`, linear-gradient `Lfh/b;->setColors` (preserving saturated accent blues), forces `AppearanceModule…colorSchemeForCurrentConfiguration` dark with `if-eqz v0, :original` so the hook returns "dark" only when forced and the original scheme otherwise, and hides all `dynamic-weather-background` nodes plus the gradient. Overlay row colours follow the current theme/preference so it stays readable in light and dark modes. Restart invokes ProcessPhoenix (`triggerRebirth` or minified `b`) with activity recreate fallback.
+    - 8.0 weather-only touch: `TouchTargetHelper` ignores visibility, so hidden views are also translated off screen (`hideFromTouch`), otherwise they still take taps. Weather/Maps are centred with `translationX` (icon and label have fixed offsets inside the tab, and Fabric restores sizes). JS still measures the tabs at their old positions and cancels a press on any move, so `WeatherOnlyTouch` wraps `Window.Callback` and turns a gesture on either half of the bar into a tap at that tab's centre.
+    - Tiles: both versions draw tiles as translucent black over blue. `mapTileColor` turns them into translucent white (20% black becomes `#1A1A1A`, the app's own dark card colour). Alpha ranges skip image/dialog overlays: 7.18 only 0x18-0x40; 8.0 up to 0x9a except 0x80, which is an overlay and also one hourly row. Hourly rows with 0x80 or 0x00 are recognised by view structure (`isHourlyRowShade`). `hourly-sticky-header` is made opaque. 7.18 hero and Monthly cards are Compose-drawn and stay black.
+    - 8.0 left-edge line (an app bug, visible on every theme): the closed 280dp white side panel is parked at `translationX = -280dp`, so when 280dp is not a whole number of pixels half a pixel shows at x=0. `clipClosedPanel` trims its last 2px while closed. Reproduce with `wm density 450`.
+    - Verified on StrawDroid: toggles write prefs; 7.18 with system in light mode turns dark/pure black with both toggles on after Restart; 8.0 full patch with both on behaves the same on a light system, shows Weather/Maps only, hides Remove Ads and callouts, and keeps the Patch settings overlay/dialog working. Exclusive 8.0 variants (`-e "Hide subscription & paywall"` vs `-e "Patch settings"`) verified the two flags are independent. **8.0 limitation:** full ProcessPhoenix end-to-end restart cannot be observed on x86_64 StrawDroid because the new `:phoenix` process has no arm64 SoLoader workaround (`FATAL` in SoLoader); the ProcessPhoenix activity launch is logged and the pref changes survive a Frida relaunch. Verify the real restart once on an arm64 phone.
 - **TuneIn** `40.0` only (R8-obfuscated):
   - **Unlock Premium**: `Lft/K;->isSubscribed()Z` (forced true), `Lft/K;->canSubscribe(...)` (forced false), `LVi/c;->getRankings` (both overloads forced null to disable `AdRanker`), `UpsellForwardActivity` / `UpsellWebViewActivity` (finish immediately), compact prompt banner collapse (`Lys/f;->onBind` + `row_view_model_compact_prompt_cell.xml`), browse/feed premium section filters (`LRr/b;->toUiData`, `LUo/c;->updateVisibleItems`), server-side `is_preroll` stripping (`LUj/p$a;->onResponseSuccess`, `LBk/b;->a`/`b`, `Lkk/b;->createPlaylist`/`createBumperPlaylist`), and broadcaster SSAI User-Agent override (`LG3/b;->open` → `StreamRequestHelper.resolveUserAgent`).
   - **True black OLED**: `tunein/theme/TrueBlackOledPatch.kt` (`res/values-night/colors.xml` + `Lft/h;->getTheme()Lft/g;` default fallback changed from `LIGHT` to `USE_SYSTEM`).
@@ -458,11 +606,20 @@ current `gradle.properties` version; the release pipeline bumps it.)
 
 ```text
 extensions/extension/src/main/java/io/github/slyakotdev/extension/
+├── cbcgem/       HomeScreen.java, PatchPreferences.java, PatchSettings.java, PictureInPicture.java, PlaybackSpeed.java, PlayerHooks.java, SkipLength.java, VideoQuality.java
 ├── codewords/    ThemeHelper.java
 ├── logicgames/   InsetsHelper.java
-└── tunein/       StationShortcutHelper.java, StreamRequestHelper.java
+├── tunein/       StationShortcutHelper.java, StreamRequestHelper.java
+└── weathernetwork/ PairipRestorer.java, PairipStringsData.java, PairipRestorerV8.java, PairipStringsDataV8.java, PatchPreferences.java, PatchSettings.java, PatchUi.java, WeatherOnlyTouch.java
 
 patches/src/main/kotlin/io/github/slyakotdev/patches/
+├── cbcgem/
+│   ├── misc/     BlockTrackersPatch.kt
+│   ├── player/   PlayerHooksPatch.kt (shared), PlaybackSpeedPatch.kt, PictureInPicturePatch.kt, VideoQualityPatch.kt, StillWatchingPatch.kt, SkipLengthPatch.kt
+│   ├── pro/      RemoveAdsPatch.kt, UnlockPremiumPatch.kt
+│   ├── theme/    Fingerprints.kt, TrueBlackOledPatch.kt
+│   ├── ui/       HomeScreenPatch.kt, PatchSettingsPatch.kt (shared), HidePremiumPromosPatch.kt, NoNagsPatch.kt, RotationPatch.kt, DeveloperMenuPatch.kt
+│   └── shared/   Constants.kt, AppCode.kt (finds code by source file), Methods.kt (edits and stubs)
 ├── childgrowthtracker/
 │   ├── microg/   Fingerprints.kt, MicroGSignInPatch.kt, MicroGStrings.kt
 │   ├── misc/     PairIpBypassPatch.kt (+ fingerprint), InstallValidationPatch.kt, DisableTelemetryPatch.kt, SkipReviewPromptPatch.kt, FixUnexpectedLogoutsPatch.kt
@@ -481,11 +638,15 @@ patches/src/main/kotlin/io/github/slyakotdev/patches/
 │   ├── pro/      UnlockAllPuzzlesPatch.kt, RemoveAdsPatch.kt (+ fingerprints)
 │   ├── theme/    TrueBlackOledPatch.kt (+ fingerprints)
 │   └── shared/   Constants.kt
-└── unolingo/
-    ├── misc/     Runtime.kt, PlayPatches.kt, InterfacePatches.kt
-    ├── theme/    DarkThemePatch.kt
-    ├── pro/      UnlockAllPuzzlesPatch.kt (+ fingerprints)
-    └── shared/   Constants.kt
+├── unolingo/
+│   ├── misc/     Runtime.kt, PlayPatches.kt, InterfacePatches.kt
+│   ├── theme/    DarkThemePatch.kt
+│   ├── pro/      UnlockAllPuzzlesPatch.kt (+ fingerprints)
+│   └── shared/   Constants.kt
+└── weathernetwork/
+    ├── misc/     PairIpStripPatch.kt, PairIp8Strip.kt, PairIp8NativePatcher.kt, PairIp8Trampolines.kt, PairIp8Virtualized.kt, PairipNativeLibraryPatcher.kt, NativeElfPatcher.kt, DisableTelemetryPatch.kt, NoNagsPatch.kt, SkipSplashDelayPatch.kt, SkipPrivacyConsentPatch.kt, PatchSettingsPatch.kt, RuntimePatch.kt
+    ├── pro/      RemoveAdsPatch.kt, HideSubscriptionPatch.kt, Fingerprints.kt
+    └── shared/   Constants.kt, HermesBundle.kt, Methods.kt
 ```
 
 ## 7. Updating the phone without losing data

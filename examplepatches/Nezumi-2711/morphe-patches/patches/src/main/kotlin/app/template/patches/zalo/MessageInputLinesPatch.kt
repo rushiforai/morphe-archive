@@ -83,6 +83,8 @@ val messageInputLinesPatch = patch(
     description = "Changes how many lines the chat message input shows before scrolling.",
     default = true,
 ) {
+    category("Chat")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

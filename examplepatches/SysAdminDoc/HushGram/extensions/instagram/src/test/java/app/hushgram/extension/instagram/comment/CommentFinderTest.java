@@ -10,9 +10,16 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.text.Spannable;
+import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -27,6 +34,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import app.hushgram.extension.instagram.reels.CaptionWordPatterns;
 
 /** How Search comments walks a comments list (#560), against a list that scrolls and loads like Instagram's. */
 @RunWith(RobolectricTestRunner.class)
@@ -455,6 +464,70 @@ public class CommentFinderTest {
         assertTrue(CommentFinder.text(quiet).contains("drawn on its own"));
     }
 
+    /**
+     * The box's options (#1292): plain words, a regular expression, the writer's name holding what's
+     * typed or matching all of it, and a pattern that can't be used, which finds nothing and never throws.
+     */
+    @Test
+    public void matchesPlainWordsPatternsAndNames() {
+        String alex = "alex_rides\nmy bike is red\n2h";
+        String sam = "sam.k\nAlex said nice bike\n5h";
+
+        assertTrue(CommentQuery.of("BIKE", false, false, false).matches(alex));
+        assertFalse(CommentQuery.of("bikes", false, false, false).matches(alex));
+
+        CommentQuery regex = CommentQuery.of("b[iy]ke\\s+is", true, false, false);
+        assertTrue(regex.matches(alex));
+        assertFalse(regex.matches(sam));
+        assertTrue("case and accents don't matter to a pattern", CommentQuery.of("J.SE", true, false, false).matches("kim\nJosé!"));
+
+        assertEquals("alex_rides", CommentQuery.username(alex));
+        assertEquals("a first word no username could be", "", CommentQuery.username("#tbt throwback\nkim"));
+        CommentQuery name = CommentQuery.of("@alex", false, true, false);
+        assertTrue("a name holding what's typed", name.matches(alex));
+        assertFalse("words in the comment aren't the name", name.matches(sam));
+        assertFalse("Exact name wants all of it", CommentQuery.of("alex", false, true, true).matches(alex));
+        assertTrue(CommentQuery.of("ALEX_RIDES", false, true, true).matches(alex));
+        assertTrue("a pattern can name the writer", CommentQuery.of("^sam\\.", true, true, false).matches(sam));
+        assertFalse("and must match all of the name with Exact name on", CommentQuery.of("sam", true, true, true).matches(sam));
+        assertTrue(CommentQuery.of("sam\\.[a-z]", true, true, true).matches(sam));
+
+        String tooLong = new String(new char[CaptionWordPatterns.LONGEST_PATTERN + 1]).replace('\0', 'a');
+        for (String bad : new String[]{"bike(", "(a+)+$", "(x)\\1", tooLong}) {
+            CommentQuery invalid = CommentQuery.of(bad, true, false, false);
+            assertTrue(bad, invalid.invalid());
+            assertFalse(invalid.matches("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab bike("));
+        }
+        assertFalse("plain words are never a pattern", CommentQuery.of("bike(", false, false, false).invalid());
+    }
+
+    /** A bad pattern says so in place of results and the walk doesn't start; a name search lands on that writer's comment. */
+    @Test
+    public void anInvalidPatternFindsNothingAndANameSearchFindsTheWriter() {
+        Map<Integer, String> rows = new HashMap<>();
+        rows.put(6, "bike_fan\nwhat a view");
+        rows.put(12, "lee\nbike_fan is right");
+        FakeList list = new FakeList(comments(20, rows), 20, 0, 0);
+        CommentFinder finder = new CommentFinder(list);
+
+        finder.search(CommentQuery.of("view(", true, false, false));
+        assertEquals(CommentFinder.INVALID, list.last());
+        assertFalse(finder.searching());
+        finder.find(1);
+        list.settle();
+        assertEquals(0, list.scrolls);
+        assertNull(list.found);
+
+        finder.search(CommentQuery.of("bike_fan", false, true, true));
+        assertEquals(CommentFinder.CLEAR, list.last());
+        finder.find(1);
+        list.settle();
+        assertEquals(6, list.foundIndex);
+        finder.find(1);
+        list.settle();
+        assertEquals("lee's comment only names bike_fan", CommentFinder.NO_MORE, list.last());
+    }
+
     /** A drawn comment is found by the walk too, through the list's rows. */
     @Test
     public void findsADrawnComment() {
@@ -480,5 +553,220 @@ public class CommentFinderTest {
         list.settle();
         assertNull("Reply under every comment is never a match", list.found);
         assertEquals(CommentFinder.NO_MORE, list.last());
+    }
+
+    private static final char ISOLATE = (char) 0x2068;
+    private static final char ISOLATE_END = (char) 0x2069;
+
+    /**
+     * A comment row the way 460 draws one, from "name|words": the writer's picture describing them,
+     * then a host drawing how long ago first, the name in direction isolates, and the words. With
+     * [pictured] off the picture has no description.
+     */
+    private static View row460(Context context, String spec, boolean pictured) {
+        String[] parts = spec.split("\\|", 2);
+        String name = parts[0];
+        String words = parts.length > 1 ? parts[1] : "";
+        LinearLayout row = new LinearLayout(context);
+        ImageView picture = new ImageView(context);
+        if (pictured) picture.setContentDescription("View " + ISOLATE + name + ISOLATE_END + "'s story");
+        row.addView(picture);
+        DrawingHost drawn = new DrawingHost(context, "3h", ISOLATE + name + ISOLATE_END, words);
+        drawn.addView(new DrawnText(context, "Reply", true));
+        row.addView(drawn);
+        return row;
+    }
+
+    private static FakeList list460(List<String> all, int loaded, int page, int delay, int bare) {
+        return new FakeList(all, loaded, page, delay) {
+            @Override
+            View make(int index) {
+                return row460(context, this.all.get(index), index != bare);
+            }
+        };
+    }
+
+    private static List<String> writers(int count, Map<Integer, String> special) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) out.add(special.containsKey(i) ? special.get(i) : "user" + i + "|comment number " + i);
+        return out;
+    }
+
+    /**
+     * 460 draws a row's time before the name, so a Username or Exact name search read every writer as
+     * "3h", passed the match and loaded every page. The name is read past the time and the marks, the
+     * picture's description telling it from words that only mention it, and the walk stops on the
+     * writer's row without loading further. Up and down still step between that writer's comments.
+     */
+    @Test
+    public void aNameSearchStopsOnTheWritersRow() {
+        Map<Integer, String> rows = new HashMap<>();
+        rows.put(10, "lee|jackie.lubbe is right");
+        rows.put(25, "jackie.lubbe|She is now with her son");
+        rows.put(45, "jackie.lubbe|Rest in peace");
+        assertEquals("the time and the marks aren't the name", "alex_rides",
+                CommentQuery.username("3h\n" + ISOLATE + "alex_rides" + ISOLATE_END + "\nmy bike is red"));
+
+        for (CommentQuery query : new CommentQuery[]{
+                CommentQuery.of("lubbe", false, true, false), CommentQuery.of("@Jackie.Lubbe", false, true, true)}) {
+            FakeList list = list460(writers(60, rows), 20, 20, 2, 45);
+            CommentFinder finder = new CommentFinder(list);
+            finder.search(query);
+            finder.find(1);
+            list.settle();
+            assertEquals(25, list.foundIndex);
+            assertEquals("the match is scrolled to the top", 0, list.found.getTop());
+            assertEquals("Searching... clears", CommentFinder.CLEAR, list.last());
+            assertEquals("no page loads past the match", 40, list.loaded);
+
+            finder.find(1);
+            list.settle();
+            assertEquals("a row whose picture has no description is read by its name", 45, list.foundIndex);
+            finder.find(-1);
+            list.settle();
+            assertEquals(25, list.foundIndex);
+            assertEquals(CommentFinder.CLEAR, list.last());
+        }
+    }
+
+    private static final char RIGHT_TO_LEFT_MARK = (char) 0x200F;
+    private static final char POP_DIRECTION = (char) 0x202C;
+    /** What a verified badge's picture stands on in the name's text. */
+    private static final char BADGE = (char) 0xFFFC;
+
+    /** A link on part of a text, as Instagram puts on a name, a mention or a hashtag. */
+    private static void link(Spannable text, int start, int end) {
+        text.setSpan(new ClickableSpan() {
+            @Override
+            public void onClick(View widget) {
+            }
+        }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    /**
+     * A comment row the way Instagram 460 (386614099) draws one, from "name|words" and its dex: the
+     * writer's picture, then a Litho host drawing how long ago ("12w") and the comment itself, with the
+     * name in an IgTextView of its own. That text is the name with a link on it alone, then a space, a
+     * verified badge after a space when [verified], and in a right-to-left language U+200F before and
+     * U+202C after. A comment opening with "@" links its mention. With accessibility on, IgTextView's
+     * setText copies the words into its description, the badge as "Verified". [described] gives the
+     * picture its "View name's story".
+     */
+    private static View row099(Context context, String spec, boolean described, boolean verified, boolean rtl) {
+        String[] parts = spec.split("\\|", 2);
+        String writer = parts[0];
+        String words = parts.length > 1 ? parts[1] : "";
+        LinearLayout row = new LinearLayout(context);
+        ImageView picture = new ImageView(context);
+        if (described) picture.setContentDescription("View " + writer + "'s story");
+        row.addView(picture);
+
+        SpannableString comment = new SpannableString(words);
+        if (words.startsWith("@")) link(comment, 0, words.indexOf(' ') < 0 ? words.length() : words.indexOf(' '));
+        DrawingHost drawn = new DrawingHost(context, "12w", comment);
+        SpannableStringBuilder name = new SpannableStringBuilder();
+        if (rtl) name.append(RIGHT_TO_LEFT_MARK);
+        name.append(writer);
+        link(name, 0, name.length());
+        if (verified) name.append(' ').append(BADGE);
+        name.append(' ');
+        if (rtl) name.append(POP_DIRECTION);
+        TextView nameView = new TextView(context);
+        nameView.setMovementMethod(LinkMovementMethod.getInstance());
+        nameView.setText(name);
+        nameView.setContentDescription(name.toString().replace(String.valueOf(BADGE), "Verified"));
+        drawn.addView(nameView);
+        drawn.addView(new DrawnText(context, "Reply", true));
+        row.addView(drawn);
+        return row;
+    }
+
+    /**
+     * On a phone with accessibility on, a Username or Exact name search passed the writer's row and
+     * ended with No more matches: Instagram copies the name's own text view's words into its
+     * description, so the name's line read as a description and was skipped, and the comment's first
+     * word was taken for the writer. The writer is read from the link on their name, so the walk lands
+     * on their rows: described or not, verified, in a right-to-left language, and never on a comment
+     * that opens by mentioning them.
+     */
+    @Test
+    public void aNameSearchReadsTheWriterFromTheLinkOnTheirName() {
+        Context context = RuntimeEnvironment.getApplication();
+        Map<Integer, String> rows = new HashMap<>();
+        rows.put(10, "lee|@jackie.lubbe is right");
+        rows.put(25, "jackie.lubbe|She is now with her son");
+        rows.put(33, "jackie.lubbe|Rest in peace");
+        rows.put(45, "jackie.lubbe|I miss her");
+        for (CommentQuery query : new CommentQuery[]{
+                CommentQuery.of("lubbe", false, true, false), CommentQuery.of("@Jackie.Lubbe", false, true, true)}) {
+            FakeList list = new FakeList(writers(60, rows), 20, 20, 2) {
+                @Override
+                View make(int index) {
+                    return row099(context, this.all.get(index), index != 45, index == 25, index == 33);
+                }
+            };
+            CommentFinder finder = new CommentFinder(list);
+            finder.search(query);
+            finder.find(1);
+            list.settle();
+            assertEquals(25, list.foundIndex);
+            assertEquals("no page loads past the match", 40, list.loaded);
+
+            finder.find(1);
+            list.settle();
+            assertEquals("a name between direction marks", 33, list.foundIndex);
+            finder.find(1);
+            list.settle();
+            assertEquals("a row whose picture has no description", 45, list.foundIndex);
+            finder.find(-1);
+            list.settle();
+            assertEquals(33, list.foundIndex);
+            assertEquals(CommentFinder.CLEAR, list.last());
+        }
+    }
+
+    /**
+     * At its end Instagram's list can say it goes on and not move, and a walk scrolled in place PAGES
+     * times on "Searching...", the next search too. A chip change stops the walk under way, the next
+     * one ends with No more matches, and up finds the match above.
+     */
+    @Test
+    public void aNewSearchCancelsAWalkStuckAtTheEnd() {
+        Map<Integer, String> rows = new HashMap<>();
+        rows.put(5, "elkchic|love this");
+        FakeList list = new FakeList(writers(30, rows), 30, 0, 0) {
+            @Override
+            View make(int index) {
+                return row460(context, this.all.get(index), true);
+            }
+
+            @Override
+            public boolean canScroll(int direction) {
+                return direction > 0 || super.canScroll(direction);
+            }
+        };
+        CommentFinder finder = new CommentFinder(list);
+        finder.search(CommentQuery.of("jackie.lubbe", false, true, false));
+        finder.find(1);
+        for (int guard = 0; guard < 100 && list.offset < list.max(); guard++) list.queue.poll().run();
+        list.queue.poll().run();
+        assertEquals("the walk is still under way at the end", CommentFinder.SEARCHING, list.last());
+
+        int scrolled = list.scrolls;
+        finder.search(CommentQuery.of("elkchic", false, true, true));
+        assertEquals(CommentFinder.CLEAR, list.last());
+        list.settle();
+        assertEquals("the old walk scrolled no further", scrolled, list.scrolls);
+
+        finder.find(1);
+        list.settle();
+        assertEquals(CommentFinder.NO_MORE, list.last());
+        assertTrue("the walk ended at the end, not after " + (list.scrolls - scrolled) + " scrolls in place",
+                list.scrolls - scrolled <= CommentFinder.WAITS + 1);
+
+        finder.find(-1);
+        list.settle();
+        assertEquals(5, list.foundIndex);
+        assertEquals(CommentFinder.CLEAR, list.last());
     }
 }

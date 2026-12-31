@@ -47,7 +47,10 @@ public final class HttpTransport implements AddonClient.Transport {
                 if (e.getKey() == null || e.getValue() == null || e.getValue().isEmpty()) continue;
                 headers.put(e.getKey().toLowerCase(Locale.ROOT), e.getValue().get(e.getValue().size() - 1));
             }
-            if (!r.readBody) return new AddonClient.Response(status, headers, "");
+            if (!r.readBody) {
+                drain(c);
+                return new AddonClient.Response(status, headers, "");
+            }
             InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
             if (in == null) return new AddonClient.Response(status, headers, "");
             ByteArrayOutputStream body = new ByteArrayOutputStream();
@@ -75,6 +78,20 @@ public final class HttpTransport implements AddonClient.Transport {
         }
     }
 
+    /**
+     * Reads a short answer nobody needs to its end: an unread body closes the connection, and the
+     * next request to the server would connect anew. A long one, or one of unknown length, is left.
+     */
+    static void drain(HttpURLConnection c) {
+        long length = c.getContentLengthLong();
+        if (length < 1 || length > 4096) return;
+        try (InputStream in = c.getResponseCode() >= 400 ? c.getErrorStream() : c.getInputStream()) {
+            byte[] buf = new byte[1024];
+            while (in != null && in.read(buf) >= 0) ;
+        } catch (IOException ignored) {
+        }
+    }
+
     /** At most this many redirects are followed. */
     static final int MAX_REDIRECTS = 5;
 
@@ -97,6 +114,7 @@ public final class HttpTransport implements AddonClient.Transport {
             String loc = code == 301 || code == 302 || code == 303 || code == 307 || code == 308 ? c.getHeaderField("Location") : null;
             if (loc == null) return c;
             int connectMs = c.getConnectTimeout(), readMs = c.getReadTimeout();
+            drain(c);
             c.disconnect();
             if (hops >= MAX_REDIRECTS) throw new IOException("over " + MAX_REDIRECTS + " redirects");
             String next = new URL(new URL(at), loc).toString();

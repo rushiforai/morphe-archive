@@ -1,3 +1,52 @@
+## [1.16.5](https://github.com/toidicakhia/morphe-app-patches/compare/v1.16.4...v1.16.5) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **ci:** make APKMirror version lookups reliable and fast ([9668167](https://github.com/toidicakhia/morphe-app-patches/commit/966816735c02d1e23fa478b25c99b1809d3a2917))
+* **ci:** skip always-challenged Shopee APKMirror feed slugs ([d57a280](https://github.com/toidicakhia/morphe-app-patches/commit/d57a280d4e8ed633e59bae521f338befef35783f))
+* **gms:** support Morphe MicroG 8 (app.morphe) in shared MicroG patches ([#327](https://github.com/toidicakhia/morphe-app-patches/issues/327)) ([4a16329](https://github.com/toidicakhia/morphe-app-patches/commit/4a16329a09d56a53507ae9c270eda6dbb7bb85d4)), closes [#321](https://github.com/toidicakhia/morphe-app-patches/issues/321)
+* **gnav:** avoid forced sign-out on route recalculation ([#328](https://github.com/toidicakhia/morphe-app-patches/issues/328)) ([1e9c0b0](https://github.com/toidicakhia/morphe-app-patches/commit/1e9c0b0d90ccf359f437b5b800edb69680fb84bb))
+* **gnav:** pair Huawei GT/FIT watches via HarmonyOS Next watch app ([#314](https://github.com/toidicakhia/morphe-app-patches/issues/314)) ([40f8158](https://github.com/toidicakhia/morphe-app-patches/commit/40f8158bb6e7aa8aec9dbbc226de79ee579b62a7))
+* **locket:** align patch dialogs and repair settings search ([#333](https://github.com/toidicakhia/morphe-app-patches/issues/333)) ([2672a2e](https://github.com/toidicakhia/morphe-app-patches/commit/2672a2e0147a618e021e029f020d88bd1d8dadb8))
+* **locket:** keep camera film styles inside the viewfinder ([#361](https://github.com/toidicakhia/morphe-app-patches/issues/361)) ([ab3b499](https://github.com/toidicakhia/morphe-app-patches/commit/ab3b499684b72bd6f8daede5e359b2a9ce1dd2b4))
+* **locket:** Locket 2.6.2 QA checklist + Spoof time overlay fix (L115), ghost chat robustness (L117) ([#363](https://github.com/toidicakhia/morphe-app-patches/issues/363)) ([1d0311d](https://github.com/toidicakhia/morphe-app-patches/commit/1d0311d1ac1e7a820e3f2d79395d0a3f9c7c309b)), closes [#19F1FF](https://github.com/toidicakhia/morphe-app-patches/issues/19F1FF)
+* **locket:** restore gallery button and forced feature gates ([#356](https://github.com/toidicakhia/morphe-app-patches/issues/356)) ([1e49156](https://github.com/toidicakhia/morphe-app-patches/commit/1e49156c4b777be1f91f0962b4f6003066c11914))
+* protect Locket drafts, correct timetable dates and keep update reports current ([#334](https://github.com/toidicakhia/morphe-app-patches/issues/334)) ([aaa2cfd](https://github.com/toidicakhia/morphe-app-patches/commit/aaa2cfd8f768923b70609a8eab666ac3dbe15d59))
+* **qa:** harden W3Schools push blocking and WiFi Master background, ad and update patches ([#343](https://github.com/toidicakhia/morphe-app-patches/issues/343)) ([24c6043](https://github.com/toidicakhia/morphe-app-patches/commit/24c6043c4b50723e630c88699a0502e251c8e485))
+* **shopee:** polish AMOLED surface theming ([#316](https://github.com/toidicakhia/morphe-app-patches/issues/316)) ([44a6da2](https://github.com/toidicakhia/morphe-app-patches/commit/44a6da2f50fa144bed73825cc565b28485eb6f19))
+* **t2s:** break speech engine initialization loop ([#362](https://github.com/toidicakhia/morphe-app-patches/issues/362)) ([1b99eeb](https://github.com/toidicakhia/morphe-app-patches/commit/1b99eeb119c91ea0fbfb21a67f3dc3b6b7c86c0b))
+* **t2s:** fix crash-on-launch issues found on device ([#352](https://github.com/toidicakhia/morphe-app-patches/issues/352)) ([8c3aae5](https://github.com/toidicakhia/morphe-app-patches/commit/8c3aae5dc48b4753b1832e1de2e4c32e623f7edf))
+* **t2s:** make Search rules filtering scale to large custom rule lists ([#358](https://github.com/toidicakhia/morphe-app-patches/issues/358)) ([e07079b](https://github.com/toidicakhia/morphe-app-patches/commit/e07079b1a33448fa88529f57c39fab4ed4bf528c))
+* **tdtu:** prevent WebView backdrop-blur tile blink and cap notice heading sizes ([#320](https://github.com/toidicakhia/morphe-app-patches/issues/320)) ([51fb812](https://github.com/toidicakhia/morphe-app-patches/commit/51fb8124b45b30cb8a06cb31310c376d0393c161))
+* **warp:** fix analytics crash, upsell leftovers and tunnel picker checkmark for 1.1.1.1 6.38.12 ([#332](https://github.com/toidicakhia/morphe-app-patches/issues/332)) ([5b25da8](https://github.com/toidicakhia/morphe-app-patches/commit/5b25da881bfa23d92278981c256d4b0e69cc1958))
+
+### ✨ New Features
+
+* **azota:** add Fix Firebase API key patch for 9.7.3 redacted key ([#342](https://github.com/toidicakhia/morphe-app-patches/issues/342)) ([1fc2c7a](https://github.com/toidicakhia/morphe-app-patches/commit/1fc2c7af512b0d2125158589767e1e4b9216e2e5))
+* **claude:** support 1.261228.19 (26122819) ([#341](https://github.com/toidicakhia/morphe-app-patches/issues/341)) ([5d8b333](https://github.com/toidicakhia/morphe-app-patches/commit/5d8b333d24d61e4f3fc33b27651110fb129691f4))
+* **gnav:** support G Navigation 3.2 (2227) ([#324](https://github.com/toidicakhia/morphe-app-patches/issues/324)) ([2073c8d](https://github.com/toidicakhia/morphe-app-patches/commit/2073c8d7a0d934baf719d63de1d9126502b387e8)), closes [#323](https://github.com/toidicakhia/morphe-app-patches/issues/323)
+* **locket:** add independent controls and local account archive ([#315](https://github.com/toidicakhia/morphe-app-patches/issues/315)) ([24086c9](https://github.com/toidicakhia/morphe-app-patches/commit/24086c91c6c34f0aa31b5937d0273f4a5659dc48))
+* **locket:** restore captions after cancelling a Moment ([#337](https://github.com/toidicakhia/morphe-app-patches/issues/337)) ([4ca3520](https://github.com/toidicakhia/morphe-app-patches/commit/4ca3520666a3911889fa896229325693756253d3))
+* **netmonster:** add De-Googled Maps support ([#346](https://github.com/toidicakhia/morphe-app-patches/issues/346)) ([c6e479e](https://github.com/toidicakhia/morphe-app-patches/commit/c6e479e85edb543c31f2ef0a6ad61dcb7a76080e))
+* **shopee:** add opt-in dark mode / AMOLED theme patch ([#306](https://github.com/toidicakhia/morphe-app-patches/issues/306)) ([#310](https://github.com/toidicakhia/morphe-app-patches/issues/310)) ([c6051b3](https://github.com/toidicakhia/morphe-app-patches/commit/c6051b3675ce44167767355a5b54f99b6cd319f8))
+* **t2s:** add Search rules patch ([#355](https://github.com/toidicakhia/morphe-app-patches/issues/355)) ([10fd413](https://github.com/toidicakhia/morphe-app-patches/commit/10fd413d10c8802c1c09221fca672d512c948270))
+* **t2s:** add T2S: Text to Voice/Read Aloud 13.2.5 patches ([#351](https://github.com/toidicakhia/morphe-app-patches/issues/351)) ([ef52b44](https://github.com/toidicakhia/morphe-app-patches/commit/ef52b44f069d408895d50a7d65ede5cf27f39e4a))
+* **t2s:** independent order-free rule engine with conflict detection and preview ([#359](https://github.com/toidicakhia/morphe-app-patches/issues/359)) ([0bc42a1](https://github.com/toidicakhia/morphe-app-patches/commit/0bc42a1f152fedec18d7d527d43bf333c8b0dcd1))
+* **tdtu:** add toidicakhia and dinokhoa to patches credits section ([#329](https://github.com/toidicakhia/morphe-app-patches/issues/329)) ([cc441c9](https://github.com/toidicakhia/morphe-app-patches/commit/cc441c9cefb74a8f90c909e0e4897266fb3742de))
+* **tv360:** add TV360 6.7.4 (692) patches and universal Bypass PairIP patch ([#345](https://github.com/toidicakhia/morphe-app-patches/issues/345)) ([8118a0f](https://github.com/toidicakhia/morphe-app-patches/commit/8118a0f02947796c6bce73afe6184e946b610583))
+* **tv360smarttv:** add TV360 SmartTV 6.5 (653) patches ([#348](https://github.com/toidicakhia/morphe-app-patches/issues/348)) ([10d4e67](https://github.com/toidicakhia/morphe-app-patches/commit/10d4e67272dca26af854f73f4c9211b8c608b25c))
+* **vtvgotv:** add VTV Go for Smart TV 12.12.28 patches ([#344](https://github.com/toidicakhia/morphe-app-patches/issues/344)) ([f4e2286](https://github.com/toidicakhia/morphe-app-patches/commit/f4e22862acec46ee68fbc99d6c644a0b245f18a4))
+* **warp:** add configurable turn-off action in Settings > Advanced ([#325](https://github.com/toidicakhia/morphe-app-patches/issues/325)) ([08bd3fc](https://github.com/toidicakhia/morphe-app-patches/commit/08bd3fc4f931dd2aa1ce3d817e4886dd674b7a69)), closes [#322](https://github.com/toidicakhia/morphe-app-patches/issues/322)
+* **wifikey:** follow-system dark mode for WiFi Master 5.6.9 ([#347](https://github.com/toidicakhia/morphe-app-patches/issues/347)) ([a77a872](https://github.com/toidicakhia/morphe-app-patches/commit/a77a872d4571901190a57f1275dededfffc8e215))
+
+### 🚀 Updated App Support
+
+* **calc991:** support Scientific Calculator 991+ 7.8.4.99 (20261229) ([#339](https://github.com/toidicakhia/morphe-app-patches/issues/339)) ([58a41cd](https://github.com/toidicakhia/morphe-app-patches/commit/58a41cd60532d0672d141cf593cbd5a5ec5273bf)), closes [#331](https://github.com/toidicakhia/morphe-app-patches/issues/331)
+* **ezviz:** support EZVIZ 7.6.13.1224 (2336) ([#353](https://github.com/toidicakhia/morphe-app-patches/issues/353)) ([7c5b949](https://github.com/toidicakhia/morphe-app-patches/commit/7c5b9495c0c35931c9ff47791e62152086500e3d)), closes [#349](https://github.com/toidicakhia/morphe-app-patches/issues/349)
+* **nct:** support NCT 8.5.05 (298) ([#340](https://github.com/toidicakhia/morphe-app-patches/issues/340)) ([7b14614](https://github.com/toidicakhia/morphe-app-patches/commit/7b14614d0942aad816b92faee9f45bdae5cf9912)), closes [#336](https://github.com/toidicakhia/morphe-app-patches/issues/336)
+* **terabox:** support TeraBox 4.32.5 (716) ([#354](https://github.com/toidicakhia/morphe-app-patches/issues/354)) ([73bb0e4](https://github.com/toidicakhia/morphe-app-patches/commit/73bb0e43b04ceacd0f531df5ecaad4715a1afe97)), closes [#350](https://github.com/toidicakhia/morphe-app-patches/issues/350)
+* **vtvgo:** support VTVGo 12.12.27 (260952) ([#326](https://github.com/toidicakhia/morphe-app-patches/issues/326)) ([73721ef](https://github.com/toidicakhia/morphe-app-patches/commit/73721efb6a3c7d447fb227b1338b6f3ef295e72e)), closes [#317](https://github.com/toidicakhia/morphe-app-patches/issues/317)
+
 ## [1.16.4](https://github.com/toidicakhia/morphe-app-patches/compare/v1.16.3...v1.16.4) (2026-12-27)
 
 ### 🐛 Bug Fixes

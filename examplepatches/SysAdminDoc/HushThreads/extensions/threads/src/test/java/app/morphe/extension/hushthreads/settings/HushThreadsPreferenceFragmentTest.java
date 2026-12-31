@@ -452,8 +452,9 @@ public class HushThreadsPreferenceFragmentTest {
             // Read each time the share sheet draws its bar, so its summary carries no restart line.
             assertEquals("Hide the Create group button",
                     String.valueOf(page.findPreference(Settings.HIDE_CREATE_GROUP_BUTTON.key).getTitle()));
-            assertEquals("Picking two people or more on the share sheet only offers Send separately, "
-                + "without Create group. You can still start a group from your messages.",
+            assertEquals("The share sheet drops its Create group buttons, the one beside the search box and the one "
+                + "under Send separately when two people or more are picked. You can still start "
+                + "a group from your messages.",
                     String.valueOf(page.findPreference(Settings.HIDE_CREATE_GROUP_BUTTON.key).getSummary()));
             // Read for each list the share sheet gets.
             assertEquals("Hide suggested people when sharing",

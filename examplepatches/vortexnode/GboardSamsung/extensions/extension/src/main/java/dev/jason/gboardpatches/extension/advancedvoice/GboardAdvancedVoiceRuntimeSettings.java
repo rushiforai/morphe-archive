@@ -133,7 +133,7 @@ public final class GboardAdvancedVoiceRuntimeSettings {
         FAILURE_LOG_COUNT.set(0);
     }
 
-    static void invalidateCachedSnapshot() {
+    public static void invalidateCachedSnapshot() {
         cachedSnapshot = null;
     }
 

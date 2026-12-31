@@ -80,8 +80,10 @@ engine's choices have been compared with today's, story by story.
 | --- | --- |
 | `patches/.../misc/visualeditor/VisualSettingsEditorPatch.kt` | The patch. Depends on no other patch object; in finalize it adds one call at the start of Morphe's settings fragment `initialize()`, and one in `Utils.setActivity()` for `EngineWarmup`. |
 | `extensions/visualeditor/.../EngineWarmup.java` | Once YouTube rests after its start, and only while the redesign is on: starts Android's web engine and looks up Morphe's texts, so the first opening does not freeze the screen. |
+| `extensions/visualeditor/.../EarlyPage.java` | Once YouTube's own settings screen rests, loads the editor's page in a WebView that waits, without running it; the editor takes it at the tap (`WebEditorDialog.newPage` makes both kinds). Its `Bridge` hands every call on to the dialog's. |
 | `extensions/visualeditor/.../VisualEditorEntry.java` | Adds the "Visual settings editor" switch above About, and opens the editor when settings open while the switch is on. |
 | `extensions/visualeditor/.../WebEditorDialog.java` | Hosts the editor (the web page, packed into `WebAssets.java` at build time) in a WebView, and the `MorpheApp` bridge it talks to. |
+| `extensions/visualeditor/.../MenuPicture.java` | Keeps the resting menu as one picture and puts it on the settings screen before that screen's first frame, so the menu is there while the page still loads. Taps on it go to the page afterwards. |
 | `extensions/visualeditor/.../LiveSettings.java` | The rows of the installed settings list, one entry per row, with types, defaults, availability and translated text. The only place that decides which rows the editor has. |
 | `extensions/visualeditor/.../PendingChanges.java` | Changes that wait for an app restart, kept across visits. |
 | `extensions/visualeditor/.../PreferenceTree.java` | Reads the live settings list from `morphe_prefs.xml`. |

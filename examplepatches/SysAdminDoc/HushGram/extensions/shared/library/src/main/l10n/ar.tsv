@@ -3705,7 +3705,7 @@ How many fingers you hold down on a post or reel to save it.	عدد الأصاب
 How long your fingers stay down before the save starts.	المدة التي تبقى فيها أصابعك على الشاشة قبل أن يبدأ الحفظ.
 How round the rounded corners are.	مدى استدارة الزوايا المستديرة.
 How far the glow reaches out from a post's photo or video.	المدى الذي يمتد إليه التوهج من صورة المنشور أو الفيديو.
-How quickly the glow follows the colors of a playing video.	مدى سرعة تتبّع التوهج لألوان الفيديو أثناء تشغيله.
+How quickly the glow follows the colors of a playing video. Fast uses the most battery.	مدى سرعة تتبّع التوهج لألوان الفيديو أثناء تشغيله. يستهلك خيار سريع أكبر قدر من البطارية.
 How thick the progress bar along the top of a story is.	سُمك شريط التقدم أعلى القصة.
 Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	أي الحسابات تبقى في صف القصص أعلى الرئيسية، حسب شارة التوثيق في Instagram.
 What a swipe right on Home opens.	ما يفتحه التمرير لليمين على الرئيسية.
@@ -3896,6 +3896,10 @@ Saved %s	حُفظ في %s
 Open captions on the post	فتح الوصف على المنشور
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	النقر على "المزيد" أو على الوصف في منشور بخلاصتك يعرض الوصف كاملًا في مكانه بدلًا من فتح التعليقات. يظل زر التعليق يفتحها.
+# context: Reels settings: title of a switch that makes tapping "more" on a reel's cut caption open the whole caption on the reel instead of the caption and comments sheet (discussion #1168). The same words as Open captions on the post in Feed settings, for a reel
+Open captions on the reel	فتح الوصف على مقطع Reels
+# context: Reels settings: help text for Open captions on the reel (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text over a reel
+Tapping "more" or the caption on a reel shows the whole caption right there instead of opening the comments. The comment button still opens them.	النقر على "المزيد" أو على الوصف في مقطع Reels يعرض الوصف كاملًا في مكانه بدلًا من فتح التعليقات. يظل زر التعليق يفتحها.
 # context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
 Zoom view once photos	تكبير صور العرض لمرة واحدة
 # context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
@@ -4069,3 +4073,40 @@ How big the name on a shared post's card is. At the standard setting it's the si
 # context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
 Glass top bars on Explore, profiles and Messages	أشرطة علوية زجاجية في استكشاف والملفات الشخصية والرسائل
 The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	تتحول الأشرطة العلوية في استكشاف والملفات الشخصية وصندوق الوارد في الرسائل إلى زجاج مصنفر مثل الشريط العلوي الشفاف في الرئيسية، ويظهر ما يمر تحتها عند التمرير ضبابيًا. يحتاج إلى Android 12 أو أحدث للتمويه.
+# context: Search comments, the box over a post's comments (#1292): three small toggles under the search field. Regex reads what's typed as a regular expression, Username (its own row) looks only at the name of who wrote each comment, Exact name makes that name match whole; Invalid pattern shows beside the field when the regular expression typed can't be used
+Regex	تعبير نمطي
+Exact name	الاسم بالضبط
+Invalid pattern	نمط غير صالح
+# context: Clear all button in notifications switch (#1291): its row under Notifications, the pill it puts on Instagram's Notifications page that hides every notification there on this phone alone (long press brings them back), the cover after a tap with Undo, and its toasts
+Clear all button in notifications	زر مسح الكل في الإشعارات
+Puts a Clear all button on your notifications. A tap hides every notification there now, on this phone only, and new ones still show up. Hold the button to bring the cleared ones back. Instagram isn't told.	يضع زر مسح الكل في إشعاراتك. النقر يخفي كل الإشعارات الموجودة الآن، على هذا الهاتف فقط، وتظل الإشعارات الجديدة تظهر. اضغط مطولًا على الزر لإعادة ما مسحته. لا يتم إبلاغ Instagram.
+Clear all	مسح الكل
+Show cleared notifications	إظهار الإشعارات الممسوحة
+All caught up	اطّلعت على كل شيء
+New notifications show up here as they come in.	ستظهر الإشعارات الجديدة هنا عند وصولها.
+Nothing new to clear.	لا يوجد جديد لمسحه.
+They come back when the page reloads.	ستعود عند إعادة تحميل الصفحة.
+Nothing cleared to bring back.	لا يوجد ما يمكن إعادته.
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	مغيّر الصوت في المكالمات
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	يغيّر صوتك كما يسمعه الطرف الآخر في مكالمة صوتية أو مكالمة فيديو. أنت تسمع نفسك كما أنت. يسري من مكالمتك التالية.
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	الصوت في المكالمات
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	صوت أعمق
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	صوت أرفع
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	صوت آلي
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	يسمع الطرف الآخر صوتك أعمق.
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	يسمع الطرف الآخر صوتك أرفع.
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	يسمع الطرف الآخر صوتك بطنين آلي كصوت الروبوت.
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	شغّل مغيّر الصوت في المكالمات لاستخدام هذا الخيار.
+# context: Stories > title and summary of Save stories with their song, the switch after Links in the story menu (#1112): a photo story with a music sticker, saved from the story editor before posting, also gets a video copy in the gallery that plays the song's picked clip
+Save stories with their song	حفظ القصص مع أغنيتها
+Saving a photo story with a song from the story editor also saves a video copy that plays the clip you picked.	عند حفظ قصة صورة فيها أغنية من محرر القصص، تُحفظ أيضًا نسخة فيديو تشغّل المقطع الذي اخترته.

@@ -22,6 +22,7 @@ PATCH_KT_DIR = os.path.join(ROOT, "patches", "src", "main", "kotlin")
 
 STRICT_NO_LAMBDA_NO_ANON_FILES = {
     "BlitzerApiClient.java",
+    "BlitzerCarOverlay.java",
     "CameraScreenProjector.java",
     "Chime.java",
     "MapsCameraBridge.java",
@@ -440,11 +441,11 @@ def verify_kotlin_patch_contracts(modules):
         os.path.join(PATCH_KT_DIR, "org", "ungoogled", "patches", "maps", "ui", "speed", "MobileSpeedCamerasPatch.kt"),
         encoding="utf-8",
     ).read()
-    for spec_key in ("zf=", "tf=", "tm=", "bf=", "tlf=", "crx=", "crd=", "cm=", "pm=", "fm=", "nm=", "cmg=", "gts=", "stg=", "aoqaf="):
+    for spec_key in ("zf=", "tf=", "tm=", "bf=", "tlf=", "crx=", "crd=", "cm=", "pm=", "fm=", "nm=", "cmg=", "gts=", "stg=", "aoqaf=", "bc=", "bds=", "ll=", "cp="):
         check(spec_key in mpkt, f"MobileSpeedCamerasPatch.kt missing cameraSpec key {spec_key}")
     for steer_key in ("rtm=", "ttm=", "req=", "sess=", "rec=", "sub="):
         check(steer_key in mpkt, f"MobileSpeedCamerasPatch.kt missing travelModeSpec key {steer_key}")
-    for bridge_key in ('"zf"', '"tf"', '"tm"', '"bf"', '"tlf"', '"crx"', '"crd"', '"cm"', '"gts"', '"stg"'):
+    for bridge_key in ('"zf"', '"tf"', '"tm"', '"bf"', '"tlf"', '"crx"', '"crd"', '"cm"', '"gts"', '"stg"', '"bc"', '"bds"', '"ll"', '"cp"'):
         check(
             bridge_key in modules["MapsCameraBridge"]["raw"],
             f"MapsCameraBridge.java missing cameraSpec parser key {bridge_key}",
@@ -463,12 +464,28 @@ def verify_kotlin_patch_contracts(modules):
     check("org.ungoogled.ui.MobileWatcherService" in mpkt, "MobileSpeedCamerasPatch.kt missing MobileWatcherService manifest entry")
     check("com.google.android.gms.car.application" in mpkt, "MobileSpeedCamerasPatch.kt missing Android Auto car metadata")
     check('<uses name="notification" />' in mpkt, "MobileSpeedCamerasPatch.kt missing Android Auto notification capability")
+    check("Lorg/ungoogled/car/FrameRelay;" in mpkt and "drawFrame" in mpkt and "onFrameRelay" in mpkt,
+          "MobileSpeedCamerasPatch.kt missing FrameRelay -> BlitzerCarOverlay hook")
+    check("0x7f" not in mpkt, "MobileSpeedCamerasPatch.kt must resolve resource IDs via mapsId() with zero hardcoded 0x7f hex IDs")
+
+    car_kt = os.path.join(PATCH_KT_DIR, "org", "ungoogled", "patches", "maps", "car", "CarAppServicePatch.kt")
+    check(os.path.isfile(car_kt), "CarAppServicePatch.kt missing from patches/")
+    if os.path.isfile(car_kt):
+        car_src = open(car_kt, encoding="utf-8").read()
+        check("androidx.car.app.CarAppService" in car_src and "default = true" in car_src,
+              "CarAppServicePatch.kt must enable Android Auto Car App Library service by default")
+
+    hide_ai_asks = modules.get("HideAi", {}).get("methods", {}).get("askMaps", [])
+    check(
+        any(sig[0] and sig[1] and sig[2] == "boolean" and sig[3] == ["boolean"] for sig in hide_ai_asks),
+        "HideAi.java missing public static boolean askMaps(boolean) required by upstream HideAiPatch",
+    )
 
 
 def verify_cross_module_java_references(modules):
     for cls_name, info in modules.items():
         stripped = info["stripped"]
-        for target in ("BlitzerApiClient", "OsmRoadMatcher", "MapsCameraBridge", "CameraScreenProjector",
+        for target in ("BlitzerApiClient", "BlitzerCarOverlay", "OsmRoadMatcher", "MapsCameraBridge", "CameraScreenProjector",
                        "MobileSpeedCameras", "SavedOnMap", "Steer", "Chime", "NavMute", "Shapes"):
             for m in re.finditer(rf"\b{target}\.([A-Za-z_][A-Za-z0-9_]*)\b", stripped):
                 member = m.group(1)
@@ -579,7 +596,7 @@ def verify_regression_invariants(modules):
         check_balanced_braces(tf, stripped)
         if os.path.join("src", "test", "java") in tf:
             name = os.path.basename(tf)
-            for target in ("BlitzerApiClient", "OsmRoadMatcher", "MapsCameraBridge", "CameraScreenProjector",
+            for target in ("BlitzerApiClient", "BlitzerCarOverlay", "OsmRoadMatcher", "MapsCameraBridge", "CameraScreenProjector",
                            "MobileSpeedCameras", "SavedOnMap", "Steer", "Chime", "NavMute", "Shapes"):
                 for m in re.finditer(rf"\b{target}\.([A-Za-z_][A-Za-z0-9_]*)\b", stripped):
                     member = m.group(1)

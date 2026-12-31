@@ -1,0 +1,56 @@
+--- a/e/e/a/LocalPlaylists$Page.smali
++++ b/e/e/a/LocalPlaylists$Page.smali
+@@ -3507,6 +3507,8 @@
+ 
+     invoke-static {v1, v10}, Le/e/a/PlaylistDetailD2;->title(Le/e/a/LocalPlaylists$Page;Ljava/lang/String;)V
+ 
++    invoke-static {v1}, Le/e/a/PlaylistRecoveryUi268;->catalog(Le/e/a/LocalPlaylists$Page;)V
++
+     invoke-virtual {v1, v5}, Le/e/a/LocalPlaylists$Page;->catalog(Le/e/a/LocalPlaylistData;)V
+ 
+     return-void
+@@ -3968,6 +3970,8 @@
+ 
+     const/4 v8, 0x0
+ 
++    const/16 v24, 0x0
++
+     :goto_2c3
+     iget-object v4, v5, Le/e/a/LocalPlaylistData;->videos:Lorg/json/JSONArray;
+ 
+@@ -3995,7 +3999,9 @@
+ 
+     .line 121
+     :cond_2db
+-    invoke-static {v1}, Le/e/a/PlaylistDetailD2;->header(Le/e/a/LocalPlaylists$Page;)V
++    move/from16 v11, v24
++
++    invoke-static {v1, v11}, Le/e/a/PlaylistRecoveryUi268;->detail(Le/e/a/LocalPlaylists$Page;I)V
+ 
+     new-instance v4, Landroid/widget/ListView;
+ 
+@@ -4579,8 +4585,13 @@
+ 
+     move-result v4
+ 
+-    if-nez v4, :cond_52a
+-
++    if-eqz v4, :playlist_show_row268
++
++    add-int/lit8 v24, v24, 0x1
++
++    goto :cond_52a
++
++    :playlist_show_row268
+     iget-object v4, v1, Le/e/a/LocalPlaylists$Page;->visible:Ljava/util/List;
+ 
+     invoke-interface {v4, v0}, Ljava/util/List;->add(Ljava/lang/Object;)Z
+@@ -4716,6 +4727,8 @@
+     invoke-virtual {v0, v2}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+ 
+     invoke-static/range {v0 .. v0}, Le/e/a/PressFeedback;->apply(Landroid/view/View;)V
++
++    invoke-static {v1}, Le/e/a/PlaylistRecoveryUi268;->damaged(Le/e/a/LocalPlaylists$Page;)V
+ 
+     iget-object v1, v1, Le/e/a/LocalPlaylists$Page;->root:Landroid/widget/LinearLayout;
+ 

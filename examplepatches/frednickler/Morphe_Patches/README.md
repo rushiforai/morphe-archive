@@ -27,6 +27,7 @@ Each app has its own dedicated workspace folder under `apps/` containing full te
 | **Surfline** | `com.surfline.android` | `13.3.2` | APKM | Ad-Free & Premium Cams (`EntitlementsManager`) | [apps/surfline/README.md](apps/surfline/README.md) |
 | **Surf-Forecast** | `com.snowfore.surfforecast.com` | `3.0.2` | XAPK | Unlock Pro + Ad-Free (`CustomerInfoFactory` + `CommonKt` + `RNPurchasesModule`) | [apps/surfforecast/README.md](apps/surfforecast/README.md) |
 | **Stab Premium (StabMag)** | `com.maz.combo3891` | `5.2` | XAPK | Unlock Premium & Remove Ads (`PurchaseHelper` + `BaseClass` + `GenericUtilsKt`) | [apps/stabmag/README.md](apps/stabmag/README.md) |
+| **ASR Voice Recorder** | `com.nll.asr` | `555-arm64-v8a` | APK | Unlock Pro, Remove Ads & Telemetry (`BillingPreferences` + Manifest Privacy) | [apps/asr/README.md](apps/asr/README.md) |
 
 ---
 
@@ -43,7 +44,7 @@ Direct URL: **https://morphe.software/add-source?github=frednickler/Morphe_Patch
 ## 🩹 Patches List
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.4.0](https://github.com/frednickler/Morphe_Patches/releases/tag/v1.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
+> **[v1.5.1](https://github.com/frednickler/Morphe_Patches/releases/tag/v1.5.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
 <details open>
 <summary>📦 Into the Dead 2&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -74,6 +75,22 @@ Direct URL: **https://morphe.software/add-source?github=frednickler/Morphe_Patch
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Ad-Free & Premium Cams](#ad-free-premium-cams) | Unlocks Premium surf cams, removes pre-roll cam ads and home ad banners, and keeps forecasts working. |  |
+
+</details>
+
+<details open>
+<summary>📦 ASR Voice Recorder&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 555-arm64-v8a |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable Telemetry & Ad ID](#disable-telemetry-ad-id) | Disables Firebase Analytics, Crashlytics, Sessions, and Ad ID permissions in AndroidManifest.xml. |  |
+| [Unlock Pro, Remove Ads & Telemetry](#unlock-pro-remove-ads-telemetry) | Unlocks all ASR Pro features (Lifetime), removes ads, disables Firebase/Crashlytics telemetry, and bypasses signature tamper checks. |  |
 
 </details>
 

@@ -3369,4 +3369,29 @@ class TdtuM3eLogicTest {
         assertFalse(html.contains("onclick="));
         assertFalse(html.contains("javascript:alert"));
     }
+
+    @Test
+    void noticeReaderHtmlBoundsNestedHeadingBodyAndClearsBackgroundImages() {
+        String rawBody = "<h1>Thân gửi các bạn,<h1><br>"
+                + "<div style=\"background:linear-gradient(#fff,#eee)\">Nội dung chuyên đề</div>"
+                + "<script>alert(1)</script></h1></h1>";
+        M3eColorScheme dark = M3eColorScheme.resolve(
+                null, M3eColorScheme.SCHEME_TDTU_EXPRESSIVE, M3eColorScheme.MODE_DARK, false);
+        String html = M3eNoticesScreen.buildReaderDocumentHtml(
+                "Đăng ký chuyên đề ATGT",
+                "28/12/2026",
+                "Phòng CTHSSV",
+                "",
+                rawBody,
+                dark,
+                48
+        );
+
+        assertTrue(html.contains("default-src 'none'; img-src https:; style-src 'unsafe-inline'"));
+        assertTrue(html.contains("<h1 class='headline'>Đăng ký chuyên đề ATGT</h1>"));
+        assertTrue(html.contains(".content h1{font-size:17px!important;"));
+        assertTrue(html.contains("background-image:none!important;"));
+        assertTrue(html.contains("Nội dung chuyên đề"));
+        assertFalse(html.contains("<script"));
+    }
 }

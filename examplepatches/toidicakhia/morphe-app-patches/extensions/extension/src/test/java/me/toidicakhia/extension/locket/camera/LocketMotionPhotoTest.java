@@ -44,6 +44,14 @@ class LocketMotionPhotoTest {
     }
 
     @Test
+    void recognizesMotionPhotoFilenameConventionsRegardlessOfProviderCasing() {
+        assertTrue(LocketMotionPhoto.isMotionPhotoDisplayName("IMG_1234.mp.jpg"));
+        assertTrue(LocketMotionPhoto.isMotionPhotoDisplayName("mvimg_20261230.jpg"));
+        assertTrue(!LocketMotionPhoto.isMotionPhotoDisplayName("holiday.jpg"));
+        assertTrue(!LocketMotionPhoto.isMotionPhotoDisplayName(null));
+    }
+
+    @Test
     void extractsEmbeddedVideoByDeclaredLength() throws Exception {
         byte[] jpeg = ("JPEG-HEADER" + MICRO_VIDEO_XMP).getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
         byte[] mp4 = mp4Segment();

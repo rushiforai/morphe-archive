@@ -17,7 +17,16 @@ import {
   span,
 } from '../schema.ts';
 import type { CheckpointCause, CueKind, NodeKind } from '../schema.ts';
-import { changedMemory, chunks, historyFrom, moveHead, ROOM_HEAD, staleHead } from './graph.ts';
+import {
+  changedMemory,
+  CHECKPOINT,
+  chunks,
+  historyFrom,
+  moveHead,
+  placing,
+  ROOM_HEAD,
+  staleHead,
+} from './graph.ts';
 import type { RoomHead } from './graph.ts';
 import { LISTED, markOf, PINNED } from './view.ts';
 import type { LearnedBatch } from '../learn/history.ts';
@@ -69,6 +78,8 @@ export interface Batch {
   through: number;
   /** The hash of everything learned so far with this batch's messages. */
   inputHash: string;
+  /** How many messages at the chat's start no request read for how the characters speak, with this batch. */
+  unread: number;
   changes: ReadonlyArray<Change>;
   confirmations?: ReadonlyArray<Confirmation>;
   /** What asked for it: a wake, 지금 배우기, or the player's review of the stored memories. */
@@ -171,7 +182,7 @@ export interface Facts {
     chatId: string,
     from: RoomHead,
     present: ReadonlyArray<string>,
-    covers: { through: number; inputHash: string },
+    covers: { through: number; inputHash: string; unread: number; deleted: Array<number> },
   ): Promise<RoomHead>;
   /**
    * The roles and cues of the revisions, and the messages they cite for a room at checkpoint `head`.
@@ -193,7 +204,7 @@ export interface Facts {
 }
 
 const LEARNED = `${historyFrom(ROOM_HEAD)}
-SELECT c.id, c.through_pos, c.input_hash, c.cause FROM history h JOIN checkpoint c ON c.id = h.cp WHERE c.input_hash != '' ORDER BY h.distance DESC`;
+SELECT c.id, c.through_pos, c.input_hash, c.cause, coalesce(c.speech_unread, c.through_pos) AS unread FROM history h JOIN checkpoint c ON c.id = h.cp WHERE c.input_hash != '' ORDER BY h.distance DESC`;
 
 /** Every revision along the room's chain, oldest first, with the hashes of the messages it cites. */
 const CHAIN_REVISIONS = `${historyFrom(ROOM_HEAD)}
@@ -201,7 +212,7 @@ SELECT r.id, r.node_id, r.op, (SELECT group_concat(s.message_hash, ' ') FROM evi
 FROM history h JOIN revision r ON r.checkpoint_id = h.cp ORDER BY h.distance DESC, r.seq`;
 
 const VERSIONS = `${historyFrom(ROOM_HEAD)}
-SELECT r.id, r.node_id, r.op, r.title, r.body, r.value, r.pos, c.created_at, c.cause
+SELECT r.id, r.node_id, r.checkpoint_id, r.op, r.title, r.body, r.value, r.pos, c.created_at, c.cause
 FROM history h JOIN checkpoint c ON c.id = h.cp JOIN revision r ON r.checkpoint_id = c.id
 WHERE r.node_id IN (SELECT value FROM json_each(?)) ORDER BY h.distance DESC, r.seq`;
 
@@ -235,13 +246,21 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
    * excerpts carry over: the excerpts the room read at `from`, and with `present` only those of
    * the messages it holds.
    */
-  function amendAt(
+  async function amendAt(
     chatId: string,
     from: RoomHead,
     changes: ReadonlyArray<Amendment>,
-    written: { cause: CheckpointCause; throughPos: number; inputHash: string },
+    written: {
+      cause: CheckpointCause;
+      throughPos: number;
+      inputHash: string;
+      speechUnread?: number;
+      deletedPos?: Array<number>;
+    },
     present?: ReadonlySet<string>,
   ): Promise<RoomHead> {
+    const place = await placing(db, CHECKPOINT, from.head);
+    const { deletedPos = [] } = written;
     return orm.transaction(async (tx) => {
       const [added] = await tx
         .insert(checkpoint)
@@ -249,10 +268,11 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
         .returning({ id: checkpoint.id });
       for (const [seq, change] of changes.entries()) {
         const [base] = await tx.select().from(revision).where(eq(revision.id, change.from));
+        const pos = place(base.checkpointId, base.pos);
         const kept = {
           checkpointId: added.id,
           seq,
-          pos: base.pos,
+          pos: pos - deletedPos.filter((each) => each <= pos).length,
           nodeId: base.nodeId,
           origin: base.origin,
           audience: 'public' as const,
@@ -354,6 +374,7 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
         checkpoint: Number(row.id),
         through: Number(row.through_pos),
         hash: text(row.input_hash),
+        unread: Number(row.unread),
         ...(row.cause === 'forget' ? { restart: true } : null),
       }));
     },
@@ -374,6 +395,7 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
             collectionId: null,
             throughPos: batch.through,
             inputHash: batch.inputHash,
+            speechUnread: batch.unread,
             createdAt: Date.now(),
             cause: batch.cause,
             summary: batch.summary || null,
@@ -562,7 +584,13 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
         chatId,
         from,
         [...changes.values()],
-        { cause: 'forget', throughPos: covers.through, inputHash: covers.inputHash },
+        {
+          cause: 'forget',
+          throughPos: covers.through,
+          inputHash: covers.inputHash,
+          speechUnread: covers.unread,
+          deletedPos: covers.deleted,
+        },
         hashes,
       );
     },
@@ -647,14 +675,21 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
         return held;
       };
       const quotes = await orm
-        .select({ rev: evidence.rev, pos: span.pos, quote: span.quote })
+        .select({
+          rev: evidence.rev,
+          checkpointId: span.checkpointId,
+          pos: span.pos,
+          quote: span.quote,
+        })
         .from(evidence)
         .innerJoin(span, eq(span.id, evidence.spanId))
         .innerJoin(revision, eq(revision.id, evidence.rev))
         .where(and(inArray(evidence.rev, ids), supports(head)))
         .orderBy(span.pos, span.lo);
+      const place = head === null ? null : await placing(db, CHECKPOINT, head);
       for (const row of quotes) {
-        of(row.rev).quotes.push({ pos: row.pos, quote: row.quote });
+        const pos = place ? place(row.checkpointId, row.pos) : row.pos;
+        of(row.rev).quotes.push({ pos, quote: row.quote });
       }
       for (const row of await orm.select().from(cue).where(inArray(cue.rev, ids))) {
         of(row.rev).cues.push({ kind: row.kind, term: row.term });
@@ -663,6 +698,7 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
     },
     async versions(chatId, nodeIds) {
       const rows = await db.query(VERSIONS, [chatId, JSON.stringify(nodeIds)]);
+      const place = await placing(db, ROOM_HEAD, chatId);
       return rows.map((row) => ({
         revision: Number(row.id),
         nodeId: text(row.node_id),
@@ -670,7 +706,7 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
         title: text(row.title),
         body: text(row.body),
         value: typeof row.value === 'string' ? row.value : null,
-        pos: Number(row.pos),
+        pos: place(Number(row.checkpoint_id), Number(row.pos)),
         at: Number(row.created_at),
         cause: text(row.cause),
       }));

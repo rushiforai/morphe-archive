@@ -368,11 +368,18 @@ public abstract class BaseSearchViewController {
     }
 
     protected final void addToolbarShortcut(String key, String title, String drawableName) {
+        configureToolbarShortcut(toolbar.getMenu().add(""), title, drawableName,
+                item -> fragment.activateSearchShortcut(pagePath, key));
+    }
+
+    protected final void configureToolbarShortcut(MenuItem item, String title, String drawableName,
+                                                  MenuItem.OnMenuItemClickListener listener) {
         Drawable icon = ResourceUtils.getDrawable(drawableName).mutate();
         icon.setTint(BaseThemeUtils.getAppForegroundColor());
-        MenuItem menuItem = toolbar.getMenu().add(getString(title)).setIcon(icon);
-        menuItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-        menuItem.setOnMenuItemClickListener(item -> fragment.activateSearchShortcut(pagePath, key));
+
+        item.setTitle(getString(title)).setIcon(icon);
+        item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        item.setOnMenuItemClickListener(listener);
     }
 
     /**

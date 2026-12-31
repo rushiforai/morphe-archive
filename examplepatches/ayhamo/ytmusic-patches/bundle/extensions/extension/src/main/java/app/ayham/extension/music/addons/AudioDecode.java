@@ -73,6 +73,11 @@ public final class AudioDecode {
                 }
             }
             if (fmt == null) throw new IOException("no audio track");
+            // too long by its container: refused before it is decoded. Not an MP3, whose length may only
+            // be a guess from its first frame's bitrate: the frames counted below decide
+            if (untilSec < 0 && !MediaFormat.MIMETYPE_AUDIO_MPEG.equals(fmt.getString(MediaFormat.KEY_MIME))
+                    && fmt.containsKey(MediaFormat.KEY_DURATION) && fmt.getLong(MediaFormat.KEY_DURATION) > (MAX_SEC + 5) * 1e6)
+                throw new IOException("over " + (int) MAX_SEC + " s");
             if (range != null) {
                 range.mime = fmt.getString(MediaFormat.KEY_MIME);
                 if (fmt.containsKey(MediaFormat.KEY_DURATION) && fmt.getLong(MediaFormat.KEY_DURATION) > 0) range.durationSec = fmt.getLong(MediaFormat.KEY_DURATION) / 1e6;

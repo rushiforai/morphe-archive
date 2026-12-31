@@ -27,6 +27,7 @@ import android.preference.Preference;
 import android.view.View;
 import android.view.ViewGroup;
 
+import app.hushtelegram.extension.shared.HostLanguageForTests;
 import app.hushtelegram.extension.shared.SettingsContextRule;
 import app.hushtelegram.extension.telegram.misc.MainTabs;
 import app.hushtelegram.extension.telegram.misc.MainTabsForTests;
@@ -214,6 +215,36 @@ public class SettingsDialogTest {
             assertTrue("Back didn't move to the right of the brand", bar.getChildAt(0).getLeft() > bar.getChildAt(1).getLeft());
             assertTrue((page.getPreferenceScreen().getContext().getApplicationInfo().flags & ApplicationInfo.FLAG_SUPPORTS_RTL) != 0);
             assertEquals("settings changed the host's flags", retainedFlags, host.flags);
+        } finally { host.flags = originalFlags; }
+    }
+
+    /**
+     * Telegram picks its language with {@code config.locale} on the application's resources and the
+     * JVM default, so the activity's own configuration still reads left to right (device pass,
+     * 2026-12-30). The settings still mirror from the language itself.
+     */
+    @Test
+    public void settingsMirrorInArabicSetTheWayTelegramSetsIt() {
+        ActivityController<HostLanguageForTests.Host> own = Robolectric.buildActivity(HostLanguageForTests.Host.class).setup();
+        Activity activity = own.get();
+        ApplicationInfo host = activity.getApplicationInfo();
+        int originalFlags = host.flags;
+        host.flags &= ~ApplicationInfo.FLAG_SUPPORTS_RTL;
+        try (ActivityController<HostLanguageForTests.Host> closed = own;
+             HostLanguageForTests arabic = HostLanguageForTests.set(new java.util.Locale("ar"))) {
+            assertEquals("the activity reads left to right, as on the phone",
+                    View.LAYOUT_DIRECTION_LTR, activity.getResources().getConfiguration().getLayoutDirection());
+            SettingsDialog dialog = show(activity);
+            View root = dialog.getView();
+            root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, 1080, 1920);
+            assertEquals("settings root stayed left to right", View.LAYOUT_DIRECTION_RTL, root.getLayoutDirection());
+            HushTelegramPreferenceFragment page = pageOf(dialog);
+            assertEquals("settings list stayed left to right", View.LAYOUT_DIRECTION_RTL,
+                    page.getView().findViewById(android.R.id.list).getLayoutDirection());
+            ViewGroup bar = (ViewGroup) ((ViewGroup) ((ViewGroup) root).getChildAt(0)).getChildAt(0);
+            assertTrue("Back didn't move to the right of the brand", bar.getChildAt(0).getLeft() > bar.getChildAt(1).getLeft());
         } finally { host.flags = originalFlags; }
     }
 

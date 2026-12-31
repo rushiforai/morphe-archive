@@ -24,6 +24,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Insets;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.media.ExifInterface;
@@ -47,6 +48,7 @@ import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.ui.LocketLandscapeMode;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /** "Edit" button on the review screen, and the crop and rotate editor it opens. */
@@ -190,15 +192,33 @@ public final class LocketPhotoEditor {
             math.start(0.5f, 0.5f, 1f);
         }
 
-        LinearLayout root = new LinearLayout(activity);
+        boolean landscapeUnlocked = LocketLandscapeMode.isInstalledOn(activity);
+        LinearLayout root = landscapeUnlocked ? new EditorLayout(activity) : new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
         root.setBackgroundColor(0xFF101012);
         int pad = LocketUiKit.dp(activity, 16);
         root.setPadding(pad, pad + topInset(activity), pad, pad + bottomInset(activity));
+        if (landscapeUnlocked) {
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                Insets safe = insets.getInsetsIgnoringVisibility(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                view.setPadding(pad + safe.left, pad + safe.top, pad + safe.right, pad + safe.bottom);
+                return insets;
+            });
+        }
 
         CropView cropView = new CropView(activity, source, math);
         root.addView(cropView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout controls;
+        if (landscapeUnlocked) {
+            controls = new LinearLayout(activity);
+            controls.setOrientation(LinearLayout.VERTICAL);
+            root.addView(controls, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            controls = root;
+        }
 
         TextView angle = new TextView(activity);
         angle.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
@@ -206,7 +226,7 @@ public final class LocketPhotoEditor {
         angle.setTextSize(14f);
         angle.setGravity(Gravity.CENTER);
         angle.setText("0°");
-        root.addView(angle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+        controls.addView(angle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         SeekBar slider = new SeekBar(activity);
@@ -230,7 +250,7 @@ public final class LocketPhotoEditor {
             @Override
             public void onStopTrackingTouch(SeekBar bar) {}
         });
-        root.addView(slider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+        controls.addView(slider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 LocketUiKit.dp(activity, LocketUiKit.TOUCH_TARGET_DP)));
 
         Dialog dialog = fullScreenDialog(activity, root);
@@ -246,10 +266,45 @@ public final class LocketPhotoEditor {
             LocketCaptureBridge.install(activity, result, photo, null);
             dialog.dismiss();
         });
-        root.addView(LocketUiKit.createActionBar(activity, cancel, rotate, done));
-        dialog.setOnDismissListener(ignored -> open = false);
-        if (!LocketUiKit.showIfAlive(activity, dialog)) {
+        controls.addView(LocketUiKit.createActionBar(activity, cancel, rotate, done));
+        dialog.setOnDismissListener(ignored -> {
             open = false;
+            LocketLandscapeMode.setPhotoEditorVisible(activity, false);
+        });
+        if (LocketUiKit.showIfAlive(activity, dialog)) {
+            LocketLandscapeMode.setPhotoEditorVisible(activity, true);
+        } else {
+            open = false;
+        }
+    }
+
+    /** Reuse the crop view and its model when the window rotates. */
+    private static final class EditorLayout extends LinearLayout {
+        private final int controlsWidth;
+        private final int columnGap;
+
+        EditorLayout(Context context) {
+            super(context);
+            controlsWidth = LocketUiKit.dp(context, 320);
+            columnGap = LocketUiKit.dp(context, 16);
+        }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            int width = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
+            int height = MeasureSpec.getSize(heightSpec) - getPaddingTop() - getPaddingBottom();
+            boolean sideBySide = width > height && width >= controlsWidth + columnGap + height / 2;
+            int orientation = sideBySide ? HORIZONTAL : VERTICAL;
+            if (getOrientation() != orientation) {
+                setOrientation(orientation);
+                LayoutParams crop = (LayoutParams) getChildAt(0).getLayoutParams();
+                crop.width = sideBySide ? 0 : LayoutParams.MATCH_PARENT;
+                crop.height = sideBySide ? LayoutParams.MATCH_PARENT : 0;
+                LayoutParams controls = (LayoutParams) getChildAt(1).getLayoutParams();
+                controls.width = sideBySide ? controlsWidth : LayoutParams.MATCH_PARENT;
+                controls.setMarginStart(sideBySide ? columnGap : 0);
+            }
+            super.onMeasure(widthSpec, heightSpec);
         }
     }
 
@@ -265,7 +320,7 @@ public final class LocketPhotoEditor {
         return dialog;
     }
 
-    private static Bitmap render(Bitmap source, LocketCropMath math) {
+    static Bitmap render(Bitmap source, LocketCropMath math) {
         int edge = Math.max(480, Math.min(MAX_OUTPUT_EDGE, Math.round(1f / math.scale())));
         Bitmap output = Bitmap.createBitmap(edge, edge, Bitmap.Config.ARGB_8888);
         new Canvas(output).drawBitmap(source, matrix(math, edge, edge / 2f, edge / 2f),

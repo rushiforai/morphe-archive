@@ -65,10 +65,6 @@ public final class Arcade {
     private static Object castlingRook;
     private static volatile Object dragCancelAnimation;
     private static int hoverSquare = Board.NONE;
-    private static Object hintsPainter;
-    private static android.graphics.Canvas hintsCanvas;
-    private static boolean hintsFlip;
-    private static float hintsSize;
 
     private Arcade() {}
 
@@ -329,32 +325,6 @@ public final class Arcade {
             Utils.logError("Arcade hints failed", throwable);
             return false;
         }
-    }
-
-    /** The legal-move painter starts a draw (4.10.23+ R8-inlined path): remember frame geometry. */
-    public static void hintsFrame(Object painter, android.graphics.Canvas canvas, boolean flip, float unused, float size) {
-        if (!enabled()) return;
-        hintsPainter = painter;
-        hintsCanvas = canvas;
-        hintsFlip = flip;
-        hintsSize = size;
-    }
-
-    /** The hints the painter is about to loop over: when Arcade draws them, return empty list. */
-    public static Object hints(Object hints) {
-        android.graphics.Canvas canvas = hintsCanvas;
-        Object painter = hintsPainter;
-        hintsCanvas = null;
-        hintsPainter = null;
-        if (canvas == null || !enabled()) return hints;
-        try {
-            if (Decor.drawHints(Boolean.TRUE, hints, canvas, hintsFlip, hintsSize, painter)) {
-                return Collections.emptyList();
-            }
-        } catch (Throwable throwable) {
-            Utils.logError("Arcade hints failed", throwable);
-        }
-        return hints;
     }
 
     /** v2 board legal-move view (e.g. Rated Puzzles): draws Arcade glowing dots & capture rings. */

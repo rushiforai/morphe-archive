@@ -368,7 +368,7 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 * [Website](https://tikkamasalla.github.io/stremio-morphe-patches/): the same documentation with a page for every patch.
 
 <!-- PATCHES_START -->
-> **[v1.11.0](https://github.com/tikkamasalla/stremio-morphe-patches/releases/tag/v1.11.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;24 patches total
+> **[v1.12.0](https://github.com/tikkamasalla/stremio-morphe-patches/releases/tag/v1.12.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;25 patches total
 <details>
 <summary> Vimu&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
@@ -391,7 +391,7 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 </details>
 
 <details>
-<summary> Stremio&nbsp;&nbsp;•&nbsp;&nbsp;17 patches</summary>
+<summary> Stremio&nbsp;&nbsp;•&nbsp;&nbsp;18 patches</summary>
 <br>
 
 **Supported versions:**
@@ -407,6 +407,7 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 | [Block tracking](#block-tracking) | Turns off Google Analytics for Firebase and the Facebook SDK's automatic events. |  |
 | [External player progress](#external-player-progress) | Saves watch progress in Stremio when playing in an external player, and starts the player at the saved position. |  |
 | [External player progress manifest](#external-player-progress-manifest) | Declares the keep-alive service for External player progress. Runs with that patch. |  |
+| [Fix blank Home screen](#fix-blank-home-screen) | Fixes Stremio's Home screen rendering completely blank on Android phone when all catalog rows are hidden, so Continue Watching still displays. |  |
 | [Hide spoilers](#hide-spoilers) | Hides thumbnails and synopses for unwatched episodes in Stremio.<br><br>Hide spoilers v1.0.0<br>Repository: https://github.com/tikkamasalla/stremio-morphe-patches |  |
 | [Intro Skip](#intro-skip) | Adds intro and recap skip controls for TV shows and anime in Stremio.<br><br>Intro Skip v1.0.0<br>Repository: https://github.com/tikkamasalla/stremio-morphe-patches | • Enable debug mode |
 | [LiveEar tap](#liveear-tap) | Copies the player's buffered audio ahead of playback so the detector can build features with no extra download. Runs only while Fingerprint Lookahead is on. |  |

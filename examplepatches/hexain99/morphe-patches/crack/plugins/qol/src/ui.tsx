@@ -50,6 +50,11 @@ const GROUPS: Array<{ title: SectionTitle; features: Array<FeatureText> }> = [
         label: '밀어서 탭 넘기기',
         desc: '스토리나 캐릭터 페이지의 내용을 좌우로 밀면 옆 탭으로 넘어갑니다.',
       },
+      {
+        feature: 'hideKujiRequest',
+        label: '쿠지 요청 버튼 숨기기',
+        desc: '스토리 페이지 아래의 쿠지 오픈 요청 버튼과 말풍선을 숨깁니다. 이미 쿠지가 있는 스토리의 쿠지 버튼은 그대로 표시됩니다.',
+      },
     ],
   },
   {
@@ -61,14 +66,19 @@ const GROUPS: Array<{ title: SectionTitle; features: Array<FeatureText> }> = [
         desc: '대화 모드를 고를 때 모델의 현재 상태를 표시합니다. IGX Radiosonde(rs.igx.kr)가 모델 제공사의 API를 측정한 참고용 정보로, 크랙에서의 상태와 다를 수 있습니다. 모델이 공개되지 않은 모드에는 표시되지 않습니다.',
       },
       {
+        feature: 'hideDefaultChatSets',
+        label: '기본 대화 세트 숨기기',
+        desc: '크랙이 만든 기본 대화 세트를 대화 모드 선택 창과 대화 세트 관리에서 숨깁니다. 직접 만든 세트는 그대로 표시됩니다.',
+      },
+      {
         feature: 'hideChatSets',
-        label: '대화 세트 숨기기',
-        desc: '대화 모드 선택 창과 채팅방 설정에서 대화 세트를 숨깁니다. 이미 세트를 적용한 채팅은 대화 모드를 고를 때까지 그 세트를 계속 사용합니다.',
+        label: '모든 대화 세트 숨기기',
+        desc: '대화 모드 선택 창과 채팅방 설정에서 직접 만든 세트까지 모든 대화 세트를 숨깁니다. 이미 세트를 적용한 채팅은 대화 모드를 고를 때까지 그 세트를 계속 사용합니다.',
       },
       {
         feature: 'svgParams',
-        label: 'SVG 이미지 값 바꾸기',
-        desc: '채팅에 있는 SVG 이미지를 길게 누르면 이미지 주소의 쿼리 파라미터 값을 바꿀 수 있습니다. 바꾼 주소는 메시지에 저장됩니다.',
+        label: '이미지 쿼리 파라미터 편집',
+        desc: '채팅에서 주소에 쿼리 파라미터가 두 개 이상 있는 이미지를 길게 누르면 그 값을 바꿀 수 있습니다. 바꾼 주소는 메시지에 저장됩니다.',
       },
       {
         feature: 'composerGuard',

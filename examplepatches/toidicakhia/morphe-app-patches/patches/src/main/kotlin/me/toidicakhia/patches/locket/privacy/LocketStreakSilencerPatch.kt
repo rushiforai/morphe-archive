@@ -21,10 +21,43 @@
 
 package me.toidicakhia.patches.locket.privacy
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.*
+import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
+
+// Decides whether a daily reminder may mention the streak: (ReminderStreak, ReminderStreakPolicy).
+private object ReminderStreakFingerprint : Fingerprint(
+    definingClass = "Lps9;",
+    name = "u",
+    parameters = listOf("Lqvc;", "Lrvc;"),
+    returnType = "Lqvc;",
+)
+
+// streak_config also controls the streak on the widget and in the journal, so it is left alone.
+private val streakReminderPatch = patch(description = "Drops the streak from daily reminders") {
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        ReminderStreakFingerprint.matchSingle().method.addInstructions(
+            0,
+            """
+                invoke-static {}, Lme/toidicakhia/extension/locket/LocketRuntime;->silencesStreakReminder()Z
+                move-result v0
+                if-eqz v0, :stock
+                const/4 p0, 0x0
+                return-object p0
+                :stock
+                nop
+            """.trimIndent(),
+        )
+    }
+}
 
 @Suppress("unused")
 val locketStreakSilencerPatch = locketConfigTogglePatch(name = "Streak & nudge silencer",
     description = "Silences daily streak reminder nudges. Off by default in Locket Extra.",
-    category = LocketCategories.PRIVACY, markMethod = "markStreakSilencerPatchApplied")
+    category = LocketCategories.PRIVACY, markMethod = "markStreakSilencerPatchApplied",
+    extraDependencies = listOf(streakReminderPatch))

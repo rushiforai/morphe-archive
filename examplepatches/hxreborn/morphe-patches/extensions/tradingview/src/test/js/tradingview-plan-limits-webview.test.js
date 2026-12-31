@@ -21,7 +21,7 @@
 const fs = require('fs');
 const assert = require('assert');
 const { test, mock } = require('node:test');
-const script = fs.readFileSync(__dirname + '/../../main/js/tradingview-plan-limits-webview.js', 'utf8');
+const script = ['built-chart', 'plan-limits'].map(name => fs.readFileSync(__dirname + `/../../main/js/tradingview-${name}-webview.js`, 'utf8')).join('');
 
 const LIVE = 'widgetdata.tradingview.com';
 const REPLAY = 'history-data.tradingview.com';
@@ -35,6 +35,8 @@ const encode = (m, p) => {
   return `~m~${body.length}~m~${body}`;
 };
 const decode = data => data.split(/~m~\d+~m~/).filter(Boolean).map(body => JSON.parse(body));
+
+const nativeParse = JSON.parse;
 
 function loadScript() {
   class NativeWebSocket extends EventTarget {
@@ -53,6 +55,7 @@ function loadScript() {
     send(data) { this.sent.push(...decode(data)); }
   }
   global.window = { WebSocket: NativeWebSocket, user: {} };
+  JSON.parse = nativeParse;
   (0, eval)(script);
   return window;
 }
@@ -199,10 +202,10 @@ withTimers('replay keeps its own pace', () => {
 const localRange = (point, seconds) => `r,${point - seconds * 1500}:${point}`;
 
 function withTimers(name, body) {
-  test(name, () => {
+  test(name, async () => {
     mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
     try {
-      body();
+      await body();
     } finally {
       mock.timers.reset();
     }
@@ -705,4 +708,386 @@ withTimers('live server socket refuses the start point for every replay symbol',
     { m: 'replay_depth', p: ['rs_1', 'depth', 0, 'limit'] },
     { m: 'replay_error', p: ['rs_1', 'reset', 'point_too_deep', JSON.stringify({ point: POINT, bad_resolutions: { [LIVE_SYMBOL]: '12M' } })] },
   ]);
+});
+
+const BITCOIN = '={"symbol":"BINANCE:BTCUSDT"}';
+const DAY = 1766448000;
+const MINUTE = 60;
+
+function dailyBarBuilder(resolution) {
+  const length = resolution * 60000;
+  const dayLength = 86400000;
+  let day = 0;
+  return {
+    moveTo: time => { day = time - time % dayLength; },
+    moveNext: () => { day += dayLength; },
+    indexOfBar: time => Math.floor((time - day) / length),
+    indexOfLastBarInSession: () => Math.ceil(dayLength / length) - 1,
+    startOfBar: index => day + index * length,
+    endOfBar: index => Math.min(day + (index + 1) * length, day + dayLength),
+  };
+}
+
+function definePageModules(page) {
+  const modules = {
+    7: function (module, exports, require) { require.d(exports, {newBarBuilder:()=>1}); },
+    8: function (module, exports, require) { require.d(exports, {SessionInfo:()=>1}); },
+  };
+  const load = id => ({ 7: { newBarBuilder: dailyBarBuilder }, 8: { SessionInfo: class {} } })[id];
+  load.m = modules;
+  page.webpackChunktradingview = { push: ([, , run]) => run(load) };
+}
+
+function showIndicator(page, id, inputs) {
+  const source = { metaInfo: () => ({ inputs }) };
+  const chart = { hasModel: () => true, model: () => ({ model: () => ({ dataSourceForId: wanted => (wanted === id ? source : null) }) }) };
+  page.TradingViewApi = { _chartWidgetCollection: { getAll: () => [chart] } };
+}
+
+function indicatorRows(id, rows) {
+  return { [id]: { st: rows.map((v, i) => ({ i, v })), ns: { d: '', indexes: [] }, t: 't1_st1' } };
+}
+function openBuiltChart(resolution, { symbol = BITCOIN, session = '24x7', start = DAY, count = 300 } = {}) {
+  const chart = openChart(LIVE);
+  definePageModules(window);
+  const deliver = event => chart.socket.handler(event);
+  chart.socket.addEventListener('message', deliver);
+  chart.receive = (m, ...p) => chart.socket.dispatchEvent(new MessageEvent('message', { data: encode(m, p) }));
+  chart.take = () => chart.received.splice(0);
+  chart.finer = (times, firstIndex, prices = time => [1, 2, 0.5, 1.5, 10]) => ({ sds_1: { s: times.map((time, offset) => ({ i: firstIndex + offset, v: [time, ...prices(time, offset)] })), ns: { d: '', indexes: [] }, t: 't1' } });
+  chart.scale = (times, index) => ({ index, zoffset: Math.max(0, -index), changes: times, marks: times.map((time, offset) => [offset % 5 ? 20 : 30, time, index + offset]), index_diff: [] });
+  chart.load = (times, index, prices) => chart.receive('timescale_update', 'cs_1', chart.finer(times, index, prices), chart.scale(times, index));
+  chart.send('chart_create_session', 'cs_1', '');
+  chart.send('resolve_symbol', 'cs_1', 'sym_1', symbol);
+  chart.send('create_series', 'cs_1', 'sds_1', 't1', 'sym_1', resolution, count, '');
+  chart.receive('symbol_resolved', 'cs_1', 'sym_1', { session, timezone: 'Etc/UTC' });
+  chart.receive('series_loading', 'cs_1', 'sds_1', 't1');
+  chart.take();
+  return chart;
+}
+
+const minutes = (start, count, step = 1) => Array.from({ length: count }, (_, offset) => start + offset * step * MINUTE);
+const seriesRows = messages => messages.flatMap(message => (message.p[1].sds_1 ? message.p[1].sds_1.s : []));
+
+withTimers('an interval the plan refuses is asked for as the largest free one that fits', () => {
+  for (const [resolution, finer, count] of [['2', '1', 600], ['4', '1', 1200], ['6', '3', 600], ['10', '5', 600], ['360', '180', 600], ['420', '60', 2100], ['480', '240', 600], ['540', '180', 900]]) {
+    const [request] = openBuiltChart(resolution).sent('create_series');
+    assert.deepStrictEqual(request.p.slice(4, 6), [finer, count], resolution);
+  }
+});
+
+withTimers('free, daily, second and tick intervals are asked for unchanged', () => {
+  for (const resolution of ['1', '5', '240', '1D', '1S', '30S', '1T']) {
+    assert.deepStrictEqual(openBuiltChart(resolution).sent('create_series')[0].p.slice(4, 6), [resolution, 300], resolution);
+  }
+});
+
+withTimers('a plan with its own custom intervals asks the server for them', () => {
+  const chart = openChart(LIVE);
+  definePageModules(window);
+  JSON.parse(JSON.stringify({ free: { MULTIPLE_CHARTS: 1 }, pro: { extends: 'free', CUSTOM_INTERVALS: true } }));
+  window.user.pro_plan = 'pro';
+  chart.send('resolve_symbol', 'cs_1', 'sym_1', BITCOIN);
+  chart.send('create_series', 'cs_1', 'sds_1', 't1', 'sym_1', '7', 300, '');
+  assert.strictEqual(chart.sent('create_series')[0].p[4], '7');
+});
+
+withTimers('spreads, special candles and an unknown page keep the refusal', () => {
+  for (const symbol of ['BINANCE:BTCUSDT/BINANCE:ETHUSDT', '={"symbol":{"symbol":"BINANCE:BTCUSDT"},"type":"BarSetHeikenAshi@tv-basicstudies-60"}']) {
+    assert.strictEqual(openBuiltChart('7', { symbol }).sent('create_series')[0].p[4], '7', symbol);
+  }
+  const chart = openChart(LIVE);
+  chart.send('resolve_symbol', 'cs_1', 'sym_1', BITCOIN);
+  chart.send('create_series', 'cs_1', 'sds_1', 't1', 'sym_1', '7', 300, '');
+  assert.strictEqual(chart.sent('create_series')[0].p[4], '7');
+});
+
+withTimers('candles are grouped, and a first bar without its start is left out', () => {
+  const chart = openBuiltChart('4');
+  const prices = [[9, 9, 9, 9, 9], [10, 14, 9, 11, 1], [11, 12, 8, 12, 2], [12, 13, 11, 13, 3], [13, 20, 10, 15, 4], [15, 16, 14, 16, 5]];
+  chart.load(minutes(DAY + 3 * MINUTE, 6), 0, (time, offset) => prices[offset]);
+  const [message] = chart.take();
+  assert.deepStrictEqual(message.p[1].sds_1.s, [
+    { i: 0, v: [DAY + 240, 10, 20, 8, 15, 10] },
+    { i: 1, v: [DAY + 480, 15, 16, 14, 16, 5] },
+  ]);
+  assert.deepStrictEqual(message.p[1].sds_1.lbs, { bar_close_time: DAY + 720 });
+  assert.deepStrictEqual(message.p[2].changes, [DAY + 240, DAY + 480]);
+  assert.deepStrictEqual(message.p[2].marks.map(mark => mark.slice(1)), [[DAY + 240, 0], [DAY + 480, 1]]);
+});
+
+withTimers('a day that ends inside a bar starts the next one at midnight', () => {
+  const chart = openBuiltChart('420');
+  chart.load(minutes(DAY, 26, 60), 0);
+  assert.deepStrictEqual(seriesRows(chart.take()).map(row => [(row.v[0] - DAY) / 3600, row.v[5]]), [[0, 70], [7, 70], [14, 70], [21, 30], [24, 20]]);
+});
+
+withTimers('live candles change the last bar and then open the next', () => {
+  const chart = openBuiltChart('2');
+  chart.load(minutes(DAY, 3), 0);
+  chart.take();
+  chart.receive('du', 'cs_1', chart.finer([DAY + 120], 2, () => [1, 5, 1, 4, 20]));
+  chart.receive('du', 'cs_1', chart.finer([DAY + 180], 3, () => [4, 4, 0.1, 3, 5]));
+  chart.receive('du', 'cs_1', chart.finer([DAY + 240], 4, () => [3, 3, 3, 3, 1]));
+  const messages = chart.take();
+  assert.deepStrictEqual(messages.map(message => message.m), ['du', 'du', 'timescale_update']);
+  assert.deepStrictEqual(seriesRows(messages), [
+    { i: 1, v: [DAY + 120, 1, 5, 1, 4, 20] },
+    { i: 1, v: [DAY + 120, 1, 5, 0.1, 3, 25] },
+    { i: 2, v: [DAY + 240, 3, 3, 3, 3, 1] },
+  ]);
+  assert.deepStrictEqual([messages[2].p[2].index, messages[2].p[2].changes], [2, [DAY + 240]]);
+});
+
+withTimers('older candles are added before the first bar', () => {
+  const chart = openBuiltChart('2');
+  chart.load(minutes(DAY + 600, 4), 0);
+  chart.take();
+  chart.send('request_more_data', 'cs_1', 'sds_1', 50);
+  assert.strictEqual(chart.sent('request_more_data').at(-1).p[2], 102);
+  chart.load(minutes(DAY + 360, 4), -4);
+  const [message] = chart.take();
+  assert.deepStrictEqual([message.p[2].index, message.p[2].zoffset, message.p[2].changes], [-2, 2, [DAY + 360, DAY + 480]]);
+  assert.deepStrictEqual(message.p[1].sds_1.s.map(row => row.i), [-2, -1]);
+});
+
+withTimers('drawings keep their time', () => {
+  const chart = openBuiltChart('2');
+  chart.load(minutes(DAY, 10), 0);
+  chart.take();
+  chart.send('create_pointset', 'cs_1', 'ps_1', 'turnaround', 'sym_1', '2', [[DAY + 120, 3, '2']]);
+  assert.deepStrictEqual(chart.sent('create_pointset')[0].p.slice(4), ['1', [[DAY + 120, 3, '2']]]);
+  chart.receive('du', 'cs_1', { ps_1: { plots: [{ index: 0, value: [7] }, { index: 1, value: [15] }], t: 'x' } });
+  assert.deepStrictEqual(chart.take()[0].p[1].ps_1.plots.map(plot => plot.value), [[3], [7]]);
+});
+
+const REFUSAL = "This indicator only works on TradingView's free intervals, such as 1, 3 or 5 minutes";
+const TIMEFRAME_INPUTS = [{ id: 'in_0' }, { id: 'in_1', isMTFResolution: true }, { id: 'in_2', isMTFGaps: true }];
+const indicatorInputs = (timeframe, gaps) => ({ text: 'x', in_0: { v: 14 }, in_1: { v: timeframe }, in_2: { v: gaps } });
+
+withTimers('an indicator that follows the chart is calculated on the shown interval', () => {
+  const chart = openBuiltChart('2');
+  showIndicator(window, 'st_rsi', TIMEFRAME_INPUTS);
+  chart.send('create_study', 'cs_1', 'st_rsi', 'st1', 'sds_1', 'Script@tv-scripting-101!', indicatorInputs('', true));
+  assert.deepStrictEqual(chart.sent('create_study')[0].p[5], indicatorInputs('2', false));
+  chart.load(minutes(DAY, 5), 0);
+  chart.receive('study_loading', 'cs_1', 'st_rsi', 't1_st1');
+  chart.take();
+  const values = [5, 10, 10, 20, 30];
+  chart.receive('du', 'cs_1', indicatorRows('st_rsi', values.map((value, index) => [DAY + index * MINUTE, value])));
+  assert.deepStrictEqual(chart.take()[0].p[1].st_rsi.st.map(row => row.v), [[DAY, 10], [DAY + 120, 20], [DAY + 240, 30]]);
+  chart.send('modify_series', 'cs_1', 'sds_1', 't2', 'sym_1', '5', '');
+  assert.deepStrictEqual(chart.sent('modify_study')[0].p[3], indicatorInputs('', true));
+});
+
+withTimers('a closed bar gets the final value of its indicator without a loading state', () => {
+  const chart = openBuiltChart('2');
+  showIndicator(window, 'st_rsi', TIMEFRAME_INPUTS);
+  chart.send('create_study', 'cs_1', 'st_rsi', 'st1', 'sds_1', 'Script@tv-scripting-101!', indicatorInputs('', true));
+  const calculate = values => {
+    chart.receive('study_loading', 'cs_1', 'st_rsi', 't1_st1');
+    chart.receive('du', 'cs_1', indicatorRows('st_rsi', values.map((value, index) => [DAY + index * MINUTE, value])));
+    chart.receive('study_completed', 'cs_1', 'st_rsi', 't1_st1');
+  };
+  chart.load(minutes(DAY, 2), 0);
+  calculate([1, 6]);
+  chart.receive('du', 'cs_1', chart.finer([DAY + 120], 2));
+  chart.take();
+  assert.deepStrictEqual(chart.sent('modify_study'), []);
+  mock.timers.tick(2000);
+  assert.deepStrictEqual(chart.sent('modify_study').map(message => message.p), [['cs_1', 'st_rsi', 'st1', indicatorInputs('2', false)]]);
+  calculate([1, 7, 8]);
+  const messages = chart.take();
+  assert.deepStrictEqual(messages.map(message => message.m), ['du']);
+  assert.deepStrictEqual(messages[0].p[1].st_rsi.st.map(row => row.v), [[DAY, 7], [DAY + 120, 8]]);
+});
+
+withTimers('an indicator the shown interval cannot give correctly says so', () => {
+  const chart = openBuiltChart('2');
+  showIndicator(window, 'st_zigzag', [{ id: 'in_0' }]);
+  chart.send('create_study', 'cs_1', 'st_zigzag', 'st1', 'sds_1', 'Script@tv-scripting-101!', { text: 'x', in_0: { v: 5 } });
+  chart.load(minutes(DAY, 4), 0);
+  chart.take();
+  chart.receive('du', 'cs_1', { st_zigzag: { st: [{ i: 0, v: [DAY, 1] }], t: 't1_st1' } });
+  chart.receive('study_completed', 'cs_1', 'st_zigzag', 't1_st1');
+  assert.deepStrictEqual(chart.take(), [{ m: 'study_error', p: ['cs_1', 'st_zigzag', 't1_st1', REFUSAL, ''] }]);
+});
+
+const ICHIMOKU = 'STD;Ichimoku%1Cloud';
+const PIVOTS = 'STD;Pivot%1Points%1Standard';
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+function answerPineService(answers) {
+  const requests = [];
+  global.fetch = async (url, { body } = {}) => {
+    requests.push([url.replace('https://pine-facade.tradingview.com/pine-facade/', ''), body && body.get('source')]);
+    const answer = answers.shift();
+    return { ok: !!answer, status: answer ? 200 : 500, json: async () => answer };
+  };
+  return requests;
+}
+
+const PINE_SOURCE = { source: '//@version=6\nindicator("Ichimoku", overlay=true)\nplot(close)' };
+const COMPILED = { success: true, result: { metaInfo: {
+  inputs: [{ id: 'pineFeatures', defval: '{}' }, { id: 'in_0' }, ...TIMEFRAME_INPUTS.slice(1)],
+  defaults: { inputs: { text: 'with timeframe' } },
+} } };
+const ichimokuInputs = { text: 'original', pineId: ICHIMOKU, pineVersion: '36.0', in_0: { v: 9 } };
+const ichimokuOn = timeframe => ({
+  ...ichimokuInputs, text: 'with timeframe', pineFeatures: { v: '{}', f: true, t: 'text' },
+  in_1: { v: timeframe, f: true, t: 'resolution' }, in_2: { v: false, f: true, t: 'bool' },
+});
+
+function openWithIchimoku() {
+  const chart = openBuiltChart('2');
+  chart.send('create_study', 'cs_1', 'st_ichimoku', 'st1', 'sds_1', 'Script@tv-scripting-101!', ichimokuInputs);
+  chart.load(minutes(DAY, 4), 0);
+  chart.take();
+  chart.calculate = (turnaround, values) => {
+    const { st_ichimoku: rows } = indicatorRows('st_ichimoku', values.map((value, i) => [DAY + i * MINUTE, value]));
+    chart.receive('du', 'cs_1', { st_ichimoku: { ...rows, t: turnaround } });
+    chart.receive('study_completed', 'cs_1', 'st_ichimoku', turnaround);
+  };
+  return chart;
+}
+
+withTimers('a built-in indicator without a timeframe gets one and never shows the values of the finer candles', async () => {
+  const requests = answerPineService([PINE_SOURCE, COMPILED]);
+  const chart = openWithIchimoku();
+  assert.deepStrictEqual(chart.sent('create_study')[0].p[5], ichimokuInputs);
+  chart.calculate('t1_st1', [1, 2, 3, 4]);
+  assert.deepStrictEqual(chart.take(), []);
+  await settle();
+  assert.deepStrictEqual(requests, [
+    ['get/STD%3BIchimoku%251Cloud/36.0', undefined],
+    ['translate_source/2', '//@version=6\nindicator("Ichimoku", overlay=true, timeframe="", timeframe_gaps=false)\nplot(close)'],
+  ]);
+  assert.deepStrictEqual(chart.sent('modify_study').map(message => message.p), [['cs_1', 'st_ichimoku', 'st1_hx_timeframe', ichimokuOn('2')]]);
+  chart.calculate('t1_st1_hx_timeframe', [0, 20, 20, 40]);
+  const [update, completed] = chart.take();
+  assert.deepStrictEqual([update.p[1].st_ichimoku.st.map(row => row.v), update.p[1].st_ichimoku.t], [[[DAY, 20], [DAY + 120, 40]], 't1_st1']);
+  assert.deepStrictEqual(completed.p, ['cs_1', 'st_ichimoku', 't1_st1']);
+});
+
+withTimers('another built interval reuses the compiled indicator and a free one gets the original back', async () => {
+  const requests = answerPineService([PINE_SOURCE, COMPILED]);
+  const chart = openWithIchimoku();
+  await settle();
+  chart.send('modify_series', 'cs_1', 'sds_1', 't2', 'sym_1', '4', '');
+  chart.send('modify_series', 'cs_1', 'sds_1', 't3', 'sym_1', '5', '');
+  assert.deepStrictEqual(chart.sent('modify_study').slice(1).map(message => message.p.slice(2)), [['st1_hx_timeframe', ichimokuOn('4')], ['st1', ichimokuInputs]]);
+  assert.strictEqual(requests.length, 2);
+});
+
+withTimers('an indicator the Pine service cannot compile keeps the refusal', async () => {
+  answerPineService([]);
+  const chart = openWithIchimoku();
+  await settle();
+  assert.deepStrictEqual(chart.sent('modify_study').map(message => message.p.slice(2)), [['st1', ichimokuInputs]]);
+  chart.calculate('t1_st1', [1, 2, 3, 4]);
+  assert.deepStrictEqual(chart.take(), [{ m: 'study_error', p: ['cs_1', 'st_ichimoku', 't1_st1', REFUSAL, ''] }]);
+});
+
+withTimers('an indicator removed while it is compiled is not asked for again', async () => {
+  answerPineService([PINE_SOURCE, COMPILED]);
+  const chart = openWithIchimoku();
+  chart.send('remove_study', 'cs_1', 'st_ichimoku');
+  await settle();
+  assert.deepStrictEqual(chart.sent('modify_study'), []);
+});
+
+function openWithPivots(resolution, usesDailyData = true) {
+  const chart = openBuiltChart(resolution);
+  showIndicator(window, 'st_pivots', [{ id: 'in_3', name: 'Use daily-based values' }]);
+  chart.send('create_study', 'cs_1', 'st_pivots', 'st1', 'sds_1', 'Script@tv-scripting-101!', { text: 'x', pineId: PIVOTS, in_3: { v: usesDailyData } });
+  chart.draw = indexes => chart.receive('du', 'cs_1', { st_pivots: { st: [], ns: { d: 'lines', indexes }, t: 't1_st1' } });
+  return chart;
+}
+
+const pivotDrawings = messages => messages.filter(message => message.p[1].st_pivots).map(message => message.p[1].st_pivots.ns);
+
+withTimers('pivot lines keep their bars when older candles load', () => {
+  const chart = openWithPivots('2');
+  chart.load(minutes(DAY + 600, 4), 0);
+  chart.take();
+  chart.draw([-4, 1, 3, 9]);
+  assert.deepStrictEqual(pivotDrawings(chart.take()), [{ d: 'lines', indexes: [-2, 0, 1, 4] }]);
+  chart.receive('du', 'cs_1', chart.finer([DAY + 840], 4));
+  assert.deepStrictEqual(pivotDrawings(chart.take()), []);
+  chart.load([DAY + 240, DAY + 360, DAY + 480, DAY + 540], -4);
+  assert.deepStrictEqual(pivotDrawings(chart.take()), [{ d: '{"indexes_replace":true}', indexes: [-3, 0, 1, 4] }]);
+});
+
+withTimers('a pivot line ends on the right future bar when the day has a short last bar', () => {
+  const chart = openWithPivots('420');
+  chart.load(minutes(DAY, 6, 60), 0);
+  chart.take();
+  chart.draw([5, 6, 23, 24, 48, 55]);
+  assert.deepStrictEqual(pivotDrawings(chart.take())[0].indexes, [0, 0, 3, 4, 8, 9]);
+});
+
+withTimers('pivots that would differ on the finer candles are refused', () => {
+  for (const [resolution, usesDailyData, isRefused] of [['2', true, false], ['420', true, false], ['20', true, true], ['2', false, true]]) {
+    const chart = openWithPivots(resolution, usesDailyData);
+    chart.load(minutes(DAY, 4), 0);
+    chart.take();
+    chart.receive('study_completed', 'cs_1', 'st_pivots', 't1_st1');
+    assert.deepStrictEqual(chart.take()[0].m, isRefused ? 'study_error' : 'study_completed', resolution + ' ' + usesDailyData);
+  }
+});
+
+withTimers('volume is added up and averaged over the shown bars', () => {
+  const chart = openBuiltChart('2');
+  chart.send('create_study', 'cs_1', 'st_vol', 'st1', 'sds_1', 'Volume@tv-basicstudies-60', { length: 2, col_prev_close: false });
+  const times = minutes(DAY, 6);
+  chart.load(times, 0, (time, offset) => [10, 12, 8, offset < 2 ? 11 : 9, offset + 1]);
+  chart.take();
+  chart.receive('du', 'cs_1', indicatorRows('st_vol', times.map((time, index) => [time, index + 1, 0, 0])));
+  assert.deepStrictEqual(chart.take()[0].p[1].st_vol.st.map(row => row.v), [[DAY, 3, 0, 1e100], [DAY + 120, 7, 1, 5], [DAY + 240, 11, 1, 9]]);
+});
+
+withTimers('an interval built from the candles already shown loads them again', () => {
+  const chart = openBuiltChart('1');
+  chart.send('modify_series', 'cs_1', 'sds_1', 't2', 'sym_1', '7', '');
+  assert.deepStrictEqual(chart.sent('modify_series').map(message => [message.p[2], message.p[4]]), [['hx_reload', '3'], ['t2', '1']]);
+});
+
+withTimers('markets with a midday break use hourly candles for longer bars', () => {
+  const chart = openBuiltChart('360', { session: '0930-1200,1300-1608' });
+  for (const step of [180, 120]) {
+    chart.load(minutes(DAY, 3, step), 0);
+    assert.deepStrictEqual(chart.take(), []);
+    chart.receive('series_loading', 'cs_1', 'sds_1', 't1');
+    chart.take();
+  }
+  assert.deepStrictEqual(chart.sent('modify_series').map(message => message.p[4]), ['120', '60']);
+  chart.load(minutes(DAY, 6, 60), 0);
+  assert.deepStrictEqual(seriesRows(chart.take()).map(row => row.v[5]), [60]);
+});
+
+withTimers('bar replay looks for its first date with the finer candles', () => {
+  const chart = openChart();
+  chart.send('chart_create_session', 'cs_1', '');
+  chart.send('replay_create_session', 'rs_1');
+  chart.send('resolve_symbol', 'cs_1', 'sym_1', REPLAY_SYMBOL);
+  chart.send('replay_add_series', 'rs_1', 'add', LIVE_SYMBOL, '420');
+  chart.send('create_series', 'cs_1', 's1', 't1', 'sym_1', '420', 300, '');
+  chart.send('replay_get_depth', 'rs_1', 'depth', LIVE_SYMBOL, '420');
+  assert.deepStrictEqual(chart.sent('create_series').map(message => [message.p[0], message.p[4]]), [['hx_depth_depth', '60']]);
+});
+
+test('minute and hour intervals can be added, others keep the plan limit', () => {
+  const page = loadScript();
+  const added = [];
+  const service = {
+    add(count, unit, onPlanLimit) {
+      if (onPlanLimit) return onPlanLimit(), null;
+      added.push(count + unit);
+      return count + unit;
+    },
+  };
+  page.TradingViewApi = { intervalsService: () => service };
+  let refusals = 0;
+  for (const unit of ['', 'h', 's', 'd']) page.TradingViewApi.intervalsService().add(7, unit, () => { refusals++; });
+  assert.deepStrictEqual([added, refusals], [['7', '7h'], 2]);
 });

@@ -12,7 +12,7 @@ Small UX fixes for apps I use, packaged as a Morphe patch bundle.
 - **Search fade-in**: the overlay fades and gently scales in when it opens, mirroring the close animation, instead of popping in.
 - **Clean search on reopen**: swiping down for the search again (for example after launching an app from it and going Home) always starts a clean search with the keyboard open. Going back to the search with Back from an app you launched from it keeps what you typed. Before, what you got depended only on time: under 5 s the old query stayed, over 5 s it flashed and was cleared, and either way the keyboard stayed closed.
 
-Tested on Kvaesitso 1.41.0 (official GitHub release).
+Tested on Kvaesitso 1.42.1 and 1.41.0 (official GitHub releases).
 
 ### Twilight
 
@@ -22,9 +22,17 @@ Tested on Kvaesitso 1.41.0 (official GitHub release).
 
 Grant Twilight **All files access** after installing (Settings → Apps → Twilight → Permissions), so it can edit screenshots. Tested on Twilight 14.32 (Play Store release).
 
+### OpenLumen
+
+[OpenLumen](https://github.com/SysAdminDoc/OpenLumen) is an open-source screen filter. Without root it tints the screen with an overlay, and that overlay ends up in screenshots.
+
+- **Clean screenshots**: marks the overlay so Android leaves it out of screenshots and screen recordings. Nothing is edited afterwards and no extra permission is needed. Needs Android 12 or later.
+
+The patched app is signed with a different key than the official one, so uninstall the official OpenLumen first (About → Export backup keeps your settings). Tested on OpenLumen 0.9.0 (official GitHub release).
+
 ### New app versions
 
-A daily GitHub Action checks for new stable releases of the patched apps (Kvaesitso on GitHub, Twilight on APKMirror). When one appears, it is added to the supported versions and a new patch release is published, so Morphe Manager shows "App update available". Versions added this way are not hand-tested. If a new version breaks a patch, patching fails and the installed app stays as it is.
+A daily GitHub Action checks for new stable releases of the patched apps (Kvaesitso and OpenLumen on GitHub, Twilight on APKMirror). When one appears, it is added to the supported versions and a new patch release is published, so Morphe Manager shows "App update available". Versions added this way are not hand-tested. If a new version breaks a patch, patching fails and the installed app stays as it is.
 
 ### Spotify
 
@@ -48,7 +56,24 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.3.11](https://github.com/sircoderin/morphe-patches/releases/tag/v1.3.11)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.4.0](https://github.com/sircoderin/morphe-patches/releases/tag/v1.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
+<details open>
+<summary>📦 OpenLumen&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.openlumen`
+
+**🎯 Supported versions:**
+
+| 0.9.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Clean screenshots](#clean-screenshots) | Keeps OpenLumen's overlay tint out of screenshots and screen recordings. Needs Android 12 or later. |  |
+
+</details>
+
 <details open>
 <summary>📦 Kvaesitso&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
@@ -94,8 +119,8 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 **🎯 Supported versions:**
 
-| 15.4 | 14.32 |
-| :---: | :---: |
+| 15.6 | 15.4 | 14.32 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|

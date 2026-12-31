@@ -38,7 +38,7 @@ class ReleaseMetadataTests(unittest.TestCase):
     def test_patches_bundle_download_url_matches_version(self):
         v = self.bundle["version"]; self.assertEqual(self.bundle["download_url"], f"https://github.com/muhib-karim/Rambler-Bangla/releases/download/v{v}/patches-{v}.mpp")
     def test_patches_list_is_valid_non_empty_inventory(self):
-        patches = self.patch_list.get("patches"); self.assertIsInstance(patches, list); self.assertEqual(len(patches), 70)
+        patches = self.patch_list.get("patches"); self.assertIsInstance(patches, list); self.assertEqual(len(patches), 71)
         for idx, p in enumerate(patches): self.assertTrue(str(p.get("name", "")).strip(), idx); self.assertTrue(str(p.get("description", "")).strip(), idx)
 
     def test_no_personal_emails_or_local_paths_in_tracked_files(self):

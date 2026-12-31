@@ -4,6 +4,7 @@
  */
 package app.hushtelegram.extension.telegram.misc;
 
+import android.app.Activity;
 import android.content.SharedPreferences;
 
 import androidx.annotation.Nullable;
@@ -18,6 +19,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import app.hushtelegram.extension.shared.Utils;
@@ -26,6 +28,7 @@ import app.hushtelegram.extension.shared.settings.BooleanSetting;
 import app.hushtelegram.extension.shared.settings.Setting;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
 import app.hushtelegram.extension.telegram.settings.Settings;
+import app.hushtelegram.extension.telegram.settings.SettingsEntry;
 
 /**
  * Ghost mode: reading a chat or watching a story without telling anyone.
@@ -420,8 +423,26 @@ public final class GhostMode {
         return false;
     }
 
-    /** Drops every held read and pending post-send offline task, for a test. */
+    /**
+     * Whether the read [request] would be kept back if Telegram sent it now, decided the way
+     * {@link #drop} decides it, without counting anything. False for anything that isn't a read.
+     */
+    static boolean keepsBack(Object request) {
+        if (request == null || kind(request.getClass().getName()) != Kind.READ) return false;
+        try {
+            if (!Utils.settingsReady() || !part(Kind.READ).get()) return false;
+            boolean on = Settings.GHOST_MODE.get();
+            if (GhostChats.any() && GhostChats.flipped(chatOf(request))) on = !on;
+            return on && !broadcastRead(request);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode switch read", t);
+            return false;
+        }
+    }
+
+    /** Drops every held read, pending post-send offline task and the start's offline send, for a test. */
     static void forgetHeld() {
+        offlineAtLaunch.set(false);
         synchronized (HELD) {
             HELD.clear();
         }
@@ -548,23 +569,62 @@ public final class GhostMode {
         }
     }
 
+    /** Set at start until the main screen sends the signed-in accounts offline once (#175). */
+    private static final AtomicBoolean offlineAtLaunch = new AtomicBoolean();
+
     /**
      * Called once Telegram's application finishes starting on the main process. Watches the Ghost
-     * mode switches right away and, when Ghost mode and Hide online status are already on, tells
-     * the server every signed-in account is offline (#175).
+     * mode switches right away, and leaves the accounts to the first time the main screen shows
+     * ({@link #onScreenShown}): Telegram reads its accounts while that screen is created, after
+     * this, so here the list is still empty (#175).
      */
     public static void onTelegramStart() {
         watch();
         try {
-            if (!Utils.settingsReady() || !Utils.isMainProcess()
-                    || !Settings.GHOST_MODE.get() || !Settings.GHOST_ONLINE.get()) {
+            if (Utils.isMainProcess()) offlineAtLaunch.set(true);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode startup", t);
+        }
+    }
+
+    /**
+     * Called as each Telegram screen comes to the front. The first time the main screen does after
+     * a start, with Ghost mode and Hide online status on, tells the server every signed-in account
+     * is offline, so nobody sees it online while Telegram opens.
+     */
+    public static void onScreenShown(Activity screen) {
+        try {
+            if (!offlineAtLaunch.get() || screen == null || !SettingsEntry.isMainScreen(screen)) return;
+            Utils.runOnBackgroundThread(GhostMode::goOfflineAtLaunch);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode launch offline", t);
+        }
+    }
+
+    /**
+     * The start's offline send. Switched off, it's spent: turning the switches on later sends
+     * offline through the watcher. No signed-in account yet is counted and leaves it for the next
+     * time the main screen shows, so it never ends without a word in the report.
+     */
+    static void goOfflineAtLaunch() {
+        if (!offlineAtLaunch.get()) return;
+        try {
+            if (!Utils.awaitSettingsReady(startupWaitMillis)) return;
+            if (!Settings.GHOST_MODE.get() || !Settings.GHOST_ONLINE.get()) {
+                offlineAtLaunch.set(false);
                 return;
             }
         } catch (Throwable t) {
-            HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode startup switch read", t);
+            HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode offline switch read", t);
             return;
         }
-        Utils.runOnBackgroundThread(GhostMode::goOffline);
+        List<Integer> accounts = signedIn();
+        if (accounts == null) return;
+        if (accounts.isEmpty()) {
+            HookStatus.counted(FamilyNames.DISABLE_ANALYTICS, "no signed-in account to send offline");
+            return;
+        }
+        if (offlineAtLaunch.compareAndSet(true, false)) sendAllOffline(accounts);
     }
 
     /**
@@ -581,9 +641,26 @@ public final class GhostMode {
             HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode offline switch read", t);
             return 0;
         }
+        List<Integer> accounts = signedIn();
+        return accounts == null ? 0 : sendAllOffline(accounts);
+    }
+
+    /** The signed-in accounts, or null when Telegram's tables can't be read, which is reported. */
+    @Nullable
+    private static List<Integer> signedIn() {
+        try {
+            return requests.signedIn();
+        } catch (RuntimeException unreadable) {
+            HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode going offline", unreadable);
+            return null;
+        }
+    }
+
+    /** Sends each of [accounts] offline, counting each that went: how many did. */
+    private static int sendAllOffline(List<Integer> accounts) {
         int sent = 0;
         try {
-            for (int account : requests.signedIn()) {
+            for (int account : accounts) {
                 if (sendOffline(account)) sent++;
             }
         } catch (ReflectiveOperationException | RuntimeException unreadable) {

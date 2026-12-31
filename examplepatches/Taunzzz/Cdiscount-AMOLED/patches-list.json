@@ -1,0 +1,70 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Cdiscount AMOLED",
+      "description": "Pure black theme for browsing, product pages, basket and customer account. Preserves brand colors, rounds product photos and excludes authentication and payment.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "cdiscount.mobile",
+          "name": "Cdiscount",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.40.0-twa",
+              "versionCodes": {
+                "ARM64_V8A": 1176,
+                "ARMEABI_V7A": 1176,
+                "X86_64": 1176,
+                "X86": 1176
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Scroll to top",
+      "description": "Adds a floating button to return to the top of long pages. Works with the original theme or AMOLED; hidden during authentication and payment.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "cdiscount.mobile",
+          "name": "Cdiscount",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.40.0-twa",
+              "versionCodes": {
+                "ARM64_V8A": 1176,
+                "ARMEABI_V7A": 1176,
+                "X86_64": 1176,
+                "X86": 1176
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

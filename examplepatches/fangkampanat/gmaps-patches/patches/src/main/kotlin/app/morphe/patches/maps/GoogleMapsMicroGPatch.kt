@@ -40,9 +40,12 @@ private const val PATCHED_PACKAGE_NAME = "app.morphe.android.apps.maps"
 private const val ORIGINAL_CERT_SHA1 = "38918a453d07199354f8b19af05ec6562ced5788"
 private const val ORIGINAL_CERT_SHA256 = "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
 private const val ORIGINAL_CERT_SHA256_ANDROID_13_PLUS = "7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053"
-private const val GMS_CORE_PACKAGE_NAME = "app.revanced.android.gms"
-private const val GMS_CORE_VENDOR_GROUP = "app.revanced"
-private const val C2DM_PACKAGE_NAME = "app.revanced.android.c2dm"
+private const val GMS_CORE_PACKAGE_NAME = "app.morphe.android.gms"
+private const val GMS_CORE_VENDOR_GROUP = "app.morphe"
+private const val C2DM_PACKAGE_NAME = "app.morphe.android.c2dm"
+// Which MicroG a patched app uses. The name is the same for every MicroG: Morphe MicroG 8 reads it to tell which
+// apps still need MicroG-RE 7 before it offers to uninstall that one.
+private const val USED_GMS_CORE_METADATA = "app.revanced.MICROG_PACKAGE_NAME"
 private const val MAIN_CLASS = "Lcom/google/android/maps/MapsActivity;"
 internal const val MAPS_APPLICATION_CLASS = "Lcom/google/android/apps/gmm/base/app/GoogleMapsApplication;"
 private const val GOOGLE_API_CLIENT_BUILDER = "Lcom/google/android/gms/common/api/GoogleApiClient\$Builder;"
@@ -85,7 +88,7 @@ private val manifestPatch = resourcePatch {
 @Suppress("unused")
 val googleMapsMicroGPatch = bytecodePatch(
     name = "Google Maps for MicroG-RE",
-    description = "Connects supported Google Maps builds to MicroG-RE 7.3.0 and avoids a crash when a location-settings dialog cannot open.",
+    description = "Connects supported Google Maps builds to Morphe MicroG 8.0.1 and avoids a crash when a location-settings dialog cannot open.",
     default = true,
 ) {
     compatibleWith(compatibility)
@@ -293,7 +296,7 @@ private fun ensureSpoofMetadata(document: Document) {
     )
     application.setMetadata(
         document,
-        "$GMS_CORE_VENDOR_GROUP.MICROG_PACKAGE_NAME",
+        USED_GMS_CORE_METADATA,
         GMS_CORE_PACKAGE_NAME,
     )
     application.setMetadata(

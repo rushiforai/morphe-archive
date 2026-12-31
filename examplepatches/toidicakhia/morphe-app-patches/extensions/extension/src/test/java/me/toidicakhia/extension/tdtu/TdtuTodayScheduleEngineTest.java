@@ -8,6 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
+
+import java.util.Locale;
+
+import me.toidicakhia.extension.tdtu.m3e.data.TdtuM3eModels;
+import me.toidicakhia.extension.tdtu.m3e.data.TdtuSkillsModels;
 
 class TdtuTodayScheduleEngineTest {
 
@@ -19,6 +26,20 @@ class TdtuTodayScheduleEngineTest {
     @AfterEach
     void tearDown() {
         TdtuRuntimeConfig.resetDefaults();
+    }
+
+    @Test
+    @ResourceLock(Resources.LOCALE)
+    void scheduleDatesStayGregorianWithABuddhistCalendarLocale() {
+        Locale original = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("th-TH-u-ca-buddhist"));
+            assertEquals(2, TdtuTodayScheduleEngine.isoDateToTdtuThu("2025-08-18"));
+            assertEquals("2024-02-29", TdtuM3eModels.addDaysToIsoDate("2024-02-28", 1));
+            assertEquals(0L, TdtuSkillsModels.parseDateMillis("1970-01-01T00:00:00Z"));
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, original);
+        }
     }
 
     @Test

@@ -18,8 +18,11 @@
  */
 package me.toidicakhia.extension.locket.camera;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -31,6 +34,41 @@ class LocketVideoUploadTest {
 
     @TempDir
     File tempDir;
+
+    @Test
+    void trimIncludesTheSelectedEndFrameOnVariableFrameRateVideo() {
+        LocketVideoTrim.Frames frames =
+                new LocketVideoTrim.Frames(new long[] {0, 33_333, 75_000, 100_001, 144_500}, 170_000);
+
+        assertNull(frames.range(0, 4));
+
+        LocketVideoTrim.Range singleFrame = frames.range(1, 1);
+        assertEquals(33_333, singleFrame.startUs);
+        assertEquals(75_000, singleFrame.endUs);
+        assertEquals(42, singleFrame.durationMs);
+
+        LocketVideoTrim.Range throughEnd = frames.range(1, 4);
+        assertEquals(33_333, throughEnd.startUs);
+        assertEquals(Long.MIN_VALUE, throughEnd.endUs);
+        assertEquals(137, throughEnd.durationMs);
+    }
+
+    @Test
+    void trimRejectsInvalidFrameBoundariesInsteadOfLeakingArrayErrors() {
+        LocketVideoTrim.Frames frames =
+                new LocketVideoTrim.Frames(new long[] {0, 33_333}, 50_000);
+
+        assertThrows(IllegalArgumentException.class, () -> frames.range(-1, 0));
+        assertThrows(IllegalArgumentException.class, () -> frames.range(1, 0));
+        assertThrows(IllegalArgumentException.class, () -> frames.range(0, 2));
+    }
+
+    @Test
+    void trimRejectsAnEmptyFrameList() {
+        LocketVideoTrim.Frames frames = new LocketVideoTrim.Frames(new long[0], 0);
+
+        assertThrows(IllegalArgumentException.class, () -> frames.range(0, 0));
+    }
 
     @Test
     void abandonedTranscodeDefersCleanupUntilFinish() throws Exception {
@@ -46,7 +84,7 @@ class LocketVideoUploadTest {
         Files.write(pendingVideo.toPath(), "fallback".getBytes(StandardCharsets.UTF_8));
 
         LocketVideoUpload.TranscodeSession session =
-                new LocketVideoUpload.TranscodeSession(draftDir, source, transcodeVideo, transcodePoster);
+                new LocketVideoUpload.TranscodeSession(draftDir, source, transcodeVideo, transcodePoster, null);
         session.abandoned.set(true);
         session.releaseSourceWhenFinished();
 
@@ -75,7 +113,7 @@ class LocketVideoUploadTest {
         Files.write(transcodePoster.toPath(), "jpg".getBytes(StandardCharsets.UTF_8));
 
         LocketVideoUpload.TranscodeSession session =
-                new LocketVideoUpload.TranscodeSession(draftDir, source, transcodeVideo, transcodePoster);
+                new LocketVideoUpload.TranscodeSession(draftDir, source, transcodeVideo, transcodePoster, null);
         session.abandoned.set(true);
         session.deferDraftDeletion();
 

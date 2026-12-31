@@ -23,12 +23,25 @@ class Verify {
     enum Patch { STARTUP, ADS, APPLE, RATING, ANALYTICS, CRASHES, BACKUP }
     static final String SCREEN = APP + "backup/BackupActivity;";
     static final String WORKER = APP + "backup/workers/DriveRestoreWorker;";
+    static final String APPLICATION = APP + "utilities/MyApplication;";
     static final String EXT = "Lapp/bensonheimer/backup/";
+    static final String SYNC = EXT + "PlannerSync;";
     static final Map<String, String> BACKUP_CALLS = Map.ofEntries(
         Map.entry(SCREEN + "->onCreate", EXT + "PlannerBackup;->attach("),
         Map.entry(SCREEN + "->onActivityResult", EXT + "PlannerBackup;->result("),
         Map.entry(SCREEN + "->openPlanner", "Lio/realm/z0;->n1()"),
         Map.entry(SCREEN + "->restorePlanner", "Ldi/r;->restoreFile("),
+        Map.entry(APPLICATION + "->onCreate", SYNC + "->start("),
+        Map.entry(APPLICATION + "->openDatabase", "Lio/realm/z0;->p1("),
+        Map.entry(APPLICATION + "->selectPlanner", "Lpk/f0;->W("),
+        Map.entry("Lxk/f;->onStart", SYNC + "->onOpen("),
+        Map.entry("Lio/realm/z0$a;->run", SYNC + "->rejectEdit("),
+        Map.entry("Lio/realm/z0;->copyRows", "Lio/realm/z0;->f1("),
+        Map.entry("Lio/realm/z0;->clearRows", "Lio/realm/v1;->d()"),
+        Map.entry("Lio/realm/z0;->revision", "->getVersionID()"),
+        Map.entry(SYNC + "->schedule", "->setPeriodic("),
+        Map.entry(SYNC + "->sync", EXT + "SyncTransfer;->run("),
+        Map.entry(EXT + "SyncSettings;->cipher", "->updateAAD("),
         Map.entry("Lio/realm/z0;->writeSnapshot", "OsSharedRealm;->writeCopy("),
         Map.entry("Ldi/r;->restoreFile", "Lu7/q0;->d("),
         Map.entry(WORKER + "->a", EXT + "BackupFiles;->directory("),
@@ -43,6 +56,7 @@ class Verify {
         Map.entry(SCREEN + "->backupFieldError", "TextInputLayout;->setError(")
     );
     final Set<String> backupHooks = new HashSet<>();
+    int guardedWrites = 0;
     final Map<String, List<Instruction>> methods = new HashMap<>();
     final Map<String, Boolean> providers = new HashMap<>();
     final Map<String, Boolean> firebaseFlags = new HashMap<>();
@@ -62,7 +76,14 @@ class Verify {
         for (String entry : dex.getDexEntryNames()) {
             for (var cls : dex.getEntry(entry).getDexFile().getClasses()) {
                 if (cls.getType().startsWith(EXT)) backupHooks.add(cls.getType());
-                if (cls.getType().equals(SCREEN) || cls.getType().equals("Lio/realm/z0;")) {
+                if (cls.getInterfaces().contains(EXT + "PlannerData$Edit;")) {
+                    check(cls.getInterfaces().contains("Lio/realm/z0$b;"), "Unrelated edit guard");
+                    boolean guarded = false;
+                    for (var method : cls.getMethods()) guarded |= method.getName().equals("rejectEdit");
+                    check(guarded, "Missing read-only result");
+                    guardedWrites++;
+                }
+                if (cls.getType().equals(SCREEN) || cls.getType().equals("Lio/realm/z0;") || cls.getType().equals(APPLICATION)) {
                     for (String type : cls.getInterfaces()) if (type.startsWith(EXT)) backupHooks.add(cls.getType() + type);
                 }
                 for (var method : cls.getMethods()) {
@@ -87,6 +108,8 @@ class Verify {
                     if (BACKUP_CALLS.containsKey(key)) {
                         for (var insn : method.getImplementation().getInstructions()) {
                             if (references(insn, BACKUP_CALLS.get(key))) backupHooks.add(key);
+                            if (key.equals("Lio/realm/z0$a;->run") && references(insn, SYNC + "->finishTransaction("))
+                                backupHooks.add("commit guard");
                         }
                     }
                     if (!wanted.contains(key)) continue;
@@ -106,14 +129,20 @@ class Verify {
             while (xml.next() != AndroidBinXmlParser.EVENT_END_DOCUMENT) {
                 if (xml.getEventType() != AndroidBinXmlParser.EVENT_START_ELEMENT || xml.getDepth() != 3) continue;
                 boolean provider = xml.getName().equals("provider");
-                if (!provider && !xml.getName().equals("meta-data")) continue;
+                boolean service = xml.getName().equals("service");
+                if (!provider && !service && !xml.getName().equals("meta-data")) continue;
                 String name = "";
+                String permission = "";
                 int value = -1;
                 for (int i = 0; i < xml.getAttributeCount(); i++) {
                     if (xml.getAttributeName(i).equals("name")) name = xml.getAttributeStringValue(i);
+                    if (service && xml.getAttributeName(i).equals("permission")) permission = xml.getAttributeStringValue(i);
                     if (xml.getAttributeName(i).equals(provider ? "enabled" : "value")) value = i;
                 }
-                if (provider) {
+                if (service && name.equals("app.bensonheimer.backup.PlannerSync")) {
+                    check(permission.equals("android.permission.BIND_JOB_SERVICE"), "Unprotected sync service");
+                    check(backupHooks.add("sync service"), "Duplicate sync service");
+                } else if (provider) {
                     // Android enables providers by default when the attribute is absent.
                     boolean enabled = value == -1 || xml.getAttributeBooleanValue(value);
                     check(providers.put(name, enabled) == null, "Duplicate provider " + name);
@@ -141,9 +170,12 @@ class Verify {
 
     void verify(File file, Set<Patch> patches) throws Exception {
         var patched = new Verify(file);
+        check(patched.guardedWrites == (patches.contains(Patch.BACKUP) ? 65 : 0), "Wrong edit guard count");
         if (patches.contains(Patch.BACKUP)) {
             for (var key : BACKUP_CALLS.keySet()) check(patched.backupHooks.contains(key), "Missing hook " + key);
             for (String key : List.of("local worker", "activity_backup_v2", "dialog_edittext", "scroll focused field",
+                    "sync service", "commit guard", SYNC, EXT + "PlannerData;", EXT + "SyncSettings;",
+                    APPLICATION + EXT + "PlannerData$Host;", "Lio/realm/z0;" + EXT + "PlannerData$Database;",
                     EXT + "PlannerBackup;", EXT + "WebDav;", EXT + "BackupFiles;",
                     SCREEN + EXT + "PlannerBackup$Host;", "Lio/realm/z0;" + EXT + "PlannerBackup$Snapshot;")) {
                 check(patched.backupHooks.contains(key), "Missing " + key);

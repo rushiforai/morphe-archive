@@ -1021,6 +1021,10 @@
                 android:key="morphe_player_transport_background_opacity"
                 android:summary="@string/morphe_player_transport_background_opacity_summary"
                 android:inputType="number" />
+            <SwitchPreference
+                android:key="morphe_player_top_buttons_background"
+                android:title="@string/morphe_player_top_buttons_background_title"
+                android:summary="@string/morphe_player_top_buttons_background_summary" />
             <app.morphe.extension.shared.settings.preference.SliderPreference
                 android:title="@string/morphe_player_other_overlay_background_opacity_title"
                 android:key="morphe_player_other_overlay_background_opacity"
@@ -1392,7 +1396,20 @@
                 <SwitchPreference android:title="@string/revanced_hide_quick_actions_share_button_title" android:key="revanced_hide_quick_actions_share_button" android:summaryOn="@string/revanced_hide_quick_actions_share_button_summary_on" android:summaryOff="@string/revanced_hide_quick_actions_share_button_summary_off" />
                 <SwitchPreference android:title="@string/revanced_hide_more_button_title" android:key="revanced_hide_quick_actions_more_button" android:summaryOn="@string/revanced_hide_more_button_summary_on" android:summaryOff="@string/revanced_hide_more_button_summary_off" />
                 <SwitchPreference android:title="@string/revanced_hide_quick_actions_open_mix_playlist_button_title" android:key="revanced_hide_quick_actions_open_mix_playlist_button" android:summaryOn="@string/revanced_hide_quick_actions_open_mix_playlist_button_summary_on" android:summaryOff="@string/revanced_hide_quick_actions_open_mix_playlist_button_summary_off" />
-                <SwitchPreference android:title="@string/revanced_hide_quick_actions_open_playlist_button_title" android:key="revanced_hide_quick_actions_open_playlist_button" android:summaryOn="@string/revanced_hide_quick_actions_open_playlist_button_summary_on" android:summaryOff="@string/revanced_hide_quick_actions_open_playlist_button_summary_off" />
+                <SwitchPreference
+                    android:title="@string/revanced_hide_quick_actions_open_playlist_button_title"
+                    android:key="revanced_hide_quick_actions_open_playlist_button"
+                    android:summaryOn="@string/revanced_hide_quick_actions_open_playlist_button_summary_on"
+                    android:summaryOff="@string/revanced_hide_quick_actions_open_playlist_button_summary_off" />
+                SETTINGS: FULLSCREEN_COMPONENTS -->
+                <!-- SETTINGS: QUICK_ACTIONS_OPACITY
+                <app.morphe.extension.shared.settings.preference.SliderPreference
+                    android:title="@string/revanced_quick_actions_background_opacity_title"
+                    android:key="revanced_quick_actions_background_opacity"
+                    android:summary="@string/revanced_quick_actions_background_opacity_summary"
+                    android:inputType="number" />SETTINGS: QUICK_ACTIONS_OPACITY -->
+
+                <!-- SETTINGS: FULLSCREEN_COMPONENTS
                 <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/revanced_quick_actions_top_margin_title" android:key="revanced_quick_actions_top_margin" android:summary="@string/revanced_quick_actions_top_margin_summary" android:inputType="number" />
             </PreferenceCategory>
             <PreferenceCategory android:title="@string/revanced_preference_category_experimental_flag" android:layout="@layout/revanced_settings_preferences_category"/>
@@ -2021,6 +2038,12 @@
         <!-- SETTINGS: VIDEO_EFFECTS
         <PreferenceCategory android:title="@string/morphe_video_effects_category_title" android:layout="@layout/revanced_settings_preferences_category"/>
         <app.morphe.extension.shared.settings.preference.VideoEffectListPreference android:title="@string/morphe_video_effect_title" android:key="morphe_video_effect" />
+        <SwitchPreference android:key="morphe_video_effect_preload"
+            android:title="@string/morphe_video_effect_preload_title"
+            android:summary="@string/morphe_video_effect_preload_summary" />
+        <SwitchPreference android:key="morphe_video_effect_remember"
+            android:title="@string/morphe_video_effect_remember_title"
+            android:summary="@string/morphe_video_effect_remember_summary" />
         <app.morphe.extension.shared.settings.preference.VideoEffectCustomEffectsPreference android:title="@string/morphe_video_effects_custom_title" android:key="morphe_video_effects_custom_editor" android:summary="@string/morphe_video_effects_custom_summary" />SETTINGS: VIDEO_EFFECTS -->
 
     <!-- PREFERENCE_SCREEN: VIDEO
@@ -2269,6 +2292,11 @@
         <app.morphe.extension.shared.settings.preference.SeekBarPreference android:title="@string/morphe_settings_new_indicator_days_title" android:key="morphe_settings_new_indicator_days" android:summary="@string/morphe_settings_new_indicator_days_summary" />
 
         <app.morphe.extension.shared.settings.preference.ClearNewSettingsIndicatorPreference android:title="@string/morphe_settings_new_indicator_clear_title" android:key="morphe_settings_new_indicator_clear" android:summary="@string/morphe_settings_new_indicator_clear_summary" />
+
+        <SwitchPreference
+            android:title="@string/morphe_settings_new_indicator_shortcut_title"
+            android:key="morphe_settings_new_indicator_shortcut"
+            android:summary="@string/morphe_settings_new_indicator_shortcut_summary" />
 
         <PreferenceCategory android:title="@string/revanced_search_settings_category_title">
             <SwitchPreference android:title="@string/revanced_settings_search_history_title" android:key="revanced_settings_search_history" android:summaryOn="@string/revanced_settings_search_history_summary_on" android:summaryOff="@string/revanced_settings_search_history_summary_off" />

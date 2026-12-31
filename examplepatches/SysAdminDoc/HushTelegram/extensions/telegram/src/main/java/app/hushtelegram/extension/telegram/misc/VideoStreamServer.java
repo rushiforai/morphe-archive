@@ -67,6 +67,8 @@ final class VideoStreamServer {
     static final int MAX_HEADER_BYTES = 16 * 1024;
     private static final int BUFFER_BYTES = 64 * 1024;
     private static final int NAME_LIMIT = 60;
+    /** The longest extension kept on a cut name, its dot included. */
+    private static final int MAX_EXTENSION = 8;
     private static final String FALLBACK_NAME = "video.mp4";
     private static final String ANY_BYTES = "application/octet-stream";
     private static final long[] UNSATISFIABLE = new long[0];
@@ -509,27 +511,38 @@ final class VideoStreamServer {
 
     /** A file name that's safe in the address. A player reads the extension from it. */
     static String safeName(String name) {
-        StringBuilder safe = new StringBuilder();
-        if (name != null) {
-            for (int i = 0; i < name.length() && safe.length() < NAME_LIMIT; i++) {
-                char c = name.charAt(i);
-                boolean plain = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
-                        || c == '.' || c == '-' || c == '_';
-                safe.append(plain ? c : '_');
+        String text = name == null ? "" : name;
+        String safe = plain(text, NAME_LIMIT);
+        // Keep the extension when a long name got cut: a dot that isn't the first character, then at
+        // most seven more. The name comes from the sender, so nothing here may loop on it.
+        if (text.length() > NAME_LIMIT) {
+            int dot = text.lastIndexOf('.');
+            if (dot > 0 && text.length() - dot <= MAX_EXTENSION) {
+                String extension = plain(text.substring(dot), MAX_EXTENSION);
+                if (extension.length() > 1 && !meaningless(extension)) {
+                    safe = safe.substring(0, NAME_LIMIT - extension.length()) + extension;
+                }
             }
         }
-        // Keep the extension when a long name got cut.
-        if (name != null && name.length() > NAME_LIMIT) {
-            int dot = name.lastIndexOf('.');
-            String extension = dot < 0 ? "" : safeName(name.substring(dot));
-            if (extension.length() > 1 && extension.length() <= 8) {
-                safe.setLength(NAME_LIMIT - extension.length());
-                safe.append(extension);
-            }
-        }
-        String text = safe.toString();
         // Only dots would read as a path, and nothing at all gives the player no hint.
-        return text.replace(".", "").replace("_", "").isEmpty() ? FALLBACK_NAME : text;
+        return meaningless(safe) ? FALLBACK_NAME : safe;
+    }
+
+    /** [text] cut at [limit], with anything but letters, digits, dots, dashes and underscores made an underscore. */
+    private static String plain(String text, int limit) {
+        StringBuilder safe = new StringBuilder(Math.min(text.length(), limit));
+        for (int i = 0; i < text.length() && safe.length() < limit; i++) {
+            char c = text.charAt(i);
+            boolean kept = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+                    || c == '.' || c == '-' || c == '_';
+            safe.append(kept ? c : '_');
+        }
+        return safe.toString();
+    }
+
+    /** Nothing but dots and underscores, which tells a player nothing. */
+    private static boolean meaningless(String text) {
+        return text.replace(".", "").replace("_", "").isEmpty();
     }
 
     /** The sender's type if it's a well formed video type, or null. It comes from the message. */

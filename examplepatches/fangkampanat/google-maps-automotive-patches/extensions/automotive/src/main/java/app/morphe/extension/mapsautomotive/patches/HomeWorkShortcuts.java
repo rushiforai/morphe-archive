@@ -119,21 +119,21 @@ public final class HomeWorkShortcuts {
 
     private static String homeLabel() {
         String label = homeLabel;
-        if (label == null) homeLabel = label = mapsString("HOME_LOCATION", "บ้าน", "Home");
+        if (label == null) homeLabel = label = mapsString("HOME_LOCATION", "บ้าน", "Home", "Casa");
         return label;
     }
 
     private static String workLabel() {
         String label = workLabel;
-        if (label == null) workLabel = label = mapsString("WORK_LOCATION", "ที่ทำงาน", "Work");
+        if (label == null) workLabel = label = mapsString("WORK_LOCATION", "ที่ทำงาน", "Work", "Trabajo");
         return label;
     }
 
     /**
-     * Maps' own string [name] in the app's language, else the Thai or English text. Maps' resources keep their
+     * Maps' own string [name] in the app's language, else the extension's Thai, English or Spanish text. Maps' resources keep their
      * original package name, so the name is looked up in the package of the app's icon.
      */
-    private static String mapsString(String name, String thai, String english) {
+    private static String mapsString(String name, String thai, String english, String spanish) {
         Context context = Utils.getContext();
         try {
             Resources resources = context.getResources();
@@ -148,13 +148,13 @@ public final class HomeWorkShortcuts {
         } catch (Throwable error) {
             ReportLog.w(TAG, "Maps' " + name + " unreadable, own text used", error);
         }
-        boolean useThai;
+        AppLanguage.Language language = AppLanguage.Language.ENGLISH;
         try {
-            useThai = context != null && UiDensityPatch.isThai(context);
+            if (context != null) language = UiDensityPatch.language(context);
         } catch (Throwable error) {
-            useThai = false;
+            // English below.
         }
-        return useThai ? thai : english;
+        return language.choose(english, thai, spanish);
     }
 
     /** The tap: Maps' own navigation link to MapsActivity, which routes to the saved place. */

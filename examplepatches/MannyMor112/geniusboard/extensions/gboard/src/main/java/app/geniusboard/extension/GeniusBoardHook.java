@@ -13,6 +13,7 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -36,11 +37,15 @@ public final class GeniusBoardHook {
     private static final String TAG = "GeniusBoard";
     /** Enough to cover a long message; predictions are matched against this text. */
     private static final int TEXT_CHARS = 1000;
-    /** One request may still be answering earlier text while a second one covers the latest. */
-    private static final int MAX_REQUESTS = 2;
+    /** Earlier requests may still be on their way while another one covers the latest text. */
+    private static final int MAX_REQUESTS = 4;
+    /** A request this old no longer holds back new ones; a lost connection can take much longer to give up. */
+    private static final long SLOW_REQUEST_MS = 2_500L;
     private static final int BOUNDARY_DELAY_MS = 40;
-    /** Fetching ahead stops here. ChatGPT refuses requests somewhere around 200 in a short time. */
-    private static final int MAX_PER_MINUTE = 80;
+    /** Fetching ahead stops here. ChatGPT refuses requests somewhere around 200 in half a minute. */
+    private static final int MAX_PER_MINUTE = 120;
+    /** Long enough for the screen to be read first. */
+    private static final int STARTERS_DELAY_MS = 700;
     private static final long AHEAD_TTL_MS = 60_000L;
     private static final long RATE_LIMIT_PAUSE_MS = 10_000L;
     private static final String SOFT_KEY_VIEW = "com.google.android.libraries.inputmethod.widgets.SoftKeyView";
@@ -108,6 +113,7 @@ public final class GeniusBoardHook {
 
     // Suggestion state, main thread only
     private static final SuggestionStore STORE = new SuggestionStore();
+    /** Words whose correction the user undid; they are not corrected again. */
     private static final Set<String> KEPT_SPELLINGS = new HashSet<>();
     private static List<Object> stockCandidates = Collections.emptyList();
     /** What is in the bar when it holds AI suggestions, else empty. */
@@ -117,7 +123,9 @@ public final class GeniusBoardHook {
     private static String undoText;
     private static String textAfterAutoSpace;
     private static String waitingText;
-    private static int activeRequests = 0;
+    /** Start times of requests about typed text that have not been answered yet, oldest first. */
+    private static final List<Long> ACTIVE = new ArrayList<>();
+    private static boolean renderPosted = false;
     /** Texts being asked about now. */
     private static final Set<String> IN_FLIGHT = new HashSet<>();
     /** Answers for the text each shown suggestion leads to, so the next ones are there as soon as it is tapped. */
@@ -259,7 +267,10 @@ public final class GeniusBoardHook {
     }
 
     private static void renderSoon() {
+        if (renderPosted) return;
+        renderPosted = true;
         MAIN_HANDLER.post(() -> {
+            renderPosted = false;
             InputMethodService service = serviceRef.get();
             if (service == null || sensitiveField || !GeniusBoardConfig.isEnabled(service)) return;
             String live = textBeforeCursor(service);
@@ -313,13 +324,65 @@ public final class GeniusBoardHook {
 
     public static void onStartInputView(InputMethodService service, EditorInfo info, boolean restarting) {
         serviceRef = new WeakReference<>(service);
+        if (restarting) noteSent(service, textBeforeCursor(service));
+        resetSuggestions();
+        startTyping(service, info);
+        PanelButton.show(service, GeniusBoardConfig.isEnabled(service), GeniusBoardHook::onPanelButton);
+    }
+
+    private static void startTyping(InputMethodService service, EditorInfo info) {
         sensitiveField = isSensitiveField(info);
         ScreenContext.onTypingStarted(service, info, sensitiveField);
-        resetSuggestions();
-        if (!sensitiveField && GeniusBoardConfig.isEnabled(service)) {
-            Context appCtx = service.getApplicationContext();
-            EXECUTOR.execute(() -> GeniusBoardClient.warmUp(appCtx));
+        if (sensitiveField || !GeniusBoardConfig.isEnabled(service)) return;
+        Context appCtx = service.getApplicationContext();
+        EXECUTOR.execute(() -> GeniusBoardClient.warmUp(appCtx, EXECUTOR));
+        prepareStarters(service);
+    }
+
+    /**
+     * Asks how a reply to the chat on screen might start, so that the first letters typed already find a match. The
+     * bar itself is left alone until then: an empty text box is where Gboard shows its toolbar.
+     */
+    private static void prepareStarters(InputMethodService service) {
+        if (!ScreenContext.isReading(service)) return;
+        long session = SESSION.get();
+        MAIN_HANDLER.postDelayed(() -> {
+            if (session != SESSION.get() || !lastText.isEmpty() || !GeniusBoardConfig.isEnabled(service)) return;
+            if ("".equals(textBeforeCursor(service)) && !IN_FLIGHT.contains("")) send(service, "", true);
+        }, STARTERS_DELAY_MS);
+    }
+
+    /** The on/off button in Gboard's panel. While off, nothing is read, remembered or sent. */
+    private static void onPanelButton() {
+        InputMethodService service = serviceRef.get();
+        if (service == null) return;
+        boolean on = !GeniusBoardConfig.isEnabled(service);
+        GeniusBoardConfig.setEnabled(service, on);
+        if (on) {
+            startTyping(service, service.getCurrentInputEditorInfo());
+            String live = sensitiveField ? null : textBeforeCursor(service);
+            if (live != null) onTextChanged(service, live);
+        } else {
+            boolean ours = !shownKey.isEmpty();
+            List<Object> stock = stockCandidates;
+            resetSuggestions();
+            stockCandidates = stock;
+            if (ours) showStock();
+            ScreenContext.onSwitchedOff();
         }
+        PanelButton.show(service, on, GeniusBoardHook::onPanelButton);
+        Toast.makeText(service, on ? "AI suggestions on" : "AI suggestions off. Nothing is read or sent.",
+                Toast.LENGTH_SHORT).show();
+    }
+
+    /** Apps empty their text box when a message is sent; deleting by hand goes bit by bit. */
+    private static void noteSent(InputMethodService service, String text) {
+        if (text == null || !text.isEmpty() || lastText.trim().indexOf(' ') < 0) return;
+        InputConnection ic = service.getCurrentInputConnection();
+        CharSequence after = ic == null ? null : ic.getTextAfterCursor(1, 0);
+        if (after == null || after.length() > 0) return;
+        ScreenContext.onSent(service, lastText);
+        prepareStarters(service);
     }
 
     public static void onUpdateSelection(
@@ -334,13 +397,14 @@ public final class GeniusBoardHook {
 
         String text = textBeforeCursor(service);
         if (text == null || text.equals(lastText)) return;
+        noteSent(service, text);
         if (removeAutoSpace(service, text)) return;
         onTextChanged(service, text);
     }
 
     public static void onFinishInput(InputMethodService service) {
         resetSuggestions();
-        ScreenContext.onTypingStopped();
+        ScreenContext.onTypingStopped(service);
     }
 
     public static void onServiceDestroy(InputMethodService service) {
@@ -353,7 +417,6 @@ public final class GeniusBoardHook {
         STORE.clear();
         AHEAD.clear();
         IN_FLIGHT.clear();
-        KEPT_SPELLINGS.clear();
         stockCandidates = Collections.emptyList();
         shownKey = Collections.emptyList();
         textAfterAutoSpace = null;
@@ -391,7 +454,7 @@ public final class GeniusBoardHook {
         ScreenContext.onTyping(service);
 
         boolean atBoundary = SuggestionStore.endsAtBoundary(text);
-        if (!atBoundary && STORE.match(text, 0).size() >= 2) return;
+        if (!atBoundary && picks(service, text).size() >= 2) return;
         pendingDebounce = () -> {
             pendingDebounce = null;
             request(service, text);
@@ -586,7 +649,10 @@ public final class GeniusBoardHook {
     private static void request(InputMethodService service, String textBefore) {
         // Already asked, perhaps ahead of time: the answer is shown when it arrives.
         if (IN_FLIGHT.contains(textBefore)) return;
-        if (activeRequests >= MAX_REQUESTS) {
+        long now = SystemClock.elapsedRealtime();
+        int busy = 0;
+        for (long startedAt : ACTIVE) if (now - startedAt < SLOW_REQUEST_MS) busy++;
+        if (busy >= MAX_REQUESTS) {
             waitingText = textBefore;
             return;
         }
@@ -595,12 +661,16 @@ public final class GeniusBoardHook {
 
     /** Asks what comes after each suggestion in the bar. Called once the user has stopped to look at them. */
     private static void fetchAhead(InputMethodService service, String live) {
-        for (SuggestionStore.Pick pick : STORE.match(live, GeniusBoardConfig.isShowAiBadge(service) ? 2 : 0)) {
+        for (SuggestionStore.Pick pick : picks(service, live)) {
             String next = pick.result + " ";
             if (AHEAD.containsKey(next) || IN_FLIGHT.contains(next)) continue;
             if (sentLastMinute() >= MAX_PER_MINUTE) return;
             send(service, next, true);
         }
+    }
+
+    private static List<SuggestionStore.Pick> picks(Context ctx, String live) {
+        return STORE.match(live, GeniusBoardConfig.isShowAiBadge(ctx) ? 2 : 0, GeniusBoardConfig.getMaxWords(ctx));
     }
 
     private static int sentLastMinute() {
@@ -610,11 +680,12 @@ public final class GeniusBoardHook {
     }
 
     private static void send(InputMethodService service, String textBefore, boolean ahead) {
-        if (SystemClock.elapsedRealtime() < pausedUntilMs) return;
+        final long startedAt = SystemClock.elapsedRealtime();
+        if (startedAt < pausedUntilMs) return;
         sentLastMinute();
-        SENT_AT.addLast(SystemClock.elapsedRealtime());
+        SENT_AT.addLast(startedAt);
         IN_FLIGHT.add(textBefore);
-        if (!ahead) activeRequests++;
+        if (!ahead) ACTIVE.add(startedAt);
         final long session = SESSION.get();
         final Context appCtx = service.getApplicationContext();
         InputConnection ic = service.getCurrentInputConnection();
@@ -625,18 +696,18 @@ public final class GeniusBoardHook {
         EXECUTOR.execute(() -> {
             GeniusBoardClient.SuggestResult result = null;
             try {
-                result = GeniusBoardClient.suggest(appCtx, textBefore, textAfter,
-                        SuggestionStore.trailingWord(textBefore), "both", false, ScreenContext.forPrompt(appCtx));
+                result = GeniusBoardClient.suggest(
+                        appCtx, textBefore, textAfter, "both", false, ScreenContext.forPrompt(appCtx));
             } finally {
                 final GeniusBoardClient.SuggestResult res = result;
                 MAIN_HANDLER.post(() -> {
-                    if (!ahead) activeRequests--;
+                    if (!ahead) ACTIVE.remove(startedAt);
                     boolean sameSession = session == SESSION.get();
                     if (sameSession) IN_FLIGHT.remove(textBefore);
                     if (res != null && res.error != null && res.error.contains("HTTP 429")) {
                         pausedUntilMs = SystemClock.elapsedRealtime() + RATE_LIMIT_PAUSE_MS;
                     }
-                    if (res != null && ahead && !textBefore.equals(lastText)) {
+                    if (res != null && ahead && !lastText.startsWith(textBefore)) {
                         if (sameSession && res.ok) AHEAD.put(textBefore, new Ahead(res));
                     } else if (res != null) {
                         onSuggestions(service, session, model, textBefore, res);
@@ -690,7 +761,7 @@ public final class GeniusBoardHook {
         // Still the same text after waiting for the answer: a tap is likely next.
         if (live.equals(base)) {
             AHEAD.clear();
-            fetchAhead(service, live);
+            if (!live.isEmpty()) fetchAhead(service, live);
         }
     }
 
@@ -704,7 +775,7 @@ public final class GeniusBoardHook {
             used += undoAction.displayText.length();
         }
         if (!live.trim().isEmpty()) {
-            for (SuggestionStore.Pick pick : STORE.match(live, badge ? 2 : 0)) {
+            for (SuggestionStore.Pick pick : picks(service, live)) {
                 String label = badge ? "✦ " + pick.display : pick.display;
                 if (actions.size() == 3) break;
                 if (used > 0 && used + label.length() > SuggestionStore.BAR_CHARS) continue;
@@ -969,6 +1040,7 @@ public final class GeniusBoardHook {
 
     private static boolean isSensitiveField(EditorInfo info) {
         if (info == null) return false;
+        if (SecretFilter.isSecretHint(info.hintText) || SecretFilter.isSecretHint(info.label)) return true;
         int inputType = info.inputType;
         int klass = inputType & InputType.TYPE_MASK_CLASS;
         int variation = inputType & InputType.TYPE_MASK_VARIATION;
@@ -980,6 +1052,7 @@ public final class GeniusBoardHook {
                     || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
                     || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
                     || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                    || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
                     || variation == InputType.TYPE_TEXT_VARIATION_URI) {
                 return true;
             }

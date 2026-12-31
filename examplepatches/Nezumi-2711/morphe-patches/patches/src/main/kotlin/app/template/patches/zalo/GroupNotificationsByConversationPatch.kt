@@ -86,6 +86,8 @@ val groupNotificationsByConversationPatch = patch(
     description = "Shows every chat as its own notification instead of one shared \"Zalo\" bundle. Can be switched off in Nezumi Settings.",
     default = true,
 ) {
+    category("Notifications")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

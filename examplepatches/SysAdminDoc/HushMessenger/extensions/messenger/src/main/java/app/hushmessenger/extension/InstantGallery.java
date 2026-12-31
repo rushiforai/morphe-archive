@@ -90,14 +90,19 @@ public final class InstantGallery {
     /**
      * Asked at the top of the shutter's capture, with Messenger's photo operation already open. 1 holds the press for the
      * gallery and the capture never starts. 0 lets the camera take the photo as it always does.
+     *
+     * With the gallery button chosen (#427), only the press the button made goes to the gallery, and a press of the
+     * shutter itself is the camera's. The button's press never gets a 0: one that can't reach the gallery is dropped
+     * instead, so a tap on the gallery button never sends a photo from the camera.
      */
     public static int shutter(Object owner, Object operation) {
+        boolean button = InstantGalleryButton.takeArm();
         try {
             Press abandoned;
             synchronized (InstantGallery.class) {
-                if (!Settings.enabled(KEY)) {
+                if (!Settings.enabled(KEY) || (!button && InstantGalleryButton.chosen())) {
                     drop();
-                    return 0;
+                    return button ? stop(owner, operation) : 0;
                 }
                 abandoned = held;
                 held = null;
@@ -108,7 +113,7 @@ public final class InstantGallery {
             Intent screen = context == null ? null : screenIntent(context);
             if (screen == null) {
                 say(context, "gallery_missing");
-                return 0;
+                return button ? stop(owner, operation) : 0;
             }
             if (owner == null || operation == null || sender(owner.getClass(), operation) == null)
                 throw new IllegalStateException("Messenger's Instant sender is gone");
@@ -118,15 +123,36 @@ public final class InstantGallery {
             } catch (ActivityNotFoundException | SecurityException refused) {
                 synchronized (InstantGallery.class) { held = null; }
                 say(context, "gallery_missing");
-                return 0;
+                return button ? stop(owner, operation) : 0;
             }
-            Log.i(TAG, "instant_gallery: held the shutter before the camera's capture and opened the gallery");
+            Log.i(TAG, button ? "instant_gallery: held the gallery button's press of the shutter and opened the gallery"
+                : "instant_gallery: held the shutter before the camera's capture and opened the gallery");
             return 1;
         } catch (RuntimeException error) {
             synchronized (InstantGallery.class) { held = null; }
             Settings.hookFailedPrivately(KEY, "Couldn't open the gallery for an Instant", error);
-            return 0;
+            return button ? stop(owner, operation) : 0;
         }
+    }
+
+    /**
+     * The gallery button's press when the gallery can't take it: 1, so the camera never starts, and the operation is
+     * dropped through Messenger's own catch, as a back-out from the gallery is. Without a sender to drop it through, the
+     * press stays held, which keeps the camera's preview frame from going out for it when the camera closes.
+     */
+    private static int stop(Object owner, Object operation) {
+        try {
+            if (owner == null || operation == null) return 1;
+            Press press = new Press(owner, operation);
+            if (sender(owner.getClass(), operation) != null) {
+                main.execute(() -> cancel(press));
+            } else {
+                synchronized (InstantGallery.class) { held = press; }
+            }
+        } catch (RuntimeException | LinkageError error) {
+            Settings.hookFailedPrivately(KEY, "Couldn't drop the gallery button's press", error);
+        }
+        return 1;
     }
 
     /**
@@ -352,7 +378,7 @@ public final class InstantGallery {
         return shaped;
     }
 
-    private static void say(Context context, String message) {
+    static void say(Context context, String message) {
         if (context == null) return;
         MAIN.post(() -> Toast.makeText(context, new SettingsText(context).get(message), Toast.LENGTH_LONG).show());
     }

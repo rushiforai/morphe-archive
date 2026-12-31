@@ -501,6 +501,47 @@ public class MessageLogTest {
         assertFalse(MessageLog.entries().get(0).unsent);
     }
 
+    /**
+     * #377: a muted chat's message, or one whose notification Android blocked, has no notification for Messenger to take
+     * back, so the unsend never reaches the recaller. The notification manager hands it over as it comes in instead.
+     */
+    @Test public void anUnsendWithNoNotificationShowingIsMarkedOnceFromTheNotificationManager() throws Exception {
+        java.util.function.Consumer<Runnable> markLater = MessageLog.markLater;
+        MessageLog.markLater = Runnable::run;
+        try {
+            MessageLog.storeNow("in the muted group", "GROUP:77", "mid.q1");
+            MessageLog.storeNow("still here", "GROUP:77", "mid.q2");
+            assertTrue("The log alone brings unsends in", Settings.watchNewMessages());
+            assertFalse("Log chats that don't notify stays off", Settings.logQuietChats());
+            Settings.unsentNotified("mid.q1");
+            List<MessageLog.Entry> entries = MessageLog.entries();
+            assertFalse(entries.get(0).unsent);
+            assertTrue(entries.get(1).unsent);
+            // The recaller a moment later is the same unsend and leaves it be.
+            assertTrue(MessageLog.markedLately("mid.q1", android.os.SystemClock.elapsedRealtime()));
+            assertFalse("A later unsend of the same id counts again",
+                MessageLog.markedLately("mid.q1", android.os.SystemClock.elapsedRealtime() + MessageLog.MARK_WINDOW_MS + 1));
+            assertTrue(Settings.hookErrors.isEmpty());
+        } finally {
+            MessageLog.markLater = markLater;
+        }
+    }
+
+    @Test public void unsendsAreLeftAloneWhileTheLogIsOff() throws Exception {
+        java.util.function.Consumer<Runnable> markLater = MessageLog.markLater;
+        MessageLog.markLater = Runnable::run;
+        try {
+            MessageLog.storeNow("in the muted group", "GROUP:77", "mid.q3");
+            Settings.preferences.edit().putBoolean("message_log", false).commit();
+            assertFalse(Settings.watchNewMessages());
+            Settings.unsentNotified("mid.q3");
+            Settings.preferences.edit().putBoolean("message_log", true).commit();
+            assertFalse(MessageLog.entries().get(0).unsent);
+        } finally {
+            MessageLog.markLater = markLater;
+        }
+    }
+
     @Test public void anUnsendBeforeTheWriteMarksTheQueuedMessage() throws Exception {
         assertTrue(MessageLog.queue("quick one", "ONE_TO_ONE:1:2", "mid.3"));
         assertTrue(MessageLog.markNow("mid.3", null, null));

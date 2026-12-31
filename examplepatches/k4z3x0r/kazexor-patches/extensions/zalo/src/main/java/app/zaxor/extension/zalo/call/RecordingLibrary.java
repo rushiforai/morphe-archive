@@ -262,6 +262,7 @@ public final class RecordingLibrary {
 
     /** Called by {@code ChatInfoRows} when {@code CallRecordingPatch} is applied. */
     public static void registerChatInfoRows() {
+        registerMessageMenu();
         ChatInfoRows.register(new ChatInfoRows.Feature() {
             @Override public Patch patch() { return Patch.CALL_RECORDING; }
             @Override public int[] ids() { return new int[] { CHAT_INFO_ROW_ID }; }
@@ -289,6 +290,48 @@ public final class RecordingLibrary {
             public boolean onClick(int id, ChatInfoRows.Chat chat) {
                 showForConversation(null, chat.uid, chat.name());
                 return false;
+            }
+        });
+    }
+
+    private static volatile boolean messageMenuRegistered;
+
+    /** Adds a "Play call recordings" entry to the message long-press menu when recordings exist for the chat. */
+    public static void registerMessageMenu() {
+        if (messageMenuRegistered) return;
+        messageMenuRegistered = true;
+        MessageMenuRegistry.register(new MessageMenuRegistry.Contributor() {
+            private static final int PLAY_RECORDING_MENU_ID = 0x7a78_0201;
+
+            @Override
+            public void appendItems(List<Object> items, Object menuView, Context context, Object message, Object chatSession) {
+                Context ctx = context != null ? context : ZaloEnv.appContext(Patch.CALL_RECORDING);
+                if (!isCallRecordingEnabled(ctx)) return;
+                String convId = MessageMenuRegistry.extractSessionConvId(chatSession);
+                if (convId == null || convId.isEmpty()) return;
+                if (CallRecordingIndex.countForConversationCached(ctx, convId, null) <= 0) return;
+                boolean vi = ZaloEnv.isVietnamese(Patch.CALL_RECORDING, ctx);
+                int icon = MessageMenuRegistry.resolveDrawableId(ctx, "zds_ic_call_line_24", "zds_ic_mic_line_24");
+                try {
+                    Object item = MessageMenuRegistry.createItem(
+                        menuView,
+                        PLAY_RECORDING_MENU_ID,
+                        vi ? "Nghe ghi âm cuộc gọi" : "Play call recordings",
+                        icon
+                    );
+                    if (item != null) items.add(item);
+                } catch (Throwable err) {
+                    ZaxorLog.swallowedOnce(Patch.CALL_RECORDING, "RecordingLibrary", "createItem failed", err);
+                }
+            }
+
+            @Override
+            public boolean handleClick(int itemId, Object menuView, Context context, Object message, Object chatSession) {
+                if (itemId != PLAY_RECORDING_MENU_ID) return false;
+                String convId = MessageMenuRegistry.extractSessionConvId(chatSession);
+                if (convId == null || convId.isEmpty()) return false;
+                showForConversation(context, convId, null);
+                return true;
             }
         });
     }

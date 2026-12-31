@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-27T09:10:49",
-  "description": "## [1.2.0](https://github.com/taee0/ForgePatches/compare/v1.1.0...v1.2.0) (2026-12-27)\n\n### ✨ New Features\n\n* add AttaPoll local VPN patch ([d8f43d4](https://github.com/taee0/ForgePatches/commit/d8f43d47ea08cfa606a97dfa76a5ac7d62a1eb79))",
-  "download_url": "https://github.com/taee0/ForgePatches/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "created_at": "2026-12-30T20:09:04",
+  "description": "Add confirmed Redact local patches alongside the existing ForgePatches patches.",
+  "download_url": "https://github.com/taee0/ForgePatches/releases/download/v1.3.0/patches-1.3.0.mpp",
   "signature_download_url": "",
-  "version": "1.2.0"
+  "version": "1.3.0"
 }

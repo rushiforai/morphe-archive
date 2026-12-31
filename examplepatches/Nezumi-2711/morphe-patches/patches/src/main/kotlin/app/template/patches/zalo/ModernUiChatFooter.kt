@@ -130,7 +130,7 @@ internal fun hookFooter(row: List<MutableMethod>): List<MutableMethod> {
         return-void
         """,
     )
-    return listOf(bind, rebind, status, measure, draw) + hookChipSpacing(row) + hookQuickReact(row)
+    return listOf(bind, rebind, status, measure, draw)
 }
 
 /**
@@ -145,7 +145,7 @@ internal fun hookFooter(row: List<MutableMethod>): List<MutableMethod> {
  * extension answers false for a modern row without reactions, so such a row reserves nothing: `y` stays 0, which
  * also makes `l1` skip the chip. `w5` itself is untouched (touch handling reads it).
  */
-private fun hookChipSpacing(row: List<MutableMethod>): List<MutableMethod> {
+internal fun hookChipSpacing(row: List<MutableMethod>): List<MutableMethod> {
     val measure = row.filter { it.name == "C1" && it.parameterTypes.size == 1 && it.returnType == it.parameterTypes[0].toString() }
     check(measure.size == 1) { "ChatRow.C1: expected one method, found ${measure.size}" }
     val layout = row.one("l1", listOf("I", "Z"), "V")
@@ -185,7 +185,7 @@ private const val REACTION_BAR = "Lff4;"
  * The quick-react heart is `ff4.n`, a field with three writers: the default `true` in the constructor and the
  * `n = z` store at the end of `ff4.j(int, ArrayList)`, which runs on every bind (`ChatRow.setupReaction`); `m26908f`
  * (layout of the control), draw, and the hit tests of `ChatRow` (`D0`, `getReactionRect`) only read it. Both writes
- * pass through the extension, which answers false in a modern chat, so no row ever has a heart: not before its
+ * pass through the extension, which answers false when a double tap reacts instead, so no row ever has a heart: not before its
  * first bind, and not in the reset path (`ChatRow` clears the chips and calls `f()`), because the flag is already
  * false then. The chip (emoji and count) is a separate part of the control and keeps drawing and its tap.
  * `ff4` holds its `Context` (`m`) but no row, so Modern UI being on is read from the context's pref; the
@@ -193,7 +193,7 @@ private const val REACTION_BAR = "Lff4;"
  *
  * The store in `j` is a branch target (two `if`s skip to it), so it is replaced by the call and re-added behind it.
  */
-private fun hookQuickReact(row: List<MutableMethod>): List<MutableMethod> {
+internal fun hookQuickReact(): List<MutableMethod> {
     val methods = mutableClassDefBy(REACTION_BAR).methods.toList()
     val constructor = methods.single { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, "Lef4;") }
     val bind = methods.one("j", listOf("I", "Ljava/util/ArrayList;"), "V")
@@ -306,7 +306,8 @@ private object BubbleTapFingerprint : Fingerprint(
 /**
  * `p6c.D0(ChatRow)`: a tap on a bubble. Plain text (types 0, 3, 4, 19) ends in `fr4.O(fr4, row)`, Zalo's select
  * bubble, after the multi-select and chat-mode checks; the first `fr4.O` call (the inline video row) is not
- * touched. The extension takes the tap (reveal the time) and the select bubble is skipped. v0 is not read after
+ * touched. The extension takes the tap (reveal the time, or wait for a second tap that reacts) and the select bubble is
+ * skipped; on a stock row it calls `fr4.O` itself once no second tap came. v0 is not read after
  * that call on any path (it only returns), so it holds the answer.
  */
 internal fun hookBubbleTap(): List<MutableMethod> {
@@ -324,7 +325,7 @@ internal fun hookBubbleTap(): List<MutableMethod> {
     val index = select.last()
     val original = call as FiveRegisterInstruction
     val done = method.getInstruction(index + 1)
-    method.replaceInstruction(index, "invoke-static {v${original.registerD}}, $MODERN_FOOTER->onBubbleTap($VIEW)Z")
+    method.replaceInstruction(index, "invoke-static {v${original.registerC}, v${original.registerD}}, $MODERN_FOOTER->onBubbleTap(Ljava/lang/Object;$VIEW)Z")
     method.addInstructionsWithLabels(index + 1, """
         move-result v0
         if-nez v0, :taken

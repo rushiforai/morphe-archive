@@ -24,6 +24,9 @@ import java.util.regex.Pattern;
  * buffer ("Fatal signal" from libc in the crashing process, then crash_dump's tombstone lines tagged
  * DEBUG), where the next start finds them. Logcat on the head unit is short and lost with a restart,
  * so what was not read in time is gone. Plain Java, so it can be checked off the device.
+ * <p>
+ * A BYD car's own library writes into Maps' log too, as errors, and may repeat what the head-up display and the cluster are
+ * given, such as a road's name: of its lines only the words of its code stay ({@link #codeWords}).
  */
 final class ReportLogcat {
     static final int CRASH_TAIL_LINES = 300, CRASH_TAIL_BYTES = 24 * 1024, NATIVE_LINES = 250, MAX_LINE_CHARS = 1024;
@@ -44,6 +47,11 @@ final class ReportLogcat {
     private static final Pattern TOMBSTONE_THREAD = Pattern.compile("name: (.*?)\\s+>>> ");
     // Numbers in a message, so "Invalid ID 0x0000002a." and "Invalid ID 0x00000028." count as one message.
     private static final Pattern NUMBERS = Pattern.compile("0x[0-9a-fA-F]+|\\d+");
+    // "TS.SETTINGS.SERVICE", "AbsTsMyCar", "BYDAutoDeviceManager"; not our own tags.
+    private static final Pattern CAR_TAG = Pattern.compile("^(?!Morphe).*(?:TS\\.|CAR\\.|AbsTs|BYD|[Ww]hud|Cluster|Instrument|Settings?Manager).*");
+    private static final Pattern CODE_WORD = Pattern.compile("(?:[a-z][a-z0-9]*[A-Z]\\w*"
+            + "|\\w+(?:Manager|Impl|Service|Device|Callback|Listener|Exception|Error|Connection)"
+            + "|is|null|not|no|true|false|enter|exit|construct(?:or)?|execute|fail(?:ed)?|error|success|connected|disconnected)[:!,.=]*");
 
     private ReportLogcat() {
     }
@@ -152,6 +160,7 @@ final class ReportLogcat {
             char level = match.group(1).charAt(0);
             if (level != 'W' && level != 'E' && level != 'F' && level != 'A') continue;
             if (match.group(2).equals("AndroidRuntime")) continue;
+            if (CAR_TAG.matcher(match.group(2)).matches()) line = line.substring(0, match.end()) + codeWords(line.substring(match.end()));
             String key = level + match.group(2) + '\u0000' + NUMBERS.matcher(line.substring(match.end())).replaceAll("#");
             Integer at = seen.get(key);
             if (at != null) {
@@ -171,6 +180,18 @@ final class ReportLogcat {
             kept.add(0, line);
         }
         return kept;
+    }
+
+    /** "WhudSettingManagerImpl setNameNextRoad name: Rama IV" stays as "WhudSettingManagerImpl setNameNextRoad …". */
+    static String codeWords(String message) {
+        StringBuilder kept = new StringBuilder();
+        boolean cut = false;
+        for (String word : message.trim().split("\\s+")) {
+            boolean code = CODE_WORD.matcher(word).matches();
+            if (code || !cut) kept.append(kept.length() > 0 ? " " : "").append(code ? word : "…");
+            cut = !code;
+        }
+        return kept.toString();
     }
 
     static List<Entry> parseEpoch(List<String> raw) {

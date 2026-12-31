@@ -1,6 +1,11 @@
 package io.github.sabopura.violatv.targets
 
 import io.github.sabopura.violatv.hooks.assemble
+import app.morphe.patcher.patch.PatchException
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.assertFalse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -199,5 +204,64 @@ class CallsTest {
         assertEquals("Lba6;->a:Ltv/twitch/android/models/Tuid;", fieldAfter(", username=", helpers))
         // Nor is a method the patch can't read.
         assertEquals("Lba6;->a:Ltv/twitch/android/models/Tuid;", fieldAfter(", username=", emptyMap()))
+    }
+
+    @Test
+    fun `routing never takes the next callback arm for a continuation`() {
+        val route = assemble(
+            """
+            .class public LStart;
+            .super Ljava/lang/Object;
+            .method public route()V
+                .registers 1
+                return-void
+            .end method
+            """,
+        ).methods.single()
+        fun callback(tail: String, owner: String = "LCallback;", marker: String = "page_loaded_landing") = assemble(
+            """
+            .class public $owner
+            .super Ljava/lang/Object;
+            .method public invoke(LStart;)Ljava/lang/Object;
+                .registers 6
+                const-string v2, "$marker"
+                invoke-virtual {p1}, LStart;->route()V
+                $tail
+                invoke-virtual {p1}, LStart;->route()V
+                $tail
+            .end method
+            """,
+        ).methods.single()
+        fun sites(tail: String) = callback(tail).implementation!!.instructions.toList()
+        val inline = """
+            invoke-virtual {p1}, LStart;->stats()LStats;
+            move-result-object v0
+            iget-object v1, v0, LStats;->tracker:LTracker;
+            sget-object v3, LTracker;->key:Ljava/lang/Object;
+            new-instance v3, LFields;
+            invoke-direct {v3, v2}, LFields;-><init>(I)V
+            invoke-virtual {v1, v2, v3}, LTracker;->log(Ljava/lang/String;LFields;)V
+            iput-boolean v2, v0, LStats;->cold:Z
+            sget-object v3, LTrace;->a:LTrace;
+            invoke-virtual {v3}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+            return-object v0
+        """
+        val split = "invoke-virtual {p1}, LStart;->finishRoute()V\nreturn-object v0"
+        assertTrue(callsRoute(callback(inline), route))
+        assertFalse(callsRoute(route, route))
+        assertFalse(callsRoute(callback(split, "Lio/github/sabopura/violatv/Callback;"), route))
+        assertNull(routingContinuation(route, listOf(sites(inline))))
+        assertEquals("finishRoute", routingContinuation(route, listOf(sites(split)))!!.name)
+        for (bad in listOf(
+            emptyList(), listOf(sites(split), sites(inline)),
+            listOf(callback(inline, marker = "unrelated").implementation!!.instructions.toList()),
+            listOf(sites(inline.replace("iput-boolean", "iput"))),
+            listOf(sites(split.replace("finishRoute", "route"))),
+            listOf(sites(split.replace("invoke-virtual", "invoke-direct"))),
+            listOf(sites(split.replace("LStart;", "LOther;"))),
+            listOf(sites(split.replace("()V", "(I)V"))),
+            listOf(sites(split.replace("{p1}", "{v0}"))),
+            listOf(sites("return-object v0")),
+        )) assertFailsWith<PatchException> { routingContinuation(route, bad) }
     }
 }

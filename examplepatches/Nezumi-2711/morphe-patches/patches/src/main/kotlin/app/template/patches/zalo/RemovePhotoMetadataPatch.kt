@@ -38,6 +38,8 @@ val removePhotoMetadataPatch = patch(
         "image itself is not changed. Photos sent as files are left alone.",
     default = true,
 ) {
+    category("Privacy & security")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

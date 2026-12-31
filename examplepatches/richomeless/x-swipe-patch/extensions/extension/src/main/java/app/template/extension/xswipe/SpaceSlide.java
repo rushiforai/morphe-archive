@@ -12,7 +12,9 @@ import java.util.Map;
 
 /**
  * Slides Spaces participant avatars to their new place instead of letting them jump.
- * Compose is reached by reflection; the obfuscated names are for X 12.53.0-prod.01.
+ * Compose is reached by reflection. Participant fields h/a are the same in
+ * X 12.53.0-prod.01 and 12.54.3-prod.01; compose names that moved have
+ * fallbacks below, each absent in the other version.
  */
 public final class SpaceSlide {
     private static final String TAG = "XSpaceSlide";
@@ -61,7 +63,15 @@ public final class SpaceSlide {
             Object result = loader.loadClass("androidx.compose.ui.layout.n")
                     .getMethod("t", modifierClass, function)
                     .invoke(null, modifier, entry.positioned);
-            return loader.loadClass("androidx.compose.ui.graphics.n0")
+            // Modifier.graphicsLayer: ui/graphics/n0.u in 12.53, m0.u in 12.54.3.
+            Class<?> graphics;
+            try {
+                graphics = loader.loadClass("androidx.compose.ui.graphics.n0");
+                graphics.getMethod("u", modifierClass, function);
+            } catch (NoSuchMethodException e) {
+                graphics = loader.loadClass("androidx.compose.ui.graphics.m0");
+            }
+            return graphics
                     .getMethod("u", modifierClass, function)
                     .invoke(null, result, entry.layer);
         } catch (Throwable t) {
@@ -72,21 +82,45 @@ public final class SpaceSlide {
 
     private static Entry create(ClassLoader loader) throws Exception {
         final Entry e = new Entry();
-        Method stateOf = loader.loadClass("androidx.compose.runtime.i").getMethod("y", Object.class);
+        // mutableStateOf: runtime/i.y(Object) in 12.53, i.A(Object) in 12.54.3.
+        Method stateOf;
+        try {
+            stateOf = loader.loadClass("androidx.compose.runtime.i").getMethod("y", Object.class);
+        } catch (NoSuchMethodException ex) {
+            stateOf = loader.loadClass("androidx.compose.runtime.i").getMethod("A", Object.class);
+        }
         e.stateX = stateOf.invoke(null, 0f);
         e.stateY = stateOf.invoke(null, 0f);
         e.positioned = function(loader, coordinates -> moved(e, coordinates));
         e.layer = function(loader, scope -> {
             // Reading the states here is what makes Compose redraw on every animation step.
-            call(scope, "z", float.class, call(e.stateX, "getValue"));
+            // setTranslationX: z(float) in 12.53, y(float) in 12.54.3.
+            // setTranslationY is A(float) in both.
+            try {
+                call(scope, "z", float.class, call(e.stateX, "getValue"));
+            } catch (NoSuchMethodException ex) {
+                call(scope, "y", float.class, call(e.stateX, "getValue"));
+            }
             call(scope, "A", float.class, call(e.stateY, "getValue"));
         });
         return e;
     }
 
     private static void moved(Entry e, Object coordinates) throws Exception {
-        long position = (Long) call(coordinates, "c0", long.class, 0L);
-        long size = (Long) call(coordinates, "f");
+        // LayoutCoordinates: localToRoot c0(long) / size f() in 12.53,
+        // d0(long) / g() in 12.54.3 (identical bodies in the impl class).
+        long position;
+        try {
+            position = (Long) call(coordinates, "c0", long.class, 0L);
+        } catch (NoSuchMethodException ex) {
+            position = (Long) call(coordinates, "d0", long.class, 0L);
+        }
+        long size;
+        try {
+            size = (Long) call(coordinates, "f");
+        } catch (NoSuchMethodException ex) {
+            size = (Long) call(coordinates, "g");
+        }
         float x = Float.intBitsToFloat((int) (position >> 32));
         float y = Float.intBitsToFloat((int) position);
         // A column change, or a new place in the list: scrolling and sheet drags are neither.

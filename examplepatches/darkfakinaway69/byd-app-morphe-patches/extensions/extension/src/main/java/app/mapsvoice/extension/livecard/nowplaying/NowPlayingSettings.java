@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.livecard.nowplaying;
 
+import static app.mapsvoice.words.Words.t;
+
 import app.mapsvoice.extension.livecard.MapCentre;
 import app.mapsvoice.extension.livecard.carinfo.CarInfo;
 import app.mapsvoice.extension.livecard.Order;
@@ -16,9 +18,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * BYD Settings → "Live cards". Settings for every card first (which apps' cards appear, size, tap to resize,
- * moving the map aside), then a page per app with that app's own settings (its Layouts, and lyrics for YouTube Music).
- * The card listens to all of them, so it changes at once.
+ * BYD Settings → "Live cards": the cards, each opening its own page. The music card (owner, 2026-12-30: one for every music
+ * app, no longer one for YouTube Music and one for Spotify): on or off, the permission it needs, and where the lyrics come
+ * from. The card listens to all of them, so it changes at once.
  */
 @SuppressWarnings("unused")
 public final class NowPlayingSettings {
@@ -32,7 +34,7 @@ public final class NowPlayingSettings {
     // Injection points: the row's title, subtitle and click action.
 
     public static String getSettingsTitle(Context context) {
-        return TITLE;
+        return t(TITLE);
     }
 
     public static String getSettingsSummary(Context context) {
@@ -64,12 +66,11 @@ public final class NowPlayingSettings {
     public static void addRows(Activity host, List<SettingsPage.Row> rows) {
         final SharedPreferences preferences = prefs(host);
         rows.add(SettingsPage.Row.header("Cards"));
-        List<String> order = LiveApps.order(preferences);
-        for (int i = 0; i < order.size(); i++) {
-            final String card = order.get(i);
-            rows.add(SettingsPage.Row.open(LiveApps.label(card),
-                    preferences.getBoolean(LiveApps.key(card), false) ? "Shown" : "Not shown",
-                    () -> openCard(host, card)));
+        for (final String card : LiveApps.order(preferences)) {
+            boolean car = CarInfo.KEY.equals(card);
+            boolean on = car ? preferences.getBoolean(CarInfo.KEY, false) : LiveApps.musicOn(preferences);
+            rows.add(SettingsPage.Row.open(car ? CarInfo.TITLE : LiveApps.MUSIC_TITLE, !on ? "Not shown"
+                    : car || MusicAccess.given(host) ? "Shown" : "Shown. Radio and unpatched music apps need ADB access", () -> openCard(host, card)));
         }
         rows.add(SettingsPage.Row.note("Tap a card for its settings."));
     }
@@ -77,89 +78,85 @@ public final class NowPlayingSettings {
     /** One card's page: shown or not first, then its own settings. */
     private static void openCard(Activity host, String card) {
         final SharedPreferences preferences = prefs(host);
-        final SettingsPage.Page[] page = new SettingsPage.Page[1];
-        page[0] = SettingsPage.open(host, null, LiveApps.label(card), () -> {
-            List<SettingsPage.Row> rows = new ArrayList<>();
-            boolean car = CarInfo.KEY.equals(card);
-            rows.add(SettingsPage.Row.toggle("Show this card",
-                    car ? "Battery, fuel and more (needs BYD Destroyer Services)" : LiveApps.description(card),
-                    preferences.getBoolean(LiveApps.key(card), false),
-                    value -> preferences.edit().putBoolean(LiveApps.key(card), value).apply()));
-            if (car) {
+        if (CarInfo.KEY.equals(card)) {
+            SettingsPage.open(host, null, CarInfo.TITLE, () -> {
+                List<SettingsPage.Row> rows = new ArrayList<>();
+                rows.add(SettingsPage.Row.toggle("Show this card", "Battery, fuel and more (needs BYD Destroyer Services)",
+                        preferences.getBoolean(CarInfo.KEY, false),
+                        value -> preferences.edit().putBoolean(CarInfo.KEY, value).apply()));
                 rows.add(SettingsPage.Row.open("Appearance", "Car model", () -> {
                     Typeface font = MapsFont.mapsFont(host);
                     CarInfoSettings.open(host, preferences, MapsFont.weighted(font, MapsFont.REGULAR),
                             MapsFont.weighted(font, MapsFont.MEDIUM));
                 }));
                 return rows;
-            }
-            addAppRows(host, preferences, card, rows, () -> { if (page[0] != null) page[0].refresh(); });
-            if (LiveApps.YOUTUBE_MUSIC.equals(card)) {
-                rows.add(SettingsPage.Row.header("Lyrics"));
-                String source = Lyrics.source(preferences);
-                int chosen = 0;
-                String[] labels = new String[Lyrics.SOURCES.length];
-                for (int i = 0; i < labels.length; i++) {
-                    labels[i] = Lyrics.label(Lyrics.SOURCES[i]).replace(" lyrics", "");
-                    if (Lyrics.SOURCES[i].equals(source)) chosen = i;
-                }
-                rows.add(SettingsPage.Row.segmented("From", Lyrics.description(source).split(": ", 2)[1], labels, chosen,
-                        which -> preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply()));
-            } else if (LiveApps.SPOTIFY.equals(card)) {
-                rows.add(SettingsPage.Row.header("Lyrics"));
-                rows.add(SettingsPage.Row.info("From Spotify",
-                        "Uses Spotify's own lyrics when available. Songs without lyrics stay at 1/3."));
-            }
+            });
+            return;
+        }
+        final SettingsPage.Page[] page = new SettingsPage.Page[1];
+        final Runnable refresh = () -> { if (page[0] != null) page[0].refresh(); };
+        page[0] = SettingsPage.open(host, null, LiveApps.MUSIC_TITLE, () -> {
+            List<SettingsPage.Row> rows = new ArrayList<>();
+            rows.add(SettingsPage.Row.toggle("Show this card", "The song or radio station playing, with its buttons and lyrics",
+                    LiveApps.musicOn(preferences), value -> {
+                        LiveApps.setMusic(preferences, value);
+                        // Whether the music apps are patched is known once they answered. Never asks for access by itself (owner).
+                        if (value) host.getWindow().getDecorView().postDelayed(refresh, 1_500);
+                    }));
+            addAccessRows(host, rows, refresh);
+            addLyricsRows(host, preferences, rows);
             return rows;
         });
     }
 
-    /**
-     * A music card's "App" group (owner, 2026-12-19): which installed copy of YouTube Music or Spotify the card uses,
-     * each with its package name. With one copy it is only shown; with several, Automatic or one of them.
-     */
-    private static void addAppRows(Activity host, SharedPreferences preferences, String card, List<SettingsPage.Row> rows,
-                                   Runnable refresh) {
-        rows.add(SettingsPage.Row.header("App"));
-        String label = LiveApps.label(card);
-        String[] option = NowPlaying.musicApps();
-        if (option.length > 0) {
-            rows.add(SettingsPage.Row.info("Set by the patch", "The Music apps patch option chooses the apps: "
-                    + String.join(", ", option)));
+    /** What the card can follow: patched music apps as they are; the radio and unpatched ones with ADB access (owner, 2026-12-30). */
+    private static void addAccessRows(Activity host, List<SettingsPage.Row> rows, Runnable refresh) {
+        boolean given = MusicAccess.given(host), blocked = given && NowPlaying.musicAccessBlocked();
+        boolean sees = given && !blocked;
+        rows.add(SettingsPage.Row.header("Radio and music apps"));
+        rows.add(SettingsPage.Row.info("Radio", sees ? "Works" : blocked ? "Doesn't work on this head unit" : "Needs ADB access"));
+        Boolean youTube = NowPlaying.musicAppPatched(MusicApps.YOUTUBE_MUSIC), spotify = NowPlaying.musicAppPatched(MusicApps.SPOTIFY);
+        rows.add(SettingsPage.Row.info("YouTube Music", Boolean.TRUE.equals(youTube) ? "Patched: works without ADB access"
+                : sees ? "Works, with lyrics"
+                : Boolean.FALSE.equals(youTube) ? "Not patched: needs ADB access"
+                : "Unpatched YouTube Music needs ADB access. Patched works without it"));
+        rows.add(SettingsPage.Row.info("Spotify", Boolean.TRUE.equals(spotify) ? "Patched: works without ADB access, with lyrics"
+                : Boolean.FALSE.equals(spotify) ? sees ? "Not patched: has no lyrics, and some buttons may not work. Best patched"
+                        : "Not patched: needs ADB access, has no lyrics, and some buttons may not work. Best patched"
+                : sees ? "Unpatched Spotify: has no lyrics, and some buttons may not work. Best patched"
+                        : "Unpatched Spotify: needs ADB access, has no lyrics, and some buttons may not work. Best patched"));
+        rows.add(SettingsPage.Row.note("Patched: with the patch Live card: Now playing support."));
+        rows.add(SettingsPage.Row.header("ADB access"));
+        String[] only = NowPlaying.musicApps();
+        if (blocked) {
+            rows.add(SettingsPage.Row.info("Blocked by this head unit", "Only patched music apps work"));
+        } else if (given) {
+            rows.add(SettingsPage.Row.info("Allowed", only.length == 0 ? "The card follows the radio and any music app"
+                    : t("Limited by the Music apps patch option to: {0}", String.join(", ", only))));
+        } else {
+            rows.add(SettingsPage.Row.open("Allow ADB access", "Needed for Radio, and for YouTube Music and Spotify when not patched",
+                    () -> MusicAccessPrompt.ask(host, refresh)));
+        }
+    }
+
+    /** Where YouTube Music's lyrics come from: a choice only when it is patched, as it then sends Third-party lyrics too. */
+    private static void addLyricsRows(Activity host, SharedPreferences preferences, List<SettingsPage.Row> rows) {
+        if (!NowPlaying.lyricsEnabled()) {
+            rows.add(SettingsPage.Row.header("Lyrics"));
+            rows.add(SettingsPage.Row.info("Off", "Turned off by the Lyrics patch option"));
             return;
         }
-        List<MusicApps.Copy> copies = MusicApps.copies(host, MusicApps.players(host), card);
-        if (copies.isEmpty()) {
-            rows.add(SettingsPage.Row.info(label + " not found", "Install " + label
-                    + " patched with Live card: Now playing support. Any package name works"));
-            return;
+        if (!Boolean.TRUE.equals(NowPlaying.musicAppPatched(MusicApps.YOUTUBE_MUSIC))) return;
+        rows.add(SettingsPage.Row.header("Lyrics"));
+        String source = Lyrics.source(preferences);
+        int chosen = 0;
+        String[] labels = new String[Lyrics.SOURCES.length];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = Lyrics.label(Lyrics.SOURCES[i]);
+            if (Lyrics.SOURCES[i].equals(source)) chosen = i;
         }
-        if (copies.size() == 1) {
-            MusicApps.Copy only = copies.get(0);
-            rows.add(SettingsPage.Row.info(only.title(), only.pkg));
-            return;
-        }
-        String picked = MusicApps.chosen(preferences, card);
-        MusicApps.Copy used = MusicApps.used(preferences, card, copies);
-        boolean pickedThere = false;
-        for (MusicApps.Copy c : copies) if (c.pkg.equals(picked)) pickedThere = true;
-        boolean automatic = !pickedThere;
-        MusicApps.Copy auto = copies.get(0);
-        rows.add(SettingsPage.Row.choice("Automatic",
-                (picked != null && !pickedThere ? picked + " isn't installed. " : "") + "Uses " + auto.pkg,
-                automatic, () -> {
-                    MusicApps.choose(preferences, card, null);
-                    refresh.run();
-                }));
-        for (MusicApps.Copy c : copies) {
-            rows.add(SettingsPage.Row.choice(c.title(), c.pkg + (MusicApps.isStock(c.pkg) ? " · not renamed" : ""),
-                    !automatic && c == used, () -> {
-                        MusicApps.choose(preferences, card, c.pkg);
-                        refresh.run();
-                    }));
-        }
-        rows.add(SettingsPage.Row.note(copies.size() + " copies of " + label + " are installed. Automatic uses a renamed "
-                + "(patched) one before the original, the newest version first."));
+        rows.add(SettingsPage.Row.segmented("YouTube Music", Lyrics.description(source), labels, chosen,
+                which -> preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply()));
     }
 
     /** Tap-to-resize is always on (the toggle was removed from Settings). */
@@ -202,96 +199,56 @@ public final class NowPlayingSettings {
         }
 
         static String label(String source) {
-            return YOUTUBE.equals(source) ? "YouTube Music" : THIRD_PARTY.equals(source) ? "Third-party lyrics"
+            return YOUTUBE.equals(source) ? "YouTube Music" : THIRD_PARTY.equals(source) ? "Third-party"
                     : "Best available";
         }
 
         static String description(String source) {
-            return YOUTUBE.equals(source) ? "YouTube Music: the lyrics YouTube Music shows"
-                    : THIRD_PARTY.equals(source) ? "Third-party lyrics: from Morphe's Third-party lyrics only"
-                    : "Best available: Third-party lyrics, else YouTube Music's";
+            return YOUTUBE.equals(source) ? "the lyrics YouTube Music shows"
+                    : THIRD_PARTY.equals(source) ? "from Morphe's Third-party lyrics only"
+                    : "Third-party lyrics, else YouTube Music's";
         }
     }
 
-    /** The apps that have a Live card, and which of them may appear (kept in the card's preferences). */
+    /** The Live cards: the music card and Car info (kept in the card's preferences). */
     static final class LiveApps {
-        static final String YOUTUBE_MUSIC = "youtube_music", SPOTIFY = "spotify";
-        static final String[] ALL = {YOUTUBE_MUSIC, SPOTIFY};
-        static final String KEY_PREFIX = "card_shown_";
-        /** The order of the cards (see {@link Order}): the ids of the apps, and Car info's key. */
+        /** The music card, in {@link #ORDER_KEY}. */
+        static final String MUSIC = "music", MUSIC_TITLE = "Now playing";
+        static final String MUSIC_KEY = "card_shown_music";
+        /** The order of the cards (see {@link Order}): {@link #MUSIC}, and Car info's key. */
         static final String ORDER_KEY = "cards_order";
+        /** Until 1.5.3-dev.3 each music app had a card of its own, with these ids: in the order, and after "card_shown_". */
+        private static final String[] OLD_CARDS = {MusicApps.YOUTUBE_MUSIC, MusicApps.SPOTIFY};
 
         private LiveApps() {
         }
 
-        /** Every card in the order chosen; until then the music apps (as in the patch option), then Car info. */
+        /** Every card in the order chosen; until then the music, then Car info. */
         static List<String> order(SharedPreferences preferences) {
             List<String> all = new ArrayList<>();
-            for (String pkg : NowPlaying.musicApps()) {
-                String app = of(pkg);
-                if (app != null && !all.contains(app)) all.add(app);
-            }
-            for (String app : ALL) if (!all.contains(app)) all.add(app);
+            all.add(MUSIC);
             if (CarInfo.patched()) all.add(CarInfo.KEY);
-            return Order.of(preferences.getString(ORDER_KEY, null), all);
+            String saved = preferences.getString(ORDER_KEY, null);
+            if (saved != null) for (String old : OLD_CARDS) saved = saved.replace(old, MUSIC);   // the first one counts
+            return Order.of(saved, all);
         }
 
-        /** The preference that turns [card] on. */
-        static String key(String card) {
-            return CarInfo.KEY.equals(card) ? card : KEY_PREFIX + card;
-        }
-
-        /** The app a music app's package is: YouTube Music or Spotify under any name ({@link MusicApps}), else null. */
-        static String of(String pkg) {
-            return MusicApps.of(pkg);
-        }
-
-        /**
-         * Whether [app]'s card is on. Off until turned on in Settings → Live cards → Cards shown (1.16.28): Maps doesn't
-         * look for an app, or connect to it, until its card is on.
-         */
-        static boolean on(SharedPreferences preferences, String app) {
-            return preferences.getBoolean(KEY_PREFIX + app, false);
-        }
-
-        /** Whether any app's card is on. */
-        static boolean anyOn(SharedPreferences preferences) {
-            for (String a : ALL) if (on(preferences, a)) return true;
+        /** Whether the music card is on. Off until turned on: Maps doesn't look for a player before that. */
+        static boolean musicOn(SharedPreferences preferences) {
+            if (preferences.contains(MUSIC_KEY)) return preferences.getBoolean(MUSIC_KEY, false);
+            for (String old : OLD_CARDS) if (preferences.getBoolean("card_shown_" + old, false)) return true;
             return false;
         }
 
-        /** Whether a music app's card may appear (apps without a Live card of their own: always). */
-        static boolean shown(SharedPreferences preferences, String pkg) {
-            String app = of(pkg);
-            return app == null || on(preferences, app);
-        }
-
-        /** Turns [app]'s card on or off (all can be off: then no card shows and no app is looked for). */
-        static void set(SharedPreferences preferences, String app, boolean on) {
-            preferences.edit().putBoolean(KEY_PREFIX + app, on).apply();
-        }
-
-        static String label(String app) {
-            return CarInfo.KEY.equals(app) ? CarInfo.TITLE : SPOTIFY.equals(app) ? "Spotify" : "YouTube Music";
-        }
-
-        static String description(String app) {
-            return SPOTIFY.equals(app) ? "Shows the song playing in Spotify"
-                    : "Shows the song playing in YouTube Music";
+        static void setMusic(SharedPreferences preferences, boolean on) {
+            preferences.edit().putBoolean(MUSIC_KEY, on).apply();
         }
 
         static String summary(SharedPreferences preferences) {
-            StringBuilder text = new StringBuilder();
-            for (String a : ALL) {
-                if (!on(preferences, a)) continue;
-                if (text.length() > 0) text.append(", ");
-                text.append(label(a));
-            }
-            if (CarInfo.on(preferences)) {
-                if (text.length() > 0) text.append(", ");
-                text.append(CarInfo.TITLE);
-            }
-            return text.length() == 0 ? "None" : text.toString();
+            List<String> on = new ArrayList<>();
+            if (musicOn(preferences)) on.add(t(MUSIC_TITLE));
+            if (CarInfo.on(preferences)) on.add(t(CarInfo.TITLE));
+            return on.isEmpty() ? t("None") : String.join(", ", on);
         }
     }
 

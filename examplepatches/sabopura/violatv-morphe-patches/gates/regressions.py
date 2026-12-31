@@ -13,6 +13,7 @@ tests in a copy of gates/. Kotlin fixes (patches, registry) are undone in place,
 Gradle runs the guards. Run `./gradlew :extensions:extension:testDebugUnitTest` first: the Java runs use its classes.
 """
 import argparse
+import ast
 import concurrent.futures
 import json
 import os
@@ -47,7 +48,7 @@ def load(folder=SPECS):
 def problems(specs, root=ROOT):
     """What no longer fits: an undo whose text is not in the file exactly once, a guard test that does not exist,
     an entry without what the map needs. Empty when every entry still undoes its fix in today's code."""
-    found, ids = [], set()
+    found, ids, methods = [], set(), {}
     for spec in specs:
         sid = spec.get("id", "?")
         if sid in ids:
@@ -79,8 +80,17 @@ def problems(specs, root=ROOT):
             if change["find"] == change["replace"]:
                 found.append(f"{sid}: the undo changes nothing in {change['file']}")
         for guard in spec.get("guards", []):
-            if not guard_file(kind, guard, root).is_file():
+            file = guard_file(kind, guard, root)
+            name, separator, method = guard.partition("#")
+            if not file.is_file():
                 found.append(f"{sid}: no test {guard}")
+            elif separator:
+                if file not in methods:
+                    methods[file] = test_methods(file)
+                if kind == "gate-test" and "." in name:
+                    method = f"{name.partition('.')[2]}.{method}"
+                if method not in methods[file]:
+                    found.append(f"{sid}: no test {guard}")
     return found
 
 
@@ -93,6 +103,39 @@ def guard_file(kind, guard, root=ROOT):
     module, cls = name.split(":", 1)
     base = {"patches": "patches/src/test/kotlin", "registry": "registry/src/test/kotlin"}[module]
     return root / base / (cls.replace(".", "/") + ".kt")
+
+
+def test_methods(file):
+    """Read the test declarations used here without importing modules or running a build."""
+    source = file.read_text(encoding="utf-8")
+    if file.suffix == ".py":
+        names = set()
+        for cls in ast.parse(source, filename=str(file)).body:
+            if not isinstance(cls, ast.ClassDef) or not any(ast.unparse(b) in ("TestCase", "unittest.TestCase") for b in cls.bases):
+                continue
+            for fn in cls.body:
+                if isinstance(fn, ast.FunctionDef) and fn.name.startswith("test"):
+                    names.update((fn.name, f"{cls.name}.{fn.name}"))
+        return names
+
+    # Ignore commented-out tests and examples in string literals. Only count the named class's own @Test methods.
+    literals = r'//[^\n]*|/\*.*?\*/|""".*?"""|"(?:\\.|[^"\\])*"' + r"|'(?:\\.|[^'\\\n])'"
+    source = re.sub(literals, " ", source, flags=re.S)
+    cls = re.search(r"\bclass\s+" + re.escape(file.stem) + r"\b[^{]*\{", source)
+    if not cls:
+        return set()
+    signature = r"public\s+void\s+(\w+)" if file.suffix == ".java" else r"fun\s+(`[^`]+`|\w+)"
+    depth, names = 1, set()
+    for token in re.finditer(r"[{}]|@Test\s*(?:\([^)]*\)\s*)?" + signature + r"\s*\(\s*\)", source[cls.end():]):
+        if token[0] == "{":
+            depth += 1
+        elif token[0] == "}":
+            depth -= 1
+            if not depth:
+                break
+        elif depth == 1:
+            names.add(token[1].strip("`"))
+    return names
 
 
 def undone(text, change):

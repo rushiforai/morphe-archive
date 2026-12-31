@@ -44,4 +44,5 @@ public abstract class Context {
     public abstract void unregisterReceiver(BroadcastReceiver receiver);
     public abstract void sendBroadcast(Intent intent);
     public Object getMainExecutor() { return null; }
+    public String getString(int resId) { return ""; }
 }

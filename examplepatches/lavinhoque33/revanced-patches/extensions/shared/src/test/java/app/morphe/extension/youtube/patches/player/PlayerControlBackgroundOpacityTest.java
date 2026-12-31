@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Written by lavinhoque33, 2026-11-22.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.player;
@@ -31,6 +32,7 @@ import android.view.TouchDelegate;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.RelativeLayout;
 import android.widget.TextView;
 
 import org.junit.After;
@@ -103,6 +105,7 @@ public class PlayerControlBackgroundOpacityTest {
         Settings.HIDE_PLAYER_FULLSCREEN_BUTTON.resetToDefault();
         Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.resetToDefault();
         Settings.PLAYER_TRANSPORT_BACKGROUND_OPACITY.resetToDefault();
+        Settings.PLAYER_TOP_BUTTONS_BACKGROUND.resetToDefault();
         Settings.PLAYER_OTHER_OVERLAY_BACKGROUND_OPACITY.resetToDefault();
 
         activity = Robolectric.buildActivity(Activity.class).setup().visible();
@@ -221,6 +224,66 @@ public class PlayerControlBackgroundOpacityTest {
         assertNull(timestamp.getBackground());
         assertFalse(Settings.PLAYER_TRANSPORT_BACKGROUND_OPACITY.isAvailable());
         assertFalse(Settings.PLAYER_OTHER_OVERLAY_BACKGROUND_OPACITY.isAvailable());
+    }
+
+    @Test
+    public void topControlsRespectOpacityAfterRebindingWithoutChangingOtherRowsOrPadding() {
+        var controls = new RelativeLayout(context);
+        host.addView(controls);
+        var slot = new FrameLayout(context);
+        var params = new RelativeLayout.LayoutParams(48, 48);
+        params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        controls.addView(slot, params);
+        var button = new ImageView(context);
+        button.setPaddingRelative(6, 7, 8, 9);
+        slot.addView(button);
+        var lower = new ImageView(context);
+        controls.addView(lower, new RelativeLayout.LayoutParams(48, 48));
+        button.layout(0, 0, 48, 48);
+        lower.layout(0, 0, 48, 48);
+
+        Settings.PLAYER_OTHER_OVERLAY_BACKGROUND_OPACITY.save(60);
+        PlayerPatch.styleTopButtonBackgrounds(controls);
+        drawControls();
+        assertNull(button.getBackground());
+
+        Settings.PLAYER_TOP_BUTTONS_BACKGROUND.save(true);
+        PlayerPatch.styleTopButtonBackgrounds(controls);
+        drawControls();
+        assertRenderedAlpha(153, button);
+        Drawable background = button.getBackground();
+        drawControls();
+        assertSame(background, button.getBackground());
+        assertNull(lower.getBackground());
+
+        button.setBackground(new ColorDrawable(Color.TRANSPARENT));
+        drawControls();
+        assertRenderedAlpha(153, button);
+        assertEquals(6, button.getPaddingStart());
+        assertEquals(9, button.getPaddingBottom());
+    }
+
+    @Test
+    public void topBackgroundNeverOverridesTransparentOrHiddenControls() {
+        var controls = new RelativeLayout(context);
+        host.addView(controls);
+        var button = new ImageView(context);
+        var params = new RelativeLayout.LayoutParams(48, 48);
+        params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        controls.addView(button, params);
+        button.layout(0, 0, 48, 48);
+        Settings.PLAYER_TOP_BUTTONS_BACKGROUND.save(true);
+        Settings.PLAYER_OTHER_OVERLAY_BACKGROUND_OPACITY.save(0);
+        PlayerPatch.styleTopButtonBackgrounds(controls);
+        drawControls();
+        assertNull(button.getBackground());
+
+        Settings.PLAYER_OTHER_OVERLAY_BACKGROUND_OPACITY.save(100);
+        Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.save(true);
+        PlayerPatch.styleTopButtonBackgrounds(controls);
+        drawControls();
+        assertFalse(Settings.PLAYER_TOP_BUTTONS_BACKGROUND.isAvailable());
+        assertNull(button.getBackground());
     }
 
     private ImageView addButton(FrameLayout parent, int id) {

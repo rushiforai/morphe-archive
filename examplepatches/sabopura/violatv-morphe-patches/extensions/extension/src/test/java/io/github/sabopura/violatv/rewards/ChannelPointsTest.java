@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -20,7 +19,7 @@ import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
-import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 import tv.twitch.android.models.communitypoints.CommunityPointsModel;
 
 /** Points updates: each bonus on offer claimed once while on, through the lambda's provider. */
@@ -32,20 +31,11 @@ public class ChannelPointsTest {
 
     @Before
     @After
-    public void reset() throws ReflectiveOperationException {
-        Field failed = Guard.class.getDeclaredField("FAILED");
-        failed.setAccessible(true);
-        Arrays.fill((boolean[]) failed.get(null), false);
-        switches(Features.DEFAULT_ON.clone());
+    public void reset() {
+        Switches.resetFlags();
         io.github.sabopura.violatv.core.RetryTest.forget(ChannelPoints.CLAIMED);
         io.github.sabopura.violatv.core.Retry.clock = () -> now[0];
         claimed.clear();
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
     }
 
     /** Runs each update through the hook; the claims it makes land in [claimed]. */
@@ -90,10 +80,8 @@ public class ChannelPointsTest {
     }
 
     @Test
-    public void offNothingIsClaimed() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.REWARDS_CHANNEL_POINTS] = false;
-        switches(values);
+    public void offNothingIsClaimed() {
+        Switches.defaultsWithOff(Features.REWARDS_CHANNEL_POINTS);
         updates(false, new CommunityPointsModel("a"));
         assertTrue(claimed.isEmpty());
     }

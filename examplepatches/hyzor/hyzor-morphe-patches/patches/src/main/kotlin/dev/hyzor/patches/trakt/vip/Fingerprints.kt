@@ -3,7 +3,7 @@
  * https://github.com/ineednotitle/Proteus-Patches
  *
  * Ported from the Trakt "Unlock VIP" patch in Proteus-Patches (GPLv3),
- * re-resolved for 3.34.2.
+ * re-resolved for 3.34.3.
  */
 
 package dev.hyzor.patches.trakt.vip
@@ -19,7 +19,7 @@ import dev.hyzor.patches.trakt.shared.Constants.USER_IS_VIP
  * from parsed data (`User.Companion.a(am6)` maps the API model through it; 3.28.0 called it
  * `UserKt.a(User.Companion, i86)`).
  *
- * 3.34.2's field layout, as spelled out by `User.toString()`:
+ * 3.34.3's field layout, as spelled out by `User.toString()`:
  *
  *   `a=Ids`, `b..f=Strings`, `g=isPrivate(Z)`, `h=isVip(Z)`, `i=isVipEp(Z)`,
  *   `j=isVipOg(Z)`, `k=vipYears(Integer)`, `l=isDirector(Z)`, `m=Images`,

@@ -104,6 +104,8 @@ val fixVideoCallVolumePatch = patch(
     description = "Fixes very low incoming voice volume on speaker in video calls. Only enable it if your video calls are too quiet.",
     default = false,
 ) {
+    category("Calls")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

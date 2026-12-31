@@ -26,6 +26,16 @@ jobs:
         with:
           persist-credentials: false
 
+      # Check release dependency resolution before protected branches can publish.
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '>=24.15.0 <25'
+          package-manager-cache: false
+
+      - name: Verify release dependency lock
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Setup Java
         uses: actions/setup-java@v6
         with:

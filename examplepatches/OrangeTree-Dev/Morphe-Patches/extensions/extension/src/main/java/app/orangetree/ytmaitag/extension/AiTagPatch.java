@@ -3,15 +3,15 @@ package app.orangetree.ytmaitag.extension;
 import android.annotation.SuppressLint;
 import android.app.Application;
 import android.content.Context;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
-import android.text.style.ReplacementSpan;
+import android.text.style.BackgroundColorSpan;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.util.Log;
 import android.widget.Toast;
 
@@ -46,6 +46,10 @@ public final class AiTagPatch {
     private static final String CACHE_FILE = "ytm_ai_tag_artists.csv";
 
     static final String COMMUNITY_TAG = "AI";
+    /** The tag with a space on each side, so the colored background has some padding. */
+    static final String TAG_TEXT = " " + COMMUNITY_TAG + " ";
+    /** Text inserted in front of the original text: the tag and a gap. */
+    static final String TAG_PREFIX = TAG_TEXT + " ";
     static final int COMMUNITY_COLOR = 0xFF1565C0; // blue
 
     /** Normalized artist name -> original name. Replaced as a whole, never mutated. */
@@ -104,14 +108,14 @@ public final class AiTagPatch {
             }
 
             final String s = text.toString();
-            if (s.startsWith(COMMUNITY_TAG + "  ")) return text; // Already tagged.
+            if (s.startsWith(TAG_PREFIX)) return text; // Already tagged.
 
             if (match(s) == null) return text;
 
             // Tag goes first so it is never cut off by "…" on narrow rows and cards.
             SpannableStringBuilder out = new SpannableStringBuilder(text);
-            out.insert(0, COMMUNITY_TAG + "  ");
-            out.setSpan(new TagSpan(COMMUNITY_COLOR), 0, COMMUNITY_TAG.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            out.insert(0, TAG_PREFIX);
+            styleTag(out, TAG_TEXT.length(), COMMUNITY_COLOR);
             tagged.incrementAndGet();
             return out;
         } catch (Throwable t) {
@@ -281,58 +285,26 @@ public final class AiTagPatch {
         }
     }
 
-    // ------------------------------------------------------------- drawing
+    // ------------------------------------------------------------- styling
 
-    /** Draws the spanned text as a small rounded, colored pill with white bold text. */
-    static final class TagSpan extends ReplacementSpan {
-        private static final float TEXT_SCALE = 0.72f;
-        private final int color;
+    /**
+     * Styles the first {@code length} characters as the tag: white bold text on a colored background.
+     *
+     * Only standard text styles are used. A custom drawn span (ReplacementSpan) is not drawn by
+     * every text renderer of the app, which then shows a placeholder symbol instead of the tag.
+     */
+    static void styleTag(SpannableStringBuilder text, int length, int color) {
+        final int flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
+        text.setSpan(new TagSpan(color), 0, length, flags);
+        text.setSpan(new ForegroundColorSpan(0xFFFFFFFF), 0, length, flags);
+        text.setSpan(new StyleSpan(Typeface.BOLD), 0, length, flags);
+        text.setSpan(new RelativeSizeSpan(0.85f), 0, length, flags);
+    }
 
+    /** Background of the tag. Its own class, so already tagged text can be recognized. */
+    static final class TagSpan extends BackgroundColorSpan {
         TagSpan(int color) {
-            this.color = color;
-        }
-
-        private Paint tagPaint(Paint base) {
-            Paint p = new Paint(base);
-            p.setTextSize(base.getTextSize() * TEXT_SCALE);
-            p.setTypeface(Typeface.create(base.getTypeface(), Typeface.BOLD));
-            p.setLetterSpacing(0.04f);
-            p.setUnderlineText(false);
-            return p;
-        }
-
-        private static float padding(Paint base) {
-            return base.getTextSize() * 0.35f;
-        }
-
-        @Override
-        public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
-            if (fm != null) paint.getFontMetricsInt(fm);
-            Paint p = tagPaint(paint);
-            return Math.round(p.measureText(text, start, end) + 2 * padding(paint));
-        }
-
-        @Override
-        public void draw(Canvas canvas, CharSequence text, int start, int end,
-                         float x, int top, int y, int bottom, Paint paint) {
-            Paint p = tagPaint(paint);
-            float pad = padding(paint);
-            float width = p.measureText(text, start, end) + 2 * pad;
-
-            Paint.FontMetrics base = paint.getFontMetrics();
-            float centerY = y + (base.ascent + base.descent) / 2f;
-            Paint.FontMetrics fm = p.getFontMetrics();
-            float textHeight = fm.descent - fm.ascent;
-            float boxHeight = textHeight + pad * 0.5f;
-
-            RectF rect = new RectF(x, centerY - boxHeight / 2f, x + width, centerY + boxHeight / 2f);
-            Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-            bg.setColor(color);
-            canvas.drawRoundRect(rect, pad * 0.6f, pad * 0.6f, bg);
-
-            p.setColor(0xFFFFFFFF);
-            float baseline = centerY - (fm.ascent + fm.descent) / 2f;
-            canvas.drawText(text, start, end, x + pad, baseline, p);
+            super(color);
         }
     }
 }

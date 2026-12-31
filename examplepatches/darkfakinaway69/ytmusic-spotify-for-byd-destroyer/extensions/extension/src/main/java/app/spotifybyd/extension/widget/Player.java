@@ -124,7 +124,7 @@ final class Player {
 
     private ComponentName service() {
         if (MusicWidgets.spotify) {
-            return new ComponentName(context.getPackageName(), MusicWidgets.SPOTIFY_SERVICE);
+            return new ComponentName(context.getPackageName(), MusicWidgets.spotifyService);
         }
         Intent i = new Intent("android.media.browse.MediaBrowserService").setPackage(context.getPackageName());
         List<ResolveInfo> found = context.getPackageManager().queryIntentServices(i, 0);

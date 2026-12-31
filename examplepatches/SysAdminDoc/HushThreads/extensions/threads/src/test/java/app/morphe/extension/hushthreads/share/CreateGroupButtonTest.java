@@ -87,6 +87,22 @@ public class CreateGroupButtonTest {
         assertTrue(Settings.HIDE_CREATE_GROUP_BUTTON.savedValue());
     }
 
+    /** The button beside the search box goes while the switch is on, and is Threads' own off or paused. */
+    @Test public void theButtonBesideTheSearchBoxFollowsTheSwitch() {
+        assertFalse(CreateGroupButton.besideSearch(true));
+        assertFalse(CreateGroupButton.besideSearch(false));
+        Settings.HIDE_CREATE_GROUP_BUTTON.save(false);
+        assertTrue(CreateGroupButton.besideSearch(true));
+        Settings.HIDE_CREATE_GROUP_BUTTON.save(true);
+        PauseForTests.pause(HushThreadsPause.Reason.SWITCH);
+        assertTrue(CreateGroupButton.besideSearch(true));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(CreateGroupButton.HIDDEN_BESIDE_SEARCH + " 1"));
+        assertTrue(report, report.contains(CreateGroupButton.NONE_BESIDE_SEARCH + " 1"));
+        assertTrue(report, report.contains(CreateGroupButton.LEFT_TO_THREADS + "switch off 1"));
+        assertTrue(report, report.contains(CreateGroupButton.LEFT_TO_THREADS + "HushThreads paused 1"));
+    }
+
     /** Threads draws the bar again each time the share sheet changes, so the switch needs no restart. */
     @Test public void aChangeNeedsNoRestart() {
         assertFalse(Settings.HIDE_CREATE_GROUP_BUTTON.rebootApp);

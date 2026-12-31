@@ -31,9 +31,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Paint;
 import android.os.Build;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +63,7 @@ public final class LocketCustomWidget {
     private static final Object REFLECTION_LOCK = new Object();
     private static final AtomicBoolean PRESENTATION_REFLECTION_WARNED = new AtomicBoolean(false);
     private static final AtomicBoolean IMAGES_REFLECTION_WARNED = new AtomicBoolean(false);
+    private static final AtomicBoolean DIMMING_WARNED = new AtomicBoolean(false);
     private static volatile PresentationHandles cachedPresentationHandles;
     private static volatile ImagesHandles cachedImagesHandles;
 
@@ -131,9 +136,9 @@ public final class LocketCustomWidget {
     }
 
     /**
-     * Clones and transforms {@code Lctg;} ({@code WidgetImages}): blurs the main photo when
-     * privacy blur is enabled and clears avatar, caption graphics, or campaign bitmaps per
-     * user settings. Never recycles incoming bitmaps and fails open on any error.
+     * Clones and transforms {@code Lctg;} ({@code WidgetImages}): blurs or dims the main
+     * photo and clears avatar, caption graphics, or campaign bitmaps per user settings.
+     * Never recycles incoming bitmaps.
      */
     public static Object transformImages(Context context, Object images) {
         if (images == null) {
@@ -150,7 +155,11 @@ public final class LocketCustomWidget {
         boolean hideCaptions = blur || LocketSettings.WIDGET_HIDE_CAPTIONS.get();
         boolean hideAvatar = blur || LocketSettings.WIDGET_HIDE_SENDER_AVATAR.get();
         boolean hideFrame = LocketSettings.WIDGET_HIDE_FRAME.get();
-        if (!blur && !hideCaptions && !hideAvatar && !hideFrame) {
+        int[] nightLevels = nightLevelsAtHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
+        int brightness = nightLevels[0];
+        int opacity = nightLevels[1];
+        boolean dim = brightness < 100 || opacity < 100;
+        if (!blur && !hideCaptions && !hideAvatar && !hideFrame && !dim) {
             return images;
         }
 
@@ -161,6 +170,10 @@ public final class LocketCustomWidget {
             Bitmap origCaptionBg = (Bitmap) handles.kigC.get(images);
             Bitmap origCaptionIcon = (Bitmap) handles.kigD.get(images);
             Map<?, ?> origCampaigns = (Map<?, ?>) handles.kigE.get(images);
+            if (dim && (origPhoto == null || origPhoto.isRecycled())
+                    && !blur && !hideCaptions && !hideAvatar && !hideFrame) {
+                return images;
+            }
 
             Bitmap newPhoto = origPhoto;
             if (blur && origPhoto != null && !origPhoto.isRecycled()) {
@@ -168,6 +181,13 @@ public final class LocketCustomWidget {
                 if (blurred != null) {
                     newPhoto = blurred;
                 }
+            }
+            if (dim && newPhoto != null && !newPhoto.isRecycled()) {
+                Bitmap dimmed = dimBitmapForWidget(newPhoto, brightness, opacity);
+                if (dimmed != newPhoto && newPhoto != origPhoto) {
+                    newPhoto.recycle();
+                }
+                newPhoto = dimmed;
             }
 
             Bitmap newAvatar = hideAvatar ? null : origAvatar;
@@ -179,6 +199,54 @@ public final class LocketCustomWidget {
         } catch (Throwable error) {
             logWarnOnce(IMAGES_REFLECTION_WARNED, "Failed to transform widget images", error);
             return images;
+        }
+    }
+
+    static int[] nightLevelsAtHour(int hour) {
+        if (!LocketSettings.WIDGET_NIGHT_DIMMING.get()
+                || !LocketWidgetPause.isInNightWindow(hour,
+                        LocketSettings.getWidgetNightStartHour(), LocketSettings.getWidgetNightEndHour())) {
+            return new int[] {100, 100};
+        }
+        return new int[] {LocketSettings.WIDGET_NIGHT_BRIGHTNESS.get(), LocketSettings.WIDGET_NIGHT_OPACITY.get()};
+    }
+
+    private static Bitmap dimBitmapForWidget(Bitmap source, int brightness, int opacity) {
+        Bitmap softwareCopy = null;
+        Bitmap dimmed = null;
+        try {
+            Bitmap input = source;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && source.getConfig() == Bitmap.Config.HARDWARE) {
+                softwareCopy = source.copy(Bitmap.Config.ARGB_8888, false);
+                if (softwareCopy == null) {
+                    return source;
+                }
+                input = softwareCopy;
+            }
+
+            Paint paint = new Paint();
+            if (brightness < 100) {
+                float scale = brightness / 100f;
+                ColorMatrix matrix = new ColorMatrix();
+                matrix.setScale(scale, scale, scale, 1f);
+                paint.setColorFilter(new ColorMatrixColorFilter(matrix));
+            }
+            paint.setAlpha(Math.round(opacity * 255f / 100f));
+
+            dimmed = Bitmap.createBitmap(source.getWidth(), source.getHeight(), Bitmap.Config.ARGB_8888);
+            dimmed.setDensity(input.getDensity());
+            new Canvas(dimmed).drawBitmap(input, 0f, 0f, paint);
+            return dimmed;
+        } catch (RuntimeException | OutOfMemoryError error) {
+            if (dimmed != null) {
+                dimmed.recycle();
+            }
+            logWarnOnce(DIMMING_WARNED, "Failed to dim widget photo", error);
+            return source;
+        } finally {
+            if (softwareCopy != null) {
+                softwareCopy.recycle();
+            }
         }
     }
 

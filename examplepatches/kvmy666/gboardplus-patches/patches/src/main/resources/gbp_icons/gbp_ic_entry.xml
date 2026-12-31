@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Gboard+ settings entry mark, 24dp monochrome.
+    Shield + tapered point + keyboard row, with the brand plus cut into the shield's top-right as an
+    even-odd hole so it stays visible when the host tints the icon. Tinted by the settings header
+    (HeaderPreference applies its own tint list); the root tint is the fallback.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?android:attr/textColorSecondary">
+    <path
+        android:name="shield_plus"
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M5 5.4 L5 11.5 C5.6 13.6 8.4 15.4 12 16.6 C15.6 15.4 18.4 13.6 19 11.5 L19 5.4 Q19 2.8 16.4 2.8 L7.6 2.8 Q5 2.8 5 5.4 Z M14.98 4.4 L16.42 4.4 L16.42 5.58 L17.6 5.58 L17.6 7.02 L16.42 7.02 L16.42 8.2 L14.98 8.2 L14.98 7.02 L13.8 7.02 L13.8 5.58 L14.98 5.58 Z" />
+    <path
+        android:name="keyboard"
+        android:fillColor="#FF000000"
+        android:pathData="M6.5 17.2 L7.9 17.2 Q8.4 17.2 8.4 17.7 L8.4 18.9 Q8.4 19.4 7.9 19.4 L6.5 19.4 Q6 19.4 6 18.9 L6 17.7 Q6 17.2 6.5 17.2 Z M9.7 17.2 L11.1 17.2 Q11.6 17.2 11.6 17.7 L11.6 18.9 Q11.6 19.4 11.1 19.4 L9.7 19.4 Q9.2 19.4 9.2 18.9 L9.2 17.7 Q9.2 17.2 9.7 17.2 Z M12.9 17.2 L14.3 17.2 Q14.8 17.2 14.8 17.7 L14.8 18.9 Q14.8 19.4 14.3 19.4 L12.9 19.4 Q12.4 19.4 12.4 18.9 L12.4 17.7 Q12.4 17.2 12.9 17.2 Z M16.1 17.2 L17.5 17.2 Q18 17.2 18 17.7 L18 18.9 Q18 19.4 17.5 19.4 L16.1 19.4 Q15.6 19.4 15.6 18.9 L15.6 17.7 Q15.6 17.2 16.1 17.2 Z M7.6 20.1 L16.4 20.1 Q17 20.1 17 20.7 L17 21.1 Q17 21.7 16.4 21.7 L7.6 21.7 Q7 21.7 7 21.1 L7 20.7 Q7 20.1 7.6 20.1 Z" />
+</vector>

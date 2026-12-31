@@ -55,6 +55,25 @@ public class AutoToolsTest {
         assertTrue(Planner.avoidedTool("looping"));
     }
 
+    /** Rule 2: at most 1 step apart on the circle of fifths, a minor key as its relative major; an unknown key is never close. */
+    @Test
+    public void keysAStepApartAreClose() {
+        assertTrue(close("C minor", "Ab major"));
+        assertTrue(close("F major", "A minor"));
+        assertTrue(close("C major", "C major"));
+        assertFalse(close("C major", "D major"));
+        assertFalse(close("C major", "F# major"));
+        assertFalse(close(null, "C major"));
+        assertFalse(close("C major", "?"));
+    }
+
+    private static boolean close(String a, String b) {
+        Analysis x = new Analysis(), y = new Analysis();
+        x.keyName = a;
+        y.keyName = b;
+        return Planner.keysClose(x, y);
+    }
+
     /** The blend planned for a pair that plays a loop mix isn't heard: its tools don't count. */
     @Test
     public void aLoopMixHasNoToolsOfTheBlendBehindIt() {

@@ -8,13 +8,13 @@ import app.morphe.patcher.patch.bytecodePatch
  *
  * HomeActivity.onCreate() does two things that show dialogs:
  *  - calls checkCurrentVersion() which, after fetching the remote version settings, calls
- *    [handleVersionSettings]. That method shows two dialogs:
- *     - showUpdateDialog(...) when the remote last_version is newer than the installed version
- *     - WitcherDialog.openAlertDialog(..., "تنبيه", ...) notify dialog
+ *    [handleVersionSettings]. That method shows the update/notify dialogs.
  *  - calls openAppAppearanceDialog() the first time the app opens (first_open flag), which
  *    shows the "choose appearance / server" chooser.
+ *  - calls showWhatsNewIfPending(), which shows the "what's new" changelog dialog after
+ *    the app is updated.
  *
- * Making both methods return immediately is enough to suppress every startup popup.
+ * Making all three methods return immediately is enough to suppress every startup popup.
  */
 val removeStartupPopupPatch = bytecodePatch(
     name = "Remove startup popup",
@@ -32,6 +32,13 @@ val removeStartupPopupPatch = bytecodePatch(
         )
 
         HomeOpenAppAppearanceDialogFingerprint.method.addInstructions(
+            0,
+            """
+                return-void
+            """
+        )
+
+        HomeShowWhatsNewFingerprint.method.addInstructions(
             0,
             """
                 return-void

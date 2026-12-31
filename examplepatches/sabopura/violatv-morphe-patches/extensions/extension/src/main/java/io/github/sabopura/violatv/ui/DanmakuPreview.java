@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 
+import io.github.sabopura.violatv.appearance.CustomFonts;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Settings;
 import io.github.sabopura.violatv.danmaku.CommentFilter;
@@ -43,12 +44,14 @@ final class DanmakuPreview extends PreviewFrame {
     /** One message on its way across. */
     private static final class Flight {
         final String text;
+        final CustomFonts.EmojiLine styled;
         final int color;
         final int lane;
         final long start;
         final float width;
 
-        Flight(String text, int color, int lane, long start, float width) {
+        Flight(String text, CustomFonts.EmojiLine styled, int color, int lane, long start, float width) {
+            this.styled = styled;
             this.text = text;
             this.color = color;
             this.lane = lane;
@@ -78,6 +81,12 @@ final class DanmakuPreview extends PreviewFrame {
         canvas.drawRect(box, video);
         boolean on = Settings.working(Features.DANMAKU_CHAT);
         float size = Layer.size(Settings.choice(Features.CHOICE_DANMAKU_CHAT_SIZE)) * getResources().getDisplayMetrics().scaledDensity;
+        android.graphics.Typeface face = CustomFonts.displayFace(null);
+        if (fill.getTypeface() != face) {
+            flights.clear();
+            fill.setTypeface(face);
+            outline.setTypeface(face);
+        }
         fill.setTextSize(size);
         outline.setTextSize(size);
         outline.setStrokeWidth(Math.max(1f, size / 8f));
@@ -107,10 +116,13 @@ final class DanmakuPreview extends PreviewFrame {
             float y = box.top + band[0] + (flight.lane + 1) * size * 1.25f;
             outline.setColor(Layer.outlineColor(flight.color));
             outline.setAlpha(alpha);
-            canvas.drawText(flight.text, x, y, outline);
             fill.setColor(flight.color);
             fill.setAlpha(alpha);
-            canvas.drawText(flight.text, x, y, fill);
+            if (flight.styled != null) flight.styled.draw(canvas, x, y, outline, fill);
+            else {
+                canvas.drawText(flight.text, x, y, outline);
+                canvas.drawText(flight.text, x, y, fill);
+            }
             if (now - flight.start >= duration) it.remove();
         }
         postInvalidateOnAnimation();
@@ -138,10 +150,11 @@ final class DanmakuPreview extends PreviewFrame {
         String text = nextSample();
         // Every fifth message stands for one the chat filters highlight.
         int color = sent % 5 == 4 && Settings.working(Features.CHAT_FILTERS) ? Layer.PURPLE : Layer.textColor();
-        float textWidth = fill.measureText(text);
+        CustomFonts.EmojiLine styled = CustomFonts.emojiLine(text, fill);
+        float textWidth = styled == null ? fill.measureText(text) : styled.width;
         float speed = (width + textWidth) / duration;
         lanes[lane] = now + (long) ((textWidth + size) / Math.max(speed, 0.001f));
-        flights.add(new Flight(text, color, lane, now, textWidth));
+        flights.add(new Flight(text, styled, color, lane, now, textWidth));
         lastLane = lane;
         next = now + EVERY_MILLIS;
         sent++;

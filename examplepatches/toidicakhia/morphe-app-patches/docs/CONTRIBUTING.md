@@ -115,17 +115,23 @@ collects apps that published something newer in one issue per app labelled
 current again; the old single tracking issue is closed automatically. Optionally set a
 `DISCORD_WEBHOOK_URL` secret to also post versions that were not in the previous report.
 
-APKMirror is behind Cloudflare, so the workflow runs a FlareSolverr service container and the
-script talks to it at `FLARESOLVERR_URL` (default `http://localhost:8192/v1`). All APKMirror
-lookups share one FlareSolverr browser session so the Cloudflare cookies are solved once per run
-instead of once per app; direct fetches reuse those cookies and fall back to the session when they
-expire. The workflow also caches the cookie jar at `.cache/apkmirror-cookies.json` (set
-`APKMIRROR_COOKIE_CACHE` to use it locally). FlareSolverr `request.get` calls use a minimum
-120s `maxTimeout` independent of `--timeout` (challenge solving routinely exceeds 30s, which
-FlareSolverr reports as HTTP 500), retry once after a failure — without re-seeding the cached
-cookies, and recreating the session when its browser died — and surface FlareSolverr's own error
-message in the report. A source that cannot be reached is recorded in the
-report for that app and does not stop the other sources.
+APKMirror is behind Cloudflare on its HTML pages and search endpoint, so the script does not
+scrape those. Packages listed in `APKMIRROR_APP_PATHS` (package → APKMirror `org/slug`) are read
+from their release feed at `https://www.apkmirror.com/apk/<org>/<slug>/feed/`, which answers plain
+HTTP. Search is a direct, fail-fast fallback for packages without a configured path and never
+invokes the browser solver. When a feed is challenged, the script falls back to the FlareSolverr
+service container at `FLARESOLVERR_URL` (default `http://localhost:8192/v1`). All solves share one
+browser session so the Cloudflare cookies are solved once per run; direct fetches reuse those
+cookies, and the workflow caches the cookie jar at `.cache/apkmirror-cookies.json` (set
+`APKMIRROR_COOKIE_CACHE` to use it locally). A host that fails a solve enters a job-local cooldown
+(`.cache/flaresolverr_hosts.json`; override with `FLARESOLVERR_STATE_FILE` or
+`FLARESOLVERR_HOST_COOLDOWN_SECONDS`, default one hour) so remaining lookups fail fast instead of
+each paying the solve timeout; a successful solve clears it. FlareSolverr `request.get` calls use
+a minimum 120s `maxTimeout` independent of `--timeout` (challenge solving routinely exceeds 30s,
+which FlareSolverr reports as HTTP 500), retry once after a failure — without re-seeding the
+cached cookies, and recreating the session when its browser died — and surface FlareSolverr's own
+error message in the report. A source that cannot be reached is recorded in the report for that
+app and does not stop the other sources.
 
 Run the check locally without touching issues or webhooks (start FlareSolverr first if you
 want APKMirror results):

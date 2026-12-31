@@ -167,7 +167,7 @@ switch ($Stage) {
         $python = Resolve-ReleasePython
         $prefix = @($python | Select-Object -Skip 1)
         Invoke-ReleaseNative 'The release text tests' {
-            & $python[0] @prefix -m unittest discover -s $PSScriptRoot -p 'test_*.py'
+            & $python[0] @prefix -m unittest discover -s (Join-Path $Root 'tools') -p 'test_*.py'
         }
         Invoke-ReleaseText -Root $Root -What 'The released section check' -Arguments @('check', '--version', $Version)
 

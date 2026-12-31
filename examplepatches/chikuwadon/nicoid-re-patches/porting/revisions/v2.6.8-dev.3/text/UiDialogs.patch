@@ -1,0 +1,16 @@
+--- UiDialogs.smali
++++ UiDialogs.smali
+@@ -17290,6 +17290,13 @@
+ 
+     move-result v15
+ 
++    # The preceding flag is true only when another modal owns the source.
++    # Keep that modal's text below a strong neutral face; never sample it.
++    if-eqz v13, :ng_nested_face_done
++    const/16 v15, 0xf5
++    const/4 v11, 0x0
++    :ng_nested_face_done
++
+     .line 208
+     const/high16 v13, -0x1000000
+ 

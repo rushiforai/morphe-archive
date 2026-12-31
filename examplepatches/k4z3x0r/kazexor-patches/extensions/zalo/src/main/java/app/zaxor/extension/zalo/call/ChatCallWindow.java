@@ -4,7 +4,6 @@
  */
 package app.zaxor.extension.zalo.call;
 
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.os.IBinder;
@@ -14,6 +13,8 @@ import android.view.WindowManager;
 import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /** A child of the originating chat window, including a service-hosted mini chat. */
 public final class ChatCallWindow {
@@ -45,12 +46,9 @@ public final class ChatCallWindow {
         if (current != null && current.isShowing()) return current;
         Context context = source.getContext();
         AtomicBoolean used = new AtomicBoolean();
-        AlertDialog dialog = new AlertDialog.Builder(context, dark ? android.R.style.Theme_Material_Dialog_Alert
-                : android.R.style.Theme_Material_Light_Dialog_Alert)
-            .setTitle(text[0]).setMessage(text[1]).setNegativeButton(text[2], null)
-            .setPositiveButton(text[3], (d, ignored) -> {
-                if (used.compareAndSet(false, true) && valid(chat, source, token)) approved.run();
-            }).create();
+        Dialog dialog = ZaloUi.confirmCard(context, dark, text[0], text[1], text[2], text[3], null, () -> {
+            if (used.compareAndSet(false, true) && valid(chat, source, token)) approved.run();
+        });
         Window window = dialog.getWindow();
         if (window == null) return null;
         WindowManager.LayoutParams attrs = window.getAttributes();
@@ -66,13 +64,9 @@ public final class ChatCallWindow {
             }
         };
         dialog.setOnDismissListener(d -> source.removeOnAttachStateChangeListener(listener));
-        try {
-            dialog.show();
-            dialogs.put(source, new WeakReference<>(dialog));
-            source.addOnAttachStateChangeListener(listener);
-            return dialog;
-        } catch (WindowManager.BadTokenException | WindowManager.InvalidDisplayException | SecurityException invalid) {
-            return null;
-        }
+        if (!ZaloUi.showCard(dialog, dark)) return null;
+        dialogs.put(source, new WeakReference<>(dialog));
+        source.addOnAttachStateChangeListener(listener);
+        return dialog;
     }
 }

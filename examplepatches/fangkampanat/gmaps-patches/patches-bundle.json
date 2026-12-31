@@ -1,7 +1,7 @@
 {
-  "version": "1.5.0",
-  "download_url": "https://github.com/fangkampanat/gmaps-patches/releases/download/v1.5.0/patches-1.5.0.mpp",
-  "created_at": "2026-11-02T13:53:03",
-  "description": "Use official MicroG-RE 7.3.0 for Google Maps and synthesized navigation speech, start Google TTS before guidance, skip the uncertified-device screen and avoid a crash when a location-settings dialog cannot open. Includes an opt-in Picture-in-picture setting in Maps Settings. Requires Morphe Desktop 1.19.0 or newer.",
+  "version": "1.6.0",
+  "download_url": "https://github.com/fangkampanat/gmaps-patches/releases/download/v1.6.0/patches-1.6.0.mpp",
+  "created_at": "2026-12-30T10:12:55",
+  "description": "Use Morphe MicroG 8.0.1 for Google Maps and synthesized navigation speech, start Google TTS before guidance, skip the uncertified-device screen and avoid a crash when a location-settings dialog cannot open. Includes an opt-in Picture-in-picture setting in Maps Settings and an opt-in BYD battery on arrival for DiLink 3. Requires Morphe Desktop 1.19.0 or newer.",
   "signature_download_url": ""
 }

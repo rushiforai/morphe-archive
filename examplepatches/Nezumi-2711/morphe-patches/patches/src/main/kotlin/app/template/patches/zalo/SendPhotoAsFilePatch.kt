@@ -48,6 +48,8 @@ val sendPhotoAsFilePatch = patch(
     description = "Unlocks Zalo's original-photo quality option and selects it by default, keeping the normal quality picker.",
     default = true,
 ) {
+    category("Media & files")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

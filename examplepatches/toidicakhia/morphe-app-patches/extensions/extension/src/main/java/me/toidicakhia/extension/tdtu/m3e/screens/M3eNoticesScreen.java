@@ -758,4 +758,17 @@ public final class M3eNoticesScreen implements M3eScreen {
         }
     }
 
+    public static String buildReaderDocumentHtml(
+            String headline,
+            String dateStr,
+            String dept,
+            String heroImageUrl,
+            String rawBody,
+            M3eColorScheme scheme,
+            int bottomPadDp
+    ) {
+        return M3eNoticesList.buildReaderDocumentHtml(
+                headline, dateStr, dept, heroImageUrl, rawBody, scheme, bottomPadDp);
+    }
+
 }

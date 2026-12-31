@@ -1,5 +1,7 @@
 package io.github.sabopura.violatv.ads;
 
+import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -29,19 +31,27 @@ import org.json.JSONObject;
 import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import io.github.sabopura.violatv.core.ByIdentity;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.OnWindow;
 import io.github.sabopura.violatv.core.Settings;
 import io.github.sabopura.violatv.core.Totals;
 import io.github.sabopura.violatv.core.Trace;
+import io.github.sabopura.violatv.layout.NamedViews;
+import io.github.sabopura.violatv.layout.ScreenWatch;
+import io.github.sabopura.violatv.playback.PlayerEvents;
 import io.github.sabopura.violatv.ui.SettingsActivity;
 
 /**
@@ -80,17 +90,160 @@ public final class StreamAds {
     private static Handler main;
     /** Players whose break is on a channel the viewer supports (A8), until when at most; their ads and ad bar stay as Twitch's. */
     private static final Map<Object, Long> ASIDE = Collections.synchronizedMap(new WeakHashMap<>());
-    /** The live channel each React Native PlaybackSlot last loaded via setStreamUrl, by slot identity. */
+    /** The live channel each React Native PlaybackSlot last loaded, by slot identity. */
     static final ByIdentity<String> RN_CHANNELS = new ByIdentity<>();
+    /** When covering is off there is no Break to transfer, but A1 still needs the original IVS cue. */
+    private static final ByIdentity<WeakReference<Object>> RN_AD_SLOTS = new ByIdentity<>();
+    /** Only the first media response for this exact startSource call can precede the initial IVS cue. */
+    private static final Map<String, WeakReference<Object>> RN_OPENING = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Pattern SESSION_ID = Pattern.compile("[?&]play_session_id=([A-Za-z0-9_-]{1,128})(?:&|$)");
 
     /** A break on one player: whether its sound was off before, and what turns it back on in time. */
-    static final class Break {
+    static final class Break implements Runnable {
+        Object player;
+        final WeakReference<Object> media;
         final boolean wasMuted;
-        final Runnable timeout;
+        boolean awaitingCue;
+        long firstAd;
+        long programBeforeAd;
+        WeakReference<View> video;
+        Drawable foreground;
+        VideoShield shield;
+        NamedViews links;
+        OnWindow mounting;
+        long mountingUntil;
+        long liveStart;
+        long giveUpAt;
+        long checkFramesAt;
+        long frames;
+        int updates;
 
-        Break(boolean wasMuted, Runnable timeout) {
+        Break(Object player, Object media, boolean wasMuted) {
+            this.player = player;
+            this.media = new WeakReference<>(media);
             this.wasMuted = wasMuted;
-            this.timeout = timeout;
+        }
+
+        @Override public void run() {
+            try {
+                if (BREAKS.get(player) != this) return;
+                boolean scheduled = false;
+                try {
+                    if (liveStart > 0 && StitchedAds.now() < giveUpAt && on() && waitingForLive()) {
+                        scheduled = main().postDelayed(this, 100);
+                    }
+                } finally {
+                    if (!scheduled) end(player);
+                }
+            } catch (Throwable error) {
+                Guard.failed(FEATURE, error);
+            }
+        }
+
+        // A source marker can precede the last decoded ad frames. During a discontinuity IVS can already
+        // report PLAYING with advancing position while its sync clock is still on the ad timeline.
+        private boolean waitingForLive() {
+            Object ivs = media.get();
+            if (ivs == null) return false;
+            try {
+                long time = ((Number) read(ivs, "getSyncTime")).longValue();
+                if (time > 0 && time < liveStart) {
+                    if (checkFramesAt == 0) checkFramesAt = StitchedAds.now() + 2_000;
+                    return true;
+                }
+                if (checkFramesAt == 0) return false;
+                // On a rescue IVS can play its queued ad segment, then freeze its last frame. The clock
+                // and PLAYING state keep advancing. Wait for two renderer updates past that segment.
+                if (StitchedAds.now() < checkFramesAt) return true;
+                Object stats = read(ivs, "getStatistics");
+                long rendered = ((Number) read(stats, "getRenderedFrames")).longValue();
+                if (rendered <= 0) return false; // Audio only.
+                if (frames > 0 && rendered > frames) updates++;
+                frames = rendered;
+                return updates < 2;
+            } catch (ReflectiveOperationException | RuntimeException unavailable) {
+                return false;
+            }
+        }
+
+        private static Object read(Object target, String name) throws ReflectiveOperationException {
+            java.lang.reflect.Method method = target.getClass().getMethod(name);
+            method.setAccessible(true);
+            return method.invoke(target);
+        }
+
+        void live(String date) {
+            if (liveStart > 0) return;
+            long start = programTime(date);
+            if (start <= 0) {
+                end(player);
+                return;
+            }
+            // IVS can replay the previous live marker just before the first timed ad cue.
+            // Keep the short fallback timer intact until a marker from this break arrives.
+            if (awaitingCue && start < firstAd) return;
+            liveStart = start;
+            long now = StitchedAds.now();
+            giveUpAt = now + 8_000;
+            checkFramesAt = StitchedAds.avoiding(channelOf(player)) ? now + 2_000 : 0;
+            frames = 0;
+            updates = 0;
+            main().removeCallbacks(this);
+            run();
+        }
+
+        // Only scan the window while React mounts the controls. Later countdown ticks can
+        // make an existing label visible again without another global layout.
+        private void watchMount(View view) {
+            mountingUntil = StitchedAds.now() + 500;
+            if (mounting == null) mounting = OnWindow.preDraw(view, this::onPreDraw, error -> Guard.failed(FEATURE, error));
+        }
+
+        private boolean onPreDraw() {
+            try {
+                if (StitchedAds.now() >= mountingUntil) links.rehideReactControls();
+                else ScreenWatch.refresh(StreamAds::rnControls);
+            } catch (Throwable error) {
+                stopMount();
+                Guard.failed(FEATURE, error);
+            }
+            return true;
+        }
+
+        private void stopMount() {
+            if (mounting != null) mounting.stop();
+            mounting = null;
+        }
+
+        void attach(View view) {
+            View old = video == null ? null : video.get();
+            if (old == view && (view == null ? video == null : view.getForeground() == shield)) {
+                if (view != null) watchMount(view);
+                return;
+            }
+            stopMount();
+            if (links != null) {
+                // RN unmounts the outgoing link after the live cue. Give it a frame to leave without
+                // briefly showing a clickable ad on the first live picture. Sound and video return now.
+                if (liveStart > 0 && view == null && old != null && old.isAttachedToWindow() && !BREAKS.containsKey(player)) {
+                    old.postOnAnimationDelayed(links::putBack, 32);
+                } else links.putBack();
+            }
+            if (old != null && old.getForeground() == shield) old.setForeground(foreground);
+            video = null;
+            foreground = null;
+            shield = null;
+            if (view != null) {
+                video = new WeakReference<>(view);
+                foreground = view.getForeground();
+                shield = new VideoShield(view.getContext());
+                shield.update("");
+                view.setForeground(shield);
+                if (links == null) links = new NamedViews().testIds("theatre-ad-learn-more", "theatre-ad-metadata-annotation",
+                        "theatre-ad-app-install", "theatre-ad-countdown", "theatre-ad-progress", "theatre-ad-progress-track",
+                        "welcome-banner-pushdown");
+                watchMount(view);
+            }
         }
     }
 
@@ -118,11 +271,16 @@ public final class StreamAds {
         final Drawable foreground;
         final VideoShield shield;
         WeakReference<View> bar;
+        Break owner;
 
         VideoCover(Drawable foreground, VideoShield shield, View bar) {
             this.foreground = foreground;
             this.shield = shield;
             this.bar = new WeakReference<>(bar);
+        }
+
+        void restore(View video) {
+            if (video.getForeground() == shield) video.setForeground(foreground);
         }
     }
 
@@ -218,6 +376,8 @@ public final class StreamAds {
         if (on()) {
             if (skipMaf(player, cue)) return true;
             heard(player, cue);
+        } else if (BREAKS.containsKey(player)) {
+            onPlayerThread(() -> end(player));
         }
         if (StitchedAds.on()) syncAdCue(player, cue, normalize);
         return false;
@@ -253,10 +413,18 @@ public final class StreamAds {
                 String channel = channelOf(player);
                 if (!Support.watches(channel)) {
                     StitchedAds.notePlayerAdCue(channel);
+                    if (!normalize && !on()) RN_AD_SLOTS.put(media(player), new WeakReference<>(player));
                     if (normalize) singleAdPod(cue);
                 }
             } else if (SOURCE.equals(kind) && "live".equals(cue.optString("X-TV-TWITCH-STREAM-SOURCE"))) {
-                StitchedAds.notePlayerLiveCue(channelOf(player));
+                String channel = channelOf(player);
+                StitchedAds.notePlayerLiveCue(channel);
+                // RN can adopt a preloaded player after its opening ticket has expired. Bind only
+                // to the actual rendition IVS is playing, never just to a matching channel.
+                if (!normalize && channel != null && on()) {
+                    StitchedAds.Stream stream = StitchedAds.STREAMS.get(channel.toLowerCase(Locale.ROOT));
+                    if (stream != null && ownsVariant(player, stream)) stream.opening = new WeakReference<>(player);
+                }
             }
         } catch (Throwable error) {
             Guard.failed(Features.ADS_STITCHED, error);
@@ -299,14 +467,19 @@ public final class StreamAds {
                     Trace.note(FEATURE, "an ad break on a channel you support: it plays as Twitch's");
                 }
                 // The channel may have been added during the break: what was turned off comes back.
-                post(() -> end(player));
+                onPlayerThread(() -> end(player));
                 return;
             }
             ASIDE.remove(player);
-            post(() -> begin(player, millis));
+            onPlayerThread(() -> begin(player, millis));
         } else if (SOURCE.equals(kind) && "live".equals(cue.optString("X-TV-TWITCH-STREAM-SOURCE"))) {
             ASIDE.remove(player);
-            post(() -> end(player));
+            String date = cue.optString("START-DATE");
+            onPlayerThread(() -> {
+                Break held = BREAKS.get(player);
+                if (held != null) held.live(date);
+                else end(player);
+            });
         }
     }
 
@@ -317,9 +490,7 @@ public final class StreamAds {
      */
     public static boolean rnCue(Object slot, String cue) {
         try {
-            if ((on() || StitchedAds.on()) && cue != null && cue.contains("\"CLASS\"")) {
-                return handleCue(slot, new JSONObject(cue), false);
-            }
+            if (on() || StitchedAds.on() || BREAKS.containsKey(slot)) return rnText(slot, cue, false);
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
@@ -340,7 +511,7 @@ public final class StreamAds {
                 noteRnSlotChannel(slot);
                 if (cues != null) {
                     for (Object item : cues) {
-                        if (item instanceof String) rnEarlyCue(slot, (String) item);
+                        if (item instanceof String) rnText(slot, (String) item, true);
                     }
                 }
             }
@@ -357,7 +528,7 @@ public final class StreamAds {
      */
     public static boolean rnMetadata(Object slot, String type, ByteBuffer data) {
         try {
-            if ((on() || StitchedAds.on()) && slot != null && data != null
+            if ((on() || StitchedAds.on() || BREAKS.containsKey(slot)) && slot != null && data != null
                     && ("text/plain".equals(type) || "text/json".equals(type) || "application/json".equals(type))
                     && !Boolean.TRUE.equals(rnField(slot, "ownsAdState"))
                     && rnField(slot, "lastSourceFence") == null) {
@@ -367,7 +538,7 @@ public final class StreamAds {
                     ByteBuffer copy = data.duplicate();
                     byte[] bytes = new byte[remaining];
                     copy.get(bytes);
-                    rnEarlyCue(slot, new String(bytes, StandardCharsets.UTF_8));
+                    rnText(slot, new String(bytes, StandardCharsets.UTF_8), true);
                 }
             }
         } catch (Throwable error) {
@@ -385,49 +556,318 @@ public final class StreamAds {
         }
     }
 
-    private static void rnEarlyCue(Object slot, String cue) {
-        if (cue == null || !cue.contains("\"CLASS\"")) return;
+    private static boolean rnText(Object slot, String cue, boolean early) {
+        if (cue == null || cue.length() > StitchedAds.MOST || !cue.contains("\"CLASS\"")) return false;
         JSONObject parsed;
         try {
             parsed = new JSONObject(cue);
         } catch (JSONException notJson) {
-            return;
+            return false;
         }
-        if (StitchedAds.on()) syncAdCue(slot, parsed, false);
-        if (on()) heard(slot, parsed);
+        // Held metadata is replayed through the router later, where MAF is counted and skipped once.
+        if (early && MAF.equals(parsed.optString("CLASS"))) return false;
+        String kind = parsed.optString("CLASS");
+        if (STITCHED.equals(kind) || (SOURCE.equals(kind) && "live".equals(parsed.optString("X-TV-TWITCH-STREAM-SOURCE")))) {
+            forgetOpening(slot);
+        }
+        return handleCue(slot, parsed, false);
     }
 
-    /** Hook (SkipIf at the entry of React Native PlaybackSlot.setStreamUrl, which never skips): notes the slot's live channel. */
-    public static boolean rnLoading(Object slot, String url) {
+    private static void forgetOpening(Object slot) {
+        synchronized (RN_OPENING) {
+            RN_OPENING.values().removeIf(ref -> ref.get() == slot);
+        }
+    }
+
+    /** A real IVS reload starts a new source even after an error on the same URL. */
+    public static boolean rnStarting(Object slot, String url) {
         try {
-            loading(slot);
-            if (url != null && (on() || StitchedAds.on() || Support.on())) {
-                String channel = StitchedAds.channelOf(PlaylistProxy.usherOf(url));
-                if (channel != null) RN_CHANNELS.put(slot, channel);
-            }
+            if (url != null && url.equals(rnField(slot, "loadedUrl")) && BREAKS.containsKey(slot)) loading(slot);
+            rnLoading(slot, url);
+            String channel = RN_CHANNELS.get(slot);
+            if (url != null && channel != null && on() && StitchedAds.on()) expectFirstMedia(slot, channel, url);
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
         return false;
     }
 
-    /** Hook (SkipIf at the entry of the player's load, which never skips): a new stream ends any break. */
-    public static boolean loading(Object player) {
+    // The feed can have already loaded the master or even the media. IVS adds its own query parameters.
+    private static void expectFirstMedia(Object slot, String channel, String url) {
+        forgetOpening(slot);
+        WeakReference<Object> ticket = new WeakReference<>(slot);
+        RN_OPENING.put(url, ticket);
+        StitchedAds.Stream stream = StitchedAds.STREAMS.get(channel.toLowerCase(Locale.ROOT));
+        if (stream == null || !sameSession(stream.master, url)) return;
+        synchronized (stream) {
+            if (stream.opening != null || stream.firstResponse < 0) return;
+            if (stream.firstResponse > 0 && !ownsVariant(slot, stream)) return;
+            stream.opening = ticket;
+            if (stream.firstResponse == 0) return;
+        }
+        queueOpening(stream);
+    }
+
+    private static boolean sameSession(String master, String url) {
+        if (master.equals(url)) return true;
+        Matcher left = SESSION_ID.matcher(master);
+        Matcher right = SESSION_ID.matcher(url);
+        return left.find() && right.find() && left.group(1).equals(right.group(1));
+    }
+
+    /** The opposite order: RN started first, then IVS requested the master with extra arguments. */
+    static WeakReference<Object> openingFor(String channel, String master) {
+        synchronized (RN_OPENING) {
+            WeakReference<Object> match = null;
+            for (Map.Entry<String, WeakReference<Object>> start : RN_OPENING.entrySet()) {
+                Object slot = start.getValue().get();
+                if (slot == null || !channel.equalsIgnoreCase(RN_CHANNELS.get(slot)) || !sameSession(master, start.getKey())) continue;
+                if (match != null) return null;
+                match = start.getValue();
+            }
+            return match;
+        }
+    }
+
+    private static boolean ownsVariant(Object slot, StitchedAds.Stream stream) {
+        Object player = media(slot);
+        String path = player == null ? null : Support.pathOf(player);
+        if (path == null || !path.startsWith("#EXTM3U")) return false;
+        for (Master.Variant variant : Master.read(path).variants) {
+            StitchedAds.Rendition rendition = StitchedAds.RENDITIONS.get(variant.url);
+            if (rendition != null && rendition.stream == stream) return true;
+        }
+        return false;
+    }
+
+    /** IVS may render its first ad frame before it posts the timed metadata, even on the main thread. */
+    static void firstMedia(StitchedAds.Rendition rendition, Playlist original) {
+        StitchedAds.Stream stream = rendition.stream;
         try {
-            ASIDE.remove(player);
-            post(() -> end(player));
-            if (!StitchedAds.PLAYER_AD_EPOCH.isEmpty()) {
-                try {
-                    StitchedAds.notePlayerLiveCue(channelOf(player));
-                } catch (Throwable error) {
-                    Guard.failed(Features.ADS_STITCHED, error);
+            if (stream.firstResponse > 0) {
+                synchronized (stream) {
+                    if (StitchedAds.now() - stream.firstResponse > 3_000 ||
+                            (stream.opening == null && stream.firstAdVariant == rendition.variant && original != null
+                                    && !original.segments.isEmpty() && !original.hasAd())) stream.firstResponse = -1;
+                }
+                return;
+            }
+            boolean preroll = false;
+            if (original != null && !original.segments.isEmpty()) {
+                Playlist.Segment first = original.segments.get(0);
+                // A live sequence after the preroll numbers earlier segments retroactively.
+                preroll = first.ad() && (Playlist.hasStitchedAdCue(first)
+                        || original.head.stream().anyMatch(Playlist::isStitchedAdCue))
+                        && original.head.stream().noneMatch(line -> line.startsWith("#EXT-X-TWITCH-LIVE-SEQUENCE:"))
+                        && original.segments.get(Math.max(0, original.segments.size() - 2)).ad();
+            }
+            synchronized (stream) {
+                if (stream.firstResponse != 0) return;
+                stream.firstAdVariant = preroll ? rendition.variant : null;
+                stream.firstResponse = preroll ? StitchedAds.now() : -1;
+                if (stream.opening == null || !preroll) return;
+            }
+            queueOpening(stream);
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+    }
+
+    private static long programTime(String date) {
+        if (date == null || date.length() > 64) return 0;
+        try {
+            return Instant.parse(date).toEpochMilli();
+        } catch (RuntimeException invalid) {
+            return 0;
+        }
+    }
+
+    /** Bridge the gap until the next timed cue only for the player receiving the fallback.
+     * A real cue takes over the timer. Without another ad playlist the short guard expires. */
+    static void fallback(StitchedAds.Rendition rendition, Playlist original) {
+        if (!on()) return;
+        long programAtDelivery = rendition.stream.programThrough;
+        long firstServed = rendition.first;
+        boolean numbered = original.segments.get(0).numbered;
+        int first = original.segments.size() - 1;
+        // Exclude any discarded prefix, even if preroll starts at zero. Only numbered
+        // segments can also overlap program already delivered on another quality.
+        while (first > 0) {
+            Playlist.Segment previous = original.segments.get(first - 1);
+            if (!previous.ad() || previous.sequence < firstServed
+                    || (previous.numbered && previous.sequence <= programAtDelivery)) break;
+            first--;
+        }
+        long firstAd = programTime(Playlist.programDateTime(original.segments.get(first)));
+        post(() -> {
+            StitchedAds.Stream stream = rendition.stream;
+            // Only Twitch's live sequence is shared by qualities. A preroll can start again at zero.
+            if (!numbered && stream.programThrough > programAtDelivery) return;
+            if ((numbered && rendition.served <= stream.programThrough) || rendition.served <= rendition.guardedThrough
+                    || !rendition.adServed || !on() || !StitchedAds.on() || Support.watches(stream.channel)
+                    || StitchedAds.RENDITIONS.get(rendition.variant.url) != rendition) return;
+            Object player = stream.opening == null ? null : stream.opening.get();
+            if (player != null) {
+                Object loaded = rnField(player, "loadedUrl");
+                if (!stream.channel.equalsIgnoreCase(RN_CHANNELS.get(player)) || !(loaded instanceof String)
+                        || !sameSession(stream.master, (String) loaded)
+                        || (!stream.master.equals(loaded) && !ownsVariant(player, stream))) return;
+            } else {
+                player = PlayerEvents.visiblePlayer();
+                if (player == null || !ownsVariant(player, stream)) return;
+            }
+            Break held = BREAKS.get(player);
+            if ((held == null || held.awaitingCue) && !supportedLiveChannel(player)) {
+                rendition.guardedThrough = rendition.served;
+                Break guard = begin(player, 6_000, true);
+                // A sliding window can drop the first ad. Only new program starts a new gap.
+                if (guard != null && (guard.firstAd == 0 || guard.programBeforeAd != programAtDelivery)) {
+                    guard.firstAd = firstAd;
+                    guard.programBeforeAd = programAtDelivery;
                 }
             }
-            RN_CHANNELS.remove(player);
+        });
+    }
+
+    private static void queueOpening(StitchedAds.Stream stream) {
+        long received = stream.firstResponse;
+        stream.firstResponse = -1;
+        post(() -> {
+            if (!RN_OPENING.values().remove(stream.opening) || StitchedAds.now() - received > 3_000) return;
+            Object slot = stream.opening.get();
+            if (slot == null || !stream.channel.equalsIgnoreCase(RN_CHANNELS.get(slot)) || BREAKS.containsKey(slot)) return;
+            Object loaded = rnField(slot, "loadedUrl");
+            if (loaded instanceof String && sameSession(stream.master, (String) loaded)
+                    && (stream.master.equals(loaded) || ownsVariant(slot, stream))
+                    && StitchedAds.on() && !supportedLiveChannel(slot)) {
+                begin(slot, 3_000, true);
+            }
+        });
+    }
+
+    /** Older clients expose only setStreamUrl, which can retain an in-progress source. */
+    public static boolean rnLoading(Object slot, String url) {
+        try {
+            if (url == null) return false;
+            if (!url.equals(rnField(slot, "loadedUrl")) && (RN_CHANNELS.get(slot) != null || BREAKS.containsKey(slot))) loading(slot);
+            if (on() || StitchedAds.on() || Support.on()) {
+                String channel = StitchedAds.channelOf(PlaylistProxy.usherOf(url));
+                if (channel != null) RN_CHANNELS.put(slot, channel);
+                if (!on() && StitchedAds.playerAdEpoch(channel) > 0) {
+                    Object ivs = media(slot);
+                    WeakReference<Object> owner = RN_AD_SLOTS.get(ivs);
+                    Object old = owner == null ? null : owner.get();
+                    if (old != null && old != slot && channel.equalsIgnoreCase(RN_CHANNELS.get(old)) && media(old) == null) {
+                        RN_CHANNELS.remove(old);
+                        RN_AD_SLOTS.put(ivs, new WeakReference<>(slot));
+                    }
+                }
+                if (on() && !BREAKS.isEmpty() && !Support.watches(channel)) adoptBreak(slot);
+            }
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
         return false;
+    }
+
+    /** Twitch transfers the same IVS player from the feed without replaying its active ad cue. */
+    private static void adoptBreak(Object slot) {
+        Object ivs = media(slot);
+        if (ivs == null) return;
+        synchronized (BREAKS) {
+            for (Break held : BREAKS.values()) {
+                if (held.player == slot || held.media.get() != ivs || media(held.player) != null) continue;
+                BREAKS.remove(held.player);
+                RN_CHANNELS.remove(held.player);
+                held.player = slot;
+                BREAKS.put(slot, held);
+                held.attach(rnVideo(slot));
+                return;
+            }
+        }
+    }
+
+    public static void start(Application app) {
+        ScreenWatch.add(app, StreamAds::rnControls);
+    }
+
+    /** Hide the ad links and timer above the video, leaving skip, exit and sound controls usable. */
+    static void rnControls(Activity activity, View decor) {
+        if (BREAKS.isEmpty()) return;
+        synchronized (BREAKS) {
+            if (!on()) {
+                for (Object player : new ArrayList<>(BREAKS.keySet())) end(player);
+                return;
+            }
+            for (Break held : BREAKS.values()) {
+                View edge = held.video == null ? null : held.video.get();
+                if (edge == null || held.links == null) continue;
+                try {
+                    if (edge.getRootView() == decor) held.links.look(activity, decor, edge.isShown());
+                } catch (Throwable error) {
+                    held.links.putBack();
+                    Guard.failed(FEATURE, error);
+                }
+            }
+        }
+    }
+
+    /** A detached surface may be reused by a different slot before this one reconnects. */
+    public static boolean rnDetached(Object slot, Object edge) {
+        try {
+            Break held = BREAKS.get(slot);
+            if (held != null && held.video != null && held.video.get() == edge) held.attach(null);
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+        return false;
+    }
+
+    /** A cached slot can move to a different surface without a load or any new metadata. */
+    public static boolean rnAttached(Object slot, Object edge) {
+        try {
+            Break held = BREAKS.get(slot);
+            if (held != null && edge instanceof View) {
+                if (on() && !supportedLiveChannel(slot)) held.attach((View) edge);
+                else end(slot);
+            }
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+        return false;
+    }
+
+    /** Hook at a native load or RN release. A surrendered player may be claimed in this same main-loop turn. */
+    public static boolean loading(Object player) {
+        try {
+            forgetOpening(player);
+            ASIDE.remove(player);
+            Break held = BREAKS.get(player);
+            String channel = RN_CHANNELS.get(player);
+            if ((held != null || StitchedAds.playerAdEpoch(channel) > 0)
+                    && RN_SLOT.equals(player.getClass().getName()) && media(player) == null) {
+                post(() -> {
+                    if (BREAKS.get(player) == held && RN_CHANNELS.get(player) == channel) finishLoading(player);
+                });
+            } else {
+                finishLoading(player);
+            }
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+        return false;
+    }
+
+    private static void finishLoading(Object player) {
+        onPlayerThread(() -> end(player));
+        if (!StitchedAds.PLAYER_AD_EPOCH.isEmpty()) {
+            try {
+                StitchedAds.notePlayerLiveCue(channelOf(player));
+            } catch (Throwable error) {
+                Guard.failed(Features.ADS_STITCHED, error);
+            }
+        }
+        RN_CHANNELS.remove(player);
     }
 
     /** How long the break the [cue] starts lasts at most: this ad and the ones after it in the break, plus slack. */
@@ -441,49 +881,68 @@ public final class StreamAds {
 
     /** On the main thread: [player]'s sound goes off until the break ends, or until [millis] have passed. */
     static void begin(Object player, long millis) {
+        begin(player, millis, false);
+    }
+
+    private static Break begin(Object player, long millis, boolean awaitingCue) {
+        if (!on()) return null;
         Break known = BREAKS.get(player);
-        boolean wasMuted;
-        if (known != null) {
-            main().removeCallbacks(known.timeout);
-            wasMuted = known.wasMuted;
-            View video = rnVideo(player);
-            if (video != null && video.getForeground() == null) video.setForeground(new ColorDrawable(Color.BLACK));
-        } else {
-            Object media = media(player);
+        Object media = media(player);
+        if (known != null && known.media.get() != media) {
+            end(player);
+            known = null;
+        }
+        boolean first = known == null;
+        if (first) {
             if (media == null) {
                 Trace.note(FEATURE, "an ad break, but no sound to turn off in " + player.getClass().getName());
-                return;
+                return null;
             }
-            Totals.add(Totals.ADS_COVERED);
-            wasMuted = isMuted(media);
-            if (!wasMuted) setMuted(media, true);
-            View video = rnVideo(player);
-            if (video != null) video.setForeground(new ColorDrawable(Color.BLACK));
-            Trace.note(FEATURE, "an ad break of " + millis / 1000 + " s at most: sound off" + (wasMuted ? " (it was off)" : "") + (video != null ? ", video covered" : ""));
+            boolean wasMuted = isMuted(media);
+            known = new Break(player, media, wasMuted);
+            BREAKS.put(player, known);
         }
-        // Run by the main thread's queue, outside the hook's catch: it catches for itself (QA 1.1.0, R3-18).
-        Runnable timeout = () -> {
-            try {
-                end(player);
-            } catch (Throwable error) {
-                Guard.failed(FEATURE, error);
+        boolean scheduled = false;
+        try {
+            if (!awaitingCue && (first || known.awaitingCue)) Totals.add(Totals.ADS_COVERED);
+            known.awaitingCue = awaitingCue;
+            if (first) {
+                if (!known.wasMuted) setMuted(media, true);
+                Trace.note(FEATURE, "an ad break of " + millis / 1000 + " s at most: sound off" + (known.wasMuted ? " (it was off)" : ""));
+            } else {
+                main().removeCallbacks(known);
+                known.liveStart = 0;
             }
-        };
-        BREAKS.put(player, new Break(wasMuted, timeout));
-        main().postDelayed(timeout, millis);
+            if (RN_SLOT.equals(player.getClass().getName())) {
+                known.attach(rnVideo(player));
+            } else {
+                // The bar renders after the IVS cue. Cover the owning surface in the same turn as mute.
+                View video = PlayerEvents.videoFor(media);
+                if (video != null) shieldVideo(video, video, "").owner = known;
+            }
+            scheduled = main().postDelayed(known, millis);
+            return scheduled ? known : null;
+        } finally {
+            if (!scheduled) end(player);
+        }
     }
 
     /** On the main thread: [player]'s break is over; its sound comes back as it was. */
     static void end(Object player) {
         Break over = BREAKS.remove(player);
-        if (over != null) {
-            main().removeCallbacks(over.timeout);
-            Object media = media(player);
-            if (!over.wasMuted && media != null) setMuted(media, false);
-            View video = rnVideo(player);
-            if (video != null) video.setForeground(null);
+        try {
+            if (over == null) return;
+            try {
+                main().removeCallbacks(over);
+                over.attach(null);
+            } finally {
+                Object media = over.media.get();
+                if (!over.wasMuted && media != null) setMuted(media, false);
+            }
+        } finally {
+            if (BREAKS.isEmpty()) clearVideoShields(null);
+            else if (over != null) clearVideoShields(over);
         }
-        if (BREAKS.isEmpty()) clearVideoShields();
     }
 
     /** The IVS player of [player]: the native player's through its bridge, the React Native one's through its custody. */
@@ -546,9 +1005,18 @@ public final class StreamAds {
         return false;
     }
 
-    /** Whether some player's break is covered now (for A9 and live captions). */
+    /** Whether some player's break is covered now (for A9). */
     public static boolean covering() {
         return !BREAKS.isEmpty();
+    }
+
+    /** Captions follow the visible IVS player. Until it is identified, keep covered audio out. */
+    public static boolean covering(Object media) {
+        if (media == null) return covering();
+        synchronized (BREAKS) {
+            for (Break held : BREAKS.values()) if (held.media.get() == media) return true;
+        }
+        return false;
     }
 
     /**
@@ -719,11 +1187,16 @@ public final class StreamAds {
     /** Shields the sibling video surface container of [root] so ads stay covered even when Twitch hides [root] in Mini-Player or PiP. */
     static void coverVideo(View root, String countdown) {
         View video = videoOf(root);
-        if (video == null) return;
+        if (video != null) shieldVideo(root, video, countdown);
+    }
+
+    private static VideoCover shieldVideo(View root, View video, String countdown) {
         VideoCover saved = VIDEO_COVERED.get(video);
-        if (saved == null) {
+        if (saved == null || video.getForeground() != saved.shield) {
+            Break owner = saved == null ? null : saved.owner;
             VideoShield shield = new VideoShield(root.getContext());
             saved = new VideoCover(video.getForeground(), shield, root);
+            saved.owner = owner;
             VIDEO_COVERED.put(video, saved);
             video.setForeground(shield);
         } else {
@@ -731,30 +1204,46 @@ public final class StreamAds {
         }
         saved.shield.update(countdown);
         video.invalidate();
+        return saved;
+    }
+
+    private static Break waitingForNativeVideo() {
+        synchronized (BREAKS) {
+            for (Break held : BREAKS.values()) {
+                if (held.liveStart > 0 && !RN_SLOT.equals(held.player.getClass().getName())) return held;
+            }
+        }
+        return null;
     }
 
     static void uncoverVideo(View root) {
         View direct = videoOf(root);
-        if (direct != null) {
-            VideoCover removed = VIDEO_COVERED.remove(direct);
-            if (removed != null) direct.setForeground(removed.foreground);
-        }
+        Break waiting = waitingForNativeVideo();
         java.util.Iterator<Map.Entry<View, VideoCover>> it = VIDEO_COVERED.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<View, VideoCover> entry = it.next();
             View held = entry.getValue().bar.get();
-            if (held == null || held == root) {
-                entry.getKey().setForeground(entry.getValue().foreground);
+            // A bar can disappear between ads. Its player's end or bounded timeout releases the shield.
+            if (entry.getValue().owner != null && on()) continue;
+            if (held == null || held == root || entry.getKey() == direct) {
+                if (waiting != null && on()) {
+                    entry.getValue().owner = waiting;
+                    continue;
+                }
+                entry.getValue().restore(entry.getKey());
                 it.remove();
             }
         }
     }
 
-    static void clearVideoShields() {
-        for (Map.Entry<View, VideoCover> entry : VIDEO_COVERED.entrySet()) {
-            entry.getKey().setForeground(entry.getValue().foreground);
+    static void clearVideoShields(Break over) {
+        java.util.Iterator<Map.Entry<View, VideoCover>> it = VIDEO_COVERED.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<View, VideoCover> entry = it.next();
+            if (over != null && entry.getValue().owner != over) continue;
+            entry.getValue().restore(entry.getKey());
+            it.remove();
         }
-        VIDEO_COVERED.clear();
     }
 
     /** Finds the player's sibling video container ([VIDEO_HOSTS]) inside the same player view delegate as [root], never an ancestor. */
@@ -803,6 +1292,13 @@ public final class StreamAds {
 
     static int dp(Context context, float value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    // PlaybackSlot can start playing or return IVS to the pool before the next main-loop turn.
+    private static void onPlayerThread(Runnable work) {
+        Looper current = Looper.myLooper();
+        if (current != null && current == Looper.getMainLooper()) work.run();
+        else post(work);
     }
 
     static void post(Runnable work) {

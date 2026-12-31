@@ -27,7 +27,8 @@ module.exports = [
   entry("early-back", "Back before reveal must stay invisible and ignore late entry, even after close.", (r, phone) => {
     morpheBack();
     r.from = +phone.getAnimations().find(a => "opacity" in a.effect.getKeyframes()[0]).effect.getKeyframes()[0].opacity;
-  }, r => r.from === 0 && r.closes === 1 && r.settles === 0 && r.opacity === 0),
+  }, r => r.from < .02 && r.closes === 1 && // (.01: drawn ahead under a cover, app-post.js AWAY)
+     r.settles === 0 && r.opacity === 0),
   entry("swipe", "A Back gesture during growth must track the finger from its current position.", (r, phone) => {
     morpheEnter();
     const grow = phone.getAnimations().find(a => "transform" in a.effect.getKeyframes()[0]);

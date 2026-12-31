@@ -260,6 +260,22 @@ class ReadReceiptsTest {
         assertFailsWith<PatchException> { seen().validateChatSeen() }
     }
 
+    @Test fun hideTheKeyboardSharesTheReplyHookAndAddsNothingOfItsOwn() {
+        assertEquals(setOf(CHAT_JUMP, REPLY_READ), controlHooks.getValue("hide_keyboard_on_send"))
+        assertEquals(setOf(CHAT_JUMP), controlHooks.getValue("thick_cursor"))
+        for (order in listOf(listOf(HIDE_READ_RECEIPTS, "hide_keyboard_on_send"), listOf("hide_keyboard_on_send", HIDE_READ_RECEIPTS))) {
+            val method = send()
+            val before = method.code()
+            assertEquals(false, method.replyReadHooked())
+            // Either control can come first; whichever comes second finds the hook in place and passes its checks.
+            for (key in order) injectControl(key, mapOf(REPLY_READ to listOf(method)))
+            val after = method.code()
+            assertEquals(true, method.replyReadHooked(), order.toString())
+            assertEquals(before.size + 3, after.size, order.toString())
+            assertEquals(1, after.count { (it as? ReferenceInstruction)?.reference?.toString() == MESSAGE_SENT_CALL }, order.toString())
+        }
+    }
+
     @Test fun theNewCallbackCannotExtendANativeTryOverTheDispatch() {
         val method = send(mapOf(300 to "move-exception v3", 301 to "invoke-static {v0}, LX/H;->use(Ljava/lang/String;)V", 302 to "throw v3"))
         val d = REPLY_READ_SHAPE.dispatch

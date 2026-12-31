@@ -34,7 +34,7 @@ Manual import: download the `.mpp` from [Releases](https://github.com/XBadFellaX
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v3.1.0](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v3.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**68 patches** across **11 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v3.2.1](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v3.2.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**69 patches** across **11 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 These tables describe the stable release linked above. For the exact compatibility of any selected bundle, including development previews, open its tag's source tree from [Releases](https://github.com/XBadFellaX/BadFella-Patches/releases) and use that tag's `patches-list.json`. Check the app version and, where declared, the version code for your ABI.
 
@@ -49,8 +49,8 @@ These tables describe the stable release linked above. For the exact compatibili
 | 7 | [**TickTick**](PATCHES.md#ticktick-comtickticktask) | 5 | `8.3.1.1–8.3.3.1` | [`com.ticktick.task`](https://play.google.com/store/apps/details?id=com.ticktick.task) |
 | 8 | [**Torrent Search Revolution V2**](PATCHES.md#torrent-search-revolution-v2-torrentsearchrevolutionv2) | 1 | `Any` | [`torrent.search.revolutionv2`](https://play.google.com/store/apps/details?id=torrent.search.revolutionv2) |
 | 9 | [**Ultimea**](PATCHES.md#ultimea-comdynanicultimea) | 6 | `1.4.5` | [`com.dynanic.ultimea`](https://play.google.com/store/apps/details?id=com.dynanic.ultimea) |
-| 10 | [**Wanderlog**](PATCHES.md#wanderlog-comwanderlogandroid) | 1 | `2.229–2.232` | [`com.wanderlog.android`](https://play.google.com/store/apps/details?id=com.wanderlog.android) |
-| 11 | [**Wispr Flow**](PATCHES.md#wispr-flow-comwisprflowapp) | 4 | `2.9.0`, `2.9.1` | [`com.wispr.flowapp`](https://play.google.com/store/apps/details?id=com.wispr.flowapp) |
+| 10 | [**Wanderlog**](PATCHES.md#wanderlog-comwanderlogandroid) | 1 | `2.230–2.233` | [`com.wanderlog.android`](https://play.google.com/store/apps/details?id=com.wanderlog.android) |
+| 11 | [**Wispr Flow**](PATCHES.md#wispr-flow-comwisprflowapp) | 5 | `2.9.0`, `2.9.1` | [`com.wispr.flowapp`](https://play.google.com/store/apps/details?id=com.wispr.flowapp) |
 <!-- PATCHES_END -->
 
 ## Stock APK sources

@@ -78,6 +78,8 @@ val backupFrequencyPatch = patch(
     description = "Adds auto-backup intervals of 1, 2, 6 or 12 hours for chat and media backups.",
     default = false,
 ) {
+    category("Backup & export")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

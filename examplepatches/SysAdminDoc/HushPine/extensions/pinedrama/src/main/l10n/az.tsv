@@ -2098,3 +2098,101 @@ Makes PineDrama's whole interface smaller, text and buttons alike, so more fits 
 TikTok can see the switches with a red !, so leave those off if you'd rather play it safe.	TikTok qırmızı ! olan açarları görə bilər, ona görə də ehtiyatlı olmaq istəyirsinizsə, onları söndürülmüş saxlayın.
 # context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
 See them	Göstər
+
+Hide TikTok's sticker sets	TikTok-un stiker dəstlərini gizlət
+TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.	TikTok-un öz stiker dəstləri şərhlərdə və söhbətlərdə stiker panelində artıq görünmür, sizin üçün əlavə etdikləri də, stiker mağazasından olanlar da. Yaratdığınız dəstlər qalır.
+
+Hide the hashtag page button	Heşteq səhifəsindəki düyməni gizlədin
+Hide the button at the bottom of a hashtag page that opens the camera to post a video with that hashtag.	Heşteq səhifəsinin altındakı, həmin heşteqlə video paylaşmaq üçün kameranı açan düyməni gizlədin.
+
+Hide search words in captions	Başlıqlardakı axtarış sözlərini gizlədin
+PineDrama puts a dotted line under some words in a caption, and tapping one opens a search. With this on they're plain text, and a tap on them does what it does on the rest of the caption.	PineDrama başlıqdakı bəzi sözlərin altına nöqtəli xətt qoyur və birinə toxunanda axtarış açılır. Bu açıq olanda onlar adi mətndir və onlara toxunmaq başlığın qalan hissəsindəki kimi işləyir.
+Hide hashtags in captions	Başlıqlardakı heşteqləri gizlədin
+Leave the hashtags out of captions, on videos and photo posts. The rest of the text stays, and a caption with nothing but hashtags takes no room.	Videolarda və foto paylaşımlarında heşteqləri başlıqdan çıxarın. Mətnin qalanı yerində qalır, yalnız heşteqlərdən ibarət başlıq isə yer tutmur.
+Hide See translation under captions	Başlığın altındakı “Tərcüməyə bax” keçidini gizlədin
+Hide the See translation link under captions, on videos and photo posts, and the Translating and See original texts that take its place. A caption PineDrama translates by itself still shows translated.	Videolarda və foto paylaşımlarında başlığın altındakı “Tərcüməyə bax” keçidini və onun yerinə çıxan “Tərcümə edilir” və “Orijinala baxın” yazılarını gizlədin. PineDrama-nın özü tərcümə etdiyi başlıq yenə tərcümədə görünür.
+
+Split the Activity page	Fəaliyyət səhifəsini böl
+Show your newest comments at the top of the Activity page and likes below, each scrolling on its own. The bar between them swaps the two lists or hides the lower one until you bring it back. Picking another list from Activity still shows just that list. Applies the next time the page opens.	Fəaliyyət səhifəsinin yuxarısında ən yeni şərhlərini, altında isə bəyənmələri göstərir, hər biri ayrıca sürüşdürülür. Aradakı zolaq iki siyahının yerini dəyişir və ya sən geri qaytarana qədər aşağıdakını gizlədir. Fəaliyyət bölməsindən başqa siyahı seçsən, yalnız o siyahı göstərilir. Səhifə növbəti dəfə açılanda tətbiq olunur.
+Swap lists	Siyahıların yerini dəyiş
+Likes	Bəyənmələr
+Hide comments	Şərhləri gizlət
+Hide likes	Bəyənmələri gizlət
+Show comments	Şərhləri göstər
+Show likes	Bəyənmələri göstər
+
+Smaller text sizes	Daha kiçik mətn ölçüləri
+Adds three stops below the smallest size on PineDrama's own Text size slider, in Settings and privacy > Accessibility. Pick one there, then restart PineDrama.	PineDrama-nın Parametrlər və məxfilik > Əlçatanlıq bölməsindəki öz Mətn ölçüsü sürgüsünə ən kiçik ölçüdən aşağı üç pillə əlavə edir. Orada birini seçin, sonra PineDrama-nı yenidən başladın.
+Some episodes didn't load. Try again.	Bəzi epizodlar yüklənmədi. Yenidən cəhd edin.
+Translate	Tərcümə et
+Show original	Orijinalı göstər
+Translating…	Tərcümə olunur…
+Couldn't translate this message. Try again.	Mesaj tərcümə olunmadı. Yenidən cəhd edin.
+PineDrama has no translation for this comment.	PineDrama-da bu şərhin tərcüməsi yoxdur.
+Comment translation languages	Şərhlərin tərcümə dilləri
+Enter codes like es, en. Tap Translate under a comment or reply to see each language. Leave blank to turn it off.	es, en kimi kodlar daxil edin. Hər dili görmək üçün şərhin və ya cavabın altında Tərcümə et seçin. Söndürmək üçün boş saxlayın.
+Group likes per comment	Bəyənmələri şərhə görə qruplaşdır
+Show one row for each comment or video people liked, with everyone who liked it counted, instead of a new row for every few likes. Applies the next time the Likes list loads.	Bəyənilən hər şərh və ya video üçün bir sətir göstərir və bəyənən hər kəsi sayır, bir neçə bəyənmədən bir yeni sətir açılmır. Bəyənmələr siyahısı növbəti dəfə yüklənəndə tətbiq olunur.
+Show Translate on paused videos	Dayandırılmış videolarda Tərcümə et düyməsini göstərin
+The picture couldn't be read. Try again.	Şəkil oxunmadı. Yenidən cəhd edin.
+No app here reads pictures. Install the Google app.	Şəkil oxuyan tətbiq yoxdur. Google tətbiqini quraşdırın.
+Add a Translate button beside the play icon while a video is paused. The picture opens in Google Translate or Google Lens, so it goes to Google.	Video fasilədə olanda oxutma işarəsinin yanına Tərcümə et düyməsi əlavə edin. Şəkil Google Tərcümə və ya Google Lens-də açılır, yəni Google-a göndərilir.
+Sign in to PineDrama first	Əvvəlcə PineDrama-ya daxil olun
+A removal is already running	Silmə artıq gedir
+Stop	Dayandır
+Removing reposts in %1$d	Yenidən paylaşmalar silinir: %1$d
+Removing notifications in %1$d	Bildirişlər silinir: %1$d
+Removing Favorites in %1$d	Favoritlər silinir: %1$d
+Removing all reposts in %1$d	Yenidən paylaşmalar silinir: %1$d
+Removing all notifications in %1$d	Bildirişlər silinir: %1$d
+Clearing Favorites in %1$d	Favoritlər təmizlənir: %1$d
+Reposts removed: %1$d	Silinən yenidən paylaşmalar: %1$d
+Notifications removed: %1$d	Silinən bildirişlər: %1$d
+Favorites removed: %1$d	Favoritlərdən silinən: %1$d
+Removed: %1$s	Silindi: %1$s
+Skipped %1$s: %2$s	Ötürüldü %1$s: %2$s
+PineDrama refused it (code %1$d)	PineDrama rədd etdi (kod %1$d)
+PineDrama refused it	PineDrama rədd etdi
+Left %1$s: no date	Saxlanıldı %1$s: tarix yoxdur
+Done. %1$d removed, %2$d skipped.	Hazırdır. Silindi: %1$d, ötürüldü: %2$d.
+Stopped. %1$d removed, %2$d skipped.	Dayandırıldı. Silindi: %1$d, ötürüldü: %2$d.
+PineDrama refused. %1$d removed, %2$d skipped.	PineDrama rədd etdi. Silindi: %1$d, ötürüldü: %2$d.
+Network error. %1$d removed, %2$d skipped.	Şəbəkə xətası. Silindi: %1$d, ötürüldü: %2$d.
+Not available on this PineDrama version	Bu PineDrama versiyasında mövcud deyil
+Skipped one with no date	Tarixsiz bir element ötürüldü
+Skipped %1$s with no date	Tarixsiz %1$s element ötürüldü
+Nothing to remove	Silinəcək heç nə yoxdur
+Done. %1$d removed.	Hazırdır. Silindi: %1$d.
+Stopped. %1$d removed.	Dayandırıldı. Silindi: %1$d.
+PineDrama refused. %1$d removed.	PineDrama rədd etdi. Silindi: %1$d.
+Network error. %1$d removed.	Şəbəkə xətası. Silindi: %1$d.
+Cancelled	Ləğv edildi
+Paused while PineDrama wasn't on screen	PineDrama ekranda olmayanda dayandı
+PineDrama's answer: %1$s	PineDrama-nın cavabı: %1$s
+It keeps going if you close this box, and pauses while PineDrama isn't on screen.	Bu qutunu bağlasanız da davam edir, PineDrama ekranda olmayanda isə dayanır.
+Remove all reposts	Bütün yenidən paylaşmaları silin
+Remove all notifications	Bütün bildirişləri silin
+Clear Favorites	Favoritləri təmizləyin
+Checked: %1$d	Yoxlanıldı: %1$d
+Older than %1$s	%1$s tarixindən köhnə
+Newer than %1$s	%1$s tarixindən yeni
+From %1$s to %2$s	%1$s tarixindən %2$s tarixinədək
+Everything	Hamısı
+Only videos posted before %1$s	Yalnız %1$s tarixindən əvvəl paylaşılan videolar
+Only ones older than %1$s	Yalnız %1$s tarixindən köhnə olanlar
+Only videos posted after %1$s	Yalnız %1$s tarixindən sonra paylaşılan videolar
+Only ones newer than %1$s	Yalnız %1$s tarixindən yeni olanlar
+Only videos posted %1$s to %2$s	Yalnız %1$s ilə %2$s arasında paylaşılan videolar
+Only ones from %1$s to %2$s	Yalnız %1$s ilə %2$s arasındakılar
+Removes every repost from your account one after another.	Hesabınızdakı bütün yenidən paylaşmaları bir-bir silir.
+Deletes every notification on your Activity page one after another.	Fəaliyyət səhifənizdəki bütün bildirişləri bir-bir silir.
+Removes every video from Favorites one after another. A date range goes by the video's post date.	Bütün videoları Favoritlərdən bir-bir silir. Tarix aralığı videonun paylaşılma tarixinə görə seçilir.
+Older than a date	Tarixdən köhnə
+Newer than a date	Tarixdən yeni
+Between two dates	İki tarix arasında
+Date range	Tarix aralığı
+Pick a day	Gün seçin
+Pick the first day	İlk günü seçin
+Pick the last day	Son günü seçin
+Clean up your account	Hesabınızı təmizləyin
+Reposts and notifications go by when they were made. Favorites go by the video's post date, since PineDrama doesn't say when you saved one.	Repostlar və bildirişlər yarandıqları vaxta görə seçilir. Favoritlər videonun paylaşılma tarixinə görə seçilir, çünki PineDrama videonu nə vaxt saxladığınızı demir.

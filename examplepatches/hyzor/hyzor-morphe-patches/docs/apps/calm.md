@@ -117,6 +117,9 @@ cell comes from the view model.
   tested and reverted.
 - **`minSdkVersion` is 29, whatever apktool says.** `apktool.yml` reported 27 for 7.7.2, but `aapt2 dump
   badging` and Morphe's merged manifest say 29. Declaring 27 makes Morphe print an `ERROR` line.
+- **APKMirror is unusable for Calm.** Every path under its `calm-com/` and `calm-com-inc/`
+  developer pages returns a Cloudflare challenge (HTTP 403), so `LISTINGS` has no APKMirror slug;
+  the checker and the downloader rely on APKPure, which resolves from the package name.
 - **The 7.8 target is an XAPK**, because APKMirror returned HTTP 403 and APKPure ships that format.
   `Compatibility.apkFileType` is `ApkFileType.XAPK`.
 

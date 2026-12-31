@@ -41,6 +41,16 @@ public class VideoCanvasTest {
         assertEquals(-1, VideoCanvas.partStart(null, 200), 1e-9);
     }
 
+    @Test
+    public void aStoppedLookupIsNotAnAnswer() throws Exception {
+        // a song without a title is refused before anything is asked online
+        boolean[] none = {false};
+        assertEquals(null, VideoCanvas.clip("a", "", "Artist", 0, null, 720, none, 0, false, null, () -> true));
+        assertEquals(false, none[0]);
+        assertEquals(null, VideoCanvas.clip("a", "", "Artist", 0, null, 720, none, 0, false, null, () -> false));
+        assertEquals(true, none[0]);
+    }
+
     private static String pick(String title, String artist, String videoTitle, String channel) {
         java.util.List<String[]> v = new java.util.ArrayList<>();
         v.add(new String[]{"v1", videoTitle, channel, "0"});

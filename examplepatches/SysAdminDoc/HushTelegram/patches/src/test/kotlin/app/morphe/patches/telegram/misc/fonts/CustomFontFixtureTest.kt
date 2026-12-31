@@ -204,7 +204,8 @@ class CustomFontFixtureTest {
         }
     }
 
-    private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + classes(build))
+    // The emoji classes let Use system emoji resolve too, outside the snapshots of the font sites.
+    private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + classes(build) + emojiClassDefs(build))
     private fun telegramTypes(build: File) = classes(build).map { it.type }
 
     private fun snapshot(c: BytecodePatchContext, types: List<String>) = types.associateWith { type ->

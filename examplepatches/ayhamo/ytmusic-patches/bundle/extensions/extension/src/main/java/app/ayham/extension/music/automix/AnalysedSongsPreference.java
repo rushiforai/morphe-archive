@@ -34,7 +34,7 @@ public class AnalysedSongsPreference extends Preference {
         long[] s = Analyzer.saved(getContext());
         setTitle("Saved song analyses");
         setSummary(String.format(Locale.US, "%d %s (%.1f MB). Each analysed song is kept so it is never analysed twice; "
-                + "tap to clear, songs are analysed again as they play.", s[0], s[0] == 1 ? "song" : "songs", s[1] / 1048576.0));
+                + "tap to clear, songs are analysed again as they play. The last songs' sound (up to 200 MB) is cleared too.", s[0], s[0] == 1 ? "song" : "songs", s[1] / 1048576.0));
     }
 
     @Override

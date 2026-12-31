@@ -3,7 +3,7 @@ group = "app.flip"
 patches {
     about {
         name = "Google Voice Patches"
-        description = "Google Voice as the default phone app with 911 override, Morphe MicroG 8 support, Stock Voice relay, and call recording"
+        description = "Google Voice as the default phone app with 911 override, Morphe MicroG 8 support, native call reliability, and call recording"
         source = "https://github.com/deltaxsingh/Voice-Patches"
         author = "deltaxsingh (based on abegumbo-ui)"
         contact = "na"

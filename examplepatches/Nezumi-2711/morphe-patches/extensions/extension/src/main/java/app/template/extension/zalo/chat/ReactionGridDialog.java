@@ -20,15 +20,15 @@ import java.util.List;
 
 import app.template.extension.zalo.ui.ZaloUi;
 
-/** Picks the default reaction from all of Zalo's: a scrolling grid with a heading per group. Picking one closes it. */
-public final class ReactionGridDialog {
+/** Picks the default reaction of a chat from all of Zalo's: a scrolling grid with a heading per group. Picking one closes it. */
+final class ReactionGridDialog {
     private ReactionGridDialog() { }
 
     private static final int COLUMNS = 6;
 
-    public static void show(Context context, boolean dark, boolean vietnamese, String title, Runnable onChosen) {
-        List<Object> rows = DefaultReaction.rows(context, vietnamese, COLUMNS);
-        String chosen = DefaultReaction.chosen(context);
+    static void show(Context context, boolean dark, boolean vietnamese, String title, String chatId) {
+        String chosen = DefaultReaction.chosen(context, chatId);
+        List<Object> rows = DefaultReaction.rows(chosen, vietnamese, COLUMNS);
         String selected = chosen.isEmpty() ? DefaultReaction.HEART : chosen;
 
         Dialog dialog = new Dialog(context);
@@ -52,8 +52,7 @@ public final class ReactionGridDialog {
         list.setSelector(new ColorDrawable(0));
         list.setAdapter(new Rows(context, dark, rows, selected, emoji -> {
             dialog.dismiss();
-            DefaultReaction.choose(context, emoji);
-            onChosen.run();
+            DefaultReaction.choose(context, chatId, emoji);
         }));
         box.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 

@@ -1,0 +1,38 @@
+--- a/e/e/a/TabSymbols213.smali
++++ b/e/e/a/TabSymbols213.smali
+@@ -54,6 +54,11 @@
+     .registers 6
+ 
+     .line 30
++    invoke-static {p0}, Le/e/a/LocalLibraryRoutes272;->badge(Ljava/lang/Object;)I
++    move-result v0
++    if-eqz v0, :existing_badge
++    return v0
++    :existing_badge
+     invoke-static {p0}, Le/e/a/TabSymbols213;->extraBadge269(Ljava/lang/Object;)I
+ 
+     move-result v0
+@@ -410,6 +415,11 @@
+     .registers 6
+ 
+     .line 30
++    invoke-static {p0,p2}, Le/e/a/LocalLibraryRoutes272;->describe(Landroid/view/View;I)Z
++    move-result v0
++    if-eqz v0, :existing_badge_desc
++    return-void
++    :existing_badge_desc
+     instance-of v0, p1, Le/e/a/SavedTabs227$Tab;
+ 
+     if-eqz v0, :cond_78
+@@ -957,6 +967,11 @@
+     .registers 12
+ 
+     .line 44
++    invoke-static {p0,p1,p2}, Le/e/a/LocalLibraryRoutes272;->drawBadge(Landroid/graphics/Canvas;ILandroid/graphics/Paint;)Z
++    move-result v0
++    if-eqz v0, :existing_badge_draw
++    return v0
++    :existing_badge_draw
+     const/16 v1, 0xa
+ 
+     if-ne p1, v1, :cond_28

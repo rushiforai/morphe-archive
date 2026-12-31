@@ -24,7 +24,8 @@ import app.hushtelegram.extension.telegram.settings.Settings;
 /**
  * Telegram's main screen has a bar at the bottom with Chats, Contacts, Calls or Settings, and your
  * profile, and a swipe moves between their pages. With the switch on the Contacts tab is left out
- * of the bar and a swipe doesn't stop on its page. Telegram sets up the bar when it builds the main
+ * of the bar and a swipe goes past its page, from Chats straight to the page after it and back,
+ * with the bar's light following. Telegram sets up the bar when it builds the main
  * screen and again whenever Calls and Settings trade places, and the tab is hidden each time, so
  * that choice keeps working. Where Telegram shows News in Contacts' place there's no Contacts tab
  * or page, and everything stays as Telegram has it. The chat list's new message button still opens
@@ -408,40 +409,71 @@ public final class MainTabs {
         }
     }
 
+    static final String SWIPE_PAST = "swipe went past Contacts";
+
     /**
-     * Asked before a swipe on the main screen's pager moves one page on or back.
+     * Called as a swipe starts on any of Telegram's pagers, with the page it's about to turn to,
+     * before the pager loads that page. On the main screen a swipe that would land on the hidden
+     * Contacts page goes on to the page past it, so a swipe from Chats lands on the page after
+     * Contacts and a swipe back from there lands on Chats.
      *
-     * @param pager the main screen's pager
-     * @param forward whether the swipe moves to the next page rather than the one before
-     * @return true to stop the swipe, which Telegram then treats as one its page turned down
+     * @param pager the pager the swipe is on
+     * @param next the page Telegram turns to, the page showing plus or minus one
+     * @return the page to turn to
      */
-    public static boolean swipeBlocked(Object pager, boolean forward) {
-        if (!on()) return false;
+    public static int swipeTarget(Object pager, int next) {
+        // Every other page, and every other pager, goes as Telegram decides without asking anything.
+        if (next != CONTACTS) return next;
         try {
             Object screen = pagerScreen(pager);
-            return screen != null && contactsShown(screen) && blocksSwipe(page(screen), forward);
+            if (screen == null || !contactsShown(screen)) return next;
+            return skipsContacts(page(screen), next);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.HIDE_CONTACTS_TAB, "swipe", failure);
-            return false;
+            return next;
         }
     }
 
     /**
-     * Whether a swipe from a page of the main screen stops because it would land on Contacts.
+     * The page a swipe from {@code position} toward {@code next} turns to: past Contacts, the way
+     * it was going, with the switch on, otherwise {@code next}. A swipe off the Contacts page
+     * itself, which only shows until the screen moves to Chats, goes as Telegram decides.
      *
      * @param position the page showing now
-     * @param forward whether the swipe moves to the next page rather than the one before
-     * @return true to stop the swipe, which Telegram then treats as one its page turned down
+     * @param next the page Telegram turns to
      */
-    public static boolean blocksSwipe(int position, boolean forward) {
-        if (!on() || !landsOnContacts(position, forward)) return false;
-        HookStatus.counted(FamilyNames.HIDE_CONTACTS_TAB, "swipe to Contacts stopped");
-        return true;
+    public static int skipsContacts(int position, int next) {
+        if (next != CONTACTS || position < 0 || position == CONTACTS || !on()) return next;
+        HookStatus.counted(FamilyNames.HIDE_CONTACTS_TAB, SWIPE_PAST);
+        return next > position ? next + 1 : next - 1;
     }
 
-    /** Whether a swipe from {@code position} that way would land on the Contacts page. */
-    static boolean landsOnContacts(int position, boolean forward) {
-        return (forward ? position + 1 : position - 1) == CONTACTS;
+    /**
+     * The position the main screen's bar lights its tabs by, each time the pager moves. A swipe past
+     * the hidden Contacts page runs it from 0 to 2 or back, which would light Contacts halfway, so
+     * the light stays on Chats for the first half and moves to the page past Contacts for the second.
+     *
+     * @param screen Telegram's main screen
+     * @param position the pager's position, its page and how far it is toward the next one
+     * @return the position the bar lights its tabs by
+     */
+    public static float barPosition(Object screen, float position) {
+        if (!(position > 0f && position < 2f)) return position;
+        try {
+            if (!on() || !contactsShown(screen) || page(screen) == CONTACTS) return position;
+            return pastContacts(position);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HIDE_CONTACTS_TAB, "bar position", failure);
+            return position;
+        }
+    }
+
+    /**
+     * Where the bar's light sits on a way from Chats (0) to the page past Contacts (2): under 1 it's
+     * Chats' with half its light gone at most, from 1 on it's the page past Contacts', never 1.
+     */
+    static float pastContacts(float position) {
+        return position < 1f ? position / 2f : 1f + position / 2f;
     }
 
     /** Whether the main screen has to move off {@code page} now that its tab is gone. */

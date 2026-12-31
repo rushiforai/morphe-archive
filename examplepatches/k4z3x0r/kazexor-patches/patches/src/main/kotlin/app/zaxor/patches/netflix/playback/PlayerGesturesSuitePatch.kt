@@ -59,6 +59,14 @@ val playerGesturesSuitePatch = patch(
                 )
             } else if (existing == null) {
                 val superCls = playerCls.superclass ?: "Landroid/app/Activity;"
+                // R8 marks the inherited method final in some builds; overriding it then throws LinkageError at launch.
+                var ancestor = mutableClassDefByOrNull(superCls)
+                while (ancestor != null) {
+                    ancestor.methods
+                        .filter { it.name == "dispatchTouchEvent" && it.parameterTypes.map { p -> p.toString() } == listOf(motionEvent) }
+                        .forEach { it.accessFlags = it.accessFlags and AccessFlags.FINAL.value.inv() }
+                    ancestor = ancestor.superclass?.let { mutableClassDefByOrNull(it) }
+                }
                 val method = ImmutableMethod(
                     playerCls.type,
                     "dispatchTouchEvent",

@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.2 (2026-12-30)
+
+Patch Spotify again to get it.
+
+- **Spotify - Resume playback after restart:** new. The song plays on when you start the car again, if one was playing when you switched it off.
+- **Spotify - 8.9.76.538:** all Spotify patches now work with this version too, next to 9.2.14.22. Use the nodpi APK.
+- **Spotify - Assistant autoplay:** ask the BYD Destroyer Assistant for Spotify's DJ in 8.9.76.538 too.
+
+## 1.0.1 (2026-12-30)
+
+Patch YouTube Music and Spotify again to get it.
+
+- **YouTube Music - Song on the BYD instrument cluster:** the cluster changes to the station when you switch to the radio.
+- **YouTube Music - Music widgets:** a better fit on phones and at small sizes, BYD Destroyer Launcher's colours on newer Android versions too, and a change between light and dark together with the phone.
+- **YouTube Music - Live card:** optional with Google Maps patches 1.5.3-dev.4 and newer. Keep it with 1.5.2 and older.
+- **Spotify - Song on the BYD instrument cluster:** the same improvement.
+- **Spotify - Music widgets:** the same improvements.
+- **Spotify - Live card:** with Google Maps patches 1.5.3-dev.4 and newer, needed for Spotify's lyrics only. Keep it with 1.5.2 and older.
+
 ## 1.0.0 (2026-12-29)
 
 The first real stable version. The versions before it (up to 1.8.2) were betas, and the version numbers start again here.

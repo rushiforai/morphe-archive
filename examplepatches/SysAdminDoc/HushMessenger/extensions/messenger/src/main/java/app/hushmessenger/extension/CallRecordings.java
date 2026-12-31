@@ -39,6 +39,8 @@ final class CallRecordings {
     static final String FOLD_BUTTONS = "call_recording_fold_buttons";
     /** Asks Android for the screen too as a recording starts, for one video of the call (#411). Off to start with. */
     static final String VIDEO = "call_recording_video";
+    /** Finds recordings again from the Calls list, a chat's menu and its details page (#443). Off to start with. */
+    static final String LISTS = "call_recording_lists";
     /** The choices the settings row offers, in days. */
     static final List<String> KEEP_CHOICES = Arrays.asList("0", "7", "30", "90");
     /** Every recording's name starts with this, which is how the tidy-up knows its own. */
@@ -196,7 +198,7 @@ final class CallRecordings {
 
     /**
      * Holds on to the folder picked so recordings can still be written to it after a restart, and lets go of the one
-     * before it. Answers whether the new one was taken.
+     * before it, unless the list of recordings still has some in there to play. Answers whether the new one was taken.
      */
     static boolean folderChosen(Context context, Uri tree) {
         Uri before = folder();
@@ -210,7 +212,7 @@ final class CallRecordings {
         }
         if (Settings.preferences != null)
             Settings.preferences.edit().putString(FOLDER, tree == null ? "" : tree.toString()).apply();
-        if (before != null && !before.equals(tree)) {
+        if (before != null && !before.equals(tree) && !CallRecordingIndex.inside(context, before)) {
             try {
                 context.getContentResolver().releasePersistableUriPermission(before, FOLDER_ACCESS);
             } catch (RuntimeException alreadyGone) {
@@ -323,7 +325,9 @@ final class CallRecordings {
         int days = keepDays();
         if (days <= 0) return 0;
         long before = now - TimeUnit.DAYS.toMillis(days);
-        return deleteBefore(context, before) + deleteFromFolderBefore(context, folder(), before);
+        int deleted = deleteBefore(context, before) + deleteFromFolderBefore(context, folder(), before);
+        if (deleted > 0) CallRecordingIndex.removeBefore(context, before);
+        return deleted;
     }
 
     /**

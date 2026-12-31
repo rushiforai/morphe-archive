@@ -13,16 +13,16 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Reads the app's lists (X.10O) and the component trees that hold what is on screen: which post or reel a
+ * Reads the app's lists (X.10R) and the component trees that hold what is on screen: which post or reel a
  * video belongs to, and who posted it, for the name of a downloaded file. Names are for Facebook Lite
- * 544.0.0.11.106. Everything here returns null or an empty result when something does not match, and never throws.
+ * 545.0.0.8.109. Everything here returns null or an empty result when something does not match, and never throws.
  *
  * {@link #pagerOf} and {@link #isPager} always answer "no list": the seek bar, double tap and download button
  * work on the video's own bounds. The creator page features read the lists through {@link #listOf} and
  * {@link #pagersIn}.
  *
- * Names: pager X.10O with ASw() for horizontal, items layout.A0D, item tree A0B.A04, child position
- * X.0yq.A02(View), list container X.0hl with children in X.0hf.A0S or X.0hl.A04, text X.0i6 with AJh().
+ * Names: pager X.10R with AT2() for horizontal, items layout.A0L, item tree A0B.A04, child position
+ * X.0yt.A02(View), list container X.0hq with children in X.0hk.A0S or X.0hq.A04, text X.0iB with AJf().
  */
 final class FeedItems {
     private static boolean resolved;
@@ -51,15 +51,15 @@ final class FeedItems {
         // lookup then failed once and stayed failed for the whole run.
         ClassLoader loader = FeedItems.class.getClassLoader();
         try {
-            pagerClass = Class.forName("X.10O", false, loader);
-            horizontal = pagerClass.getMethod("ASw");
-            componentClass = Class.forName("X.0hc", false, loader);
-            listClass = Class.forName("X.0hl", false, loader);
+            pagerClass = Class.forName("X.10R", false, loader);
+            horizontal = pagerClass.getMethod("AT2");
+            componentClass = Class.forName("X.0hh", false, loader);
+            listClass = Class.forName("X.0hq", false, loader);
             newChildren = declared(listClass, "A04");
-            pendingChildren = declared(Class.forName("X.0hf", false, loader), "A0S");
-            textClass = Class.forName("X.0i6", false, loader);
-            newText = textClass.getMethod("AJh");
-            newPosition = Class.forName("X.0yq", false, loader).getMethod("A02", View.class);
+            pendingChildren = declared(Class.forName("X.0hk", false, loader), "A0S");
+            textClass = Class.forName("X.0iB", false, loader);
+            newText = textClass.getMethod("AJf");
+            newPosition = Class.forName("X.0yt", false, loader).getMethod("A02", View.class);
             resolved = true;
         } catch (Throwable t) {
             broken = true;
@@ -137,7 +137,7 @@ final class FeedItems {
     static Object[] items(View pager) {
         try {
             Object layout = read(pager, "A05");
-            Object list = layout == null ? null : read(layout, "A0D");
+            Object list = layout == null ? null : read(layout, "A0L");
             return list instanceof List ? snapshot((List<?>) list) : new Object[0];
         } catch (Throwable t) {
             return new Object[0];
@@ -188,7 +188,7 @@ final class FeedItems {
         }
     }
 
-    /** The text of a component with a getter AHV, or null. */
+    /** The text of a component with a getter AHT, or null. */
     private static String namedText(Object node) {
         Class<?> c = node.getClass();
         Method m;
@@ -196,7 +196,7 @@ final class FeedItems {
             m = TEXT.get(c);
         } else {
             try {
-                m = c.getMethod("AHV");
+                m = c.getMethod("AHT");
             } catch (NoSuchMethodException e) {
                 m = null;
             }
@@ -279,7 +279,7 @@ final class FeedItems {
         return start + 1 < raw.length() && raw.charAt(start) == '\\' && raw.charAt(start + 1) == '\u0001';
     }
 
-    /** The text of a tree's text node (X.0i6), as the app stores it with markup, or null. */
+    /** The text of a tree's text node (X.0iB), as the app stores it with markup, or null. */
     private static String treeText(Object node) {
         if (!resolve() || !textClass.isInstance(node)) return null;
         try {
@@ -312,7 +312,7 @@ final class FeedItems {
         for (Object child : children(node)) collectTexts(child, depth + 1, out, max);
     }
 
-    /** Every list (X.10O) in the window below the view, for screens where the video's own list is not an ancestor. */
+    /** Every list (X.10R) in the window below the view, for screens where the video's own list is not an ancestor. */
     static List<View> pagersIn(View root) {
         List<View> out = new ArrayList<>();
         if (root != null && resolve()) collectPagers(root, out, 0);

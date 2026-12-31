@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.livecard.nowplaying;
 
+import static app.mapsvoice.words.Words.t;
+
 import app.mapsvoice.extension.livecard.Spring;
 
 import android.annotation.SuppressLint;
@@ -33,6 +35,8 @@ final class WavyProgress extends View {
     private float amplitude;
     private float phase;
     private long lastFrame;
+    /** Where the handle was drawn last (px), -1 before. */
+    private float drawnX = -1;
     /** The wave grows and flattens on a spring (no bounce: it is an effect, not a movement). */
     private final Spring amplitudeSpring = new Spring(Spring.EFFECTS_SLOW, 0.01f, a -> {
         amplitude = Math.max(0f, a);
@@ -55,7 +59,7 @@ final class WavyProgress extends View {
         active.setStrokeJoin(Paint.Join.ROUND);
         setColors(0xFF9CE3F5, 0x59FFFFFF);
         setFocusable(true);
-        setContentDescription("Song position");
+        setContentDescription(t("Song position"));
     }
 
     void setColors(int activeColor, int trackColor) {
@@ -71,13 +75,22 @@ final class WavyProgress extends View {
     }
 
     void set(long positionMs, long durationMs, boolean isPlaying) {
+        boolean sameSong = max == Math.max(0, durationMs);
         max = Math.max(0, durationMs);
         if (!dragging) progress = Math.max(0, Math.min(positionMs, max));
         if (isPlaying != playing) {
             playing = isPlaying;
             animateAmplitude();
+            invalidate();
         }
-        invalidate();
+        // Asked 4 times a second: drawn again only once the handle has moved to be seen (owner, 2026-12-29).
+        if (!sameSong || drawnX < 0 || Math.abs(handleX() - drawnX) >= 0.5f) invalidate();
+    }
+
+    private float handleX() {
+        float inset = Math.max(stroke, handle * 1.35f);
+        float left = getPaddingLeft() + inset, right = getWidth() - getPaddingRight() - inset;
+        return left + (right - left) * (max > 0 ? (float) progress / max : 0f);
     }
 
     boolean isDragging() {
@@ -94,8 +107,8 @@ final class WavyProgress extends View {
         float left = getPaddingLeft() + inset, right = getWidth() - getPaddingRight() - inset;
         float cy = getHeight() / 2f;
         if (right <= left) return;
-        float fraction = max > 0 ? (float) progress / max : 0f;
-        float x = left + (right - left) * fraction;
+        float x = handleX();
+        drawnX = x;
 
         // Moves at one wavelength a second while there is a wave.
         long now = System.nanoTime();
@@ -105,7 +118,8 @@ final class WavyProgress extends View {
         }
         lastFrame = now;
 
-        if (x > left) {
+        if (x > left && amplitude <= 0.01f) canvas.drawLine(left, cy, x, cy, active);
+        else if (x > left) {
             wave.reset();
             wave.moveTo(left, cy + waveY(left, left));
             for (float px = left + 2; px <= x; px += 2) wave.lineTo(px, cy + waveY(px, left));

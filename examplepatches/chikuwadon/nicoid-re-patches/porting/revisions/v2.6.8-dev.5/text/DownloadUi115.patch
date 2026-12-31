@@ -1,0 +1,24 @@
+--- DownloadUi115.smali
++++ DownloadUi115.smali
+@@ -1435,6 +1435,10 @@
+     :cond_4d
+     const-string/jumbo v0, "\u672a\u6307\u5b9a\uff08\u521d\u56de\u30c0\u30a6\u30f3\u30ed\u30fc\u30c9\u6642\u306b\u9078\u629e\uff09"
+ 
++    invoke-static {v0}, Le/e/a/UiStrings;->translate(Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v0
++
+     :goto_50
+     new-instance v1, Ljava/lang/StringBuilder;
+ 
+@@ -1445,6 +1449,10 @@
+     invoke-direct {v1, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+ 
+     const-string v0, "\n\u4fdd\u5b58\u3057\u305f\u30d5\u30a1\u30a4\u30eb\u306f\u5916\u90e8\u306e\u518d\u751f\u30a2\u30d7\u30ea\u3067\u958b\u3051\u307e\u3059"
++
++    invoke-static {v0}, Le/e/a/UiStrings;->translate(Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v0
+ 
+     invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ 

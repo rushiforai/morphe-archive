@@ -12,7 +12,6 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.text.InputType;
-import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -40,8 +39,6 @@ import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.call.CallRecorder;
 import app.template.extension.zalo.call.RecordingFolder;
 import app.template.extension.zalo.chat.ChatOptions;
-import app.template.extension.zalo.chat.DefaultReaction;
-import app.template.extension.zalo.chat.ReactionGridDialog;
 import app.template.extension.zalo.chat.MessageInputLines;
 import app.template.extension.zalo.chat.MuteMentionAll;
 import app.template.extension.zalo.chat.NotificationKeywordFilter;
@@ -49,8 +46,10 @@ import app.template.extension.zalo.chat.NotificationKeywords;
 import app.template.extension.zalo.chat.OnlineStatus;
 import app.template.extension.zalo.messages.MessagesTab;
 import app.template.extension.zalo.messages.OfficialAccounts;
+import app.template.extension.zalo.metab.MeTab;
 import app.template.extension.zalo.navigation.NavigationTabs;
 import app.template.extension.zalo.navigation.NavigationTabsPage;
+import app.template.extension.zalo.navigation.TabDots;
 import app.template.extension.zalo.navigation.LiquidGlassDialog;
 import app.template.extension.zalo.labels.LabelTabs;
 import app.template.extension.zalo.labels.LabelsPage;
@@ -151,11 +150,20 @@ public final class NezumiSettingsPage {
     static final long FEATURE_TELEMETRY = 1L << 45;
     static final long FEATURE_TRANSLATE = 1L << 46;
     static final long FEATURE_SCHEDULE = 1L << 47;
+    static final long FEATURE_RETRY_EXPIRED_MEDIA = 1L << 48;
+    static final long FEATURE_TAB_DOTS = 1L << 49;
+    static final long FEATURE_RATING_PROMPTS = 1L << 50;
+    static final long FEATURE_SEARCH_PROMOTIONS = 1L << 51;
+    static final long FEATURE_FRIEND_SUGGESTIONS = 1L << 52;
+    static final long FEATURE_CHAT_TIPS = 1L << 53;
+    static final long FEATURE_KEYBOARD_ON_SCROLL = 1L << 54;
+    static final long FEATURE_BACKGROUND_TRACKERS = 1L << 55;
+    static final long FEATURE_COMPACT_MINI_CHAT = 1L << 56;
     /** Modern UI (the last bit of an int; the feature mask is a long). */
     static final long FEATURE_MODERN_UI = 1L << 31;
     /** Everything shown on the Appearance page. */
     static final long FEATURES_APPEARANCE = FEATURE_NAVIGATION_TABS | FEATURE_LIQUID_GLASS_NAV
-        | FEATURE_MODERN_UI | FEATURE_CUSTOM_FONT | FEATURE_APP_ICON | FEATURE_ACCENT_COLOR;
+        | FEATURE_MODERN_UI | FEATURE_CUSTOM_FONT | FEATURE_APP_ICON | FEATURE_ACCENT_COLOR | FEATURE_TAB_DOTS;
 
     static void attach(View root, View anchor, long feature) {
         if (root == null || anchor == null || !(anchor.getParent() instanceof ViewGroup)) return;
@@ -306,7 +314,7 @@ public final class NezumiSettingsPage {
                     break;
                 case CAMERA: addCameraRows(list, context, darkMode, vietnamese, prefs); break;
                 case FEED: addFeedRows(list, context, darkMode, vietnamese, features, prefs); break;
-                case ME_TAB: addMeTabRows(list, context, darkMode, prefs); break;
+                case ME_TAB: addMeTabRows(list, context, darkMode, vietnamese, prefs); break;
                 case CHAT_BACKUP: addChatBackupRows(list, context, darkMode, vietnamese, features); break;
                 case SETTINGS_BACKUP: SettingsBackupUi.addRows(list, context, darkMode, vietnamese); break;
                 case UPDATES: addUpdateRows(list, context, darkMode, vietnamese, features); break;
@@ -357,7 +365,6 @@ public final class NezumiSettingsPage {
         if ((features & FEATURE_REACTION) != 0) {
             SearchIndex.toggleRow(list, context, SearchIndex.of("reaction"), prefs.getBoolean(NezumiPrefs.REACTION, true), darkMode,
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.REACTION, checked).apply());
-            addDefaultReactionRow(list, context, darkMode, vietnamese);
         }
         if ((features & FEATURE_TYPING) != 0) {
             SearchIndex.toggleRow(list, context, SearchIndex.of("typing"), prefs.getBoolean(NezumiPrefs.HIDE_TYPING, false), darkMode,
@@ -391,6 +398,42 @@ public final class NezumiSettingsPage {
                 prefs.edit().putBoolean(NezumiPrefs.KEEP_RECALLED_MESSAGES, checked).apply();
                 NezumiLog.i(Patch.KEEP_RECALLED_MESSAGES, "NezumiSettingsPage", "setting keep_recalled_messages=" + checked);
             });
+        }
+        if ((features & FEATURE_RETRY_EXPIRED_MEDIA) != 0) {
+            SearchIndex.Entry expiredEntry = SearchIndex.of("retry_expired_media");
+            View expiredRow = SearchIndex.toggleRow(list, context, expiredEntry,
+                prefs.getBoolean(NezumiPrefs.RETRY_EXPIRED_MEDIA, false), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.RETRY_EXPIRED_MEDIA, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(expiredRow), expiredEntry.title(vietnamese), vietnamese
+                ? "Thử tải từ máy chủ Zalo thay vì chặn theo tuổi. Tệp máy chủ đã xóa thì không cứu được"
+                : "Tries Zalo's server instead of hiding media by age. Files the server deleted cannot be recovered", darkMode);
+        }
+        if ((features & FEATURE_CHAT_TIPS) != 0) {
+            SearchIndex.Entry hideChatTipsEntry = SearchIndex.of("hide_chat_tips");
+            View hideChatTips = SearchIndex.toggleRow(list, context, hideChatTipsEntry,
+                prefs.getBoolean(NezumiPrefs.HIDE_CHAT_TIPS, false), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_CHAT_TIPS, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(hideChatTips), hideChatTipsEntry.title(vietnamese), vietnamese
+                ? "Ẩn tooltip quảng bá, gợi ý gửi ảnh HD và gợi ý xóa bạn"
+                : "Hides promotional tooltips, the HD photo suggestion and unfriend suggestions", darkMode);
+        }
+        if ((features & FEATURE_KEYBOARD_ON_SCROLL) != 0) {
+            SearchIndex.Entry keyboardEntry = SearchIndex.of("hide_keyboard_on_scroll");
+            View keyboardRow = SearchIndex.toggleRow(list, context, keyboardEntry,
+                prefs.getBoolean(NezumiPrefs.HIDE_KEYBOARD_ON_SCROLL, false), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_KEYBOARD_ON_SCROLL, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(keyboardRow), keyboardEntry.title(vietnamese), vietnamese
+                ? "Khi kéo về tin nhắn cũ hơn. Nội dung đang soạn được giữ nguyên"
+                : "When you drag towards older messages. Your unsent text stays", darkMode);
+        }
+        if ((features & FEATURE_COMPACT_MINI_CHAT) != 0) {
+            SearchIndex.Entry miniChatEntry = SearchIndex.of("compact_mini_chat");
+            View miniChatRow = SearchIndex.toggleRow(list, context, miniChatEntry,
+                prefs.getBoolean(NezumiPrefs.COMPACT_MINI_CHAT, false), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.COMPACT_MINI_CHAT, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(miniChatRow), miniChatEntry.title(vietnamese), vietnamese
+                ? "Khung chat bong bóng nhỏ hơn, bo tròn bốn góc. Chỉ khi màn hình dọc"
+                : "A smaller chat heads window with rounded corners. Portrait only", darkMode);
         }
         if ((features & FEATURE_RICH_TEXT) != 0) {
             SearchIndex.Entry richTextEntry = SearchIndex.of("rich_text");
@@ -505,14 +548,19 @@ public final class NezumiSettingsPage {
         }
     }
 
-    private static void addMeTabRows(LinearLayout list, Context context, boolean darkMode,
+    private static void addMeTabRows(LinearLayout list, Context context, boolean darkMode, boolean vietnamese,
             SharedPreferences prefs) {
         SearchIndex.toggleRow(list, context, SearchIndex.of("me_tab_zbusiness"),
             prefs.getBoolean(NezumiPrefs.HIDE_ME_TAB_ZBUSINESS, true), darkMode,
             (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_ME_TAB_ZBUSINESS, checked).apply());
-        SearchIndex.toggleRow(list, context, SearchIndex.of("me_tab_zcloud"),
-            prefs.getBoolean(NezumiPrefs.HIDE_ME_TAB_ZCLOUD, false), darkMode,
-            (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_ME_TAB_ZCLOUD, checked).apply());
+        SearchIndex.Entry cloudEntry = SearchIndex.of("me_tab_zcloud");
+        View cloudRow = SearchIndex.toggleRow(list, context, cloudEntry,
+            prefs.getBoolean(NezumiPrefs.HIDE_ME_TAB_ZCLOUD, false), darkMode, (button, checked) -> {
+                prefs.edit().putBoolean(NezumiPrefs.HIDE_ME_TAB_ZCLOUD, checked).apply();
+                MeTab.refreshCloudDot();
+            });
+        ZaloUi.setRowNote(ZaloUi.rowTitle(cloudRow), cloudEntry.title(vietnamese), vietnamese
+            ? "Ẩn cả chấm đỏ và lời nhắc zCloud" : "Also hides the zCloud red dot and reminder", darkMode);
         SearchIndex.toggleRow(list, context, SearchIndex.of("me_tab_zstyle"),
             prefs.getBoolean(NezumiPrefs.HIDE_ME_TAB_ZSTYLE, false), darkMode,
             (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_ME_TAB_ZSTYLE, checked).apply());
@@ -602,6 +650,13 @@ public final class NezumiSettingsPage {
                 darkMode, (button, checked) -> {
                 prefs.edit().putBoolean(NezumiPrefs.HIDE_MESSAGE_ADS, checked).apply();
                 MessagesTab.refreshList(Patch.HIDE_ADS_IN_MESSAGES);
+            });
+        }
+        if ((features & FEATURE_FRIEND_SUGGESTIONS) != 0) {
+            SearchIndex.toggleRow(list, context, SearchIndex.of("hide_friend_suggestions"),
+                prefs.getBoolean(NezumiPrefs.HIDE_FRIEND_SUGGESTIONS, false), darkMode, (button, checked) -> {
+                prefs.edit().putBoolean(NezumiPrefs.HIDE_FRIEND_SUGGESTIONS, checked).apply();
+                MessagesTab.refreshList(Patch.HIDE_FRIEND_SUGGESTIONS_IN_MESSAGES);
             });
         }
     }
@@ -750,6 +805,51 @@ public final class NezumiSettingsPage {
             ZaloUi.setRowNote(ZaloUi.rowTitle(telemetryRow), telemetryEntry.title(vietnamese), vietnamese
                 ? "Không gửi nhật ký sử dụng và báo cáo lỗi cho Zalo. Cần khởi động lại để áp dụng"
                 : "Don't send usage tracking and crash reports to Zalo. Restart required to apply", darkMode);
+            SearchIndex.Entry endpointsEntry = SearchIndex.of("block_ad_log_endpoints");
+            View endpointsRow = SearchIndex.toggleRow(list, context, endpointsEntry,
+                prefs.getBoolean(NezumiPrefs.BLOCK_AD_LOG_ENDPOINTS, false), darkMode, (button, checked) -> {
+                prefs.edit().putBoolean(NezumiPrefs.BLOCK_AD_LOG_ENDPOINTS, checked).apply();
+                RestartPrompt.changed(NezumiPrefs.BLOCK_AD_LOG_ENDPOINTS, checked);
+            });
+            ZaloUi.setRowNote(ZaloUi.rowTitle(endpointsRow), endpointsEntry.title(vietnamese), vietnamese
+                ? "Gồm nhật ký thao tác và báo cáo cuộc gọi. Thử nghiệm, có thể làm hỏng mini app cần xem quảng cáo. Tắt nếu Zalo chạy lạ. "
+                    + "Cần khởi động lại để áp dụng"
+                : "Includes action logs and call reports. Experimental, may break mini apps that require watching ads. Turn off if Zalo misbehaves. "
+                    + "Restart required to apply", darkMode);
+        }
+        if ((state.features & FEATURE_BACKGROUND_TRACKERS) != 0) {
+            SharedPreferences prefs = NezumiPrefs.of(context);
+            SearchIndex.Entry trackersEntry = SearchIndex.of("block_background_trackers");
+            View trackersRow = SearchIndex.toggleRow(list, context, trackersEntry,
+                prefs.getBoolean(NezumiPrefs.BLOCK_BACKGROUND_TRACKERS, false), darkMode, (button, checked) -> {
+                prefs.edit().putBoolean(NezumiPrefs.BLOCK_BACKGROUND_TRACKERS, checked).apply();
+                RestartPrompt.changed(NezumiPrefs.BLOCK_BACKGROUND_TRACKERS, checked);
+            });
+            ZaloUi.setRowNote(ZaloUi.rowTitle(trackersRow), trackersEntry.title(vietnamese), vietnamese
+                ? "Vị trí khi mở app và từ thư viện ảnh, CPU, bộ nhớ, cuộc gọi điện thoại, sao lưu. "
+                    + "Có hiệu lực sau khi khởi động lại Zalo"
+                : "Location at startup and from your photos, CPU, memory, phone calls, backups. "
+                    + "Applies after restarting Zalo", darkMode);
+        }
+        if ((state.features & FEATURE_RATING_PROMPTS) != 0) {
+            SharedPreferences prefs = NezumiPrefs.of(context);
+            SearchIndex.Entry hideRatingPromptsEntry = SearchIndex.of("hide_rating_prompts");
+            View hideRatingPrompts = SearchIndex.toggleRow(list, context, hideRatingPromptsEntry,
+                prefs.getBoolean(NezumiPrefs.HIDE_RATING_PROMPTS, false), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_RATING_PROMPTS, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(hideRatingPrompts), hideRatingPromptsEntry.title(vietnamese), vietnamese
+                ? "Ẩn popup đánh giá ứng dụng và màn đánh giá sau cuộc gọi"
+                : "Hides the app review popup and the rating screen after a call", darkMode);
+        }
+        if ((state.features & FEATURE_SEARCH_PROMOTIONS) != 0) {
+            SharedPreferences prefs = NezumiPrefs.of(context);
+            SearchIndex.Entry hideSearchPromotionsEntry = SearchIndex.of("hide_search_promotions");
+            View hideSearchPromotions = SearchIndex.toggleRow(list, context, hideSearchPromotionsEntry,
+                prefs.getBoolean(NezumiPrefs.HIDE_SEARCH_PROMOTIONS, false), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.HIDE_SEARCH_PROMOTIONS, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(hideSearchPromotions), hideSearchPromotionsEntry.title(vietnamese), vietnamese
+                ? "Ẩn quảng cáo OA, xu hướng và không tự thêm lối tắt Game Center, Zalo Video. Lối tắt đã có vẫn giữ nguyên"
+                : "Hides Official Account ads and trends, and stops Game Center and Zalo Video shortcuts from being added. Existing shortcuts stay", darkMode);
         }
     }
 
@@ -1155,26 +1255,6 @@ public final class NezumiSettingsPage {
         updateNote.run();
     }
 
-    /** The emoji sent by the react button, or by a double tap under Modern UI, which hides the button. */
-    private static void addDefaultReactionRow(LinearLayout list, Context context, boolean darkMode, boolean vietnamese) {
-        SearchIndex.Entry entry = SearchIndex.of("default_reaction");
-        String title = entry.title(vietnamese);
-        View item = SearchIndex.row(context, entry, true, darkMode);
-        TextView label = ZaloUi.rowTitle(item);
-        Runnable updateNote = () -> {
-            boolean modern = SearchIndex.isApplied("modern_ui") && NezumiPrefs.modernUi(context);
-            String chosen = DefaultReaction.chosen(context);
-            ZaloUi.setRowNote(label, title, TextUtils.concat(
-                DefaultReaction.picture(chosen.isEmpty() ? DefaultReaction.HEART : chosen, label.getTextSize()),
-                modern ? (vietnamese ? " · Gửi khi nhấn đúp vào tin nhắn" : " · Sent by a double tap on a message")
-                    : (vietnamese ? " · Gửi khi bấm nút dưới tin nhắn" : " · Sent by the button under a message")),
-                ZaloUi.secondaryText(darkMode));
-        };
-        item.setOnClickListener(view -> ReactionGridDialog.show(context, darkMode, vietnamese, title, updateNote));
-        list.addView(item);
-        updateNote.run();
-    }
-
     /** How long Custom auto replies leaves a person alone after this account last wrote to them. */
     private static void addAutoReplyIntervalRow(LinearLayout list, Context context, boolean darkMode, boolean vietnamese) {
         SearchIndex.Entry entry = SearchIndex.of("auto_reply_interval");
@@ -1274,27 +1354,27 @@ public final class NezumiSettingsPage {
             long features, SharedPreferences prefs, boolean[] navigationTabsChanged, boolean[] liquidGlassChanged) {
         if ((features & FEATURE_MODERN_UI) != 0) {
             LinearLayout modernGroup = ZaloUi.linkedRows(list, context, darkMode);
-            View[] doubleTapItem = { null };
             View[] headerAvatarItem = { null };
+            View[] floatingHeaderItem = { null };
             SearchIndex.toggleRow(modernGroup, context, SearchIndex.of("modern_ui"),
                 NezumiPrefs.modernUi(context), darkMode, (button, checked) -> {
+                if (floatingHeaderItem[0] != null) ZaloUi.setChildRowVisible(list, floatingHeaderItem[0], checked, true);
                 if (headerAvatarItem[0] != null) ZaloUi.setChildRowVisible(list, headerAvatarItem[0], checked, true);
-                if (doubleTapItem[0] != null) ZaloUi.setChildRowVisible(list, doubleTapItem[0], checked, true);
                 // The main screen is recreated when Settings closes; chats pick it up when reopened.
                 if (NezumiPrefs.modernUi(context) == checked) return;
                 prefs.edit().putBoolean(NezumiPrefs.MODERN_UI, checked).apply();
                 liquidGlassChanged[0] = true;
             });
+            floatingHeaderItem[0] = SearchIndex.toggleRow(modernGroup, context, SearchIndex.of("floating_chat_header"),
+                prefs.getBoolean(NezumiPrefs.FLOATING_CHAT_HEADER, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.FLOATING_CHAT_HEADER, checked).apply());
+            floatingHeaderItem[0].setVisibility(NezumiPrefs.modernUi(context) ? View.VISIBLE : View.GONE);
             headerAvatarItem[0] = SearchIndex.toggleRow(modernGroup, context, SearchIndex.of("show_header_avatar"),
                 prefs.getBoolean(NezumiPrefs.SHOW_HEADER_AVATAR, true), darkMode,
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.SHOW_HEADER_AVATAR, checked).apply());
             headerAvatarItem[0].setVisibility(NezumiPrefs.modernUi(context) ? View.VISIBLE : View.GONE);
-            doubleTapItem[0] = SearchIndex.toggleRow(modernGroup, context, SearchIndex.of("double_tap_react"),
-                prefs.getBoolean(NezumiPrefs.DOUBLE_TAP_REACT, true), darkMode,
-                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.DOUBLE_TAP_REACT, checked).apply());
-            doubleTapItem[0].setVisibility(NezumiPrefs.modernUi(context) ? View.VISIBLE : View.GONE);
         }
-        if ((features & (FEATURE_NAVIGATION_TABS | FEATURE_LIQUID_GLASS_NAV)) != 0) {
+        if ((features & (FEATURE_NAVIGATION_TABS | FEATURE_LIQUID_GLASS_NAV | FEATURE_TAB_DOTS)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Điều hướng" : "Navigation", darkMode);
         }
         if ((features & FEATURE_NAVIGATION_TABS) != 0) {
@@ -1317,6 +1397,17 @@ public final class NezumiSettingsPage {
             });
             customizeItem[0] = addLiquidGlassCustomizeRow(glassGroup, context, darkMode, vietnamese);
             customizeItem[0].setVisibility(prefs.getBoolean(NezumiPrefs.LIQUID_GLASS_NAV, true) ? View.VISIBLE : View.GONE);
+        }
+        if ((features & FEATURE_TAB_DOTS) != 0) {
+            SearchIndex.Entry hideTabRedDotsEntry = SearchIndex.of("hide_tab_red_dots");
+            View hideTabRedDots = SearchIndex.toggleRow(list, context, hideTabRedDotsEntry,
+                prefs.getBoolean(NezumiPrefs.HIDE_TAB_RED_DOTS, false), darkMode, (button, checked) -> {
+                prefs.edit().putBoolean(NezumiPrefs.HIDE_TAB_RED_DOTS, checked).apply();
+                TabDots.refresh();
+            });
+            ZaloUi.setRowNote(ZaloUi.rowTitle(hideTabRedDots), hideTabRedDotsEntry.title(vietnamese), vietnamese
+                ? "Ẩn chữ \"N\" ở mọi tab và chấm đỏ của tab Khám phá. Số tin chưa đọc và chấm của các tab khác vẫn hiện"
+                : "Hides the \"N\" of every tab and the red dot of Discovery. Unread counts and the dots of other tabs stay", darkMode);
         }
         if ((features & (FEATURE_CUSTOM_FONT | FEATURE_APP_ICON | FEATURE_ACCENT_COLOR)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Màu sắc & phông chữ" : "Colors & font", darkMode);

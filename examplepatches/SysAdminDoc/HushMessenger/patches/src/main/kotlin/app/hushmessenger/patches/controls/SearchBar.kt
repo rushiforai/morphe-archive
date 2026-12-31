@@ -63,8 +63,12 @@ internal fun Method.isSearchIconGetter(): Boolean {
     return back.opcode == Opcode.RETURN && back.registerA == result.registerA && code.size == site.call + 3
 }
 
-/** One flag read: the index of the check call and the check it calls, the config interface's or a static helper's. */
-internal class SearchIconSite(val call: Int, val check: MethodReference)
+/**
+ * One flag read: the index of the check call and the check it calls, the config interface's or a static helper's.
+ * [done] marks a read whose call already goes to the extension, which Keep the search bar or Show Search tab (#435),
+ * whichever went first, put in.
+ */
+internal class SearchIconSite(val call: Int, val check: MethodReference, val done: Boolean = false)
 
 private val CONFIG_HELPER_PARAMETERS = listOf("Ljava/lang/Object;", "J")
 
@@ -86,7 +90,10 @@ internal fun Method.searchIconSites(): List<SearchIconSite> {
         val through = invoke.registerCount == 3 && invoke.registerD == pair && invoke.registerE == pair + 1 &&
             invoke.registerC != pair && invoke.registerC != pair + 1 &&
             check.returnType == "Z" && code.getOrNull(callAt + 1)?.opcode == Opcode.MOVE_RESULT
-        val form = if (cast != null) {
+        val done = invoke.opcode == Opcode.INVOKE_STATIC && check.toString() == SEARCH_ICON_HELPER
+        val form = if (done) {
+            true
+        } else if (cast != null) {
             invoke.opcode == Opcode.INVOKE_INTERFACE && invoke.registerC == cast.registerA &&
                 (code[at + 1] as ReferenceInstruction).reference.toString() == check.definingClass &&
                 check.parameterTypes.map { it.toString() } == listOf("J")
@@ -94,7 +101,7 @@ internal fun Method.searchIconSites(): List<SearchIconSite> {
             invoke.opcode == Opcode.INVOKE_STATIC && check.parameterTypes.map { it.toString() } == CONFIG_HELPER_PARAMETERS
         }
         if (!through || !form) refuse()
-        SearchIconSite(callAt, check)
+        SearchIconSite(callAt, check, done)
     }
     if (sites.isEmpty()) refuse()
     return sites
@@ -131,9 +138,11 @@ internal fun MutableMethod.validateSearchBar() {
 /**
  * Each check call goes to the extension instead, with the same registers, so no instruction moves. The chat list's
  * builder, where Hide joined community chats proves its edit by instruction index, asks the getter and isn't edited.
+ * A read the other switch on this hook swapped already stays as it is.
  */
 internal fun MutableMethod.injectSearchBar() {
     for (site in searchIconSites()) {
+        if (site.done) continue
         val call = getInstruction<FiveRegisterInstruction>(site.call)
         replaceInstruction(site.call, "invoke-static {v${call.registerC}, v${call.registerD}, v${call.registerE}}, $SEARCH_ICON_HELPER")
     }
@@ -167,6 +176,18 @@ internal fun MutableMethod.validateSearchIconStub() {
         code?.map { it.opcode } != listOf(Opcode.CONST_4, Opcode.RETURN) || (code[0] as? NarrowLiteralInstruction)?.narrowLiteral != 0 ||
         implementation!!.tryBlocks.isNotEmpty())
         throw PatchException("Messenger controls: the inbox search bar's extension stub changed")
+}
+
+/**
+ * Whether the searchIconFlag(config, flag) stub already asks [check] the way [searchIconReader] writes it, which it does
+ * once Keep the search bar or Show Search tab went in, so the second one leaves it.
+ */
+internal fun Method.searchIconStubWritten(check: MethodReference): Boolean {
+    val code = implementation?.instructions?.toList() ?: return false
+    return hookId() == SEARCH_ICON_STUB &&
+        code.map { it.opcode } == listOf(Opcode.CHECK_CAST, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.RETURN) &&
+        (code[0] as ReferenceInstruction).reference.toString() == check.definingClass &&
+        (code[1] as ReferenceInstruction).reference.toString() == check.toString()
 }
 
 /** The searchIconFlag(config, flag) stub's replacement: this build's own check, asked as Messenger would ask it. */

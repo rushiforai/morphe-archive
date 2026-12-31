@@ -19,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -31,6 +32,8 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -43,6 +46,8 @@ class HideProfileTabsHookTest {
     private val readers = listOf("profileId", "viewerId")
     private val profile = "Lfixture/Profile;"
     private val makerType = "Lfixture/Maker;"
+    private val base = "Lfixture/ProfileBase;"
+    private val tree = "Lfixture/Tree;"
 
     /** The hook and the two readers the patch writes are in the ProfileTabs the bundle ships, public and static. */
     @Test
@@ -55,18 +60,20 @@ class HideProfileTabsHookTest {
             assertTrue("$reader is not in the extension: $declared", "$reader(Ljava/lang/Object;)$string" in declared)
         }
         assertTrue("$PROFILE_MADE is not in the extension: $declared", PROFILE_MADE.substringAfter("->") in declared)
+        assertTrue("$MODEL_ID is not in the extension: $declared", "$MODEL_ID(Ljava/lang/Object;I)$string" in declared)
     }
 
     /**
-     * From 459 the builder takes a profile model the code asking it makes from the user with one
-     * static method. That maker hands the user and the model it made to the extension right before
-     * it returns, so the extension can tell whose profile the builder's model is.
+     * The builder takes a profile model the code asking it makes from the user with one static method
+     * (`LX/0Ake;->A01` takes a `LX/0ANb;` on 386614099). That maker hands the user and the model it
+     * made to the extension right before it returns, so the extension can tell whose profile the
+     * builder's model is.
      */
     @Test
     fun aProfileModelsMakerTellsTheExtensionWhichUserItCameFrom() {
-        val context = PatchContexts.of(models() + builder(takes = profile) + caller() + maker() + ExtensionDex.classDef(PROFILE_TABS))
+        val context = PatchContexts.of(standIns())
         val site = findTabList()
-        val found = site.maker!!
+        val found = site.maker
         assertEquals(makerType, found.type)
         assertEquals("the user's register", 1, found.user)
         assertEquals("the return and the model's register", listOf(2 to 0), found.returns)
@@ -92,9 +99,11 @@ class HideProfileTabsHookTest {
             listOf(caller(), maker(static = false)) to "isn't static",
             listOf(caller(), maker(overwrite = true)) to "writes over parameter 0",
             listOf(caller()) to "the maker of $profile, isn't in this build",
+            listOf(caller(), maker()) to "takes a $user, and the code asking it makes one from a $user with 0 static methods",
         )
         for ((classes, expected) in cases) {
-            val context = PatchContexts.of(models() + builder(takes = profile) + classes)
+            val takes = if (expected.startsWith("takes a $user")) user else profile
+            val context = PatchContexts.of(models() + builder(takes = takes) + classes)
             val failure = assertThrows(expected, PatchException::class.java) { findTabList() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
@@ -104,7 +113,7 @@ class HideProfileTabsHookTest {
         val withoutMade = ImmutableClassDef(
             PROFILE_TABS, shipped.accessFlags, shipped.superclass, null, null, null, null, shipped.methods.filter { it.name != "made" },
         )
-        val context = PatchContexts.of(models() + builder(takes = profile) + caller() + maker() + withoutMade)
+        val context = PatchContexts.of(models() + builder() + caller() + maker() + withoutMade)
         val site = findTabList()
         val buildBefore = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code().map { it.shape() }
         val makeBefore = context.mutableClassDefBy(makerType).methods.single { it.name == "make" }.code().map { it.shape() }
@@ -120,7 +129,7 @@ class HideProfileTabsHookTest {
      */
     @Test
     fun theListIsHandedToTheHookJustBeforeItReturns() {
-        val context = PatchContexts.of(models() + builder() + ExtensionDex.classDef(PROFILE_TABS))
+        val context = PatchContexts.of(standIns())
         val before = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code().map { it.shape() }
 
         hideProfileTabs(findTabList())
@@ -130,7 +139,7 @@ class HideProfileTabsHookTest {
         val at = after.indexOfFirst { it.reference() == TABS_HOOK }
         val call = after[at] as FiveRegisterInstruction
         assertEquals(Opcode.INVOKE_STATIC, after[at].opcode)
-        // Two locals, so this is v2 and the user v3, and the list is in v0.
+        // Two locals, so this is v2 and the profile model v3, and the list is in v0.
         assertEquals("builder, user, list", listOf(2, 3, 0), listOf(call.registerC, call.registerD, call.registerE))
         assertEquals(3, call.registerCount)
         assertEquals(Opcode.MOVE_RESULT_OBJECT, after[at + 1].opcode)
@@ -143,16 +152,17 @@ class HideProfileTabsHookTest {
     }
 
     /**
-     * 458's builder keeps nineteen registers, so this and the user are past v15, where a call can't
-     * name them. Each is copied to a local nothing reads at the return, and the call names the copies.
+     * A builder keeping twenty registers has this and the profile model past v15, where a call can't
+     * name them (460's keeps fifteen, `LX/0Ake;->A01` on 386614099). Each is copied to a local nothing
+     * reads at the return, and the call names the copies.
      */
     @Test
     fun aBuilderAndUserPastV15AreCopiedDownForTheCall() {
-        val context = PatchContexts.of(models() + builder(registers = 20) + ExtensionDex.classDef(PROFILE_TABS))
+        val context = PatchContexts.of(standIns(builder(registers = 20)))
         val before = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code().map { it.shape() }
         val site = findTabList()
-        // Eighteen locals, so this is v18 and the user v19. The list is in v0, which is all the return reads.
-        assertEquals("this, the user, the list", listOf(18, 19, 0), listOf(site.self, site.user, site.register))
+        // Eighteen locals, so this is v18 and the model v19. The list is in v0, which is all the return reads.
+        assertEquals("this, the model, the list", listOf(18, 19, 0), listOf(site.self, site.user, site.register))
         assertEquals("the free locals", listOf(1, 2), site.scratch)
 
         hideProfileTabs(site)
@@ -179,9 +189,32 @@ class HideProfileTabsHookTest {
      */
     @Test
     fun anInlinedIdGetterIsFoundByItsCode() {
-        val context = PatchContexts.of(models() + builder())
+        val context = PatchContexts.of(models() + builder() + caller() + maker())
 
         assertEquals("$user->getId()$string", findTabList().userId)
+    }
+
+    /**
+     * 460's profile model keeps no user, only its base's GraphQL tree of one, and Instagram reads the ID
+     * with a static method asking the tree for the "id" field by its key (`LX/08mW;->A05(LX/07hF;)` on
+     * 386614099; 386614048 has two such methods in other classes). The patch writes the extension's
+     * modelId to read the tree the same way, and a build reading it with two getters gets none.
+     */
+    @Test
+    fun theProfileModelsIdIsReadOffItsTreeTheWayInstagramDoes() {
+        val context = PatchContexts.of(standIns() + treeReads("Lfixture/OtherReads;"))
+        val site = findTabList()
+        val read = site.modelId
+        assertNotNull(read)
+        assertEquals(base, read!!.base)
+        assertEquals("$base->A01:$tree", read.field)
+        assertEquals("$tree->DC9(I)$string", read.getter)
+
+        hideProfileTabs(site)
+        assertModelIdWritten(context, read)
+
+        PatchContexts.of(standIns() + treeReads("Lfixture/OtherReads;", getter = "CnG"))
+        assertNull("two getters is no read the patch knows", findTabList().modelId)
     }
 
     /** A build the patch can't read fails at patch time, saying what it found, with nothing changed. */
@@ -199,10 +232,10 @@ class HideProfileTabsHookTest {
             listOf(builder(sessions = 0)) to "to keep one $session, found 0",
             listOf(builder(sessions = 2)) to "to keep one $session, found 2",
             listOf(builder(publicSession = false)) to "isn't public, so the extension can't read the session",
-        ).map { (classes, expected) -> (models() + classes) to expected } + listOf(
-            (models(sessionId = false) + builder()) to "$session has no public getUserId()",
-            (models(hashesId = false) + builder()) to "hashCode() to ask one getter of its ID, found []",
-            listOf(builder()) to "isn't in this build",
+        ).map { (classes, expected) -> (models() + classes + caller() + maker()) to expected } + listOf(
+            (models(sessionId = false) + builder() + caller() + maker()) to "$session has no public getUserId()",
+            (models(hashesId = false) + builder() + caller() + maker()) to "hashCode() to ask one getter of its ID, found []",
+            listOf(builder(), caller(), maker()) to "isn't in this build",
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
@@ -224,7 +257,7 @@ class HideProfileTabsHookTest {
     @Test
     fun anExtensionWithoutTheReadersFailsBeforeAnythingChanges() {
         val bare = ImmutableClassDef(PROFILE_TABS, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, null)
-        val context = PatchContexts.of(models() + builder() + bare)
+        val context = PatchContexts.of(models() + builder() + caller() + maker() + bare)
         val site = findTabList()
         val before = context.mutableClassDefBy(owner).methods.single { it.name == "build" }.code().map { it.shape() }
         val failure = assertThrows(PatchException::class.java) { hideProfileTabs(site) }
@@ -260,37 +293,43 @@ class HideProfileTabsHookTest {
         val models = FixtureDex.classes(bundle, setOf(user, session)).values
         assertEquals("$label: the user and the session", 2, models.size)
         val pooled = FixtureDex.withStringPools(bundle, holders)
-        // From 459 the builder takes a profile model made from the user, so the code asking it and
-        // the maker it calls come along.
+        // The builder takes a profile model made from the user, so the code asking it and the maker
+        // it calls come along.
         val byType = pooled.associateBy { it.type }
         val built = holders.flatMap { it.methods }.filter { method ->
             method.returnType == "Ljava/util/List;" && method.parameterTypes.size == 1 &&
                 PROFILE_TAB_KEYS.all { FixtureDex.loads(method, it, byType) }
         }
         assertEquals("$label: the builders", 1, built.size)
-        val takes = built.single().parameterTypes.single().toString()
-        val makers = if (takes == user) emptyList() else {
-            val builder = built.single()
-            val callers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == builder.definingClass } }) { method ->
-                method.implementation?.instructions?.any { instruction ->
-                    ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
-                        it.definingClass == builder.definingClass && it.name == builder.name
-                    } == true
+        val builder = built.single()
+        val takes = builder.parameterTypes.single().toString()
+        val callers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == builder.definingClass } }) { method ->
+            method.implementation?.instructions?.any { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.definingClass == builder.definingClass && it.name == builder.name
                 } == true
-            }
-            val made = callers.flatMap { it.code() }.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-                .filter { it.returnType == takes && it.parameterTypes.map(CharSequence::toString) == listOf(user) }
-                .map { it.definingClass }
-            FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() + made).values.toList()
+            } == true
         }
-        val classes = (pooled + models + makers).distinctBy { it.type }
+        val made = callers.flatMap { it.code() }.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .filter { it.returnType == takes && it.parameterTypes.map(CharSequence::toString) == listOf(user) }
+            .map { it.definingClass }
+        val makers = FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() + made).values.toList()
+        // The profile model, its base and the tree it keeps, and the code reading the profile's ID off it.
+        val base = FixtureDex.classes(bundle, setOf(takes)).getValue(takes).superclass!!
+        val trees = FixtureDex.classes(bundle, setOf(base)).getValue(base).fields.map { it.type }.filter { it.startsWith("L") }
+        val idReads = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == base } }) { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == string &&
+                method.parameterTypes.map(Any::toString) == listOf(base) &&
+                method.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == TREE_ID_KEY }
+        }
+        assertTrue("$label: Instagram reads the profile's ID off $base", idReads.isNotEmpty())
+        val modelClasses = FixtureDex.classes(bundle, setOf(takes, base) + trees + idReads.map { it.definingClass }).values
+        val classes = (pooled + models + makers + modelClasses).distinctBy { it.type }
         val context = PatchContexts.of(classes + ExtensionDex.classDef(PROFILE_TABS))
         val site = findTabList()
-        assertEquals("$label: a maker exactly when the builder takes a profile model", takes != user, site.maker != null)
-        val makerBefore = site.maker?.let { maker ->
-            context.mutableClassDefBy(maker.type).methods.single { it.name == maker.name && it.parameterTypes.map(Any::toString) == maker.parameters }
-                .code().map { it.shape() }
-        }
+        val maker = site.maker
+        val makerBefore = context.mutableClassDefBy(maker.type).methods
+            .single { it.name == maker.name && it.parameterTypes.map(Any::toString) == maker.parameters }.code().map { it.shape() }
         fun MutableMethod.isSite() = name == site.name && parameterTypes.map(Any::toString) == site.parameters
         val method = context.mutableClassDefBy(site.type).methods.single { it.isSite() }
         val locals = method.implementation!!.registerCount - 1 - method.parameterTypes.size
@@ -321,23 +360,25 @@ class HideProfileTabsHookTest {
         assertEquals("$label: the rest is untouched", before, after.filterIndexed { i, _ -> i !in at - wide.size..at + 1 }.map { it.shape() })
         assertTrue("$label: the session is the builder's own", site.session.startsWith("${site.type}->"))
         assertReadersWritten(context, site.userId, site.session, user)
+        val modelId = site.modelId
+        assertNotNull("$label: the profile's ID is read off the model", modelId)
+        assertEquals("$label: off the model's base", base, modelId!!.base)
+        assertModelIdWritten(context, modelId)
 
         // The maker hands the user and the model to the extension right before each return, and
         // keeps the rest of its code.
-        site.maker?.let { maker ->
-            val made = context.mutableClassDefBy(maker.type).methods.single { it.name == maker.name && it.parameterTypes.map(Any::toString) == maker.parameters }.code()
-            val calls = made.indices.filter { made[it].reference() == PROFILE_MADE }
-            assertEquals("$label: one call per return", maker.returns.size, calls.size)
-            for (at in calls) {
-                val call = made[at] as FiveRegisterInstruction
-                assertEquals("$label: the maker's return follows", Opcode.RETURN_OBJECT, made[at + 1].opcode)
-                assertEquals(
-                    "$label: the user and the model", listOf(2, maker.user, (made[at + 1] as OneRegisterInstruction).registerA),
-                    listOf(call.registerCount, call.registerC, call.registerD),
-                )
-            }
-            assertEquals("$label: the maker's own code", makerBefore, made.filterIndexed { i, _ -> i !in calls }.map { it.shape() })
+        val making = context.mutableClassDefBy(maker.type).methods.single { it.name == maker.name && it.parameterTypes.map(Any::toString) == maker.parameters }.code()
+        val calls = making.indices.filter { making[it].reference() == PROFILE_MADE }
+        assertEquals("$label: one call per return", maker.returns.size, calls.size)
+        for (at in calls) {
+            val call = making[at] as FiveRegisterInstruction
+            assertEquals("$label: the maker's return follows", Opcode.RETURN_OBJECT, making[at + 1].opcode)
+            assertEquals(
+                "$label: the user and the model", listOf(2, maker.user, (making[at + 1] as OneRegisterInstruction).registerA),
+                listOf(call.registerCount, call.registerC, call.registerD),
+            )
         }
+        assertEquals("$label: the maker's own code", makerBefore, making.filterIndexed { i, _ -> i !in calls }.map { it.shape() })
     }
 
     /** The readers cast to the user [model], ask it for [userId] and read the session through [sessionField]. */
@@ -357,6 +398,81 @@ class HideProfileTabsHookTest {
         assertTrue("viewerId's ways out: ${viewer.map { it.shape() }}", returns.size >= 2)
         assertEquals(Opcode.CONST_4, viewer[returns[0] - 1].opcode)
         assertEquals(Opcode.MOVE_RESULT_OBJECT, viewer[returns[1] - 1].opcode)
+    }
+
+    /**
+     * modelId casts the profile to [ModelIdSite.base], takes its tree, answers null without one, and asks
+     * the tree's getter for the field keyed by its second parameter. The stub's own return stays after.
+     */
+    private fun assertModelIdWritten(context: BytecodePatchContext, read: ModelIdSite) {
+        val stub = context.mutableClassDefBy(PROFILE_TABS).methods.single { it.name == MODEL_ID }
+        val code = stub.code()
+        assertEquals(
+            listOf(
+                Opcode.CHECK_CAST to read.base, Opcode.IGET_OBJECT to read.field, Opcode.IF_NEZ to null, Opcode.CONST_4 to null,
+                Opcode.RETURN_OBJECT to null, Opcode.INVOKE_INTERFACE to read.getter, Opcode.MOVE_RESULT_OBJECT to null,
+                Opcode.RETURN_OBJECT to null,
+            ),
+            code.take(8).map { it.shape() },
+        )
+        val registers = stub.implementation!!.registerCount
+        val call = code[5] as FiveRegisterInstruction
+        assertEquals("the tree in p0 and the key in p1", listOf(2, registers - 2, registers - 1), listOf(call.registerCount, call.registerC, call.registerD))
+    }
+
+    /**
+     * The profile model the builder takes, shaped like 460's (`LX/0ANb;` on 386614099): a subclass of a
+     * public base keeping a schema and a public GraphQL tree, whose interface reads a string field by its
+     * key two ways, and Instagram's read of the profile's ID in the tree's class, beside a read of
+     * another field that isn't it.
+     */
+    private fun profileModel(): List<ClassDef> {
+        val abstract = AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value
+        val baseClass = ImmutableClassDef(
+            base, abstract, "Ljava/lang/Object;", null, null, null,
+            listOf(
+                ImmutableField(base, "A00", "Lfixture/Schema;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null),
+                ImmutableField(base, "A01", tree, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null),
+            ),
+            null,
+        )
+        val model = ImmutableClassDef(profile, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, base, null, null, null, null, null)
+        val getters = listOf("CnG", "DC9").map {
+            ImmutableMethod(tree, it, listOf(ImmutableMethodParameter("I", null, null)), string, abstract, null, null, null)
+        }
+        val treeClass = ImmutableClassDef(
+            tree, abstract or AccessFlags.INTERFACE.value, "Ljava/lang/Object;", null, null, null, null,
+            getters + treeReads(tree).methods,
+        )
+        return listOf(baseClass, model, treeClass)
+    }
+
+    /**
+     * [type] with Instagram's read of a profile model's ID, the "id" key asked of the tree's [getter],
+     * and a read of the "pk" key that isn't it.
+     */
+    private fun treeReads(type: String, getter: String = "DC9"): ClassDef {
+        fun read(name: String, key: Int) = ImmutableMethod.of(
+            MutableMethod(
+                ImmutableMethod(
+                    type, name, listOf(ImmutableMethodParameter(base, null, null)), string,
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+                    ImmutableMethodImplementation(2, emptyList(), null, null),
+                ),
+            ).apply {
+                addInstructions(
+                    0,
+                    """
+                        iget-object v1, v1, $base->A01:$tree
+                        const/16 v0, $key
+                        invoke-interface { v1, v0 }, $tree->$getter(I)$string
+                        move-result-object v0
+                        return-object v0
+                    """.trimIndent(),
+                )
+            },
+        )
+        return classOf(type, emptyList(), listOf(read("A05", TREE_ID_KEY), read("A06", "pk".hashCode())))
     }
 
     /**
@@ -411,7 +527,7 @@ class HideProfileTabsHookTest {
             session, emptyList(),
             if (sessionId) listOf(method(session, "getUserId", emptyList(), string, 2, "const/4 v0, 0x0\nreturn-object v0")) else emptyList(),
         )
-        return listOf(userClass, sessionClass)
+        return listOf(userClass, sessionClass) + profileModel()
     }
 
     private fun builder(
@@ -425,7 +541,7 @@ class HideProfileTabsHookTest {
         registers: Int = 4,
         sessions: Int = 1,
         publicSession: Boolean = true,
-        takes: String = user,
+        takes: String = profile,
     ): ClassDef {
         val loads = keys.joinToString("\n") { "const-string v1, \"$it\"" }
         val listParameter = if (static) "p0" else "p1"
@@ -462,7 +578,11 @@ class HideProfileTabsHookTest {
         return classOf(type, fields, listOf(build))
     }
 
-    /** The maker of a profile model from a user, as 459's: static, with the user in p0 (v1). */
+    /** The models, the builder, the code asking it for the tabs, the maker of its profile model, and the extension. */
+    private fun standIns(builder: ClassDef = builder()): List<ClassDef> =
+        models() + builder + caller() + maker() + ExtensionDex.classDef(PROFILE_TABS)
+
+    /** The maker of a profile model from a user: static, with the user in p0 (v1). */
     private fun maker(type: String = makerType, static: Boolean = true, overwrite: Boolean = false): ClassDef {
         val body = buildString {
             appendLine("new-instance v0, $profile")

@@ -2,6 +2,39 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## A light from the finger (Dec 30)
+- **Goal:** the tap light Max chose ("Bloom"), on the parts he named.
+- **Progress:** done on `claude/bloom-tap`; see STATUS.md and L-58. No merge or release asked for.
+- **Files:** `editor/web/js/bloom.js` (the table `BLOOM_KINDS` says which parts, how strong), `motion.css` (`.bloom`), `app-post.js` (`stillRect`, `cardGrow`), checks/60.js.
+- **Next action:** his try on the phone (test 0.1.59). More parts: a line in `BLOOM_KINDS`.
+
+## The opening, round 2 (Dec 30)
+- **Goal:** no jump at any opening and the menu there at once, on Max's phone.
+- **Progress:** built on `claude/opening-round-2`, filmed on the emulator; see STATUS.md and L-57. No merge or release asked for.
+- **Files:** `WebEditorDialog.java` (`barsHeld`, `keptBars`, `letBarsGo`), `MenuPicture.java`, `EarlyPage.java`, `EngineWarmup.java`, `editor/app/app-post.js` (`getReady`), checks/57.js.
+- **Next action:** Max's yes for his phone, then film the opening there twice or more. If it still jumps, log the insets the dialog gets.
+
+## A smooth opening (Dec 30)
+- **Goal:** no jump and no jerky growth when the editor opens (Max on 0.1.56).
+- **Progress:** done on `claude/smooth-opening`, filmed on the emulator; see STATUS.md. No merge or release asked for.
+- **Files:** `editor/app/app-post.js` (start of the menu, `morpheEnter`, before `ready()`), `MenuPicture.java` (`kept`), `WebEditorDialog.java` (`revealOnceDrawn`), checks/57.js.
+- **Next action:** his try on the phone (test 0.1.59).
+
+## The page loaded ahead (Dec 30)
+- **Goal:** the menu takes touches sooner after the tap on Morphe's row.
+- **Progress:** in main with test 0.1.56; timed on the emulator, see STATUS.md and L-52.
+- **Files:** `EarlyPage.java`, `EngineWarmup.java`, `WebEditorDialog.java` (`newPage`, `bars`, `open`), `VisualEditorEntry.java`; checks/58.js.
+- **The one script** (L-53) was left out. It is on branch `claude/faster-opening`, with its own checks.
+- **Next action:** Max's try on his phone.
+
+## The menu is there at once when the editor opens (Dec 29)
+- **Goal:** no empty screen between the tap on Morphe's row and the editor's menu.
+- **Progress:** done and timed on the emulator, in main with test 0.1.56; see STATUS.md and L-50.
+- **Files:** `MenuPicture.java` (new), `VisualEditorEntry.java` (`preHide`), `WebEditorDialog.java` (`state`, `reveal`, `dispatchTouchEvent`, `menuLook`), `editor/app/app-post.js` (`inPlace`, `menuLook`,
+  `menuRests`, `lookLeft`), `editor/tools/regress/checks/57.js`.
+- **Next action:** Max's word on a try on his phone. There: film Morphe's row; time from "ready" to "revealed" before and after a picture was taken in the same YouTube run. Then merge; the release
+  thread releases.
+
 ## Bug-hunt fixes (Dec 29)
 - **Goal:** all 55 bugs and the ranked refactors of the report; nothing released.
 - **Progress:** done on `claude/bug-hunt-fixes`, see STATUS.md for groups, checks and what only a phone can tell.

@@ -199,25 +199,27 @@ public final class CarName {
 
     /** Injection point: the row title. */
     public static String getSettingsTitle(Context context) {
-        return UiDensityPatch.isThai(context) ? "ส่งไปยังรถ" : "Send to car";
+        return UiDensityPatch.language(context).choose("Send to car", "ส่งไปยังรถ", "Enviar al coche");
     }
 
     /** The name editor's title. */
     private static String editorTitle(Context context) {
-        return UiDensityPatch.isThai(context) ? "ชื่อรถสำหรับ Send to car" : "Car name for Send to car";
+        return UiDensityPatch.language(context).choose("Car name for Send to car", "ชื่อรถสำหรับ Send to car",
+                "Nombre del coche para Enviar al coche");
     }
 
     /** Injection point: the row subtitle, the last status check and the name phone Maps gets. */
     public static String getSettingsSummary(Context context) {
-        boolean thai = UiDensityPatch.isThai(context);
+        AppLanguage.Language language = UiDensityPatch.language(context);
         if (!SafeMode.on(context, SafeMode.SEND_TO_CAR)) {
-            return (thai ? "ใช้ชื่อของ Maps ชั่วคราว (เปิดคืนใน " : "Maps' name for now (back on in ")
-                    + ReportPatch.reportPlace(context, thai) + ")";
+            return language.choose("Maps' name for now (back on in ", "ใช้ชื่อของ Maps ชั่วคราว (เปิดคืนใน ",
+                    "Nombre de Maps por ahora (se reactiva en ")
+                    + ReportPatch.reportPlace(context, language) + ")";
         }
         String name = storedName(context);
-        String shown = name != null ? name : mapsName(context) + (thai ? " (ชื่อของ Maps)" : " (Maps' name)");
+        String shown = name != null ? name : mapsName(context) + language.choose(" (Maps' name)", " (ชื่อของ Maps)", " (nombre de Maps)");
         // The status first: a long name is cut at the row's end.
-        return SendToCarStatus.rowStatus(context, thai) + " · " + shown;
+        return SendToCarStatus.rowStatus(context, language) + " · " + shown;
     }
 
     /**
@@ -236,7 +238,7 @@ public final class CarName {
             return;
         }
         Activity host = activity;
-        boolean thai = UiDensityPatch.isThai(host);
+        AppLanguage.Language language = UiDensityPatch.language(host);
         String current = storedName(host);
 
         M3.Builder builder = new M3.Builder(host);
@@ -258,17 +260,20 @@ public final class CarName {
         frame.addView(input);
 
         builder.setTitle(editorTitle(host))
-                .setMessage(thai
-                        ? "Google Maps ในมือถือแสดงชื่อนี้สำหรับรถคันนี้ ในหน้าเส้นทางและในส่งไปที่รถยนต์ ชื่อนี้เก็บในบัญชี"
-                        + " Google ของคุณ จึงไม่ควรใส่ชื่อคนหรือเลขทะเบียนรถ เว้นว่างไว้เพื่อใช้ชื่อของ Maps"
-                        : "Phone Google Maps shows this name for the car in directions and in Send to car. It is saved"
+                .setMessage(language.choose("Phone Google Maps shows this name for the car in directions and in Send to car. It is saved"
                         + " in your Google account, so leave out people's names and the plate number. Leave it empty"
-                        + " to use Maps' own name.")
+                        + " to use Maps' own name.",
+                        "Google Maps ในมือถือแสดงชื่อนี้สำหรับรถคันนี้ ในหน้าเส้นทางและในส่งไปที่รถยนต์ ชื่อนี้เก็บในบัญชี"
+                        + " Google ของคุณ จึงไม่ควรใส่ชื่อคนหรือเลขทะเบียนรถ เว้นว่างไว้เพื่อใช้ชื่อของ Maps",
+                        "Google Maps en el teléfono muestra este nombre para el coche en las indicaciones y en Enviar al coche."
+                        + " Se guarda en tu cuenta de Google, así que no incluyas nombres de personas ni la matrícula."
+                        + " Déjalo vacío para usar el nombre de Maps."))
                 .setView(frame)
-                .setPositiveButton(thai ? "บันทึก" : "Save", (dialog, which) -> saveTyped(host, input.getText().toString(), current))
-                .setNegativeButton(thai ? "ยกเลิก" : "Cancel", null);
+                .setPositiveButton(language.choose("Save", "บันทึก", "Guardar"), (dialog, which) -> saveTyped(host, input.getText().toString(), current))
+                .setNegativeButton(language.choose("Cancel", "ยกเลิก", "Cancelar"), null);
         if (current != null) {
-            builder.setNeutralButton(thai ? "ใช้ชื่อของ Maps" : "Use Maps' name", (dialog, which) -> save(host, null, current));
+            builder.setNeutralButton(language.choose("Use Maps' name", "ใช้ชื่อของ Maps", "Usar el nombre de Maps"),
+                    (dialog, which) -> save(host, null, current));
         }
         M3.Dialog dialog = builder.create();
         // Typed text is lost on an outside tap; Cancel and Back still close it.
@@ -287,8 +292,10 @@ public final class CarName {
         String name = sanitize(typed);
         if (name == null && typed != null && !isBlank(typed)) {
             // Only invisible characters: keep the name there was.
-            toast(activity, UiDensityPatch.isThai(activity)
-                    ? "ชื่อนี้ไม่มีตัวอักษรที่มองเห็นได้ จึงไม่ได้บันทึก" : "The name has no visible characters, so it was not saved.");
+            toast(activity, UiDensityPatch.language(activity)
+                    .choose("The name has no visible characters, so it was not saved.",
+                            "ชื่อนี้ไม่มีตัวอักษรที่มองเห็นได้ จึงไม่ได้บันทึก",
+                            "El nombre no tiene caracteres visibles, así que no se guardó."));
             return;
         }
         save(activity, name, current);
@@ -301,41 +308,44 @@ public final class CarName {
         boolean saved = (name == null ? editor.remove(KEY_NAME) : editor.putString(KEY_NAME, name)).commit();
         ReportLog.i(TAG, (name == null ? "car name cleared, Maps' own again" : "car name set (" + name.length() + " characters)")
                 + ", saved " + saved);
-        boolean thai = UiDensityPatch.isThai(activity);
+        AppLanguage.Language language = UiDensityPatch.language(activity);
         if (SafeMode.on(activity, SafeMode.SEND_TO_CAR)) {
             confirmRestart(activity);
         } else if (name == null) {
             // Maps' own name is what goes up while Send to car is off anyway.
-            toast(activity, thai ? "บันทึกแล้ว" : "Saved.");
+            toast(activity, language.choose("Saved.", "บันทึกแล้ว", "Guardado."));
         } else {
             new M3.Builder(activity)
                     .setTitle(editorTitle(activity))
-                    .setMessage(thai
-                            ? "บันทึกแล้ว จะใช้ชื่อนี้เมื่อเปิด Send to car อีกครั้งใน " + ReportPatch.reportPlace(activity, true)
-                            : "Saved. This name is used once Send to car is switched on again in "
-                            + ReportPatch.reportPlace(activity, false) + ".")
-                    .setPositiveButton(thai ? "ตกลง" : "OK", null)
+                    .setMessage(language.choose("Saved. This name is used once Send to car is switched on again in "
+                                    + ReportPatch.reportPlace(activity, language) + ".",
+                            "บันทึกแล้ว จะใช้ชื่อนี้เมื่อเปิด Send to car อีกครั้งใน " + ReportPatch.reportPlace(activity, language),
+                            "Guardado. Este nombre se usará cuando Enviar al coche se reactive en "
+                                    + ReportPatch.reportPlace(activity, language) + "."))
+                    .setPositiveButton(language.choose("OK", "ตกลง", "Aceptar"), null)
                     .show();
         }
     }
 
     // Maps sends the vehicle info about 20 s after it starts; a restart sends the new name now.
     private static void confirmRestart(Activity activity) {
-        boolean thai = UiDensityPatch.isThai(activity);
-        String later = thai ? "บันทึกแล้ว จะส่งชื่อตอนเปิดแอปครั้งถัดไป" : "Saved. The name is sent at the next start.";
+        AppLanguage.Language language = UiDensityPatch.language(activity);
+        String later = language.choose("Saved. The name is sent at the next start.", "บันทึกแล้ว จะส่งชื่อตอนเปิดแอปครั้งถัดไป",
+                "Guardado. El nombre se enviará en el próximo inicio.");
         new M3.Builder(activity)
                 .setTitle(editorTitle(activity))
-                .setMessage(thai
-                        ? "บันทึกแล้ว แอปส่งชื่อขึ้นบัญชี Google ราว 20 วินาทีหลังเริ่ม เริ่มใหม่ตอนนี้เลยไหม"
-                        + " (การนำทางที่กำลังทำงานจะหยุด) ไม่อย่างนั้นจะส่งตอนเปิดครั้งถัดไป"
-                        : "Saved. The app sends the name to your Google account about 20 s after it starts. Restart now"
-                        + " (active navigation stops), or it is sent at the next start.")
-                .setPositiveButton(thai ? "เริ่มใหม่" : "Restart", (dialog, which) -> {
+                .setMessage(language.choose("Saved. The app sends the name to your Google account about 20 s after it starts. Restart now"
+                        + " (active navigation stops), or it is sent at the next start.",
+                        "บันทึกแล้ว แอปส่งชื่อขึ้นบัญชี Google ราว 20 วินาทีหลังเริ่ม เริ่มใหม่ตอนนี้เลยไหม"
+                        + " (การนำทางที่กำลังทำงานจะหยุด) ไม่อย่างนั้นจะส่งตอนเปิดครั้งถัดไป",
+                        "Guardado. La app envía el nombre a tu cuenta de Google unos 20 s después de iniciarse. ¿Reiniciar"
+                        + " ahora (la navegación activa se detiene) o enviarlo en el próximo inicio?"))
+                .setPositiveButton(language.choose("Restart", "เริ่มใหม่", "Reiniciar"), (dialog, which) -> {
                     ReportLog.i(TAG, "restarting for the car name");
                     Utils.restartApp(activity);
                 })
                 // The Settings row keeps its old text until Settings opens again, so Later and Back say it was saved.
-                .setNegativeButton(thai ? "ภายหลัง" : "Later", (dialog, which) -> toast(activity, later))
+                .setNegativeButton(language.choose("Later", "ภายหลัง", "Más tarde"), (dialog, which) -> toast(activity, later))
                 .setOnCancelListener(dialog -> toast(activity, later))
                 .show();
     }

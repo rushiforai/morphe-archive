@@ -163,6 +163,25 @@ jobs:
               f.write("\n")
           EOF
 
+      - name: Build test artifact (.mpp)
+        if: steps.version_check.outputs.should_release != 'true'
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Verify built .mpp with Morphe Desktop CLI
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version_check.outputs.version }}
+        run: |
+          MORPHE_URL=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
+            https://api.github.com/repos/MorpheApp/morphe-desktop/releases/latest \
+            | jq -r '.assets[] | select(.name | endswith("-all.jar")) | .browser_download_url' | head -n1)
+          curl -fsSL -L -o /tmp/morphe-desktop.jar "$MORPHE_URL"
+          MPP_PATH="patches/build/libs/patches-${VERSION}.mpp"
+          if [ ! -f "$MPP_PATH" ]; then
+            MPP_PATH=$(ls patches/build/libs/patches-*.mpp | grep -vE '-(sources|javadoc)\.mpp$' | head -n1)
+          fi
+          python3 .github/scripts/verify_mpp.py "$MPP_PATH" --morphe-jar /tmp/morphe-desktop.jar
+
       - name: Commit updated metadata
         if: steps.version_check.outputs.should_release == 'true'
         run: |
@@ -203,11 +222,6 @@ jobs:
         with:
           subject-name: 'Aqua Patches v${{ steps.version_check.outputs.version }}'
           subject-path: patches/build/libs/patches-*.mpp
-
-      # Build and upload .mpp artifact on normal commits without publishing a release.
-      - name: Build test artifact (.mpp)
-        if: steps.version_check.outputs.should_release != 'true'
-        run: ./gradlew :patches:buildAndroid --no-daemon
 
       - name: Upload test .mpp artifact
         if: steps.version_check.outputs.should_release != 'true'

@@ -194,6 +194,18 @@ internal object FlutterFragmentActivityOnNewIntentFingerprint : Fingerprint(
 )
 
 /**
+ * Matches Firebase Auth's request-URL builder that assembles `<base><path>?key=<apiKey>`
+ * (`Lm8;->l(String, String)String` in 9.7.3, `Ll8;->m(String, String)String` in 9.7.2).
+ * The obfuscated class name differs between versions, so the builder is matched by its
+ * `?key=` string and its `(String path, String apiKey) -> String` signature.
+ */
+internal object FirebaseAuthKeyUrlBuilderFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+    strings = listOf("?key="),
+)
+
+/**
  * Matches `AzotaRuntime.getBuildPatchFlags()` inside the injected extension DEX.
  */
 internal object AzotaRuntimeGetBuildPatchFlagsFingerprint : Fingerprint(

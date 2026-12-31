@@ -1,281 +1,189 @@
 package app.mapsvoice.patches.maps.byd
 
-import app.mapsvoice.patches.maps.isMapsCode
+import app.mapsvoice.patches.maps.CodeMap
+import app.mapsvoice.patches.maps.arguments
+import app.mapsvoice.patches.maps.atBaseContext
+import app.mapsvoice.patches.maps.fieldRef
 import app.mapsvoice.patches.maps.key
+import app.mapsvoice.patches.maps.mapsClassesWhere
+import app.mapsvoice.patches.maps.mapsMethodsWhere
 import app.mapsvoice.patches.maps.methodRef
 import app.mapsvoice.patches.maps.mutable
-import app.mapsvoice.patches.maps.registerList
+import app.mapsvoice.patches.maps.parameterNames
 import app.mapsvoice.patches.maps.stringRef
+import app.mapsvoice.patches.maps.written
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
-import app.morphe.patcher.patch.classDefForEach
-import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.util.getFreeRegisterProvider
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.util.logging.Logger
 
 // The car's battery for Maps' own electric-car planner (EnergyFeed in the extension).
 //
-// The Automotive build plans for an electric car only when the car maker gives it an energy model: Maps' listener reads
-// content://google_maps_energy/model (holding android.car.permission.CAR_ENERGY) and attaches the model to its routes. A
-// BYD head unit has no such provider and Maps sees no electric car, so the planner never starts. These hooks connect it
-// to EnergyFeed; each passes Maps' value through and gets Maps' own back while BYD Settings → EV/Hybrid is Off:
-// - start: Maps' Application.attachBaseContext gives EnergyFeed the context, before any of Maps' code runs; the choice is
-//   made there, once, so every hook below agrees for the whole process;
-// - the car: Maps wraps its vehicle in its demo electric car when the demo_ev_connector_types setting is set. Every read
-//   of that setting in Maps passes through EnergyFeed.connectorTypes;
-// - the listener: the one method naming both google_maps_energy and CAR_ENERGY builds it, when its boolean parameter
-//   says so. That parameter (at the method's start), the authority and the permission pass through EnergyFeed;
-// - providers: Maps looks providers up among system apps only. Every resolveContentProvider call in Maps goes through
-//   EnergyFeed.resolveProvider, which changes only the lookup of this app's own authority;
-// - the read: the listener's read (the method logging "OEM ContentProvider returned null InputStream") opens the URI
-//   through Maps' resolver, which refuses Maps' own package; for this app's URI EnergyFeed gives the stream instead.
-// Places are found by the fixed names Maps itself uses. Nothing found, or found twice, fails the patch.
+// Maps for cars plans with a battery only when the car maker's software gives it an "energy model"; a BYD has none. Maps
+// waits for one with a listener: it is made for an electric car, looks for the app that gives the model
+// (content://google_maps_energy/model), and reads it from there whenever it changes. EnergyFeed takes that app's place:
+// - the car: Maps believes what its own setting for demonstrations, demo_ev_connector_types, says about the car's plug. Where Maps
+//   looks settings up, EnergyFeed.plug answers for that one;
+// - the listener: made when EnergyFeed.planner says so, for the address and with the permission EnergyFeed gives;
+// - the app: when Maps finds none at that address, EnergyFeed.provider names this app's own;
+// - the model: asked for this app's address, EnergyFeed.model hands it over before Maps opens anything.
+// EnergyFeed decides once, in Maps' very first call (attachBaseContext), and answers "as Maps has it" when its switch in
+// BYD Settings is off. The places are known by the words Maps writes there. Anything not found fails the patch.
 
 internal const val ENERGY_FEED = "Lapp/mapsvoice/extension/maps/byd/EnergyFeed;"
 internal const val ENERGY_PROVIDER = "app.mapsvoice.extension.maps.byd.EnergyModelProvider"
 /** After Maps' package name, as Live card: Now playing names its provider: must match EnergyFeed.AUTHORITY_SUFFIX. */
 internal const val ENERGY_AUTHORITY_SUFFIX = ".mapsvoice.byd.energy"
 
-private const val CONNECTORS_KEY = "demo_ev_connector_types"
-private const val ENERGY_AUTHORITY_MAPS = "google_maps_energy"
-private const val ENERGY_PERMISSION = "android.car.permission.CAR_ENERGY"
-private const val NULL_STREAM_LOG = "OEM ContentProvider returned null InputStream"
-private const val STRING = "Ljava/lang/String;"
-private const val CONTEXT = "Landroid/content/Context;"
-private const val URI = "Landroid/net/Uri;"
-private const val INPUT_STREAM = "Ljava/io/InputStream;"
-private const val PACKAGE_MANAGER = "Landroid/content/pm/PackageManager;"
-private const val PROVIDER_INFO = "Landroid/content/pm/ProviderInfo;"
-private const val RESOLVE_PROVIDER = "$PACKAGE_MANAGER->resolveContentProvider(${STRING}I)$PROVIDER_INFO"
+private const val PLUG_SETTING = "demo_ev_connector_types"
+private const val PERMISSION = "android.car.permission.CAR_ENERGY"
+private const val NO_APP = "OEM has not provided a ContentProvider for authority: %s."
+private const val NO_MODEL = "OEM ContentProvider returned null InputStream"
+private const val TEXT = "Ljava/lang/String;"
+private const val ADDRESS = "Landroid/net/Uri;"
+private const val BUILD_ADDRESS = "Landroid/net/Uri\$Builder;->build()$ADDRESS"
+private const val STREAM = "Ljava/io/InputStream;"
+private const val APP = "Landroid/content/pm/ProviderInfo;"
 
 private val logger = Logger.getLogger("app.mapsvoice.patches.maps.byd.EnergyFeedHooks")
 
-private typealias Site = Pair<ClassDef, Method>
-
-/** What one pass over Maps' code found. */
-private class Found {
-    val settingInits = mutableListOf<Site>()
-    val listenerFactories = mutableListOf<Site>()
-    val reads = mutableListOf<Site>()
-    val lookups = mutableListOf<Pair<Site, Int>>()
-}
-
-private fun Site.code() = second.implementation!!.instructions.toList()
-
-private fun Site.mutable() = mutable(first, second)
-
-private fun Instruction.writes(register: Int) =
-    opcode.setsRegister() && (this as? OneRegisterInstruction)?.registerA.let {
-        it == register || (opcode.setsWideRegister() && it != null && it + 1 == register)
-    }
-
-/** Smali for calling [target] with the same registers [call] uses. */
-private fun sameRegisters(call: Instruction, target: String): String {
-    val registers = call.registerList()
-    return if (call is RegisterRangeInstruction) {
-        "invoke-static/range { v${registers.first()} .. v${registers.last()} }, $target"
-    } else {
-        "invoke-static { ${registers.joinToString(", ") { "v$it" }} }, $target"
-    }
-}
-
 internal fun feedEnergyModel(applicationClass: String) {
-    val found = Found()
-    classDefForEach { classDef ->
-        if (!isMapsCode(classDef.type)) return@classDefForEach
-        classDef.methods.forEach { method ->
-            val code = method.implementation?.instructions?.toList() ?: return@forEach
-            val strings = code.mapNotNull { it.stringRef() }.toSet()
-            val site = classDef to method
-            if (method.name == "<clinit>" && CONNECTORS_KEY in strings) found.settingInits += site
-            if (ENERGY_AUTHORITY_MAPS in strings && ENERGY_PERMISSION in strings) found.listenerFactories += site
-            if (NULL_STREAM_LOG in strings) found.reads += site
-            code.forEachIndexed { index, instruction ->
-                if (instruction.opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) &&
-                    instruction.methodRef()?.key() == RESOLVE_PROVIDER
-                ) {
-                    found.lookups += site to index
-                }
-            }
-        }
-    }
-    giveContext(applicationClass)
-    declareElectricCar(found)
-    redirectListener(found)
-    acceptOwnProvider(found)
-    readOwnModel(found)
+    val start = atBaseContext(applicationClass, "invoke-static { p1 }, $ENERGY_FEED->attach(Landroid/content/Context;)V")
+    val plug = answerPlugSetting()
+    val listener = redirectListener()
+    val app = nameOwnApp()
+    val model = handOverModel()
+    logger.info("Energy feed: starts in $start; plug asked in $plug; listener made in $listener; app looked up in $app; model read by $model")
 }
 
-// Application.attachBaseContext (Maps' Application or the nearest class above it that has one): EnergyFeed.attach first.
-private fun giveContext(applicationClass: String) {
-    var type: String? = applicationClass
-    while (type != null) {
-        val def = classDefByOrNull(type) ?: break
-        if (def.methods.any { it.isAttachBaseContext() && it.implementation != null }) {
-            mutableClassDefBy(type).methods.single { it.isAttachBaseContext() }
-                .addInstructions(0, "invoke-static { p1 }, $ENERGY_FEED->attach($CONTEXT)V")
-            logger.info("Energy feed: start in $type->attachBaseContext")
-            return
-        }
-        type = def.superclass
-    }
-    throw PatchException("Energy feed: no attachBaseContext in Maps' code above $applicationClass")
-}
+/** The one method of Maps that writes [words]. */
+private fun whereMapsSays(words: String): CodeMap = mapsMethodsWhere { it.stringRef() == words }.singleOrNull()
+    ?.let { (owner, method) -> CodeMap(owner, method) }
+    ?: throw PatchException("Energy feed: Maps does not say \"$words\" in one place")
 
-private fun Method.isAttachBaseContext() = name == "attachBaseContext" && returnType == "V" &&
-    parameterTypes.map(CharSequence::toString) == listOf(CONTEXT)
+private fun CodeMap.only(what: String, test: (Instruction) -> Boolean): Int = code.indices.filter { test(code[it]) }.singleOrNull()
+    ?: throw PatchException("Energy feed: expected one $what in $method")
 
-// The setting is a static field set in a <clinit> right after its name: const-string, new Setting(...), sput-object.
-// Every read is: sget-object that field, a String getter called with it, move-result-object; the result is filtered.
-private fun declareElectricCar(found: Found) {
-    val fields = found.settingInits.flatMap { site ->
-        val code = site.code()
-        code.indices.filter { code[it].stringRef() == CONNECTORS_KEY }.mapNotNull { at ->
-            code.subList(at + 1, minOf(code.size, at + 7)).firstOrNull { it.opcode == Opcode.SPUT_OBJECT }
-                ?.let { (it as? ReferenceInstruction)?.reference as? FieldReference }
-        }
-    }.distinctBy { "${it.definingClass}->${it.name}" }
-    val field = fields.singleOrNull() ?: throw PatchException("Expected one $CONNECTORS_KEY setting, found $fields")
+private fun CodeMap.registerAt(index: Int) = (code[index] as OneRegisterInstruction).registerA
 
-    val reads = mutableMapOf<Site, MutableList<Int>>()
-    classDefForEach { classDef ->
-        if (!isMapsCode(classDef.type)) return@classDefForEach
-        classDef.methods.forEach { method ->
-            val code = method.implementation?.instructions?.toList() ?: return@forEach
-            code.forEachIndexed { at, instruction ->
-                val read = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                if (instruction.opcode != Opcode.SGET_OBJECT || read?.definingClass != field.definingClass ||
-                    read.name != field.name
-                ) {
-                    return@forEachIndexed
-                }
-                val register = (instruction as OneRegisterInstruction).registerA
-                val end = minOf(code.size - 1, at + 6)
-                for (i in at + 1 until end) {
-                    val call = code[i]
-                    if (call.methodRef()?.returnType == STRING && register in call.registerList() &&
-                        code[i + 1].opcode == Opcode.MOVE_RESULT_OBJECT
-                    ) {
-                        reads.getOrPut(classDef to method) { mutableListOf() } += i + 1
-                        break
-                    }
-                    if (call.writes(register) || call.methodRef() != null) break
-                }
-            }
-        }
-    }
-    if (reads.isEmpty()) throw PatchException("No read of the $CONNECTORS_KEY setting found")
-    reads.forEach { (site, results) ->
-        val method = site.mutable()
-        results.sortedDescending().forEach { result ->
-            val register = (method.instructions[result] as OneRegisterInstruction).registerA
-            method.addInstructions(
-                result + 1,
-                """
-                    invoke-static/range { v$register .. v$register }, $ENERGY_FEED->connectorTypes($STRING)$STRING
-                    move-result-object v$register
-                """.trimIndent(),
-            )
-        }
-    }
-    logger.info("Energy feed: $CONNECTORS_KEY ($field) read in ${reads.keys.joinToString { "${it.first.type}->${it.second.name}" }}")
-}
+private fun FieldReference.isSame(other: FieldReference?) = definingClass == other?.definingClass && name == other.name
 
-private fun redirectListener(found: Found) {
-    val site = found.listenerFactories.singleOrNull()
-        ?: throw PatchException("Expected one energy-model listener factory, found ${found.listenerFactories.size}")
-    val (classDef, method) = site
-    val code = site.code()
-    fun one(value: String) = code.indices.singleOrNull { code[it].stringRef() == value }
-        ?: throw PatchException("Expected one '$value' in $method")
-    val filters = listOf(one(ENERGY_PERMISSION) to "energyPermission", one(ENERGY_AUTHORITY_MAPS) to "energyAuthority")
-
-    // The one boolean parameter: its register at the method's start.
-    val types = method.parameterTypes.map(CharSequence::toString)
-    val index = types.indices.singleOrNull { types[it] == "Z" } ?: throw PatchException("Expected one boolean parameter in $method")
-    val instance = if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
-    val sizes = types.map { if (it == "J" || it == "D") 2 else 1 }
-    val first = method.implementation!!.registerCount - sizes.sum() - instance
-    val switch = first + instance + sizes.take(index).sum()
-
-    val m = mutable(classDef, method)
-    filters.sortedByDescending { it.first }.forEach { (at, name) ->
-        val register = (code[at] as OneRegisterInstruction).registerA
-        m.addInstructions(
-            at + 1,
-            """
-                invoke-static/range { v$register .. v$register }, $ENERGY_FEED->$name($STRING)$STRING
-                move-result-object v$register
-            """.trimIndent(),
-        )
-    }
-    m.addInstructions(
+/** Puts [question]'s answer in place of a method's own when it has one (not null); v0 must be free there. */
+private fun answerFirst(method: MutableMethod, question: String, before: String = "", unless: String = "") {
+    method.addInstructionsWithLabels(
         0,
         """
-            invoke-static/range { v$switch .. v$switch }, $ENERGY_FEED->energyListener(Z)Z
-            move-result v$switch
-        """.trimIndent(),
+            $before
+            $unless
+            $question
+            move-result-object v0
+            if-eqz v0, :maps
+            return-object v0
+        """,
+        ExternalLabel("maps", method.implementation!!.instructions.first()),
     )
-    logger.info("Energy feed: listener factory $method (switch v$switch)")
 }
 
-private fun acceptOwnProvider(found: Found) {
-    if (found.lookups.isEmpty()) throw PatchException("No provider lookup in Maps")
-    found.lookups.groupBy({ it.first }, { it.second }).forEach { (site, indices) ->
-        val code = site.code()
-        val m = site.mutable()
-        indices.forEach { at ->
-            m.replaceInstruction(at, sameRegisters(code[at], "$ENERGY_FEED->resolveProvider($PACKAGE_MANAGER${STRING}I)$PROVIDER_INFO"))
+/** How many registers a method has beside its parameters. */
+private fun MutableMethod.ownRegisters() = implementation!!.registerCount -
+    com.android.tools.smali.dexlib2.util.MethodUtil.getParameterRegisterCount(this)
+
+private fun answerPlugSetting(): String {
+    // The setting is an object made with its name and kept in a static field.
+    val names = whereMapsSays(PLUG_SETTING)
+    val name = names.only("\"$PLUG_SETTING\"") { it.stringRef() == PLUG_SETTING }
+    val made = (name until names.code.size).firstOrNull { names.registerAt(name) in names.code[it].arguments.drop(1) }
+        ?: throw PatchException("Energy feed: the setting $PLUG_SETTING is not made from its name")
+    val self = names.code[made].arguments.first()
+    val setting = names.code.drop(made + 1).firstOrNull {
+        it.opcode == Opcode.SPUT_OBJECT && (it as OneRegisterInstruction).registerA == self
+    }?.fieldRef() ?: throw PatchException("Energy feed: the setting $PLUG_SETTING is not kept")
+
+    // What Maps hands it to for a text: the settings' own question. Whoever answers that one, answers here.
+    val questions = mapsMethodsWhere { it.opcode == Opcode.SGET_OBJECT && setting.isSame(it.fieldRef()) }.flatMap { (owner, method) ->
+        val map = CodeMap(owner, method)
+        map.code.indices.filter { map.code[it].opcode == Opcode.SGET_OBJECT && setting.isSame(map.code[it].fieldRef()) }.mapNotNull { at ->
+            map.code.drop(at + 1).firstOrNull { map.registerAt(at) in it.arguments || it.written == map.registerAt(at) }?.methodRef()
         }
+    }.filter { it.returnType == TEXT }.distinctBy { it.key() }
+    val question = questions.singleOrNull() ?: throw PatchException("Energy feed: the settings are asked in ${questions.size} ways")
+    val answers = mapsClassesWhere { question.definingClass in it.interfaces }.mapNotNull { store ->
+        store.methods.firstOrNull { it.implementation != null && it.answers(question) }?.let { store to it }
     }
-    logger.info("Energy feed: ${found.lookups.size} provider lookups go through EnergyFeed.resolveProvider")
+    if (answers.isEmpty()) throw PatchException("Energy feed: nobody answers ${question.key()}")
+    answers.forEach { (store, answer) ->
+        val asked = parameterNames(answer)[question.parameterTypes.indexOfFirst { it.toString() == setting.type }]
+        val method = mutable(store, answer)
+        if (method.ownRegisters() < 1 || method.implementation!!.registerCount > 16) {
+            throw PatchException("Energy feed: unexpected registers in $answer")
+        }
+        answerFirst(
+            method, "invoke-static { }, $ENERGY_FEED->plug()$TEXT",
+            before = "sget-object v0, $setting", unless = "if-ne v0, $asked, :maps",
+        )
+    }
+    return answers.joinToString { "${it.second}" }
 }
 
-private fun readOwnModel(found: Found) {
-    val site = found.reads.singleOrNull() ?: throw PatchException("Expected one energy-model read, found ${found.reads.size}")
-    val code = site.code()
-    val open = code.indices.singleOrNull { i ->
-        code[i].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) && code[i].methodRef()?.let {
-            it.returnType == INPUT_STREAM && it.parameterTypes.map(CharSequence::toString).take(2) == listOf(CONTEXT, URI)
-        } == true
-    } ?: throw PatchException("Expected one stream open in ${site.second}")
-    val arguments = code[open].registerList()
-    val uri = arguments[1]
-    val result = code.getOrNull(open + 1) as? OneRegisterInstruction
-    if (result == null || code[open + 1].opcode != Opcode.MOVE_RESULT_OBJECT || open + 2 >= code.size) {
-        throw PatchException("Unexpected stream open in ${site.second} at $open")
-    }
-    val stream = result.registerA
+private fun Method.answers(question: MethodReference) = name == question.name && returnType == question.returnType &&
+    parameterTypes.map(CharSequence::toString) == question.parameterTypes.map(CharSequence::toString)
 
-    val m = site.mutable()
-    val flag = m.getFreeRegisterProvider(open, 1, *(arguments + stream).toIntArray()).getFreeRegister4Bit()
-    val instructions = m.instructions
-    m.addInstructionsWithLabels(
-        open,
-        """
-            invoke-static/range { v$uri .. v$uri }, $ENERGY_FEED->ownsEnergyModel($URI)Z
-            move-result v$flag
-            if-eqz v$flag, :maps_open
-            invoke-static/range { v$uri .. v$uri }, $ENERGY_FEED->openEnergyModel($URI)$INPUT_STREAM
-            move-result-object v$stream
-            goto :opened
-        """.trimIndent(),
-        ExternalLabel("maps_open", instructions[open]),
-        ExternalLabel("opened", instructions[open + 2]),
+private fun redirectListener(): String {
+    // The other places with this permission only ask for it; this one also writes the address.
+    val map = mapsMethodsWhere { it.stringRef() == PERMISSION }.filter { (_, method) ->
+        method.implementation!!.instructions.any { it.methodRef()?.key() == BUILD_ADDRESS }
+    }.singleOrNull()?.let { (owner, method) -> CodeMap(owner, method) }
+        ?: throw PatchException("Energy feed: the listener for the energy model not found")
+    val permission = map.only("permission") { it.stringRef() == PERMISSION }
+    val address = map.only("address") { it.methodRef()?.key() == BUILD_ADDRESS } + 1
+    val makes = parameterNames(map.method).filterIndexed { i, _ -> map.method.parameterTypes[i].toString() == "Z" }.singleOrNull()
+        ?: throw PatchException("Energy feed: ${map.method} is not told once whether to make a listener")
+    val method = mutable(map.owner, map.method)
+
+    /** [filter] sees what the register holds after the instruction at [index], and may change it. */
+    fun pass(index: Int, filter: String, type: String) = map.registerAt(index).let { register ->
+        method.addInstructions(
+            index + 1,
+            "invoke-static/range { v$register .. v$register }, $ENERGY_FEED->$filter($type)$type\nmove-result-object v$register",
+        )
+    }
+    listOf(Triple(permission, "permission", TEXT), Triple(address, "address", ADDRESS)).sortedByDescending { it.first }
+        .forEach { (index, filter, type) -> pass(index, filter, type) }
+    method.addInstructions(0, "invoke-static/range { $makes .. $makes }, $ENERGY_FEED->planner(Z)Z\nmove-result $makes")
+    return "${map.method}"
+}
+
+private fun nameOwnApp(): String {
+    val map = whereMapsSays(NO_APP)
+    val lookUp = map.only("search for an app") { it.methodRef()?.returnType == APP }
+    val (_, name) = map.code[lookUp].arguments
+    val found = map.registerAt(lookUp + 1)
+    if (name > 15 || found > 15 || name == found) throw PatchException("Energy feed: unexpected registers in ${map.method}")
+    mutable(map.owner, map.method).addInstructions(
+        lookUp + 2,
+        "invoke-static { v$found, v$name }, $ENERGY_FEED->provider($APP$TEXT)$APP\nmove-result-object v$found",
     )
-    logger.info("Energy feed: model read in ${site.second} (open at $open)")
+    return "${map.method}"
+}
+
+private fun handOverModel(): String {
+    val reader = whereMapsSays(NO_MODEL)
+    val opener = reader.code[reader.only("way to open the model") { it.methodRef()?.returnType == STREAM }].methodRef()!!
+    val owner: ClassDef = classDefByOrNull(opener.definingClass) ?: throw PatchException("Energy feed: no ${opener.definingClass}")
+    val open = owner.methods.firstOrNull { it.answers(opener) } ?: throw PatchException("Energy feed: no ${opener.key()}")
+    val asked = parameterNames(open)[open.parameterTypes.indexOfFirst { it.toString() == ADDRESS }]
+    val method = mutable(owner, open)
+    if (method.ownRegisters() < 1) throw PatchException("Energy feed: no register to spare in $open")
+    answerFirst(method, "invoke-static/range { $asked .. $asked }, $ENERGY_FEED->model($ADDRESS)$STREAM")
+    return "$open"
 }

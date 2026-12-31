@@ -3504,7 +3504,7 @@ Photo posts that play a song don't get the seek bar, its button or the time. Vid
 # context: Reels settings, under Hide captions on reels; a reel's comments sheet starts with the reel's caption (#893)
 Caption at the top of reel comments	Reels 评论顶部显示说明文字
 # context: Reels settings > summary of Caption at the top of reel comments; a post's comments already start with its caption (#893)
-A reel's comments open with its caption at the top, the way a post's comments do.	Reels 的评论会像帖子评论一样，在顶部显示说明文字.
+A reel's comments open with its caption at the top, the way a post's comments do.	Reels 的评论会像帖子评论一样，在顶部显示说明文字。
 # context: Comments settings, under Search comments; reopening the same post's or reel's comments scrolls back to where you were (#895)
 Keep your place in comments	记住评论的阅读位置
 # context: Comments settings > summary of Keep your place in comments (#895)
@@ -4170,7 +4170,7 @@ How many fingers you hold down on a post or reel to save it.	要用几根手指�
 How long your fingers stay down before the save starts.	手指要按住多久才会开始保存。
 How round the rounded corners are.	圆角有多圆。
 How far the glow reaches out from a post's photo or video.	光晕从帖子的照片或视频向外延伸多远。
-How quickly the glow follows the colors of a playing video.	光晕跟上播放中视频颜色的速度有多快。
+How quickly the glow follows the colors of a playing video. Fast uses the most battery.	光晕跟上播放中视频颜色的速度有多快。选“快”最耗电。
 How thick the progress bar along the top of a story is.	快拍顶部的进度条有多粗。
 Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	按 Instagram 的认证徽章，决定哪些账号留在首页顶部的快拍栏。
 What a swipe right on Home opens.	在首页向右滑动会打开什么。
@@ -4361,6 +4361,10 @@ Saved %s	保存于 %s
 Open captions on the post	在帖子上展开说明文字
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	在动态中点按帖子的“更多”或说明文字，会直接在原处显示完整说明文字，而不是打开评论。评论按钮仍可打开评论。
+# context: Reels settings: title of a switch that makes tapping "more" on a reel's cut caption open the whole caption on the reel instead of the caption and comments sheet (discussion #1168). The same words as Open captions on the post in Feed settings, for a reel
+Open captions on the reel	在 Reels 上展开说明文字
+# context: Reels settings: help text for Open captions on the reel (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text over a reel
+Tapping "more" or the caption on a reel shows the whole caption right there instead of opening the comments. The comment button still opens them.	点按 Reels 的“更多”或说明文字，会直接在原处显示完整说明文字，而不是打开评论。评论按钮仍可打开评论。
 # context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
 Zoom view once photos	缩放仅限查看一次的照片
 # context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
@@ -4534,3 +4538,40 @@ How big the name on a shared post's card is. At the standard setting it's the si
 # context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
 Glass top bars on Explore, profiles and Messages	探索、个人主页和消息的玻璃顶栏
 The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	探索、个人主页和消息收件箱的顶栏会变成毛玻璃，就像首页的透明顶栏，滚动到下方的内容会模糊地透出来。模糊效果需要 Android 12 或更新版本.
+# context: Search comments, the box over a post's comments (#1292): three small toggles under the search field. Regex reads what's typed as a regular expression, Username (its own row) looks only at the name of who wrote each comment, Exact name makes that name match whole; Invalid pattern shows beside the field when the regular expression typed can't be used
+Regex	正则表达式
+Exact name	完整用户名
+Invalid pattern	表达式无效
+# context: Clear all button in notifications switch (#1291): its row under Notifications, the pill it puts on Instagram's Notifications page that hides every notification there on this phone alone (long press brings them back), the cover after a tap with Undo, and its toasts
+Clear all button in notifications	通知中的全部清除按钮
+Puts a Clear all button on your notifications. A tap hides every notification there now, on this phone only, and new ones still show up. Hold the button to bring the cleared ones back. Instagram isn't told.	在通知页面添加全部清除按钮。轻点一下会隐藏当前所有通知，仅在这部手机上，新通知照常显示。长按按钮可恢复已清除的通知。不会告知 Instagram。
+Clear all	全部清除
+Show cleared notifications	显示已清除的通知
+All caught up	已全部看完
+New notifications show up here as they come in.	新通知到达后会显示在这里。
+Nothing new to clear.	没有新的通知可清除。
+They come back when the page reloads.	页面重新加载后会恢复显示。
+Nothing cleared to bring back.	没有可恢复的通知。
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	通话变声
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	改变语音或视频通话中对方听到的你的声音。你自己听到的还是原来的声音。从下一次通话起生效。
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	通话声音
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	低沉的声音
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	尖细的声音
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	机器人声音
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	对方听到的你的声音会更低沉。
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	对方听到的你的声音会更尖细。
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	对方听到的你的声音会带着嗡嗡的机器人音效。
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	请启用“通话变声”以使用此选项。
+# context: Stories > title and summary of Save stories with their song, the switch after Links in the story menu (#1112): a photo story with a music sticker, saved from the story editor before posting, also gets a video copy in the gallery that plays the song's picked clip
+Save stories with their song	连同歌曲保存快拍
+Saving a photo story with a song from the story editor also saves a video copy that plays the clip you picked.	从快拍编辑器保存带歌曲的照片快拍时，也会另存一份播放你所选片段的视频。

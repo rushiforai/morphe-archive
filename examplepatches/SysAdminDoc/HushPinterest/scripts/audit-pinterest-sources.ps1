@@ -20,7 +20,8 @@
 
     Search evidence is bounded by the exact query, GitHub's index and the date. It cannot prove
     global absence of Xposed or LSPosed modules. The report records each GitHub query and its
-    result count; incomplete responses or results beyond the 1,000-result cap prevent a stamp.
+    result count; responses GitHub marks incomplete or results beyond the 1,000-result cap prevent a
+    stamp, and a total_count GitHub won't serve in full on three asks is noted with its counts.
 
     A repository the ledger doesn't know is an addition, unless every file code search found in it
     is byte for byte a file the ledger already holds (the same git blob id), which makes it a copy
@@ -445,17 +446,52 @@ Invoke-Source 'Morphe directory' {
 }
 
 Invoke-Source 'Awesome Morphe' {
-    $hashes = Get-SourceJson -Uri 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/hashes.json' -What 'Awesome Morphe'
+    # The index keys every bundle by its forge and project id ('github:1402475888'), and
+    # data/repos.json names the repository behind each id. data/hashes.json, keyed by repository
+    # address, went in November 2026. Since 2026-12-22 the whole catalog is data/bundles.json: each
+    # bundle's compatibilities, and its patches pointing into them by compatiblePackagesKey, as the
+    # Morphe directory does. Both are read as dictionaries, since their keys are other people's
+    # spellings and the catalog runs to 14 MB.
+    $data = 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data'
+    $catalog = Get-SourceJson -Uri "$data/bundles.json" -What 'Awesome Morphe' -AsDictionary
+    $names = Get-SourceJson -Uri "$data/repos.json" -What 'Awesome Morphe''s repository list' -AsDictionary
+    $forgeHosts = @{ github = 'github.com'; gitlab = 'gitlab.com' }
+    $bundles = 0
     $count = 0
     $listed['awesome-morphe'] = $false
-    foreach ($property in $hashes.PSObject.Properties) {
-        $key = ConvertTo-SourceKey $property.Name
+    foreach ($property in $catalog.GetEnumerator()) {
+        $bundle = $property.Value
+        if ($bundle -isnot [Collections.IDictionary] -or -not $bundle.Contains('compatibilities')) { continue }
+        $bundles++
+        $id = [string]$property.Key
+        $forge = ($id -split ':', 2)[0]
+        $named = $names[$id]
+        $repoName = if ($named -is [Collections.IDictionary]) { [string]$named['repo'] } else { '' }
+        $key = if ($forgeHosts.ContainsKey($forge) -and $repoName) { ConvertTo-SourceKey "https://$($forgeHosts[$forge])/$repoName" } else { $null }
         if ($key -and $key -eq $selfKey) { $listed['awesome-morphe'] = $true }
-        $apps = @($property.Value.PSObject.Properties | Where-Object { $packages -contains $_.Name } | ForEach-Object { $_.Name })
+        # Indexed in place, not passed through a function, which would hand a one-compatibility
+        # list back as that compatibility's own package list.
+        $compatibilities = @($bundle['compatibilities'])
+        $pinterestAt = @{}
+        for ($at = 0; $at -lt $compatibilities.Count; $at++) {
+            $found = @(@($compatibilities[$at]) | Where-Object { $_ -is [Collections.IDictionary] } |
+                ForEach-Object { [string]$_['packageName'] } | Where-Object { $packages -contains $_ })
+            if ($found.Count -gt 0) { $pinterestAt[$at] = $found }
+        }
+        $apps = @($pinterestAt.Values | ForEach-Object { $_ } | Sort-Object -Unique)
         if ($apps.Count -eq 0) { continue }
-        Add-Candidate -Key $key -Source 'Awesome Morphe' -Packages $apps
+        $features = @(@($bundle['patches']) | Where-Object {
+            $_ -is [Collections.IDictionary] -and $null -ne $_['compatiblePackagesKey'] -and $pinterestAt.ContainsKey([int]$_['compatiblePackagesKey'])
+        } | ForEach-Object { [string]$_['name'] })
+        if (-not $key) {
+            Add-Finding -Kind 'index-unresolved' -Repository $null `
+                -Detail "Awesome Morphe lists a Pinterest bundle under '$id' ($repoName), which is not a GitHub or GitLab repository it names" -Evidence $null
+            continue
+        }
+        Add-Candidate -Key $key -Source 'Awesome Morphe' -Packages $apps -Features $features
         $count++
     }
+    if ($bundles -eq 0) { throw 'Awesome Morphe''s bundles.json holds no bundle with compatibilities.' }
     "$count Pinterest bundles; HushPinterest " + $(if ($listed['awesome-morphe']) { 'listed' } else { 'not listed' })
 }
 
@@ -625,9 +661,13 @@ Invoke-Source 'GitHub code search' {
         if ($coverage.totalCount -gt 1000) {
             $coverage.complete = $false
             Add-Finding -Kind 'search-limited' -Repository $null -Detail "the query '$($query.Query)' exceeds GitHub's 1,000-result cap" -Evidence $coverage
-        } elseif (-not $coverage.complete -or $coverage.returnedCount -lt $coverage.totalCount) {
-            $coverage.complete = $false
+        } elseif (-not $coverage.complete) {
             Add-Finding -Kind 'search-incomplete' -Repository $null -Detail "the query '$($query.Query)' returned incomplete results ($($coverage.returnedCount) of $($coverage.totalCount))" -Evidence $coverage
+        } elseif ($coverage.returnedCount -lt $coverage.totalCount) {
+            # GitHub called the results complete (incomplete_results false) on three asks and still served
+            # fewer than its total_count, which counts results it never serves (seen 2026-12-30: 23 of 24
+            # and 46 of 47 on every ask). Asking again changes nothing, so it's noted with its counts.
+            $notes.Add("the query '$($query.Query)' served $($coverage.returnedCount) of the $($coverage.totalCount) GitHub counted, with incomplete_results false on every ask")
         }
     }
     "$($queries.Count) queries, $hits hits outside the indexes"
@@ -669,6 +709,23 @@ $collapsed = New-Object System.Collections.Generic.List[object]
 # blob ids into contentHashes or a mirror's blobs when settling a finding.
 $knownHits = New-Object System.Collections.Generic.List[object]
 
+# An index can outlive what it lists. A repository that answers 404 publishes nothing, and an entry
+# for it would only report it gone, so the listing is a note and the ledger's record stands. A limit
+# or a server error says nothing about the repository, so those stay findings. Ported from
+# HushGram's audit (335e8ca43).
+function Test-DeadListing {
+    param([string]$Key, [string]$Listers)
+    $where = Split-SourceKey $Key
+    $answer = if ($where.Host -eq 'github.com') {
+        Invoke-SourceRequest -Uri "https://api.github.com/repos/$($where.Path)" -Auth github
+    } else {
+        Invoke-SourceRequest -Uri ('https://gitlab.com/api/v4/projects/' + [Uri]::EscapeDataString($where.Path)) -Auth gitlab
+    }
+    if ($answer.Status -ne 404) { return $false }
+    $notes.Add("$Listers still lists https://$Key, which answers HTTP 404, so the ledger's record of it stands")
+    return $true
+}
+
 # What an index or code search says about a repository the ledger already holds, under whatever
 # name it was found by.
 function Test-KnownRepository {
@@ -698,12 +755,12 @@ function Test-KnownRepository {
             $recordedPackages = @($Record.Entry.packages | ForEach-Object { "$_" })
             $newPackages = @($Candidate.Packages | Where-Object { $recordedPackages -notcontains $_ })
             $curated = @($Candidate.Sources | Where-Object { $_ -ne 'Morphe Archive' -and $_ -notlike '*code search' })
-            if ($curated.Count -gt 0 -or $newPackages.Count -gt 0) {
+            if (($curated.Count -gt 0 -or $newPackages.Count -gt 0) -and -not (Test-DeadListing -Key $Key -Listers $listers)) {
                 Add-Finding -Kind 'listed-as-bundle' -Repository "https://$Key" `
                     -Detail ("a recorded fork of $($Record.Lineage) that $listers lists as a bundle of its own for " +
                         (@($Candidate.Packages) -join ', ') + '; give it an entry of its own') -Evidence $evidence
             }
-        } else {
+        } elseif (-not (Test-DeadListing -Key $Key -Listers $listers)) {
             Add-Finding -Kind 'listed-as-bundle' -Repository ([string]$Record.Record.repository) `
                 -Detail ("out of scope in the ledger, but $listers lists it as a bundle for " + (@($Candidate.Packages) -join ', ') +
                     '; record it as an entry') -Evidence $evidence

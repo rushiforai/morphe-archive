@@ -75,6 +75,7 @@ public final class LocketViewfinderDrawer {
     private static final int GROUP_VISIBLE = 0x51A0C104;
     private static final int GROUP_ANIM = 0x51A0C105;
     private static final int GROUP_GRID_GUIDES = 0x51A0C110;
+    private static final int GROUP_SPEED_ALTITUDE = 0x51A0C130;
     private static final int GROUP_BACKDROP = 0x51A0C111;
     private static final int GROUP_CAPSULE_DRAW = 0x51A0C112;
     private static final int GROUP_HIT_TARGETS = 0x51A0C113;
@@ -230,6 +231,7 @@ public final class LocketViewfinderDrawer {
         loadGridStyleIfNeeded();
         refreshMicPermissionCache(resolveActiveActivity());
         syncDraftOverlaySuppression();
+        LocketSpeedAltitudeOverlay.syncState(resolveActiveActivity(), false);
         if (LocketSettings.isPaused() || !LocketSettings.VIEWFINDER_ICONS_VISIBLE.get()) {
             resetDrawerImmediate();
         }
@@ -267,7 +269,9 @@ public final class LocketViewfinderDrawer {
                 activeTimerSec, LocketTimer.isCountdownRunning());
         boolean showGrid = shouldDrawComposeGrid(drawerApplied, paused, reviewOrRecording,
                 LocketSettings.CAMERA_GRID_OVERLAY.isApplied(), LocketSettings.CAMERA_GRID_OVERLAY.get());
-        if (!showDrawer && !showTimerBadge && !showGrid) {
+        boolean showSpeedAltitude = LocketSpeedAltitudeOverlay.shouldShow(
+                LocketSettings.SPEED_ALTITUDE_OVERLAY.isActive(), reviewOrRecording);
+        if (!showDrawer && !showTimerBadge && !showGrid && !showSpeedAltitude) {
             resetDrawerImmediate();
             return;
         }
@@ -303,6 +307,15 @@ public final class LocketViewfinderDrawer {
                     Object mod = LocketComposeBridge.matchParentSize(companion);
                     mod = LocketComposeBridge.drawBehind(mod,
                             (canvas, w, h, d) -> renderer().drawCustomGridGuides(canvas, w, h, d, style));
+                    LocketComposeBridge.emitBox(mod, composer);
+                });
+            }
+
+            if (showSpeedAltitude) {
+                LocketComposeBridge.composeGroup(composer, GROUP_SPEED_ALTITUDE, () -> {
+                    Object mod = LocketComposeBridge.matchParentSize(companion);
+                    mod = LocketComposeBridge.drawBehind(mod, (canvas, w, h, d) ->
+                            LocketSpeedAltitudeOverlay.draw(canvas, w, h, d));
                     LocketComposeBridge.emitBox(mod, composer);
                 });
             }
@@ -466,6 +479,7 @@ public final class LocketViewfinderDrawer {
             @Override
             public void onActivityResumed(Activity resumed) {
                 if (resumed != null && resumed == activityRef.get()) {
+                    LocketSpeedAltitudeOverlay.resume(resumed);
                     LocketComposeBridge.trackActivity(resumed);
                     refreshMicPermissionCache(resumed);
                     refresh();
@@ -475,6 +489,7 @@ public final class LocketViewfinderDrawer {
             @Override
             public void onActivityPaused(Activity paused) {
                 if (paused != null && paused == activityRef.get()) {
+                    LocketSpeedAltitudeOverlay.pause();
                     if (drawerExpanded) {
                         resetDrawerImmediate();
                         LocketComposeBridge.notifyCameraChanged();
@@ -485,6 +500,7 @@ public final class LocketViewfinderDrawer {
             @Override
             public void onActivityDestroyed(Activity destroyed) {
                 if (destroyed != null && destroyed == activityRef.get()) {
+                    LocketSpeedAltitudeOverlay.pause();
                     resetDrawerImmediate();
                     lastViewportHeightDp = 0f;
                     activityRef.clear();

@@ -178,3 +178,37 @@ object PreferenceSetKeyFingerprint : Fingerprint(
         string("Preference does not have a key assigned.")
     )
 )
+
+/** Builds one toolbar or panel button, which Gboard calls an access point. */
+object AccessPointBuilderBuildFingerprint : Fingerprint(
+    parameters = emptyList(),
+    filters = listOf(
+        string(" additionalContentDescription"),
+        string(" a11yClickActionLabel")
+    )
+)
+
+/** AccessPoint.builder() */
+object AccessPointNewBuilderFingerprint : Fingerprint(
+    parameters = emptyList(),
+    filters = listOf(
+        string("Cannot set shortcuts after calling shortcutsBuilder()")
+    )
+)
+
+/** AddAccessPointNotification.notify(AccessPoint, boolean, int...) */
+object AddAccessPointFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("AddAccessPointNotification.notifyInternal->NotificationCenter.notify")
+    )
+)
+
+/** AccessPointOrderHelper, whose constructor loads the ids of all buttons that may be shown. */
+object AccessPointOrderHelperFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("I"),
+    filters = listOf(
+        string("Invalid access points count on bar %d")
+    )
+)

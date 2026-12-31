@@ -37,6 +37,46 @@ internal object SearchFilterCombineFingerprint : Fingerprint(
     )
 )
 
+internal object SearchSidebarFingerprint : Fingerprint(
+    definingClass = "Llt4;",
+    name = "o",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "V",
+    filters = listOf(
+        string("Search"),
+        methodCall(
+            definingClass = "Llt4;",
+            name = "g"
+        ),
+        methodCall(
+            definingClass = "Llt4;",
+            name = "f"
+        )
+    )
+)
+
+internal object SearchQueryUpdaterInitFingerprint : Fingerprint(
+    definingClass = "Lql;",
+    name = "<init>",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.SYNTHETIC, AccessFlags.CONSTRUCTOR),
+    returnType = "V",
+    parameters = listOf("Lf63;", "Lem2;", "B")
+)
+
+internal object SearchDialogFingerprint : Fingerprint(
+    definingClass = "Lc5;",
+    name = "invoke",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lup;",
+            name = "b"
+        )
+    )
+)
+
 internal object PairipLicenseCheckFingerprint : Fingerprint(
     definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
     name = "checkLicense",

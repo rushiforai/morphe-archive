@@ -12,6 +12,8 @@ val bugLogPatch = patch(
     description = "Adds a local log of errors, crashes and ANRs, named by patch, that can be exported and shared with the developer.",
     default = true,
 ) {
+    category("App & system")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

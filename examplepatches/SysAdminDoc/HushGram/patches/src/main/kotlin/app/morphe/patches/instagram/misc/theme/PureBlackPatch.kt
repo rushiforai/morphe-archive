@@ -49,7 +49,7 @@ internal val BLACK_BACKGROUNDS = setOf(
 internal const val PRISM_BLACK_COLOR = "@color/igds_prism_black"
 
 /**
- * The colors one decoded values/colors.xml gives Prism's black, #ff0c1014, as styles name them. 457
+ * The colors one decoded values/colors.xml gives Prism's black, #ff0c1014, as styles name them. 460
  * folds igds_prism_black into camera_settings_background, a color of the same value, so its styles
  * name that instead of [PRISM_BLACK_COLOR].
  */
@@ -81,7 +81,7 @@ internal val COMPOSE_PALETTES = listOf(
  * The theme attribute Instagram's bottom sheets take their surface from. The sheet's shapes
  * (igds_bottom_sheet_background and its two Prism twins) fill with it, the sheet's host reads it
  * again for the tint it lays over them, and the screens that paint themselves to match a sheet
- * read it too. On 450 the dark theme sets it to #ff191c1f (#171).
+ * read it too. On 460 the dark theme sets it to igds_prism_gray_1500, #ff191c1f (#171).
  */
 internal const val SHEET_BACKGROUND = "igds_color_elevated_background"
 
@@ -100,7 +100,7 @@ internal val DARK_SHEETS = listOf(
 /**
  * The theme attribute the story viewer's root (reel_viewer_root) fills with, which shows in the
  * strip above a story and behind its reply bar, and the color a story's picture shows while it
- * loads. Prism sets it to igds_prism_gray_09, #ff25292e, in both themes (#279); 457 names that gray
+ * loads. Prism sets it to igds_prism_gray_09, #ff25292e, in both themes (#279); 460 names that gray
  * camera_settings_secondary_background, a color of the same value it folded it into.
  */
 internal const val STORY_BACKGROUND = "igds_color_stories_loading_background"
@@ -116,8 +116,8 @@ internal val DARK_STORIES = listOf("IgdsPrismSemanticColorsExperimentDark", "Igd
 
 /**
  * The theme attribute the menu you get by holding a message or a chat in the inbox fills with
- * (#543). On 454 the dark theme sets it to a 95% gray, #f225292e through the blur fallback overlay,
- * which a reporter's screenshot shows as #23262b.
+ * (#543). On 460 the dark theme sets it to a 95% gray, igds_prism_gray_09_alpha_95 (#f225292e),
+ * through the blur fallback overlay, which a reporter's screenshot shows as #23262b.
  */
 internal const val MENU_BACKGROUND = "igds_context_menu_background_color"
 
@@ -130,9 +130,10 @@ internal val DARK_MENUS = listOf("IgdsPrismBGBlurFallbackFixDark", "IgdsSemantic
 
 /**
  * The theme attributes Instagram's toasts and snackbars fill with, the bars that pop up at the bottom
- * to say something was done (#816): the 95% gray most of them use (igds_prism_toast_95_alpha_background,
- * #f2212328 on 456), its see-through 50% twin under a blur (igds_prism_toast_background), and the
- * gray the older bar and a photo's tags share (ig_toast_background, #f225292e).
+ * to say something was done (#816): the 95% gray most of them use (igds_prism_gray_10_alpha_95,
+ * #f2212328 on 460), its see-through 50% twin under a blur (igds_prism_gray_10_alpha_50), and the
+ * gray the older bar and a photo's tags share (igds_prism_gray_09_alpha_95, #f225292e, over the base
+ * palette's bds_grey_9_95_transparent).
  */
 internal val TOAST_BACKGROUNDS = listOf(
     "igds_color_toast_95_alpha_background", "igds_color_toast_background", "igds_color_tag_or_toast_background",
@@ -158,7 +159,7 @@ internal val COMMENT_BACKGROUNDS = listOf("igds_color_primary_background", SHEET
 
 /**
  * The selector a row of the Likes list paints itself with, over a sheet that's black already (#248).
- * Its normal item fills with [ROW_BACKGROUND], #ff191c1f on 453, and its pressed item with another
+ * Its normal item fills with [ROW_BACKGROUND], #ff191c1f on 460, and its pressed item with another
  * attribute, #ff25292e.
  */
 internal const val ROW_DRAWABLE = "elevated_bg_simple_row_dark"
@@ -192,7 +193,7 @@ internal fun declareRowAttribute(attrs: Document): Boolean {
 
 /**
  * The color [INSTAGRAM_LAUNCH_THEME] gives Android 12's launch screen, the backdrop of its icon and
- * the bars, #ff1a1a1a in the dark theme on 453 (#410). The splash Instagram draws itself after it
+ * the bars, #ff1a1a1a in the dark theme on 460 (#410). The splash Instagram draws itself after it
  * already takes bds_black in the dark theme.
  */
 internal const val SPLASH_BACKGROUND_COLOR = "@color/ig_splash_screen_background"
@@ -393,7 +394,7 @@ internal fun blackenThemes() {
     document("res/values/attrs.xml").use { declareRowAttribute(it) }
     val values = resourceFile("res").listFiles { file -> file.isDirectory && file.name.startsWith("values") }.orEmpty()
     val colors = File(resourceFile("res"), "values/colors.xml")
-    // 449 stores it as an RGB color, which decodes without the alpha.
+    // Every 460 build stores it as an RGB color, which the decoder writes as #000000, without the alpha.
     if (!colors.isFile || !Regex("""<color name="bds_black">#(ff)?000000</color>""", RegexOption.IGNORE_CASE)
             .containsMatchIn(colors.readText())
     ) {

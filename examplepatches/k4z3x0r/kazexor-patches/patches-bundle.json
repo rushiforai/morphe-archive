@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T09:07:33",
-  "description": "## [1.166.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.166.1...v1.166.2) (2026-12-28)\n\n### 🐛 Bug Fixes\n\n* **netflix:** restore libkxguard startup on Android 15+ and hook PlayerActivity gestures ([78065d3](https://github.com/k4z3x0r/kazexor-patches/commit/78065d36e76b6bd1e585dd7088a4037b0c0dade0))\n\n\n### Nguồn mã của bản phát hành / Release credits\n\n[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.166.2/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.166.2/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.166.2/NOTICE)",
-  "download_url": "https://github.com/k4z3x0r/kazexor-patches/releases/download/v1.166.2/patches-1.166.2.mpp",
+  "created_at": "2026-12-30T20:52:41",
+  "description": "## [1.167.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.167.0...v1.167.1-dev.1) (2026-12-30)\n\n### 🐛 Bug Fixes\n\n* **zalo,netflix:** fix HighlightChats row binding/menu ([#445](https://github.com/k4z3x0r/kazexor-patches/issues/445)) and HidePauseAds ClassCastException ([#444](https://github.com/k4z3x0r/kazexor-patches/issues/444)) ([37c5928](https://github.com/k4z3x0r/kazexor-patches/commit/37c592897a4cea6a45d790a727d063ee18e80b58))\n\n\n### Nguồn mã của bản phát hành / Release credits\n\n[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.167.1-dev.1/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.167.1-dev.1/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.167.1-dev.1/NOTICE)",
+  "download_url": "https://github.com/k4z3x0r/kazexor-patches/releases/download/v1.167.1-dev.1/patches-1.167.1-dev.1.mpp",
   "signature_download_url": "",
-  "version": "1.166.2"
+  "version": "1.167.1-dev.1"
 }

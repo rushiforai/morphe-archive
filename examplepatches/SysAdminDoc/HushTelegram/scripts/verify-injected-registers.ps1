@@ -71,7 +71,10 @@ param(
     [string]$Java,
     [string]$DesktopJar,
     [string]$Aapt2,
-    [string]$PackageName
+    [string]$PackageName,
+    # The patched APK is the package only some patches declare (Plus Messenger), as
+    # verify-all-patches.ps1 -Partial patches it.
+    [switch]$Partial
 )
 
 $ErrorActionPreference = 'Stop'
@@ -90,7 +93,7 @@ $Aapt2 = Resolve-Aapt2 -Explicit $Aapt2 -Root $root
 # The app every check below is about, and whose signer the clean side carries: the one package the
 # catalog declares, as the other scripts read it.
 $catalog = Get-Content -LiteralPath (Join-Path $root 'patches-list.json') -Raw | ConvertFrom-Json
-$target = Get-PatchTarget -PatchList $catalog -PackageName $PackageName
+$target = if ($Partial) { Get-PatchTarget -PatchList $catalog -Lite } else { Get-PatchTarget -PatchList $catalog -PackageName $PackageName }
 $package = $target.PackageName
 
 function Resolve-Adb {
@@ -169,7 +172,7 @@ if (-not $PatchedApk -or -not (Test-Path -LiteralPath $PatchedApk -PathType Leaf
     throw 'No patched APK. Pass -PatchedApk, or -FromDevice -Serial <serial>.'
 }
 $patched = Get-ApkManifestFacts -Apk $PatchedApk -Aapt2 $Aapt2
-if (-not $FromDevice -and -not $PackageName) {
+if (-not $FromDevice -and -not $PackageName -and -not $Partial) {
     $target = Get-PatchTarget -PatchList $catalog -PackageName ([string]$patched.package)
     $package = $target.PackageName
 }

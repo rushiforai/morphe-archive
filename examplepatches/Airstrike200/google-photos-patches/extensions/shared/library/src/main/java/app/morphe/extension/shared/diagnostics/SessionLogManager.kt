@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.annotation.RequiresApi
 import app.morphe.extension.shared.Utils
+import app.morphe.extension.shared.patches.GmsCoreSupportPatch
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -43,7 +44,12 @@ object SessionLogManager {
     private const val BYTES_PER_MB = 1024 * 1024
     private val EXIT_REASON_MAX_AGE_MS = TimeUnit.DAYS.toMillis(1)
     private val GMS_PACKAGES =
-        listOf("app.revanced.android.gms", "com.google.android.gms", "org.microg.gms.core")
+        listOf(
+            GmsCoreSupportPatch.gmsCorePackage(),
+            "app.revanced.android.gms",
+            "com.google.android.gms",
+            "org.microg.gms.core",
+        )
 
     private val recorder = AtomicReference<Recorder>(Recorder.Idle)
     private val control = Executors.newSingleThreadExecutor()

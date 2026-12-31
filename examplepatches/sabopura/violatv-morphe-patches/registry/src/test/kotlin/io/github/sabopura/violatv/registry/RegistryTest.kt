@@ -25,6 +25,30 @@ class RegistryTest {
     }
 
     @Test
+    fun `local speech and external translation are explained separately`() {
+        val captions = Registry.liveCaptions
+        val downloads = captions.destinations.associate { it.host to it.purpose }
+        assertContains(downloads.getValue("huggingface.co").en, "automatically")
+        assertContains(downloads.getValue("huggingface.co").ja, "自動")
+        assertContains(downloads.getValue("us.aws.cdn.hf.co").en, "voice activity")
+        assertContains(downloads.getValue("us.aws.cdn.hf.co").ja, "音声区間検出")
+        assertContains(captions.doesNot.en, "caption text even with on-device speech recognition")
+        assertContains(captions.doesNot.ja, "端末内で認識した字幕の文も送信")
+    }
+
+    @Test
+    fun `only available player controls are advertised`() {
+        for (feature in Registry.features) {
+            assertFalse(feature.doesNot.en.contains("Keep beside"))
+            assertFalse(feature.doesNot.ja.contains("横に残す"))
+        }
+        assertContains(Registry.channelMemory.does.en, "reset volume and speed")
+        assertContains(Registry.channelMemory.does.ja, "記憶の対象から外す")
+        assertContains(Registry.liveCaptions.does.en, "clear recent captions")
+        assertContains(Registry.liveCaptions.does.ja, "字幕履歴の表示・コピー・消去")
+    }
+
+    @Test
     fun `a sound feature has no problems`() {
         val usher = Destination("usher.ttvnw.net", Text("Playlists", "再生リスト"))
         assertEquals(emptyList(), validate(listOf(feature("ads.stitched", usher))))

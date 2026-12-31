@@ -28,6 +28,8 @@ import app.hushmessenger.patches.StockFixtureCache
 internal const val SYNTHETIC_INSTANT_SHUTTER = "LX/VKA;->A09(LX/UL0;LX/XZ1;Z)V"
 internal const val SYNTHETIC_INSTANT_SENDER = "LX/VKA;->A0A(Landroid/graphics/Bitmap;LX/XZ1;)Z"
 internal const val SYNTHETIC_INSTANT_BUILDER = "LX/T5d;->A00(LX/2rP;Z)LX/LOG;"
+/** The shutter ring keeps its real name in every build, so the synthetic profile names it the same way. */
+internal const val SYNTHETIC_INSTANT_RING = "$INSTANT_RING->onLayout(ZIIII)V"
 
 private const val CONTROLLER = "LX/VKA;"
 private const val OPERATION = "LX/XZ1;"
@@ -46,6 +48,14 @@ private const val STATIC_GETTER = "LX/T5e;->A0S($CAPTURE_RESULT)$BITMAP"
 private const val SHUTTER_CALL = "Lapp/hushmessenger/extension/InstantGallery;->shutter(Ljava/lang/Object;Ljava/lang/Object;)I"
 private const val ANSWER_CALL = "Lapp/hushmessenger/extension/InstantGallery;->answer(Ljava/lang/Object;)I"
 private const val FRAME_CALL = "Lapp/hushmessenger/extension/InstantGallery;->frame($BITMAP)$BITMAP"
+private const val RING_CALL = "Lapp/hushmessenger/extension/InstantGalleryButton;->ring(Landroid/view/View;)V"
+
+/** 591's ImmersiveCenterRing.onLayout cut down (7 registers, so p0 is v1): it reads its size and keeps a radius. */
+private val RING_BODY = """
+    iget v0, p0, $INSTANT_RING->A0A:F
+    iput v0, p0, $INSTANT_RING->A01:F
+    return-void
+""".trimIndent()
 
 /** 591's Xuk.A09 cut down (8 registers, so p0 is v4 and the operation p2 v6): it builds a capture listener and starts the capture. */
 private val SHUTTER_BODY = """
@@ -148,22 +158,26 @@ private fun helper(body: String = HELPER_BODY, caught: String? = "Ljava/lang/Exc
 private fun builder(body: String = builderBody()) =
     fixtureMethod(SYNTHETIC_INSTANT_BUILDER, body, 6, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
 
+private fun ring(body: String = RING_BODY, id: String = SYNTHETIC_INSTANT_RING) =
+    fixtureMethod(id, body, 7, AccessFlags.PUBLIC.value)
+
 private fun fixture(
     capture: MutableMethod = callback(),
     help: MutableMethod = helper(),
     build: MutableMethod? = builder(),
     controller: List<MutableMethod> = listOf(shutter(), sender()),
+    layout: MutableMethod? = ring(),
 ): List<MutableClass> = listOfNotNull(fixtureClass(CONTROLLER, controller), fixtureClass(CAPTURE_OWNER, listOf(capture, help)),
-    build?.let { fixtureClass(FRAME_OWNER, listOf(it)) })
+    build?.let { fixtureClass(FRAME_OWNER, listOf(it)) }, layout?.let { fixtureClass(INSTANT_RING, listOf(it)) })
 
-/** The controller, the capture listener and the frame builder, for the complete discovery fixture. */
+/** The controller, the capture listener, the frame builder and the shutter ring, for the complete discovery fixture. */
 internal fun instantGalleryFixture(): List<MutableClass> = fixture()
 
 private fun Method.code() = implementation!!.instructions.toList()
 
 private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference?.toString()
 
-private val ALL = listOf(SYNTHETIC_INSTANT_SHUTTER, SYNTHETIC_INSTANT_SENDER, SYNTHETIC_INSTANT_BUILDER)
+private val ALL = listOf(SYNTHETIC_INSTANT_SHUTTER, SYNTHETIC_INSTANT_SENDER, SYNTHETIC_INSTANT_BUILDER, SYNTHETIC_INSTANT_RING)
 
 class InstantGalleryTest {
     @AfterTest fun reset() {
@@ -172,15 +186,16 @@ class InstantGalleryTest {
 
     private fun found(classes: List<MutableClass>) = findControls(classes).getValue(INSTANT_GALLERY).map { it.hookId() }
 
-    @Test fun findsTheShutterTheSenderAndTheFrameBuilder() {
+    @Test fun findsTheShutterTheSenderTheFrameBuilderAndTheRing() {
         assertEquals(ALL, found(fixture()))
         validateControls(findControls(fixture()), setOf(INSTANT_GALLERY))
         assertEquals(ALL.toSet(), SYNTHETIC_PROFILE.hooks.getValue(INSTANT_GALLERY))
         assertEquals(setOf("LX/Xuk;->A09(LX/ULO;LX/XZP;Z)V", "LX/Xuk;->A0A(Landroid/graphics/Bitmap;LX/XZP;)Z",
-            "LX/Ur8;->A00(LX/34A;LX/OdB;LX/ULO;LX/Wwa;JZZZ)LX/Wpw;"), BASE_PROFILE.hooks.getValue(INSTANT_GALLERY))
+            "LX/Ur8;->A00(LX/34A;LX/OdB;LX/ULO;LX/Wwa;JZZZ)LX/Wpw;", SYNTHETIC_INSTANT_RING), BASE_PROFILE.hooks.getValue(INSTANT_GALLERY))
         assertEquals(listOf(InstantFrameRead(4, 2), InstantFrameRead(10, 4)), builder().validateInstantGallery())
         assertEquals(emptyList(), shutter().validateInstantGallery())
         assertEquals(emptyList(), sender().validateInstantGallery())
+        assertEquals(emptyList(), ring().validateInstantGallery())
     }
 
     // 588's arm64 builds read the photo through a static getter handed the result, and Redex may bring that back.
@@ -222,6 +237,8 @@ class InstantGalleryTest {
                 "const/4 v1, 0x0\ninvoke-static {v1, v0, v1}, $HELPER\nreturn-void")), sender())),
             "a shutter without the operation" to fixture(controller = listOf(shutter(id = "$CONTROLLER->A09(LX/UL0;LX/XZ2;Z)V"), sender())),
             "two shutters" to fixture(controller = listOf(shutter(), shutter(id = "$CONTROLLER->A08(LX/UL0;LX/XZ1;Z)V"), sender())),
+            "no shutter ring" to fixture(layout = null),
+            "a ring whose layout takes other parameters" to fixture(layout = ring(id = "$INSTANT_RING->onLayout(IIII)V")),
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
@@ -240,7 +257,9 @@ class InstantGalleryTest {
         val oneLocal = shutter(registers = 5)
         val looped = shutter(":start\n" + SHUTTER_BODY.replace("return-void", "if-eqz v0, :start\nreturn-void"))
         val senderOneLocal = sender(registers = 4)
+        val ringLooped = ring(":start\n" + RING_BODY.replace("return-void", "if-eqz v0, :start\nreturn-void"))
         val cases = listOf(
+            Triple("a branch to the ring's start", fixture(layout = ringLooped), ringLooped),
             Triple("no photo read", fixture(build = noRead), noRead),
             Triple("five photo reads", fixture(build = fiveReads), fiveReads),
             Triple("a branch onto a read's end", fixture(build = landing), landing),
@@ -258,10 +277,19 @@ class InstantGalleryTest {
         val shut = shutter()
         val send = sender()
         val build = builder()
+        val layout = ring()
         val shutStock = shut.code()
         val sendStock = send.code()
         val stock = build.code()
-        injectControl(INSTANT_GALLERY, mapOf(INSTANT_GALLERY to listOf(shut, send, build)))
+        val ringStock = layout.code()
+        injectControl(INSTANT_GALLERY, mapOf(INSTANT_GALLERY to listOf(shut, send, build, layout)))
+        // #427: the ring hands itself to the extension first, in p0's own register, then lays out as Messenger wrote it.
+        val placed = layout.code()
+        val handed = placed[0] as RegisterRangeInstruction
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, placed[0].opcode)
+        assertEquals(RING_CALL, placed[0].reference())
+        assertEquals(1 to 1, handed.startRegister to handed.registerCount)
+        assertEquals(ringStock.map { it.opcode }, placed.drop(1).map { it.opcode })
         // The shutter hands itself and its operation over before the capture starts, and returns when the gallery takes it.
         val held = shut.code()
         assertEquals(listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
@@ -294,13 +322,14 @@ class InstantGalleryTest {
         assertEquals(9, frames.branchTarget(0))
     }
 
-    @Test fun aRefusedBuilderLeavesAllThreeAsTheyWere() {
+    @Test fun aRefusedBuilderLeavesAllFourAsTheyWere() {
         val shut = shutter()
         val send = sender()
         val bad = builder(NO_READ_BODY)
-        val before = listOf(shut.code(), send.code(), bad.code())
-        assertFailsWith<PatchException> { injectControl(INSTANT_GALLERY, mapOf(INSTANT_GALLERY to listOf(shut, send, bad))) }
-        assertEquals(before, listOf(shut.code(), send.code(), bad.code()))
+        val layout = ring()
+        val before = listOf(shut.code(), send.code(), bad.code(), layout.code())
+        assertFailsWith<PatchException> { injectControl(INSTANT_GALLERY, mapOf(INSTANT_GALLERY to listOf(shut, send, bad, layout))) }
+        assertEquals(before, listOf(shut.code(), send.code(), bad.code(), layout.code()))
     }
 
     @Tag("native") @Test fun everySupportedBuildHoldsTheShutterAndSwapsEachPhotoRead() {
@@ -320,6 +349,11 @@ class InstantGalleryTest {
                 val reads = method.validateInstantGallery()
                 method.injectInstantGallery(hooks)
                 val after = method.code()
+                if (hook.definingClass == INSTANT_RING) {
+                    assertEquals(RING_CALL, after[0].reference(), code)
+                    assertEquals(before, after.drop(1).map { it.opcode }.filter { it != Opcode.NOP }, code)
+                    continue
+                }
                 if (!AccessFlags.STATIC.isSet(hook.accessFlags)) {
                     val call = if (hook.returnType == "Z") ANSWER_CALL to 1 else SHUTTER_CALL to 2
                     assertEquals(call.first, after[call.second].reference(), code)

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
-Generates the patches section of README.md from patches-list.json
+Generates the patches section of a README from patches-list.json
 and injects it between <!-- PATCHES_START --> / <!-- PATCHES_END --> markers.
 
 Spoilers are expanded (open by default) if:
   1. Total patch count <= AUTO_EXPAND_THRESHOLD.
   2. The README marker explicitly says: <!-- PATCHES_START EXPANDED -->
 
-python3 generate_patches_readme.py <owner/repo> <branch> [patches-list.json] [README.md]
+python3 generate_patches_readme.py <owner/repo> <branch> [patches-list.json] [README.md] [ja|en]
+
+Language defaults to `ja` for `*.ja.md` files and `en` otherwise.
 """
 
 import json
@@ -25,6 +27,7 @@ repo_full   = sys.argv[1]
 branch      = sys.argv[2]
 json_path   = Path(sys.argv[3]) if len(sys.argv) > 3 else Path("patches-list.json")
 readme_path = Path(sys.argv[4]) if len(sys.argv) > 4 else Path("README.md")
+lang        = sys.argv[5] if len(sys.argv) > 5 else ("ja" if ".ja." in readme_path.name else "en")
 
 
 if "/" not in repo_full:
@@ -93,8 +96,9 @@ def anchor(name):
     return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", name.lower())).strip("-")
 
 
-# Japanese descriptions for README.md (keeps Morphe patches-list.json in English).
+# Japanese descriptions for Japanese README (keeps Morphe patches-list.json in English).
 JA_DESCRIPTIONS = {
+    ("tv.twitch.android.app", "7TV emotes"): "7TV のグローバルエモートと視聴中チャンネルのエモート名を、ライブチャット内で画像に置き換えて表示します。",
     ("tv.twitch.android.app", "Auto fallback relay"): "プライマリのプロキシサーバーが利用できない、または Turbo を失った場合に、端末内の予備リレーへ自動で切り替えます。プライマリ復旧後は自動でプライマリへ戻り、現在の経路と状態は Ayufa 設定画面やリロードボタン長押しで確認できます。",
     ("tv.twitch.android.app", "Auto-claim Drops"): "チャンネル通知に受け取り可能な Drops が表示されたら自動で受け取ります。",
     ("tv.twitch.android.app", "Auto-claim channel points"): "チャット欄にボーナス宝箱が表示された際、チャンネルポイントを自動で受け取ります。",
@@ -110,11 +114,15 @@ JA_DESCRIPTIONS = {
     ("tv.twitch.android.app", "Hide Clip button"): "ライブ配信・VOD／クリップ・縦画面シアターのクリップボタンを非表示にします。",
     ("tv.twitch.android.app", "Hide Share button"): "プレイヤーオーバーレイ・VOD／クリップ・縦画面シアターの共有ボタンを非表示にします。",
     ("tv.twitch.android.app", "Hide content classification notices"): "コンテンツ分類ラベル（「一部の視聴者向け」など）や成熟したコンテンツの警告を非表示にします。",
+    ("tv.twitch.android.app", "Hide empty chat header band"): "ランキング欄などに表示内容がないとき、チャット上部に出る空のグレーの帯を非表示にします。",
     ("tv.twitch.android.app", "Hide gift & Turbo promotions"): "配信画面のギフト・アップグレード・Turbo／広告なし案内などのプロモーション表示を非表示にします（Subscribe ボタンは残します）。",
+    ("tv.twitch.android.app", "Hide home create button"): "ホーム画面の下部ナビゲーション中央にある「＋」作成ボタン（タブレットのナビゲーションレール版も含む）を非表示にします。",
     ("tv.twitch.android.app", "Hide leaderboards"): "チャット上のギフト・チア・クリップのランキングを非表示にします。",
+    ("tv.twitch.android.app", "Highlight deleted messages"): "「削除されたメッセージを表示」で残した削除済みコメントに薄い赤の背景を付けて目立たせます。",
     ("tv.twitch.android.app", "Hold for 2x speed"): "アーカイブ動画（VOD）やクリップを長押ししている間だけ 2 倍速で再生し、指を離すと元の速度に戻します（ライブ配信はそのまま）。",
     ("tv.twitch.android.app", "Ignore chat clears"): "チャット一括消去（CLEARCHAT）後も表示中のチャット履歴を保持します。",
     ("tv.twitch.android.app", "Native player for live streams"): "ライブ配信を Twitch のネイティブプレイヤーで再生するようになり、ネイティブプレイヤーの操作や各種 Twitch パッチがライブ配信でも動作します。",
+    ("tv.twitch.android.app", "Reveal censored messages"): "Twitch のチャットフィルターで伏字にされたメッセージの元の文字を表示します。",
     ("tv.twitch.android.app", "Show deleted messages"): "モデレーションで削除されたチャットメッセージに取り消し線を付けて残します。",
     ("tv.twitch.android.app", "Show exact counts"): "「24.2K」のような省略表記ではなく「24,213」のように正確な視聴者数・フォロワー数を表示します。",
     ("tv.twitch.android.app", "Show reload stream button"): "プレイヤーのスピーカー（ミュート）ボタンの横にリロードボタンを表示し、ワンタップで配信・VOD を再読み込みできるようにします。",
@@ -139,7 +147,7 @@ def patches_table(patches, package_name=None):
             opts_cell = "<br>".join(f"• {t}" for t in parts)
         else:
             opts_cell = ""
-        raw_desc = JA_DESCRIPTIONS.get((package_name, p["name"])) or p.get("description") or ""
+        raw_desc = (JA_DESCRIPTIONS.get((package_name, p["name"])) if lang == "ja" else None) or p.get("description") or ""
         desc = raw_desc.replace("\n", "<br>")
         rows.append(f"| [{p['name']}](#{a}) | {desc} | {opts_cell} |")
     return "\n".join(rows)

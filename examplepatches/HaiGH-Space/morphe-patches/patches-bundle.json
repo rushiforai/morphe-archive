@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-29T09:47:23",
-  "description": "## [1.23.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.22.0...v1.23.0) (2026-12-29)\n\n### ✨ New Features\n\n* **Day Counter:** Add login google via MicroG(v7/8) ([18c9b84](https://github.com/HaiGH-Space/morphe-patches/commit/18c9b84feff3a8d21d48f322a1f0b6ba25f21947))\n* **Day Counter:** Unlock premium ([b9fa2a8](https://github.com/HaiGH-Space/morphe-patches/commit/b9fa2a8f661c47a5a9e99752529d057612d0a76b))\n* **DuoCards:** Add login google via MicroG ([4ea493c](https://github.com/HaiGH-Space/morphe-patches/commit/4ea493cc5484eff75f66cf6f93d03d562439ebdb))\n* **DuoCards:** Unlocks client-side Premium features ([4c79dcc](https://github.com/HaiGH-Space/morphe-patches/commit/4c79dcc5a44f82fe095d102b797c79121d314fa0))",
-  "download_url": "https://github.com/HaiGH-Space/morphe-patches/releases/download/v1.23.0/patches-1.23.0.mpp",
+  "created_at": "2026-12-30T07:02:57",
+  "description": "## [1.23.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.23.0...v1.23.1) (2026-12-30)\n\n### 🚀 Updated App Support\n\n* **ChineseSkill:** Update support to v6.6.88 and block paywall ([a5e035a](https://github.com/HaiGH-Space/morphe-patches/commit/a5e035a39b2a6bf1ce821625eb3f845cca64d2ef))",
+  "download_url": "https://github.com/HaiGH-Space/morphe-patches/releases/download/v1.23.1/patches-1.23.1.mpp",
   "signature_download_url": "",
-  "version": "1.23.0",
+  "version": "1.23.1",
   "public_key": "HUi0BpOmMf/Xc5rHy2EMLRHNWvqAw4p8rPl0aQJkRjw="
 }

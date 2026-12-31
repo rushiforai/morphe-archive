@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-10-25
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.interaction.reload
@@ -20,7 +21,7 @@ import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YO
 import app.morphe.patches.youtube.utils.mainactivity.mainActivityFingerprint
 import app.morphe.patches.youtube.utils.patch.PatchList.RELOAD_VIDEO
 import app.morphe.patches.youtube.utils.playercontrols.addTopControl
-import app.morphe.patches.youtube.utils.playercontrols.injectControl
+import app.morphe.patches.youtube.utils.playercontrols.onTopControlsInflated
 import app.morphe.patches.youtube.utils.playercontrols.playerControlsPatch
 import app.morphe.patches.youtube.utils.playservice.is_20_00_or_greater
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
@@ -94,7 +95,7 @@ val reloadVideoPatch = bytecodePatch(
 
     execute {
         if (is_20_00_or_greater) {
-            injectControl(EXTENSION_BUTTON_DESCRIPTOR)
+            onTopControlsInflated("$EXTENSION_BUTTON_DESCRIPTOR->initializeButton")
 
             // Main activity is used to launch downloader intent.
             mainActivityFingerprint.methodOrThrow().addInstruction(

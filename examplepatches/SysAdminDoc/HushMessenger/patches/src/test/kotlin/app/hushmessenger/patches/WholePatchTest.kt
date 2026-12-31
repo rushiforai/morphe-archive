@@ -5,12 +5,14 @@ import app.hushmessenger.patches.controls.AUTO_REPLY_PICTURES
 import app.hushmessenger.patches.controls.AUTO_REPLY_PICTURE_MESSAGES
 import app.hushmessenger.patches.controls.AUTO_REPLY_SEND_MESSAGE
 import app.hushmessenger.patches.controls.BUNDLED_CONTROLS
+import app.hushmessenger.patches.controls.ENCRYPTED_PREFETCH_ASK
 import app.hushmessenger.patches.controls.HIDDEN_CHAT_ROUTE
 import app.hushmessenger.patches.controls.INBOX_REFRESH_ROUTE
 import app.hushmessenger.patches.controls.JOINED_COMMUNITY_ROW
 import app.hushmessenger.patches.controls.LEGACY_SECTION
 import app.hushmessenger.patches.controls.LOGOUT_ROUTE
 import app.hushmessenger.patches.controls.MAIN_INBOX_SCOPE
+import app.hushmessenger.patches.controls.MARK_ALL_READ_ROUTE
 import app.hushmessenger.patches.controls.MARK_READ_BUILD
 import app.hushmessenger.patches.controls.MARK_READ_BUTTON_BUILD
 import app.hushmessenger.patches.controls.MESSAGE_LOG_BUTTON_BUILD
@@ -94,13 +96,13 @@ class WholePatchTest {
     /** The extension stubs default patches fill in with this build's code on purpose. Anything else that differs was rewritten by mistake. */
     private val intendedWrites = setOf(
         BUNDLED_CONTROLS, ORIGINAL_BUILD, LOGOUT_ROUTE, AI_USER_ROUTE, HIDDEN_CHAT_ROUTE, PINNED_CHAT_ROUTE, INBOX_REFRESH_ROUTE,
-        TAB_SWIPE_ROUTE, NATIVE_BUBBLE_ROUTES, JOINED_COMMUNITY_ROW, MAIN_INBOX_SCOPE,
+        TAB_SWIPE_ROUTE, MARK_ALL_READ_ROUTE, NATIVE_BUBBLE_ROUTES, JOINED_COMMUNITY_ROW, MAIN_INBOX_SCOPE,
         MARK_READ_BUILD, MARK_READ_BUTTON_BUILD, MESSAGE_LOG_BUTTON_BUILD, MESSAGE_LOG_BUTTON_ID_OF,
         SAVE_VOICE_MENU_ADD_ROW, SAVE_VOICE_MENU_FETCH, SAVE_VOICE_MENU_FETCH_URI, SAVE_VOICE_MENU_HELD,
         SAVE_VOICE_MENU_IS_VOICE, SAVE_VOICE_MENU_ROW, SAVE_VOICE_MENU_ROW_ID, SAVE_VOICE_MENU_SESSION,
         SAVE_VOICE_MENU_SHEET_SESSION, SAVE_VOICE_MENU_VOICE_URI, SAVE_VOICE_MENU_TRANSCRIPT,
         AUTO_REPLY_PICTURES, AUTO_REPLY_PICTURE_MESSAGES, AUTO_REPLY_SEND_MESSAGE, LEGACY_SECTION, SEARCH_ICON_STUB,
-        REMOVE_CONTACT_START, SCHEDULED_SENDS, SCHEDULED_SEND_TEXT,
+        REMOVE_CONTACT_START, SCHEDULED_SENDS, SCHEDULED_SEND_TEXT, ENCRYPTED_PREFETCH_ASK,
     ) + PINNED_BAR_STUBS + UNSEND_MORE_STUBS + UNSEND_PICKING_STUBS + FORWARD_SEVERAL_STUBS
 
     @Tag("native") @Test fun theDefaultPatchesLeaveTheExtensionAsBuilt(@TempDir temporary: Path) =

@@ -318,6 +318,49 @@ public class SettingsLookTest {
         }
     }
 
+    /** A live row between two rows waiting on the same switch makes the lower one say it too. */
+    @Test public void aRowPastALiveOneSaysWhatToTurnOffAgain() throws Exception {
+        Settings.SHARE_FULL_HEIGHT.save(true);
+        try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment page = attach(activity, "SHARE");
+            ListView list = list(page);
+            int height = positionOf(list, Settings.SHARE_SHEET_HEIGHT.key);
+            int actions = positionOf(list, Settings.SHARE_VISIBLE_ACTIONS.key);
+            int opacity = positionOf(list, Settings.SHARE_SHEET_OPACITY.key);
+            assertTrue("no live row between the two", height < opacity && opacity < actions);
+            assertTrue(page.findPreference(Settings.SHARE_SHEET_OPACITY.key).isEnabled());
+            assertFalse(page.findPreference(Settings.SHARE_VISIBLE_ACTIONS.key).isEnabled());
+            assertTrue("Share sheet height doesn't say it", summaryOf(rendered(list, height)).contains("first."));
+            View row = rendered(list, actions);
+            assertTrue("past the live sliders the row doesn't say it: " + summaryOf(row), summaryOf(row).contains("first."));
+        } finally {
+            Settings.SHARE_FULL_HEIGHT.resetToDefault();
+        }
+    }
+
+    /** A page opened from another page's chip greys the rows waiting on a switch, as from home. */
+    @Test public void aPageOpenedFromAChipGreysRowsWaitingOnASwitch() throws Exception {
+        Settings.GHOST_MODE.save(false);
+        try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment page = attach(activity, "REGION");
+            assertNull("Privacy was built before its chip was tapped",
+                    page.findPreference(Settings.GHOST_HIDE_PROFILE_VISITS.key));
+            View chip = page.getView().findViewWithTag(SettingsHomePage.sectionKey(TikTokPreferenceFragment.Section.PRIVACY));
+            assertNotNull("no Privacy chip on the Region page", chip);
+            assertTrue(chip.performClick());
+            idle();
+            Preference waiting = page.findPreference(Settings.GHOST_HIDE_PROFILE_VISITS.key);
+            assertNotNull("the chip didn't open Privacy", waiting);
+            assertFalse("a row waiting on Ghost mode is live", waiting.isEnabled());
+            assertTrue("the first waiting row doesn't say what to turn on",
+                    String.valueOf(page.findPreference(Settings.GHOST_MODE_EXCLUSIONS.key).getSummary()).contains("first."));
+        }
+    }
+
     /** The status card has no outline of its own, and Diagnostics is a plain text button like Got it. */
     @Test public void theStatusCardHasNoOutlineAndDiagnosticsIsPlainText() throws Exception {
         try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {

@@ -1,0 +1,34 @@
+--- e/e/a/PressFeedback.smali
++++ e/e/a/PressFeedback.smali
+@@ -16,6 +16,15 @@
+ .method public static apply(Landroid/view/View;)V
+     .registers 3
+ 
++    invoke-static {p0}, Le/e/a/ControlChrome270;->nativeIcon(Landroid/view/View;)Z
++
++    move-result v0
++
++    if-eqz v0, :continue_icon_feedback
++
++    return-void
++
++    :continue_icon_feedback
+     .line 41
+     const-string v0, "nicoid-live-bottom-refresh"
+ 
+@@ -152,6 +161,15 @@
+ .method static force(Landroid/view/View;)V
+     .registers 5
+ 
++    invoke-static {p0}, Le/e/a/ControlChrome270;->nativeIcon(Landroid/view/View;)Z
++
++    move-result v0
++
++    if-eqz v0, :continue_icon_feedback
++
++    return-void
++
++    :continue_icon_feedback
+     .line 51
+     invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
+ 

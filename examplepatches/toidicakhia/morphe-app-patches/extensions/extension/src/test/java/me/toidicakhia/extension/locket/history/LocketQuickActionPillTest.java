@@ -357,6 +357,17 @@ class LocketQuickActionPillTest {
     }
 
     @Test
+    void expandedHistoryPillSupportsAllSevenActions() {
+        float[] offsets = LocketQuickActionPill.computeButtonCenterOffsetsDp(true, 7);
+
+        assertEquals(7, offsets.length);
+        assertEquals(301f, LocketQuickActionPill.computeCapsuleWidthDp(true, 7), 0.001f);
+        for (int i = 0; i < offsets.length; i++) {
+            assertEquals(-offsets[offsets.length - 1 - i], offsets[i], 0.0001f);
+        }
+    }
+
+    @Test
     void refreshIsSafeNoOpWithoutAndroidLooperAndAdvancesComposeTick() {
         int beforeCamera = LocketComposeBridge.observeCameraTick();
         int beforeHistory = LocketComposeBridge.observeHistoryTick();
@@ -643,10 +654,10 @@ class LocketQuickActionPillTest {
         FakeBoxWithConstraintsScope boxScope = new FakeBoxWithConstraintsScope(360f, 800f);
         LocketQuickActionPill.composeHistoryPill(composer, boxScope, ao7);
 
-        // 1 capsule + 4 buttons (Bookmark, Search, VIP, Ghost Eye)
-        assertEquals(5, harness.emittedBoxes.size());
-        assertEquals(5, harness.graphicsLayerStates.size());
-        assertEquals(5, harness.graphicsLayerLambdas.size());
+        // 1 capsule + 6 buttons (Bookmark, Search, VIP, Ghost Eye, Metadata, Shuffle)
+        assertEquals(7, harness.emittedBoxes.size());
+        assertEquals(7, harness.graphicsLayerStates.size());
+        assertEquals(7, harness.graphicsLayerLambdas.size());
         for (Object statePassed : harness.graphicsLayerStates) {
             assertSame(zoomFadeState, statePassed,
                     "Every pill node must attach the exact Lao7.G0 State<Float> instance");
@@ -668,14 +679,13 @@ class LocketQuickActionPillTest {
             assertEquals("UNIT", fn.apply(glScope));
             assertEquals(0.42f, glScope.lastAlpha, 0.0001f);
         }
-        assertEquals(5, zoomFadeState.readCount.get());
+        assertEquals(7, zoomFadeState.readCount.get());
 
-        // All 4 buttons emitted with enabled = true and working click/long-click wiring
-        assertEquals(4, harness.buttonEnabledFlags.size());
+        assertEquals(6, harness.buttonEnabledFlags.size());
         for (Boolean enabled : harness.buttonEnabledFlags) {
             assertTrue(enabled, "All buttons must be enabled when isZooming == false");
         }
-        assertEquals(4, harness.clickLambdas.size());
+        assertEquals(6, harness.clickLambdas.size());
         assertEquals(2, harness.longClickLambdas.size());
         for (Callable<Object> click : harness.clickLambdas) {
             click.call();
@@ -683,8 +693,10 @@ class LocketQuickActionPillTest {
         for (Callable<Object> longClick : harness.longClickLambdas) {
             longClick.call();
         }
-        assertEquals(6, actions.size(),
-                "Expected all 4 click + 2 long-click actions to dispatch when not zooming");
+        assertEquals(8, actions.size(),
+                "Expected six tracked clicks and two tracked long-clicks when not zooming");
+        assertTrue(actions.contains("metadata_tap"));
+        assertTrue(actions.contains("shuffle_tap"));
     }
 
     @Test
@@ -709,17 +721,16 @@ class LocketQuickActionPillTest {
 
         LocketQuickActionPill.composeHistoryPill(composer, boxScope, ao7Zooming);
 
-        // Capsule + 4 buttons stay composed so stock 300ms fade runs smoothly
-        assertEquals(5, harnessWithGl.emittedBoxes.size());
-        assertEquals(5, harnessWithGl.graphicsLayerStates.size());
+        // The capsule and all seven buttons stay composed during the stock fade.
+        assertEquals(8, harnessWithGl.emittedBoxes.size());
+        assertEquals(8, harnessWithGl.graphicsLayerStates.size());
         for (Object statePassed : harnessWithGl.graphicsLayerStates) {
             assertSame(zoomFadeState, statePassed);
         }
         assertEquals(0, zoomFadeState.readCount.get(),
                 "G0.getValue() must stay draw-phase only while zooming");
 
-        // All 4 buttons MUST have enabled = false AND click/long-click lambdas MUST no-op
-        assertEquals(4, harnessWithGl.buttonEnabledFlags.size());
+        assertEquals(7, harnessWithGl.buttonEnabledFlags.size());
         for (Boolean enabled : harnessWithGl.buttonEnabledFlags) {
             assertFalse(enabled, "Every button must be disabled while isZooming == true");
         }
@@ -765,7 +776,7 @@ class LocketQuickActionPillTest {
         FakeBoxWithConstraintsScope boxScope = new FakeBoxWithConstraintsScope(360f, 800f);
         LocketQuickActionPill.composeHistoryPill(composer, boxScope, ao7);
 
-        assertEquals(4, harness.clickLambdas.size());
+        assertEquals(6, harness.clickLambdas.size());
         assertEquals(2, harness.longClickLambdas.size());
 
         // Simulate same-frame zoom start (h1 flips true) before recomposition replaces captured lambdas
@@ -800,6 +811,36 @@ class LocketQuickActionPillTest {
             assertFalse(boxMod.contains("graphicsLayer("),
                     "Unexpected graphicsLayer modifier on viewfinder pill: " + boxMod);
         }
+    }
+
+    @Test
+    void composeHistoryPillShowsMetadataForAnyMomentAndExportForReceivedVideoOnly() throws Exception {
+        LocketSettings.markApplied("historyBridge");
+        setPrefs(new InMemorySharedPreferences());
+        PillComposeHarness harness = installComposeHarness(true);
+        FakeComposer composer = new FakeComposer();
+        FakeBoxWithConstraintsScope boxScope = new FakeBoxWithConstraintsScope(360f, 800f);
+        List<String> actions = new ArrayList<>();
+        LocketQuickActionPill.setActionSpyForTest(actions::add);
+        LocketQuickActionPill.composeHistoryPill(composer, boxScope, new FakeAo7(null, null, null));
+        assertTrue(harness.emittedBoxes.isEmpty());
+        String videoUrl = "https://storage.googleapis.com/locket/video.mp4";
+        FakeWl7 photo = new FakeWl7("photo", "friend", "", "", 0L, "Alex", false, false, null);
+        FakeWl7 missingVideo = new FakeWl7("missing", "friend", "", "", 0L, "Alex", false, true, null);
+        FakeWl7 ownVideo = new FakeWl7("sent", "me", "", "", 0L, "Me", true, true, videoUrl);
+        for (FakeWl7 moment : new FakeWl7[] {photo, missingVideo, ownVideo}) {
+            LocketQuickActionPill.composeHistoryPill(composer, boxScope, new FakeAo7(moment, null, null));
+            assertEquals(2, harness.emittedBoxes.size());
+            assertEquals(1, harness.clickLambdas.size());
+            harness.clickLambdas.get(0).call();
+            harness.resetCalls();
+        }
+        assertEquals(List.of("metadata_tap", "metadata_tap", "metadata_tap"), actions);
+
+        FakeWl7 received = new FakeWl7("received", "friend", "", "", 0L, "Alex", false, true, videoUrl);
+        LocketQuickActionPill.composeHistoryPill(composer, boxScope, new FakeAo7(received, null, null));
+        assertEquals(3, harness.emittedBoxes.size());
+        assertEquals(2, harness.clickLambdas.size());
     }
 
     private static void enableAllHistoryPillButtons() throws Exception {

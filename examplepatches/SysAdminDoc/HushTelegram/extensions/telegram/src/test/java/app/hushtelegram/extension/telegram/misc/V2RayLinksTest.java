@@ -279,6 +279,24 @@ public class V2RayLinksTest {
         assertEquals(1, pasted.unreadable);
     }
 
+    @Test public void onlyAPastedLinkMaySkipTheCertificateCheck() throws Exception {
+        String link = "trojan://pw@a.example:443?allowInsecure=1";
+        V2RayLinks.Server pasted = V2RayLinks.parse(link).servers.get(0);
+        assertTrue(pasted.own);
+        assertTrue(pasted.skipsCertificateCheck());
+        V2RayLinks.Server listed = V2RayLinks.fromList(link).servers.get(0);
+        assertTrue("the link still says so", listed.insecure);
+        assertFalse(listed.own);
+        assertFalse(listed.skipsCertificateCheck());
+        V2RayLinks.Server alone = V2RayLinks.parseLink(link);
+        assertFalse("one link read on its own isn't taken as pasted", alone.skipsCertificateCheck());
+        V2RayLinks.Server fromBase64 = V2RayLinks.fromList(base64(link)).servers.get(0);
+        assertFalse("a list sent as base64 is still a list", fromBase64.skipsCertificateCheck());
+        assertTrue(V2RayLinks.parse(base64(link)).servers.get(0).skipsCertificateCheck());
+        assertFalse("a pasted link that asks for nothing still checks",
+                V2RayLinks.parse("trojan://pw@a.example:443").servers.get(0).skipsCertificateCheck());
+    }
+
     // ---- Pieces ---------------------------------------------------------------------------------
 
     @Test public void thePasteBoxKnowsALinkLine() {
@@ -319,6 +337,7 @@ public class V2RayLinksTest {
         assertEquals(id, V2RayLinks.parseLink(link).id());
         assertNotEquals(id, V2RayLinks.parseLink("trojan://hunter2secret@h.example:444").id());
         assertFalse(id.contains("hunter2"));
+        assertEquals("a link's id without reading it", id, V2RayLinks.idOf(link));
     }
 
     @Test public void aNameIsDecodedCleanedAndCut() throws Exception {

@@ -391,10 +391,10 @@ public final class BoardUtil {
     }
 
     /**
-     * True when the engine's PV after {@code played} is just an immediate capture-recapture trade
-     * where the opponent captures on ply 0 and the mover immediately captures back on ply 1 to end
-     * up down at most 1 pawn (e.g. a discovered capture like Bxf7+ Kxf7 Qxd8, not a true sacrifice).
-     * Declined sacrifices (ply 0 not a capture) and deep attacks (ply 1 quiet) return false.
+     * True when the engine's PV after {@code played} is just a short tactical trade rather than
+     * a sustained sacrifice: checks up to 4 plies of {@code lineAfter} ({@code downThroughout}).
+     * Declined sacrifices (ply 0 not a capture) return false; mid-exchange mover recaptures on odd
+     * plies are allowed only when the opponent immediately drops the mover back down >= 2 pawns.
      */
     public static boolean isPvShortTrade(char[] before, boolean moverWhite, String played,
                                          java.util.List<String> lineAfter) {
@@ -402,23 +402,29 @@ public final class BoardUtil {
         int mat0 = materialDiff(before, moverWhite);
         char[] cur = before.clone();
         apply(cur, played);
-        String opp = lineAfter.get(0);
-        String reply = lineAfter.get(1);
-        if (opp == null || opp.length() < 4 || reply == null || reply.length() < 4) return false;
-        if (apply(cur, opp) == '.') return false; // Sacrifice declined.
-        if (apply(cur, reply) == '.') return false; // Attack continues quietly; still down material.
-        // Follow up to one more immediate capture pair if captures continue.
-        if (lineAfter.size() >= 4) {
-            String opp2 = lineAfter.get(2);
-            String reply2 = lineAfter.get(3);
-            if (opp2 != null && opp2.length() >= 4 && cur[square(opp2, 2)] != '.') {
-                apply(cur, opp2);
-                if (reply2 != null && reply2.length() >= 4 && cur[square(reply2, 2)] != '.') {
-                    apply(cur, reply2);
-                }
+        String opp0 = lineAfter.get(0);
+        if (opp0 == null || opp0.length() < 4) return false;
+        if (apply(cur, opp0) == '.') return false; // Sacrifice declined.
+
+        int maxPlies = Math.min(lineAfter.size(), 4);
+        int[] diffs = new int[maxPlies];
+        diffs[0] = materialDiff(cur, moverWhite) - mat0;
+        int playedCount = 1;
+        for (int k = 1; k < maxPlies; k++) {
+            String mv = lineAfter.get(k);
+            if (mv == null || mv.length() < 4) break;
+            apply(cur, mv);
+            diffs[playedCount++] = materialDiff(cur, moverWhite) - mat0;
+        }
+        if (playedCount < 2) return false;
+        if (diffs[playedCount - 1] > -2) return true;
+        for (int k = 1; k < playedCount; k++) {
+            if (diffs[k] > -2) {
+                boolean midExchange = (k % 2 == 1) && (k + 1 < playedCount) && diffs[k + 1] <= -2;
+                if (!midExchange) return true;
             }
         }
-        return materialDiff(cur, moverWhite) - mat0 >= -1;
+        return false;
     }
 
     private static int materialDiff(char[] b, boolean whitePov) {
@@ -486,12 +492,22 @@ public final class BoardUtil {
         int playedTo = square(playedUci, 2);
         if (playedFrom < 0 || playedTo < 0) return false;
         boolean white = fen != null ? fen.indexOf(" b ") < 0 : Character.isUpperCase(board[playedFrom]);
+        return countLegalMovesCap(board, fen, white, 2) == 1;
+    }
+
+    /**
+     * Counts legal moves for {@code white} up to {@code cap} (ignoring castling, which is illegal
+     * in check and never the sole second move when not in check). Exact for all in-check positions.
+     */
+    public static int countLegalMovesCap(char[] board, String fen, boolean white, int cap) {
+        if (board == null || cap <= 0) return 0;
         int epSq = -1;
         if (fen != null) {
             String[] parts = fen.trim().split(" +");
             if (parts.length >= 4 && parts[3].length() == 2) epSq = square(parts[3], 0);
         }
         char[] scratch = board.clone();
+        int count = 0;
         for (int from = 0; from < 64; from++) {
             char p = scratch[from];
             if (p == '.' || Character.isUpperCase(p) != white) continue;
@@ -501,13 +517,18 @@ public final class BoardUtil {
                 int dir = white ? -1 : 1;
                 int nr = r + dir;
                 if (nr < 0 || nr > 7) continue;
+                int add = (nr == 0 || nr == 7) ? 4 : 1;
                 int fwd = nr * 8 + f;
                 if (scratch[fwd] == '.') {
-                    if (isLegalOther(scratch, white, from, fwd, -1, playedFrom, playedTo)) return false;
+                    if (isLegalMove(scratch, white, from, fwd, -1)) {
+                        count += add;
+                        if (count >= cap) return count;
+                    }
                     if ((white && r == 6) || (!white && r == 1)) {
                         int fwd2 = (r + 2 * dir) * 8 + f;
-                        if (scratch[fwd2] == '.'
-                            && isLegalOther(scratch, white, from, fwd2, -1, playedFrom, playedTo)) return false;
+                        if (scratch[fwd2] == '.' && isLegalMove(scratch, white, from, fwd2, -1)) {
+                            if (++count >= cap) return count;
+                        }
                     }
                 }
                 for (int df = -1; df <= 1; df += 2) {
@@ -516,11 +537,15 @@ public final class BoardUtil {
                     int to = nr * 8 + nf;
                     char t = scratch[to];
                     if (t != '.' && Character.isUpperCase(t) != white) {
-                        if (isLegalOther(scratch, white, from, to, -1, playedFrom, playedTo)) return false;
+                        if (isLegalMove(scratch, white, from, to, -1)) {
+                            count += add;
+                            if (count >= cap) return count;
+                        }
                     } else if (to == epSq && epSq >= 0) {
                         int capSq = r * 8 + nf;
-                        if (scratch[capSq] == (white ? 'p' : 'P')
-                            && isLegalOther(scratch, white, from, to, capSq, playedFrom, playedTo)) return false;
+                        if (scratch[capSq] == (white ? 'p' : 'P') && isLegalMove(scratch, white, from, to, capSq)) {
+                            if (++count >= cap) return count;
+                        }
                     }
                 }
             } else if (lo == 'n' || lo == 'k') {
@@ -531,7 +556,9 @@ public final class BoardUtil {
                     int to = nr * 8 + nf;
                     char t = scratch[to];
                     if (t != '.' && Character.isUpperCase(t) == white) continue;
-                    if (isLegalOther(scratch, white, from, to, -1, playedFrom, playedTo)) return false;
+                    if (isLegalMove(scratch, white, from, to, -1)) {
+                        if (++count >= cap) return count;
+                    }
                 }
             } else {
                 int[][] dirs = lo == 'b' ? BISHOP_DIRS : (lo == 'r' ? ROOK_DIRS : QUEEN_DIRS);
@@ -541,7 +568,9 @@ public final class BoardUtil {
                         int to = nr * 8 + nf;
                         char t = scratch[to];
                         if (t != '.' && Character.isUpperCase(t) == white) break;
-                        if (isLegalOther(scratch, white, from, to, -1, playedFrom, playedTo)) return false;
+                        if (isLegalMove(scratch, white, from, to, -1)) {
+                            if (++count >= cap) return count;
+                        }
                         if (t != '.') break;
                         nr += d[0];
                         nf += d[1];
@@ -549,12 +578,10 @@ public final class BoardUtil {
                 }
             }
         }
-        return true;
+        return count;
     }
 
-    private static boolean isLegalOther(char[] b, boolean white, int from, int to, int epCapSq,
-                                        int playedFrom, int playedTo) {
-        if (from == playedFrom && to == playedTo) return false;
+    private static boolean isLegalMove(char[] b, boolean white, int from, int to, int epCapSq) {
         char p = b[from], cap = b[to], epCap = epCapSq >= 0 ? b[epCapSq] : '.';
         b[from] = '.';
         b[to] = p;

@@ -88,7 +88,9 @@ final class GboardCustomThemeZipImporter {
                             R.string.gboard_patches_custom_theme_choose_import))
                     .setItems(names, (ignored, which) -> handleSelectionSafely(
                             activity, pack, themes, which, completion, main))
-                    .setNegativeButton(android.R.string.cancel,
+                    .setNegativeButton(
+                            dev.jason.gboardpatches.extension.settings.GboardSettingsText.get(
+                                    activity, dev.jason.gboardpatches.extension.R.string.gboard_patches_dialog_cancel),
                             (ignored, which) -> invokeSafely(
                                     "cancel theme chooser", () -> safeDelete(pack)))
                     .setOnCancelListener(ignored -> invokeSafely(

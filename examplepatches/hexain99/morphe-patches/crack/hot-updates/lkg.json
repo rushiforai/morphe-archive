@@ -2,12 +2,12 @@
   "appVersion": "2.2.13",
   "channel": "crack-prod",
   "minBundleId": "01a2a1bd-3939-7000-8000-000000000000",
-  "bundleId": "01a2c0f9-504a-78bb-a241-cd25833f3c0a",
-  "message": "fix(crack): 계약 완료(signed) 작품은 내 작품 더보기에서 수정만 남긴다 (KYAR-3384) [tc:qa,force] (#3332)",
+  "bundleId": "01a2c4d8-539f-76f0-9c31-0e41936bb1d3",
+  "message": "feat(crack): 홈 추천 카드에 추천 목록·제작자 ID를 기록한다 (OTA 2.2.13) [r:100] (#3343)",
   "shouldForceUpdate": true,
-  "fileUrl": "https://hot-updater.wrtn.ai/01a2c0f9-504a-78bb-a241-cd25833f3c0a/bundle.zip",
-  "fileHash": "0abcefaae69ddf7b1f9cdfdc72be7a7ab4cf1d7ec968bec277fc1cd8070afd94",
-  "manifestFileHash": "fd23c7b36030157f57d90a8a603c754628b7074490a66dc95c1087c319d5634b",
+  "fileUrl": "https://hot-updater.wrtn.ai/01a2c4d8-539f-76f0-9c31-0e41936bb1d3/bundle.zip",
+  "fileHash": "bd1fcb1a4c3eaab8a3c31ec34a625ffe397240c8e5dcbba48558c0d23143ab90",
+  "manifestFileHash": "11f5b0d4125ca7d9f63ca0072257c7226992c302606a619c90d7f9518b524b0b",
   "hermesBytecodeVersion": 96,
-  "fetchedAt": "2026-12-29T11:01:44.243Z"
+  "fetchedAt": "2026-12-30T11:02:06.843Z"
 }

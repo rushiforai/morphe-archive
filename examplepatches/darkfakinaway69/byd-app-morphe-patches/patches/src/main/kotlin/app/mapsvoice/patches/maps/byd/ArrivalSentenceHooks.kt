@@ -1,6 +1,6 @@
 package app.mapsvoice.patches.maps.byd
 
-import app.mapsvoice.patches.maps.isMapsCode
+import app.mapsvoice.patches.maps.forEachMapsClass
 import app.mapsvoice.patches.maps.methodRef
 import app.mapsvoice.patches.maps.mutable
 import app.morphe.patcher.patch.PatchException
@@ -33,8 +33,7 @@ internal fun passArrivalSentences(hybrid: String) {
     val ids = SENTENCES.map { resourceId(ResourceType.STRING, it).toInt() }.toSet()
     val helpers = mutableSetOf<String>()
     var helper: MethodReference? = null
-    classDefForEach { classDef ->
-        if (!isMapsCode(classDef.type)) return@classDefForEach
+    forEachMapsClass { classDef ->
         classDef.methods.forEach { method ->
             val code = method.implementation?.instructions?.toList() ?: return@forEach
             code.forEachIndexed { at, instruction ->

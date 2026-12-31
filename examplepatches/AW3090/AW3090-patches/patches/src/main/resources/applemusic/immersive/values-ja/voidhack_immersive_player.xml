@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voidhack_immersive_category">再生中</string>
+    <string name="voidhack_immersive_name">没入型プレイヤー</string>
+    <string name="voidhack_immersive_enabled">没入型プレイヤーを有効にする</string>
+    <string name="voidhack_immersive_artwork">静止画のアートワークを画面いっぱいに表示</string>
+    <string name="voidhack_immersive_blend">なめらかにぼかす</string>
+    <string name="voidhack_immersive_crop">全画面に切り抜く</string>
+    <string name="voidhack_immersive_bars">システムバーを隠す</string>
+    <string name="voidhack_immersive_fullscreen">全画面</string>
+    <string name="voidhack_immersive_timeout">操作ボタンの自動非表示</string>
+    <string name="voidhack_immersive_hide_after">自動非表示：%1$s</string>
+    <string name="voidhack_immersive_off">オフ</string>
+    <string name="voidhack_immersive_seconds">%1$d秒</string>
+    <string name="voidhack_immersive_awake">画面をオンのままにする</string>
+    <string name="voidhack_immersive_retain">曲名とアーティスト名を残す</string>
+    <string name="voidhack_immersive_back">戻る</string>
+    <string name="voidhack_immersive_artwork_section">アートワーク</string>
+    <string name="voidhack_immersive_display_section">表示と操作</string>
+    <string name="voidhack_immersive_enabled_description">「再生中」でアートワークの表示や再生コントロールをカスタマイズします。</string>
+    <string name="voidhack_immersive_artwork_description">静止画のアルバムカバーを画面の端まで広げます。</string>
+    <string name="voidhack_immersive_blend_description">カバーの縁をぼかし、背景の色になじませます。</string>
+    <string name="voidhack_immersive_crop_description">カバーの一部を切り抜いて画面全体に表示します。</string>
+    <string name="voidhack_immersive_bars_description">「再生中」でステータスバーとナビゲーションバーを隠します。</string>
+    <string name="voidhack_immersive_awake_description">「再生中」を開いている間は、画面が自動で消灯しません。</string>
+    <string name="voidhack_immersive_retain_description">再生コントロールを隠している間も、曲名とアーティスト名を表示します。</string>
+    <string name="voidhack_immersive_short_seconds">%1$d秒</string>
+    <string name="voidhack_immersive_gesture_hint">スマートフォンを横向きにすると、再生コントロールは自動では隠れません。アートワークをタップすると表示と非表示を切り替えられます。長押しするとこの設定が開きます。</string>
+</resources>

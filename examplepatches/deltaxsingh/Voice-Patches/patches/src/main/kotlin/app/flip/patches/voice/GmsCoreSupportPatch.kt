@@ -413,7 +413,10 @@ val gmsCoreSupportPatch = patch(
             if (classDef.type.startsWith("Lapp/flip/")) return@classDefForEach
             val classEdits = mutableListOf<Pair<com.android.tools.smali.dexlib2.iface.Method, List<Pair<Int, String>>>>()
             classDef.methods.forEach { method ->
-                if (method.name == "startForeground" || method.name == "stopForeground" || method.name == "notify") {
+                val isServiceOverride = classDef.type in serviceClasses &&
+                    !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    (method.name == "startForeground" || method.name == "stopForeground")
+                if (isServiceOverride) {
                     return@forEach
                 }
                 val instructions = method.implementation?.instructions?.toList() ?: return@forEach

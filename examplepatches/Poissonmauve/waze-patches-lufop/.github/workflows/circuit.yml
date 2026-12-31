@@ -1,0 +1,34 @@
+name: Test drive
+
+# On demand: a drive on real roads past cameras of the three sources, live ones included, to replay on a phone that
+# stands still (lufop/circuit.py). Nothing is published.
+
+on:
+  workflow_dispatch:
+    inputs:
+      place:
+        description: 'latitude,longitude,country (empty: wherever there is a live camera), e.g. 45.46,9.19,it'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  circuit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PLACE: ${{ inputs.place }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Find the cameras and the road
+        run: |
+          python3 lufop/circuit.py circuit ${PLACE:+"$PLACE"}
+          cat circuit/circuit.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: circuit
+          path: circuit
+          retention-days: 3

@@ -455,6 +455,10 @@ object Registry {
                 "warm_preload",
                 Text("Covering ads that start during stream preload", "配信の先読み中に始まる広告の消音と非表示"),
             ),
+            Part(
+                "player_handoff",
+                Text("Keeping ads covered when the player moves between screens", "画面を移ったときも広告を隠す"),
+            ),
         ),
     )
 
@@ -1120,12 +1124,12 @@ object Registry {
     val nocturne = Feature(
         id = "interface.nocturne",
         group = Group.APPEARANCE,
-        title = Text("Use a calmer theme", "落ち着いたテーマにする"),
+        title = Text("Use the ViolaTV theme", "ViolaTVのテーマを使う"),
         does = Text(
-            "Gives Twitch's Android screens (the player, chat, settings, the bottom bar) quiet ink backgrounds, softer white " +
-                "text, one lilac accent and Inter type, in dark and light mode. Turn it off to bring back Twitch's original look.",
-            "Twitch の Android の画面（プレイヤー・チャット・設定・下のバー）を、静かな墨色の背景、やわらかい白の文字、" +
-                "藤色 1 色の強調、Inter の字にします。ダークモードとライトモードの両方です。オフにすると、元の Twitch の見た目に戻ります。",
+            "Applies ViolaTV's colors, fonts and rounded controls to the player, chat, settings and bottom bar. " +
+                "Supports light and dark modes. Turn it off and restart the app to restore Twitch's original look.",
+            "プレイヤー、チャット、設定、下部バーの配色・フォント・操作ボタンをViolaTVのデザインに変更します。" +
+                "ライトモードとダークモードに対応します。オフにしてアプリを再起動すると、Twitch の元の見た目に戻ります。",
         ),
         doesNot = Text(
             "Twitch's newer screens (the Home you get signed in, Browse, a channel's page) take only its colors and keep Twitch's type. " +
@@ -1133,7 +1137,7 @@ object Registry {
             "Twitch の新しい画面（ログインしたときのホーム・ブラウズ・チャンネルのページ）は、色だけが変わり、字は Twitch のままです。" +
                 "「ダークモードの背景を真っ黒にする」も一緒にオンなら、それ以外の画面の背景は真っ黒になり、ほかはこのテーマのままです。",
         ),
-        searchTerms = Text("Nocturne, theme, Inter", "Nocturne、テーマ、見た目、Inter"),
+        searchTerms = Text("Nocturne, Inter, Use a calmer theme", "Nocturne、見た目、Inter、落ち着いたテーマにする"),
         destinations = listOf(),
         control = Control.SWITCH,
         defaultOn = true,
@@ -1153,6 +1157,7 @@ object Registry {
         Option("mute", Text("Mute", "消音")),
         Option("lock", Text("Lock the screen", "画面のロック")),
         Option("chapters", Text("Chapters", "チャプター")),
+        Option("catch_up", Text("Catch up", "追いつく")),
     )
 
     private val clearStagePinOptions = listOf(Option("none", Text("None", "なし"))) + clearStageTools
@@ -1163,9 +1168,9 @@ object Registry {
         title = Text("Put player tools by the message box", "入力欄の近くにプレイヤー操作を置く"),
         does = Text(
             "Puts up to two pinned player tools and a tools menu button right beside the chat message box, within thumb reach and adding no bar height. " +
-                "The menu opens quality, audio only, live captions, reload, sleep timer and danmaku, plus speed, mute, lock and chapters while their features are on; Edit pins picks which stay beside the box.",
+                "The menu opens quality, audio only, live captions, reload, sleep timer and danmaku, plus speed, catch up, mute, lock and chapters while their features are on; showing a tool also enables its required feature. Hiding one leaves its feature, pins and hold menu preferences unchanged.",
             "チャットの入力欄の横に、高さを足さず親指の届く位置へ、ピン留めしたプレイヤー操作（0〜2 つ）と操作一覧ボタンを置きます。" +
-                "一覧からは画質・音声のみ・リアルタイム字幕・再読み込み・スリープタイマー・弾幕と、機能がオンのあいだは再生速度・消音・ロック・チャプターを開け、「ピンを編集」で横に置く操作を選べます。",
+                "一覧からは画質・音声のみ・リアルタイム字幕・再読み込み・スリープタイマー・弾幕と、機能がオンのあいだは再生速度・追いつく・消音・ロック・チャプターを開け、「表示項目」で操作を選ぶと必要な機能も有効になります。隠しても機能やピン、長押しの設定は変わりません。",
         ),
         doesNot = Text(
             "Adds no tool of its own: each button runs the same feature as the player's settings. Reload and Sleep timer work " +
@@ -1208,6 +1213,35 @@ object Registry {
                 onlyWhen = When("interface.clear_stage.place", "bar"),
             ),
         ),
+        lists = listOf(
+            WordList(
+                "interface.clear_stage.hidden", Text("Player tools to show", "プレイヤーの操作に表示する項目"),
+                Text("Showing a tool enables its required feature. Hiding a tool leaves the feature on.",
+                    "オンで必要な機能を有効にします。オフにしても操作を隠すだけで、機能は停止しません。"),
+            ),
+        ),
+    )
+
+    val customFonts = Feature(
+        id = "interface.custom_fonts",
+        group = Group.APPEARANCE,
+        title = Text("Use custom fonts and emoji", "フォントと絵文字を変更する"),
+        does = Text(
+            "Pick separate TTF files for text and emoji on Home, Browse, in chat, danmaku and ViolaTV settings. " +
+                "Files stay on this device and out of backups. Remove either file to restore the default.",
+            "ホーム、検索、チャット、弾幕、ViolaTV の設定で、文字と絵文字の TTF を別々に選べます。" +
+                "ファイルは端末内にのみ保存し、バックアップには含めません。片方ずつ標準に戻せます。",
+        ),
+        doesNot = Text(
+            "Input fields, Twitch emotes, badges, images and some custom-drawn labels keep their original appearance.",
+            "入力欄、Twitch のエモートやバッジ、画像、一部の独自描画の文字は変わりません。",
+        ),
+        searchTerms = Text("TTF, typeface, emoji font", "TTF、書体、絵文字フォント"),
+        destinations = listOf(),
+        control = Control.SWITCH,
+        defaultOn = false,
+        restart = Restart.NONE,
+        onMismatch = Mismatch.SKIP,
     )
 
     val streamTint = Feature(
@@ -1255,16 +1289,15 @@ object Registry {
         group = Group.APPEARANCE,
         title = Text("Make chat names readable", "チャットの名前を読みやすくする"),
         does = Text(
-            "With the calmer theme on, brightens a chat name whose color is too dark to read on the chat's background " +
+            "With the ViolaTV theme on, brightens a chat name whose color is too dark to read on the chat's background " +
                 "(darkens it in light mode), keeping its hue.",
-            "落ち着いたテーマがオンのとき、背景に対して暗すぎて読みにくいチャットの名前の色を、色合いはそのままに" +
+            "ViolaTVのテーマがオンのとき、背景に対して暗すぎて読みにくいチャットの名前の色を、色合いはそのままに" +
                 "明るくします（ライトモードでは暗くします）。",
         ),
         doesNot = Text(
-            "Names that already read well keep their color. With the calmer theme off it does nothing, and turning the theme " +
-                "off brings back Twitch's colors from the next message on.",
-            "もともと読みやすい名前の色は変えません。落ち着いたテーマがオフのときは何もせず、オフにすると、" +
-                "次の発言から名前の色も Twitch のものに戻ります。",
+            "Names that already read well keep their color. Turn off the ViolaTV theme to restore Twitch's colors " +
+                "from the next message on.",
+            "もともと読みやすい名前の色は変えません。ViolaTVのテーマをオフにすると、次の発言から Twitch の色に戻ります。",
         ),
         searchTerms = Text("Nocturne, contrast, chat names", "Nocturne、コントラスト、読みやすい名前"),
         destinations = listOf(),
@@ -1279,15 +1312,15 @@ object Registry {
         group = Group.APPEARANCE,
         title = Text("Theme Twitch's newer buttons and sheets", "Twitch の新しいボタンとシートをテーマに合わせる"),
         does = Text(
-            "While the calmer theme is on, gives some of Twitch's newer parts (the Follow button, sheets, some screens) " +
+            "While the ViolaTV theme is on, gives some of Twitch's newer parts (the Follow button, sheets, some screens) " +
                 "the theme's backgrounds, text and accent too.",
-            "落ち着いたテーマがオンのとき、Twitch の新しい一部の部品（フォローのボタン、シート、一部の画面）にも、" +
+            "ViolaTVのテーマがオンのとき、Twitch の新しい一部の部品（フォローのボタン、シート、一部の画面）にも、" +
                 "同じ背景・文字・強調の色を使います。",
         ),
         doesNot = Text(
-            "Has no switch of its own: turning the calmer theme off brings back Twitch's colors after a restart. Status colors " +
+            "Has no switch of its own: turning the ViolaTV theme off brings back Twitch's colors after a restart. Status colors " +
                 "(live, errors, success) and colors over the video keep Twitch's.",
-            "自分のスイッチはありません。落ち着いたテーマをオフにすると、再起動のあとで Twitch の色に戻ります。状態の色" +
+            "自分のスイッチはありません。ViolaTVのテーマをオフにすると、再起動のあとで Twitch の色に戻ります。状態の色" +
                 "（配信中・エラー・成功）と、映像の上の色は Twitch のままです。",
         ),
         destinations = listOf(),
@@ -1303,16 +1336,16 @@ object Registry {
         group = Group.APPEARANCE,
         title = Text("Theme Twitch's newer screens", "Twitch の新しい画面をテーマに合わせる"),
         does = Text(
-            "While the calmer theme is on, gives Twitch's newer screens (on some accounts Home, Browse, a category's or a " +
+            "While the ViolaTV theme is on, gives Twitch's newer screens (on some accounts Home, Browse, a category's or a " +
                 "channel's page) the theme's backgrounds, lines, text and accent colors too.",
-            "落ち着いたテーマがオンのとき、Twitch の新しい画面（アカウントによってホーム・ブラウズ・カテゴリーや" +
+            "ViolaTVのテーマがオンのとき、Twitch の新しい画面（アカウントによってホーム・ブラウズ・カテゴリーや" +
                 "チャンネルのページ）にも、同じ背景・線・文字・強調の色を使います。",
         ),
         doesNot = Text(
-            "Has no switch of its own: turning the calmer theme off brings back Twitch's colors after a restart. There, Twitch's type, " +
+            "Has no switch of its own: turning the ViolaTV theme off brings back Twitch's colors after a restart. There, Twitch's type, " +
                 "corners, spacing, icons and the color of text typed in a box stay; a purple button takes the theme's deeper lilac, as its label stays white; " +
                 "status colors stay Twitch's; and \"Tint the screen with the stream's color\" and \"Make dark mode backgrounds black\" leave these screens as they are.",
-            "自分のスイッチはありません。落ち着いたテーマをオフにすると、再起動のあとで Twitch の色に戻ります。これらの画面では、" +
+            "自分のスイッチはありません。ViolaTVのテーマをオフにすると、再起動のあとで Twitch の色に戻ります。これらの画面では、" +
                 "字・角の丸み・余白・アイコンと、入力欄に打つ字の色は Twitch のままです。紫のボタンは、上の字が白のままなので、濃い藤色になります。" +
                 "状態の色は Twitch のままで、「画面に配信の色を移す」と「ダークモードの背景を真っ黒にする」はこれらの画面を変えません。",
         ),
@@ -1586,8 +1619,8 @@ object Registry {
         group = Group.INTERFACE,
         title = Text("Hide the paid promotion banner", "「有料プロモーションを含む」を隠す"),
         does = Text(
-            "Hides the \"Includes Paid Promotion\" banner Twitch shows under the player while a stream is sponsored, and the same label among the stream's or video's details.",
-            "スポンサーのついた配信で、プレイヤーの下に出る「有料プロモーションを含む」の帯と、配信や動画の詳しい情報の中の同じ表示を隠します。",
+            "Hides the \"Includes Paid Promotion\" banner Twitch shows on or below the player while a stream is sponsored, and the same label among the stream's or video's details.",
+            "スポンサーのついた配信で、プレイヤー上やその下に出る「有料プロモーションを含む」の帯と、配信や動画の詳しい情報の中の同じ表示を隠します。",
         ),
         doesNot = Text(
             "The stream and what the streamer says or shows stay as they are. The label among the details changes from the next stream you open, and the cards of Home's feed may still show it.",
@@ -1871,12 +1904,12 @@ object Registry {
         group = Group.PLAYBACK,
         title = Text("Reload a stalled stream", "止まった配信を読み込み直す"),
         does = Text(
-            "A long press on a live video, or the row in the player's settings, reloads the stream the way Twitch's Retry does; a live stream that buffers for 12 seconds is reloaded by itself, at most every 30 seconds.",
-            "ライブの動画を長押しするか、プレイヤーの設定の行を押すと、Twitch の「再試行」と同じように配信を読み込み直します。12 秒止まったままのライブは自動で読み込み直します（30 秒に 1 回まで）。",
+            "A long press outside the hold menu area on a live video, or the row in the player's settings, reloads the stream the way Twitch's Retry does; a live stream that buffers for 12 seconds is reloaded by itself, at most every 30 seconds.",
+            "ライブ映像のランチャーが開かない位置を長押しするか、プレイヤーの設定の行を押すと、Twitch の「再試行」と同じように配信を読み込み直します。12 秒止まったままのライブは自動で読み込み直します（30 秒に 1 回まで）。",
         ),
         doesNot = Text(
-            "Videos are left alone, since a reload starts them over; a long press on a video still plays it at 2x while held.",
-            "動画は読み込み直すと最初からになるので対象外です。動画の長押し（押している間だけ 2 倍速）はこれまでどおりです。",
+            "Videos are left alone, since a reload starts them over; outside the hold menu area, holding a video still plays it at 2x.",
+            "動画は読み込み直すと最初からになるので対象外です。ランチャーが開かない位置で動画を長押しすると、これまでどおり押している間だけ 2 倍速になります。",
         ),
         destinations = listOf(),
         control = Control.SWITCH,
@@ -1909,8 +1942,8 @@ object Registry {
         group = Group.PLAYBACK,
         title = Text("Add playback speed, live too", "再生速度を変えられるようにする（ライブも）"),
         does = Text(
-            "Adds a speed row (0.5x to 2x) to the player's settings, for live streams too. A live stream faster than 1x goes back to 1x once it catches up with the broadcaster.",
-            "プレイヤーの設定に再生速度（0.5〜2 倍）の行を足します。ライブでも使えます。ライブを 1 倍より速くしたときは、配信者に追いついたところで等速に戻します。",
+            "Adds a speed row (0.5x to 2x) to the player's settings, for live streams too. A live stream faster than 1x goes back to 1x once it catches up with the broadcaster. Catch up temporarily plays a delayed live stream at 1.5x without skipping.",
+            "プレイヤーの設定に再生速度（0.5〜2 倍）の行を足します。ライブでも使えます。ライブを 1 倍より速くしたときは、配信者に追いついたところで等速に戻します。遅延が大きいライブでは「追いつく」で映像を飛ばさず一時的に1.5倍速にできます。",
         ),
         doesNot = Text(
             "Twitch's own speed rows for videos stay; both change the same speed.",
@@ -2118,10 +2151,10 @@ object Registry {
     val gestures = Feature(
         id = "playback.gestures",
         group = Group.PLAYBACK,
-        title = Text("Set seek steps, swipe for brightness and volume", "早送り・巻き戻しの秒数を変え、明るさと音量をスワイプで変える"),
+        title = Text("Set up the hold menu, seek steps and swipes", "長押しランチャーと画面操作を設定する"),
         does = Text(
-            "Rewind and fast forward in videos (the buttons, double taps and the media notification) jump by the seconds chosen here. In landscape, dragging up or down on the left of a stream sets the brightness, on the right the volume.",
-            "動画の巻き戻しと早送り（ボタン、ダブルタップ、通知）で飛ぶ秒数を、ここで選んだ秒数にします。横向きの配信で、左側を上下にドラッグすると明るさ、右側だと音量が変わります。",
+            "Rewind and fast forward in videos (the buttons, double taps and the media notification) jump by the seconds chosen here. In landscape, dragging up or down on the left of a stream sets the brightness, on the right the volume. Hold the lower middle of the video, slide to a tool and release. Choose and arrange up to five tools independently of chat pins. With playback speed on, pause briefly on Speed, then drag sideways to adjust. Drag down to cancel.",
+            "動画の巻き戻しと早送り（ボタン、ダブルタップ、通知）で飛ぶ秒数を、ここで選んだ秒数にします。横向きの配信で、左側を上下にドラッグすると明るさ、右側だと音量が変わります。映像の中央下を長押しし、使いたい操作へ滑らせて離します。チャットのピンとは別に、最大5個の操作と並び順を選べます。再生速度がオンなら、速度の上で少し止め、振動したら左右に動かすと調整できます。下に引くと取り消せます。",
         ),
         doesNot = Text(
             "The rewind and fast forward icons still show Twitch's 10 and 30. Videos shown upright (vertical videos) keep Twitch's steps.",
@@ -2157,6 +2190,13 @@ object Registry {
         ),
         checks = listOf(
             Check("playback.gestures.swipe", Text("Brightness and volume swipes", "明るさと音量のスワイプ"), true),
+        ),
+        lists = listOf(
+            WordList(
+                "playback.gestures.launcher", Text("Edit hold menu", "長押しランチャーを編集"),
+                Text("Choose up to five tools, ordered left to right. Unavailable tools stay hidden.",
+                    "左から順に最大5個。今の配信や設定で使えない操作は表示されません。"),
+            ),
         ),
     )
 
@@ -2357,9 +2397,9 @@ object Registry {
                 "音量を何度も変えずに済みます。Android 自身の音の処理を、プレイヤーの音にだけ掛けます。",
         ),
         doesNot = Text(
-            "Other apps, the clips feed, the previews in Home and the window of \"Keep beside\" sound as before; music " +
+            "Other apps, the clips feed and the previews in Home sound as before. Music " +
                 "loses a little of its punch. A phone that can't do this processing plays as before.",
-            "ほかのアプリ、クリップのフィード、ホームのプレビュー、「横に残す」の小窓の音は変えません。音楽は少し迫力が減ります。" +
+            "ほかのアプリ、クリップのフィード、ホームのプレビューの音は変えません。音楽は少し迫力が減ります。" +
                 "この処理ができない端末では、これまでどおりに鳴ります。",
         ),
         searchTerms = Text("loudness, normalize, volume", "音をならす、音量、ラウドネス"),
@@ -2402,19 +2442,18 @@ object Registry {
         group = Group.PLAYBACK,
         title = Text("Remember settings per channel", "チャンネルごとに設定を覚える"),
         does = Text(
-            "Each channel keeps its own volume and video speed. A row in the player's settings sets this channel's volume " +
-                "(25% to 100%), which comes back whenever you open it, also while muted; the speed a channel's video is left " +
-                "at is where its next video starts.",
-            "チャンネルごとに音量と動画の速度を覚えます。プレイヤーの設定の行でこのチャンネルの音量（25〜100%）を決めると、" +
-                "開くたびに（消音中も）その音量に戻ります。動画の速度は、そのチャンネルの動画で最後に選んだ速度から次の動画が始まります。",
+            "Each channel remembers its player volume, video speed and switches for captions, caption translation and danmaku. " +
+                "Open Channel memory in the player to set the volume (25% to 100%), reset volume and speed, or exclude " +
+                "the channel. Including it again restores its saved settings.",
+            "チャンネルごとに音量、動画の速度、字幕・字幕翻訳・弾幕のオンとオフを覚えます。" +
+                "プレイヤーの「チャンネル記憶」では、音量の選択（25〜100%）や音量と速度の初期化、記憶の対象から外す操作ができます。" +
+                "対象に戻すと、以前の設定をもう一度使います。",
         ),
         doesNot = Text(
-            "Doesn't change your phone's volume or Twitch's mute: the level is Twitch's own player volume under it. Live " +
-                "streams keep 1x. The window of \"Keep beside\" keeps its own volume. Danmaku and chat sizes stay the same " +
-                "for every channel. The levels stay in this app; the 300 channels changed last are kept.",
-            "端末の音量や Twitch の消音は変えません。その下の、Twitch のプレイヤー自身の音量を変えます。ライブは等速のままです。" +
-                "「横に残す」の小窓の音量は変えません。弾幕やチャットの大きさは、どのチャンネルでも同じです。" +
-                "覚えた値はこのアプリの中だけに置き、最近変えた 300 チャンネルまで覚えます。",
+            "Your phone's volume and Twitch's mute stay as they are. Live streams keep 1x. Danmaku and chat sizes " +
+                "are shared across channels. This app keeps the last 300 channels you changed, including exclusions.",
+            "端末の音量や Twitch の消音は変えません。ライブは等速のままです。弾幕やチャットの大きさは全チャンネル共通です。" +
+                "対象から外したものも含め、最近設定を変えた 300 チャンネルまでこのアプリ内に保存します。",
         ),
         destinations = listOf(),
         control = Control.SWITCH,
@@ -3393,14 +3432,13 @@ object Registry {
                 " 1 行に 1 件で並び、直したり消したりできます。",
         ),
         doesNot = Text(
-            "The notes stay on this phone and are never sent: no one else sees them. They go into ViolaTV's settings " +
-                "backup, so they move with it. A video's chat replay and the view of a reply thread have no dots. A note " +
-                "follows the person's login name, so it stays when they change their display name. It keeps up to 1000 " +
-                "notes of up to 200 characters each; a note saved past that makes room by dropping the oldest.",
-            "メモはこの端末の中だけに置き、どこにも送りません。ほかの人には見えません。ViolaTV の設定の控え（バックアップ）には入るので、" +
-                "控えと一緒に移せます。動画のチャットリプレイと、返信から開くスレッドの画面には点が付きません。メモはその人の" +
-                "ログイン名に付くので、表示名を変えても残ります。メモは 1 件 200 字まで、1000 件まで置け、それを超えて保存すると" +
-                "いちばん古いものから消えます。",
+            "Notes stay on this phone and are included in settings backups. When Twitch supplies a user ID, notes " +
+                "follow that ID across name changes. Older name-only notes stay editable here and match only messages " +
+                "without a user ID. Replays and reply threads have no dots. You can keep 1,000 notes of 200 characters " +
+                "each. Saving more replaces the oldest.",
+            "メモは端末内に保存し、設定のバックアップにも含めます。ユーザー ID があるときは、名前が変わっても同じ ID の人にだけ表示します。" +
+                "名前だけのメモはここで編集でき、ID がない発言にだけ名前で照合します。動画のリプレイと返信スレッドには点が付きません。" +
+                "1 件 200 字、1,000 件まで保存でき、上限を超えると古いものから消えます。",
         ),
         destinations = listOf(),
         control = Control.SWITCH,
@@ -3411,7 +3449,7 @@ object Registry {
         lists = listOf(
             WordList(
                 "chat.user_notes.notes", Text("Notes", "メモ"),
-                Text("One per line: the name, a colon, then the note (alice: met at the cup)", "1 行に 1 件：名前、コロン、メモ（alice: 大会で知った人）"),
+                Text("One per line (#11 alice: met at the cup). Keep the ID when editing.", "1 行に 1 件（#11 alice: 大会で知った人）。編集時は ID を残してください。"),
             ),
         ),
     )
@@ -3423,23 +3461,25 @@ object Registry {
         does = Text(
             "Transcribes the on-screen stream's audio on this phone (Cohere Transcribe 2.0 Nano, in an isolated process) or " +
                 "with Deepgram / OpenAI, rolls finalized captions over or below the video with customizable look, and optionally " +
-                "translates them with Google Translate, this phone (Android 12+), DeepL or MyMemory. Also adds a \"Transcribe last 30s\" " +
-                "row to the player's gear menu.",
+                "translates them with Google Translate, this phone (Android 12+), DeepL or MyMemory. The player menu lets you " +
+                "transcribe the last 30 seconds and view, copy or clear recent captions.",
             "画面に出ている配信の音声をこの端末内（Cohere Transcribe 2.0 Nano・独立プロセス）または Deepgram・OpenAI で文字起こしし、" +
                 "好みに調整できる 2 段ロール字幕と翻訳を出します。Google 翻訳・この端末・DeepL・MyMemory での翻訳と、" +
-                "プレイヤー歯車メニューの「直前 30 秒を文字起こし」も使えます。",
+                "プレイヤーの設定で直前 30 秒の文字起こしや字幕履歴の表示・コピー・消去ができます。",
         ),
         doesNot = Text(
-            "When set to This phone, audio never leaves your device (requires a one-time model download inside this setting). " +
-                "When set to Deepgram or OpenAI, stream audio and your API key are sent to that provider. " +
-                "Pauses during covered ads and ignores background previews.",
-            "「この端末」を選ぶと音声は外部へ送信されません（初回のみこの設定内からモデルを取得します）。" +
-                "Deepgram や OpenAI を選んだときは配信音声と API キーを各サービスへ送ります。" +
-                "広告カバー中は止まり、裏のプレビュー音は拾いません。",
+            "With This phone, audio stays on the device. Download a speech model here. A missing voice activity " +
+                "model downloads automatically. Deepgram and OpenAI receive audio and your API key if selected. " +
+                "Translation is separate. When enabled, including for one channel, an online translator receives " +
+                "the caption text even with on-device speech recognition. Captions pause during covered ads.",
+            "文字起こしで「この端末」を選ぶと音声は外に送りません。ここで認識モデルを取得してください。音声区間の検出モデルがなければ自動で取得します。" +
+                "Deepgram や OpenAI を選ぶと音声と API キーをそのサービスへ送ります。" +
+                "翻訳は別の設定です。チャンネルごとの指定も含め、外部サービスで翻訳すると端末内で認識した字幕の文も送信します。広告カバー中は字幕を止めます。",
         ),
         searchTerms = Text("Live captions, subtitles, transcribe, Cohere, Deepgram, OpenAI, 30s recap", "自動字幕、文字起こし、翻訳字幕、直前30秒、Cohere、Deepgram、OpenAI"),
         destinations = listOf(
-            Destination("huggingface.co", Text("One-time download of the quantized Cohere Transcribe 2.0 Nano model file, when you tap Download", "端末内音声認識モデル（Cohere Transcribe 2.0 Nano）の初回ダウンロード（ダウンロードを押したとき）")),
+            Destination("huggingface.co", Text("Cohere Nano when you tap Download, and Silero VAD automatically if missing after download or when local captions start", "端末内の認識モデルはダウンロードを押したとき、音声区間検出モデルは取得後や端末内字幕の開始時に未取得なら自動で要求")),
+            Destination("us.aws.cdn.hf.co", Text("Delivers the speech and voice activity models when Hugging Face redirects a download here", "Hugging Face から転送されたときに音声認識・音声区間検出モデルを取得")),
             Destination("api.deepgram.com", Text("Stream audio and your Deepgram API key, when you pick Deepgram", "配信の音声と Deepgram の API キー（Deepgram を選んだとき）")),
             Destination("api.openai.com", Text("Stream speech chunks and your OpenAI API key, when you pick OpenAI", "配信の音声チャンクと OpenAI の API キー（OpenAI を選んだとき）")),
             Destination("translate.googleapis.com", Text("Recognized caption text to translate, when you pick Google Translate", "訳す自動字幕の文（Google 翻訳を選んだとき）")),
@@ -3618,7 +3658,7 @@ object Registry {
     )
 
     val features: List<Feature> = listOf(selfRepair, separateApp, pushNotifications, notificationCheck, settingsScreen, settingsRow, health, updateNotice, nativePlayer, startScreen,
-        adId, recentSearches, cleanLinks, backgroundAudio, mediaNotification, audioOnly, adServer, usageReports, linkTracking, crashReports, anrWatchdog, comscore, experimentRefresh, engage, surveys, nielsen, nextVideo, feedAutoplay, updatePrompts, shippedScreens, channelPoints, defaultQuality, latency, upsells, upsellsSignup, webPageErrors, signedOut, chatLook, chatImageSize, chatFilters, recentMessages, mentions, streamerNotes, fullReplies, keepKeyboard, messageMenu, translate, chatSearch, userNotes, chatLayers, drops, danmaku, danmakuButton, danmakuTranslate, thirdPartyEmotes, stitchedAds, clientVideoAds, coverStreamAds, exactCounts, matureWarning, raids, amoled, nocturne, clearStage, streamTint, readableNames, nocturneCompose, nocturneReactNative, startTab, timestamps, hideBadges, emotesAsText, hideHighlights, hideAlerts, hideReplies, cookieNotice, dropsBanner, hideBits, hideBitsHeader, hideChatFollow, hidePaidPromotion, hidePaidPromotionLabel, navBar, quietHaptics, deletedMessages, firstMessage, thirdPartyBadges, pronouns, imageInfo, playerHooks, normalLatency, hideButtons, videoStats, reload, landscape, speed, sleepTimer, keepPlace, backClosesPlayer, muteLock, keepLatency, weakNetwork, ignoreCutout, fillScreen, gestures, playlistProxy, supportChannels, adNotice, appName, vodChapters, clipDownload, evenSound, skipMuted, channelMemory, hideLength, liveCaptions, homeTabs, hideHomeSections, hideRecommended, followingOrder, appShortcuts, continueWatching, hideClips, watch, streamRhythm, pipLinks, rnAnswers)
+        adId, recentSearches, cleanLinks, backgroundAudio, mediaNotification, audioOnly, adServer, usageReports, linkTracking, crashReports, anrWatchdog, comscore, experimentRefresh, engage, surveys, nielsen, nextVideo, feedAutoplay, updatePrompts, shippedScreens, channelPoints, defaultQuality, latency, upsells, upsellsSignup, webPageErrors, signedOut, chatLook, chatImageSize, chatFilters, recentMessages, mentions, streamerNotes, fullReplies, keepKeyboard, messageMenu, translate, chatSearch, userNotes, chatLayers, drops, danmaku, danmakuButton, danmakuTranslate, thirdPartyEmotes, stitchedAds, clientVideoAds, coverStreamAds, exactCounts, matureWarning, raids, amoled, nocturne, clearStage, customFonts, streamTint, readableNames, nocturneCompose, nocturneReactNative, startTab, timestamps, hideBadges, emotesAsText, hideHighlights, hideAlerts, hideReplies, cookieNotice, dropsBanner, hideBits, hideBitsHeader, hideChatFollow, hidePaidPromotion, hidePaidPromotionLabel, navBar, quietHaptics, deletedMessages, firstMessage, thirdPartyBadges, pronouns, imageInfo, playerHooks, normalLatency, hideButtons, videoStats, reload, landscape, speed, sleepTimer, keepPlace, backClosesPlayer, muteLock, keepLatency, weakNetwork, ignoreCutout, fillScreen, gestures, playlistProxy, supportChannels, adNotice, appName, vodChapters, clipDownload, evenSound, skipMuted, channelMemory, hideLength, liveCaptions, homeTabs, hideHomeSections, hideRecommended, followingOrder, appShortcuts, continueWatching, hideClips, watch, streamRhythm, pipLinks, rnAnswers)
 }
 
 /** Rows that turn several switches on at once, shown first on their group's page. */

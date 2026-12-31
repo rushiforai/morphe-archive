@@ -412,7 +412,7 @@ module.exports = [{
         const edge = () => $("stick").getBoundingClientRect().bottom, rowOf = k => document.querySelector(`#list [data-row="${k}"]`);
         // where the card starts and ends under the preview, and what it gave up
         const at = k => { const b = rowOf(k).getBoundingClientRect(), h = rowOf(k).closest(".pinned"), pd = h ? num(h, "--pd") : 0; return { top: b.top - edge(), end: b.bottom - pd - edge(), pd }; };
-        const film = async (k, ms) => { const out = [], t0 = performance.now(); while (performance.now() - t0 < ms * scStretch) { if (rowOf(k).closest(".pinned")) out.push(at(k).end); await frame(); } return out; };
+        const film = async (k, ms) => { const out = [], t0 = performance.now(); const more = () => pin && (pin.off || pin.k !== 1) && performance.now() - t0 < 4 * ms; /* (a busy machine: to the end of the slide) */ while (performance.now() - t0 < ms * scStretch || more()) { if (rowOf(k).closest(".pinned")) out.push(at(k).end); await frame(); } return out; };
         const calm = (f, what, up) => { const way = Math.max(...f) - Math.min(...f), back = f.slice(1).filter((y, i) => up ? y < f[i] - 1 : y > f[i] + 1).length, step = Math.max(0, ...f.slice(1).map((y, i) => Math.abs(y - f[i])));
           if (way < 30 || back || step > way * .6) bad.push(`${what}: ${Math.round(way)} px in ${f.length} frames, ${back} back, one of ${Math.round(step)} px`); };
         setTheme(design); applyTheme(); setPicker(false);

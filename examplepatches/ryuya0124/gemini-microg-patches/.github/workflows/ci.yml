@@ -21,6 +21,8 @@ jobs:
           java-version: '21'
       - name: Validate scripts and repository
         run: scripts/check-repo.sh
+      - name: Test APK update detection
+        run: node scripts/test-apk-updates.mjs
       - name: Install pinned tools
         run: scripts/setup-tools.sh
       - name: Ensure Android API library

@@ -11,6 +11,8 @@ internal val VSCO_COMPATIBILITY = Compatibility(
     apkFileType = ApkFileType.APK,
     appIconColor = 0xFFFFFF,
     targets = listOf(
-        AppTarget(version = "489.1")
+        // 508 is the first R8-obfuscated build; hooks below are matched by
+        // signature/strings instead of method names so they survive renames.
+        AppTarget(version = "508")
     )
 )

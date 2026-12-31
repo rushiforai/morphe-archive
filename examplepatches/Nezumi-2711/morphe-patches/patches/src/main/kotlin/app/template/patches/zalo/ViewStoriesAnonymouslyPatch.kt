@@ -63,6 +63,8 @@ val viewStoriesAnonymouslyPatch = patch(
         "They still show as seen on this phone. Reacting or replying to a Story still reveals you.",
     default = true,
 ) {
+    category("Privacy & security")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

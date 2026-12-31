@@ -49,9 +49,11 @@ import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.Fields;
+import io.github.sabopura.violatv.appearance.CustomFonts;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 import io.github.sabopura.violatv.emotes.Emotes;
 
 /**
@@ -124,7 +126,7 @@ public class DanmakuTest {
         Arrays.fill((boolean[]) failed.get(null), false);
         boolean[] values = Features.DEFAULT_ON.clone();
         values[Features.DANMAKU_CHAT] = true;
-        switches(values);
+        Switches.replace(values);
         Field chosen = Settings.class.getDeclaredField("chosen");
         chosen.setAccessible(true);
         chosen.set(null, Features.CHOICE_DEFAULT.clone());
@@ -162,12 +164,6 @@ public class DanmakuTest {
         when(resources.getDisplayMetrics()).thenReturn(metrics);
         when(player.getResources()).thenReturn(resources);
         when(video.getOverlay()).thenReturn(overlay);
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
     }
 
     private static void turn(int feature, boolean on) throws ReflectiveOperationException {
@@ -494,6 +490,25 @@ public class DanmakuTest {
     }
 
     @Test
+    public void mixedUnicodeCommentsReuseTheShapedLineOnEveryFrame() {
+        Layer layer = new Layer(player, container);
+        CustomFonts.EmojiLine mixed = mock(CustomFonts.EmojiLine.class);
+        try (MockedStatic<CustomFonts> fonts = mockStatic(CustomFonts.class);
+             MockedStatic<SystemClock> clock = mockStatic(SystemClock.class)) {
+            clock.when(SystemClock::uptimeMillis).thenReturn(1000L);
+            fonts.when(() -> CustomFonts.emojiLine(eq("Hello 🔥"), any())).thenReturn(mixed);
+            layer.add(words("Hello 🔥"), false);
+            Canvas canvas = mock(Canvas.class);
+            layer.draw(canvas);
+            clock.when(SystemClock::uptimeMillis).thenReturn(1050L);
+            layer.draw(canvas);
+            fonts.verify(() -> CustomFonts.emojiLine(eq("Hello 🔥"), any()), times(1));
+            verify(mixed, times(2)).draw(eq(canvas), anyFloat(), anyFloat(), any(), any());
+            verify(canvas, never()).drawText(eq("Hello 🔥"), anyFloat(), anyFloat(), any());
+        }
+    }
+
+    @Test
     public void theLayerMovesMessagesOnAndLeavesWithThePlayer() throws ReflectiveOperationException {
         Layer layer = new Layer(player, container);
         try (MockedStatic<SystemClock> clock = mockStatic(SystemClock.class)) {
@@ -558,7 +573,7 @@ public class DanmakuTest {
         assertTrue(Layer.clears("both"));
         assertFalse(Layer.clears("none"));
         // The layer flies its messages below the top strip.
-        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_KEEP_CLEAR, "top");
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_KEEP_CLEAR, "top");
         Layer layer = new Layer(player, container);
         try (MockedStatic<SystemClock> clock = mockStatic(SystemClock.class)) {
             clock.when(SystemClock::uptimeMillis).thenReturn(1000L);
@@ -848,15 +863,13 @@ public class DanmakuTest {
 
     @Test
     public void offOrAfterAFailureNothingFliesAndTheChatStillTakesEveryMessage() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.DANMAKU_CHAT] = false;
-        switches(values);
+        Switches.defaultsWithOff(Features.DANMAKU_CHAT);
         // Off, the layer is laid all the same (so turning danmaku on works at once), and nothing flies.
         Danmaku.player(player, container);
         assertTrue(current() != null);
         deliver(new Message("a", "TextToken(text=hi)"));
         assertEquals(1, taken.size());
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.DANMAKU_CHAT));
+        Switches.truncateAt(Features.DANMAKU_CHAT);
         Danmaku.player(player, container);
         deliver(new Message("a", "TextToken(text=hi)"));
         assertEquals(2, taken.size());
@@ -901,21 +914,21 @@ public class DanmakuTest {
     public void customColorOutlineContrastAndFilterWorkInDanmaku() throws ReflectiveOperationException {
         // Presets and custom hex parsing.
         assertEquals(Layer.WHITE, Layer.textColor());
-        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "yellow");
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "yellow");
         assertEquals(0xFFFFE066, Layer.textColor());
-        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "cyan");
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "cyan");
         assertEquals(0xFF66E8FF, Layer.textColor());
-        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "green");
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "green");
         assertEquals(0xFF7CFF8A, Layer.textColor());
-        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "pink");
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "pink");
         assertEquals(0xFFFF8AD8, Layer.textColor());
-        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "orange");
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "orange");
         assertEquals(0xFFFFA84C, Layer.textColor());
-        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "black");
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "black");
         assertEquals(Layer.BLACK, Layer.textColor());
-        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "custom");
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_COLOR, "custom");
         assertEquals(Layer.WHITE, Layer.textColor());
-        io.github.sabopura.violatv.core.Switches.list(Features.LIST_DANMAKU_CHAT_COLOR_HEX, "#123456");
+        Switches.list(Features.LIST_DANMAKU_CHAT_COLOR_HEX, "#123456");
         assertEquals(0xFF123456, Layer.textColor());
         assertEquals(0xFF112233, Layer.parseHex("123"));
         assertEquals(0xFF334455, Layer.parseHex("#80334455"));
@@ -933,12 +946,12 @@ public class DanmakuTest {
         // Comment filter drops emoji-only messages in text_only mode and translates when danmaku.translate is on.
         Danmaku.player(player, container);
         assertNull(current().appContext());
-        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_FILTER, CommentFilter.TEXT_ONLY);
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_FILTER, CommentFilter.TEXT_ONLY);
         deliver(new Message("a", "TextToken(text=😂🔥)"));
         assertTrue(flights(current()).isEmpty());
 
-        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_DANMAKU_CHAT_FILTER, CommentFilter.ALL);
-        io.github.sabopura.violatv.core.Switches.set(Features.DANMAKU_TRANSLATE, true);
+        Switches.choose(Features.CHOICE_DANMAKU_CHAT_FILTER, CommentFilter.ALL);
+        Switches.set(Features.DANMAKU_TRANSLATE, true);
         DanmakuTranslate.detectWorker = Runnable::run;
         DanmakuTranslate.translateWorker = Runnable::run;
         DanmakuTranslate.main = Runnable::run;

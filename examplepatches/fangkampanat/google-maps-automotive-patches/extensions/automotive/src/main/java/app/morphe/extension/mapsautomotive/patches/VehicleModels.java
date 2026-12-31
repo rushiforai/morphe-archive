@@ -108,13 +108,14 @@ final class VehicleModels {
     static final class Model {
         private static final Pattern ID = Pattern.compile("[a-z0-9_]{3,40}"), FILE = Pattern.compile("[A-Za-z0-9_-]{1,60}\\.fbx"),
                 SHA_256 = Pattern.compile("[0-9a-f]{64}");
-        final String id, english, thai, file, sha256;
+        final String id, english, thai, spanish, file, sha256;
         final int bytes;
 
-        private Model(String id, String english, String thai, String file, int bytes, String sha256) {
+        private Model(String id, String english, String thai, String spanish, String file, int bytes, String sha256) {
             this.id = id;
             this.english = english;
             this.thai = thai;
+            this.spanish = spanish;
             this.file = file;
             this.bytes = bytes;
             this.sha256 = sha256;
@@ -123,9 +124,10 @@ final class VehicleModels {
         /** Null when a value is missing or not as the server writes it. */
         static Model from(JSONObject entry) {
             if (entry == null) return null;
-            Model model = new Model(entry.optString("id"), entry.optString("en").trim(), entry.optString("th").trim(), entry.optString("file"),
-                    entry.optInt("bytes"), entry.optString("sha256"));
+            Model model = new Model(entry.optString("id"), entry.optString("en").trim(), entry.optString("th").trim(),
+                    entry.optString("es").trim(), entry.optString("file"), entry.optInt("bytes"), entry.optString("sha256"));
             boolean right = ID.matcher(model.id).matches() && !Arrays.asList(VehicleIcon.GOOGLE_ICONS).contains(model.id) && isLabel(model.english) && isLabel(model.thai)
+                    && (model.spanish.isEmpty() || isLabel(model.spanish))
                     && FILE.matcher(model.file).matches() && model.bytes > 0 && model.bytes <= MAX_BYTES && SHA_256.matcher(model.sha256).matches();
             return right ? model : null;
         }
@@ -135,17 +137,18 @@ final class VehicleModels {
         }
 
         JSONObject toJson() throws JSONException {
-            return new JSONObject().put("id", id).put("en", english).put("th", thai).put("file", file).put("bytes", bytes).put("sha256", sha256);
+            return new JSONObject().put("id", id).put("en", english).put("th", thai).put("es", spanish)
+                    .put("file", file).put("bytes", bytes).put("sha256", sha256);
         }
 
-        String label(boolean inThai) {
-            return inThai ? thai : english;
+        String label(AppLanguage.Language language) {
+            return language.choose(english, thai, spanish.isEmpty() ? english : spanish);
         }
 
         /** Whether this is the same car with the same file and names as [other]. */
         boolean same(Model other) {
             return other != null && id.equals(other.id) && file.equals(other.file) && sha256.equals(other.sha256)
-                    && english.equals(other.english) && thai.equals(other.thai);
+                    && english.equals(other.english) && thai.equals(other.thai) && spanish.equals(other.spanish);
         }
     }
 

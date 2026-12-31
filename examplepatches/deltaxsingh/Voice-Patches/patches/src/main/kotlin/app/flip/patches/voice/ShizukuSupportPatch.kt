@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.resourceXml
  * Shared internal sub-patch bundling extensions/emergency.mpe and registering the single
  * ShizukuBinderProvider, API_V23 permission, and Shizuku package visibility query.
  *
- * Depended on by Default phone app (emergency override), Stock Voice relay, and Patch settings so
+ * Depended on by Default phone app (emergency override) and Patch settings so
  * enabling any combination never creates duplicate Shizuku providers.
  */
 internal val shizukuSupportPatch = patch {

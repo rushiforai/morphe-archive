@@ -40,7 +40,8 @@ val voiceOneAtATimePatch = bytecodePatch(
     name = "Play voice messages one at a time",
     description = "Stops the next voice or video message from playing by itself when one ends. A second switch, Keep " +
         "voice messages quiet while locked, stops voice and round video messages from starting while your phone is " +
-        "locked. Both start off. Turn them on in HushTelegram settings > Playback.",
+        "locked. A third, Keep my music playing when I tap a profile's track, opens the player without stopping " +
+        "what's playing. All start off. Turn them on in HushTelegram settings > Playback.",
     default = true,
 ) {
     category("Playback")
@@ -50,8 +51,11 @@ val voiceOneAtATimePatch = bytecodePatch(
         val setter = resolveVoiceOneAtATime()
         requireStatusMethod("lockedVoice")
         requireStatusMethod("voiceChanger")
+        requireStatusMethod("profileMusic")
         val guard = resolveLockedVoiceGuard()
         val changer = resolveVoiceChanger()
+        // Rehearsed on a copy as it's found.
+        val music = resolveProfileMusicTap()
         controlShape(guard.play !== setter, "the voice playlist setter is the play method")
         // Assembled on copies first, so a refusal leaves the app untouched.
         insertQueue(MutableMethod(ImmutableMethod.of(setter)))
@@ -72,6 +76,13 @@ val voiceOneAtATimePatch = bytecodePatch(
             enableCapability("voiceChanger")
         } else {
             patchLog.warning("Play voice messages one at a time: ${changer.missing}. The patch goes on without the voice changer.")
+        }
+        // The profile music tap's own target: a build whose profile changed keeps the rest.
+        if (music.missing == null) {
+            music.apply()
+            enableCapability("profileMusic")
+        } else {
+            patchLog.warning("Play voice messages one at a time: ${music.missing}. The patch goes on without Keep my music playing.")
         }
         enableStatus("voiceOneAtATime")
     }

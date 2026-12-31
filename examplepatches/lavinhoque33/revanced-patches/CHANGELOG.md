@@ -1,5 +1,29 @@
 ## Unreleased
 
+### Features
+
+* **YouTube – Player buttons:** Optionally add backgrounds to the top buttons. Adjust their opacity with
+  **Other overlay background opacity**.
+* **YouTube – Playback speed:** Show the current speed in bold without the trailing “x” on the overlay button.
+* **YouTube – Video effects:** Preload effects to switch them on without reloading the video. Choose whether
+  changes in the player become the default or apply only to the current video.
+* **YouTube – Settings:** Optionally replace the language shortcut on the settings home screen with a
+  checkmark to mark all settings as seen.
+* **YouTube – Fullscreen:** Adjust the background opacity of Quick actions and More videos together.
+* **YouTube Music – Navigation:** Add space below the navigation bar and between the bar and the miniplayer.
+  Merged glass keeps the two attached.
+
+### Bug Fixes
+
+* **YouTube – Quality menu:** Scroll long quality lists in landscape fullscreen. Hiding the footer no longer
+  leaves an empty row at the bottom.
+* **YouTube – Feed:** Keep view counts on thumbnails under the player when counts below videos are hidden.
+* **YouTube – Shorts:** Prevent a crash when a connection fails while loading the view count.
+* **YouTube – Player:** Hide the Reload button with the other controls, including when dismissing them quickly.
+* **YouTube – Glass menus:** Extend glass to the channel notification choices and reduce the work needed
+  to draw Liquid Glass over playing videos and Shorts.
+* **YouTube Music – Glass miniplayer:** Keep album art aligned with the card while dragging it up and back down.
+
 ## [1.77.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.76.0...v1.77.0) (2026-12-28)
 
 ### Try RVX GmsCore

@@ -1,0 +1,36 @@
+--- e/e/a/TemporaryCache221.smali
++++ e/e/a/TemporaryCache221.smali
+@@ -288,11 +288,11 @@
+     invoke-virtual {v0, v2}, Landroid/preference/Preference;->setTitle(Ljava/lang/CharSequence;)V
+ 
+     .line 50
+-    const-string v2, "Delete all cached videos from the current cache location."
+-
+-    const-string/jumbo v3, "\u522a\u9664\u76ee\u524d\u5feb\u53d6\u4f4d\u7f6e\u4e2d\u6240\u6709\u5df2\u5feb\u53d6\u7684\u5f71\u7247\u3002"
+-
+-    const-string/jumbo v4, "\u73fe\u5728\u306e\u30ad\u30e3\u30c3\u30b7\u30e5\u4fdd\u5b58\u5148\u306b\u3042\u308b\u30ad\u30e3\u30c3\u30b7\u30e5\u6e08\u307f\u52d5\u753b\u3092\u3059\u3079\u3066\u524a\u9664\u3057\u307e\u3059\u3002"
++    const-string v2, "Delete all cached videos from the current cache location"
++
++    const-string/jumbo v3, "\u522a\u9664\u76ee\u524d\u5feb\u53d6\u4f4d\u7f6e\u4e2d\u6240\u6709\u5df2\u5feb\u53d6\u7684\u5f71\u7247"
++
++    const-string/jumbo v4, "\u73fe\u5728\u306e\u30ad\u30e3\u30c3\u30b7\u30e5\u4fdd\u5b58\u5148\u306b\u3042\u308b\u30ad\u30e3\u30c3\u30b7\u30e5\u6e08\u307f\u52d5\u753b\u3092\u3059\u3079\u3066\u524a\u9664\u3057\u307e\u3059"
+ 
+     invoke-static {p0, v4, v2, v3}, Le/e/a/TemporaryCache221;->tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ 
+@@ -329,11 +329,11 @@
+     invoke-virtual {v0, v2}, Landroid/preference/Preference;->setTitle(Ljava/lang/CharSequence;)V
+ 
+     .line 58
+-    const-string v2, "Delete cached videos remaining in the former app-private folder."
+-
+-    const-string/jumbo v3, "\u522a\u9664\u820a\u61c9\u7528\u7a0b\u5f0f\u5c08\u7528\u8cc7\u6599\u593e\u4e2d\u5269\u9918\u7684\u5df2\u5feb\u53d6\u5f71\u7247\u3002"
+-
+-    const-string/jumbo v4, "\u4ee5\u524d\u306e\u30a2\u30d7\u30ea\u5c02\u7528\u30d5\u30a9\u30eb\u30c0\u306b\u6b8b\u3063\u3066\u3044\u308b\u30ad\u30e3\u30c3\u30b7\u30e5\u6e08\u307f\u52d5\u753b\u3092\u524a\u9664\u3057\u307e\u3059\u3002"
++    const-string v2, "Delete cached videos remaining in the former app-private folder"
++
++    const-string/jumbo v3, "\u522a\u9664\u820a\u61c9\u7528\u7a0b\u5f0f\u5c08\u7528\u8cc7\u6599\u593e\u4e2d\u5269\u9918\u7684\u5df2\u5feb\u53d6\u5f71\u7247"
++
++    const-string/jumbo v4, "\u4ee5\u524d\u306e\u30a2\u30d7\u30ea\u5c02\u7528\u30d5\u30a9\u30eb\u30c0\u306b\u6b8b\u3063\u3066\u3044\u308b\u30ad\u30e3\u30c3\u30b7\u30e5\u6e08\u307f\u52d5\u753b\u3092\u524a\u9664\u3057\u307e\u3059"
+ 
+     invoke-static {p0, v4, v2, v3}, Le/e/a/TemporaryCache221;->tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ 

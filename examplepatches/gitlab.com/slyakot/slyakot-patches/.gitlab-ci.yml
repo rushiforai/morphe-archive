@@ -3,7 +3,10 @@
 # - Push to any branch: semantic-release publishes releases from main/dev and
 #   verifies the Android bundle builds when no release is published.
 # - Scheduled pipeline (daily): checks Google Play, RuStore and APKPure and
-#   opens a GitLab issue when a newer app version is available.
+#   opens a GitLab issue when a newer app version is available. The job then
+#   fails once on purpose, because GitLab emails the owner about failed pipelines
+#   but not about issues opened with the owner's own token. The schedule runs on
+#   dev, which always has the newest list of apps.
 # - Push to main: fast-forwards or merges main into dev after the release job.
 #
 # Required CI/CD variable (Settings > CI/CD > Variables):

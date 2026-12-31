@@ -461,6 +461,8 @@ public final class TdtuM3eStrings {
         put("credits_section", "Ghi công", "Credits");
         put("credits_maintainer_role", "Nhà phát triển chính & người duy trì duy nhất", "Main developer & sole maintainer");
         put("credits_maintainer_badge", "Chính", "Main");
+        put("credits_owner_role", "Chủ sở hữu · morphe-app-patches", "Owner · morphe-app-patches");
+        put("credits_collaborator_role", "Cộng tác viên · Người duy trì", "Collaborator · Maintainer");
         put("credits_github_title", "GitHub bản vá", "Patch GitHub");
         put("credits_open_failed", "Không thể mở liên kết", "Unable to open link");
         put("credits_discord_copied", "Đã sao chép Discord: %s", "Copied Discord: %s");

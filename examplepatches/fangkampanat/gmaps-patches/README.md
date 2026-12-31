@@ -2,24 +2,25 @@
 
 # Google Maps for MicroG-RE
 
-Patch Google Maps with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) and use it with [MicroG-RE 7.3.0](https://github.com/MorpheApp/MicroG-RE/releases/tag/7.3.0). This is the only supported provider.
+Patch Google Maps with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) and use it with [Morphe MicroG 8.0.1](https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.1). This is the only supported provider.
 
-> **BYD head units:** Use [Google Maps Automotive for MicroG-RE](https://github.com/fangkampanat/google-maps-automotive-patches) (Maps Car). This repository only gets fixes for new Maps versions.
+> **BYD head units:** Use [Google Maps Automotive for MicroG-RE](https://github.com/fangkampanat/google-maps-automotive-patches) (Maps Car). If you prefer phone Maps, see [BYD battery on arrival](#byd-battery-on-arrival).
 
 ## Patches list
 
 <!-- PATCHES_START -->
-[v1.5.0](https://github.com/fangkampanat/gmaps-patches/releases/tag/v1.5.0) · 5 patches
+[v1.6.0](https://github.com/fangkampanat/gmaps-patches/releases/tag/v1.6.0) · 6 patches
 
 Eligible versions: Any version.
 
 | Patch | Description |
 | --- | --- |
+| BYD battery on arrival | Shows the battery left on arrival in the route preview and during navigation, on fully electric BYD cars with DiLink 3. Experimental, made for Maps 26.49. You can adjust the energy use in Maps Settings. |
 | BYD navigation audio routing | Routes navigation prompts to the BYD-specific audio stream when supported, retaining the original fallback. Not needed on phones. |
 | Device certification fix | Skips the uncertified-device screen that closes Maps on devices Google does not certify. |
-| Google Maps for MicroG-RE | Connects supported Google Maps builds to MicroG-RE 7.3.0 and avoids a crash when a location-settings dialog cannot open. |
+| Google Maps for MicroG-RE | Connects supported Google Maps builds to Morphe MicroG 8.0.1 and avoids a crash when a location-settings dialog cannot open. |
 | Navigation speech and TTS startup | Prefers synthesized navigation speech, keeping the existing audio fallback, and starts Google TTS when Maps opens. |
-| Picture-in-picture setting | Adds a Picture-in-picture On/Off setting to Maps Settings. Turn it off so navigation does not open a small window when you leave Maps; it starts on, as in Maps. Hooks inspected on Maps 26.41 and 26.42. |
+| Picture-in-picture setting | Adds a Picture-in-picture On/Off setting to Maps Settings. Turn it off so navigation does not open a small window when you leave Maps; it starts on, as in Maps. Hooks inspected on Maps 26.41, 26.42 and 26.49. |
 
 <!-- PATCHES_END -->
 
@@ -33,13 +34,13 @@ The patch accepts any Maps version and stops if a required hook is missing. Only
 
 ## Tested devices
 
-Bundle `1.5.0` with the default patches passed sign-in, online maps, location, routing, and voice guidance on an Android 16 phone with Maps `26.43.05.1002020710`, patched in Morphe Desktop `1.20.0`, with MicroG-RE `7.3.0`.
+Bundle `1.6.0`, patched in Morphe Desktop `2.9.0`, was tested on one short drive in a BYD Dolphin (Android 10) with Maps `26.49.01.1032234246` and Morphe MicroG `8.0.1`. The route, voice guidance and battery on arrival worked. It has not been tested on a phone yet.
 
-## Install MicroG-RE
+## Install Morphe MicroG
 
-1. Download `microg-7.3.0-icon-arm64-v8a.apk` from [MicroG-RE 7.3.0](https://github.com/MorpheApp/MicroG-RE/releases/tag/7.3.0).
-2. If Android refuses to install MicroG-RE because another provider uses a different signing key, uninstall that provider first. **Keep official Google Play services installed.**
-3. Install MicroG-RE, grant the requested permissions, allow background activity and sign in.
+1. Install `microg-8.0.1-icon-arm64-v8a.apk` from [Morphe MicroG 8.0.1](https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.1). If you have MicroG-RE 7, don't uninstall it first. **Keep official Google Play services installed.**
+2. Open Morphe MicroG. If you had MicroG-RE 7, it copies your account; otherwise sign in.
+3. Grant the requested permissions and allow background activity.
 
 ## Add the patch source
 
@@ -61,6 +62,16 @@ Bundle `1.5.0` with the default patches passed sign-in, online maps, location, r
 1. Drop a clean Google Maps APK onto **Drop APK here**, or click that area to browse for it.
 2. Check that the default patches are enabled: **Google Maps for MicroG-RE**, **Device certification fix** and **Navigation speech and TTS startup**. The other patches are optional.
 3. Click **PATCH WITH DEFAULTS** and install the patched APK.
+
+## BYD battery on arrival
+
+For fully electric BYD cars with DiLink 3. It is experimental and off by default.
+
+1. In Morphe Desktop, turn on **Settings › Advanced › Expert mode** and drop the Maps 26.49 APK.
+2. Turn on **BYD battery on arrival** and click **Patch**.
+3. In the car, open a route. Maps shows the battery left on arrival in the route preview, and next to the remaining time while you drive. With several stops, it shows the battery at the next one.
+
+If you arrive with less battery than Maps showed, open **BYD battery on arrival** in Maps Settings and press **+**. If you arrive with more, press **−**.
 
 ## Navigation voice
 

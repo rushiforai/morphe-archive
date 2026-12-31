@@ -54,6 +54,24 @@ public final class GboardSpacebarKeyHitTester {
     }
 
     /**
+     * Returns {@code false} when {@code softKeyView} is a {@code SoftKeyView} whose bound
+     * {@code SoftKeyDef} metadata field is {@code null} (i.e. an empty/unbound slot hidden by
+     * stock Gboard). Returns {@code true} for bound keys or when metadata reflection is
+     * unavailable.
+     */
+    public static boolean hasBoundSoftKeyDef(View softKeyView) {
+        if (!isSoftKeyViewInstance(softKeyView)) {
+            return true;
+        }
+        try {
+            MetadataHandles handles = resolveHandles(softKeyView.getClass().getClassLoader());
+            return handles.softKeyMetadataField.get(softKeyView) != null;
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    /**
      * Reads the primary {@code PRESS} action keycode from a {@code SoftKeyView}'s bound
      * {@code SoftKeyDef} metadata, or returns {@code 0} if unavailable.
      */

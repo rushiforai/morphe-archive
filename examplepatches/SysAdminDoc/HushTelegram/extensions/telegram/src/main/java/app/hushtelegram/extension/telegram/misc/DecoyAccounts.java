@@ -378,8 +378,11 @@ public final class DecoyAccounts {
             else edit.putString(to + key, saved);
             edit.remove(from + key);
         }
-        edit.putInt(to + DuressWipe.ROUNDS, prefs.getInt(from + DuressWipe.ROUNDS, DuressWipe.NEW_ROUNDS))
+        edit.putInt(to + DuressWipe.ROUNDS, prefs.getInt(from + DuressWipe.ROUNDS, DuressWipe.OLD_ROUNDS))
                 .remove(from + DuressWipe.ROUNDS);
+        // A hash bound to the Keystore's key only checks bound, so the mark goes with it.
+        edit.putBoolean(to + DuressWipe.BOUND, prefs.getBoolean(from + DuressWipe.BOUND, false))
+                .remove(from + DuressWipe.BOUND);
         edit.putStringSet(to + PICKS, new HashSet<>(prefs.getStringSet(from + PICKS, Collections.emptySet())))
                 .remove(from + PICKS);
     }
@@ -487,23 +490,26 @@ public final class DecoyAccounts {
 
     /**
      * One commit for everything [change] does. Android keeps a failed commit's values in memory, so
-     * they're put back as they were.
+     * they're put back as they were. Under the duress hash's lock, so a hash saved again after a
+     * match can't land beside one this moves.
      */
     private static boolean commit(SharedPreferences prefs, Edit change) {
-        Map<String, ?> before = new HashMap<>(prefs.getAll());
-        SharedPreferences.Editor edit = prefs.edit();
-        change.on(edit);
-        if (edit.commit()) return true;
-        SharedPreferences.Editor back = prefs.edit().clear();
-        for (Map.Entry<String, ?> entry : before.entrySet()) {
-            Object value = entry.getValue();
-            if (value instanceof String) back.putString(entry.getKey(), (String) value);
-            else if (value instanceof Boolean) back.putBoolean(entry.getKey(), (Boolean) value);
-            else if (value instanceof Integer) back.putInt(entry.getKey(), (Integer) value);
-            else if (value instanceof Set) back.putStringSet(entry.getKey(), strings((Set<?>) value));
+        synchronized (DuressWipe.HASHING) {
+            Map<String, ?> before = new HashMap<>(prefs.getAll());
+            SharedPreferences.Editor edit = prefs.edit();
+            change.on(edit);
+            if (edit.commit()) return true;
+            SharedPreferences.Editor back = prefs.edit().clear();
+            for (Map.Entry<String, ?> entry : before.entrySet()) {
+                Object value = entry.getValue();
+                if (value instanceof String) back.putString(entry.getKey(), (String) value);
+                else if (value instanceof Boolean) back.putBoolean(entry.getKey(), (Boolean) value);
+                else if (value instanceof Integer) back.putInt(entry.getKey(), (Integer) value);
+                else if (value instanceof Set) back.putStringSet(entry.getKey(), strings((Set<?>) value));
+            }
+            back.apply();
+            return false;
         }
-        back.apply();
-        return false;
     }
 
     private static Set<String> strings(Set<?> values) {

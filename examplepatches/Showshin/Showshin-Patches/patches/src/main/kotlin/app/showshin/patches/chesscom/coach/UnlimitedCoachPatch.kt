@@ -24,7 +24,7 @@ val unlimitedCoachPatch = bytecodePatch(
 ) {
     compatibleWith(Constants.COMPATIBILITY)
 
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, levyBlunderCorePatch)
 
     execute {
         markFeaturePatched("unlimitedCoachPatched")

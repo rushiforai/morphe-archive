@@ -12,6 +12,13 @@
 // promised about it, although the key's own entry answered those words. A link is followed one
 // step, and never to an entity, whose entry only describes it: who takes part in something does not
 // make everything about them relevant.
+//
+// How a character speaks to others is the exception to the two words: whoever is named may be about
+// to speak, so a character's name alone recalls it. Only what is recalled of it goes with a message
+// (preview.ts), so it is recalled also when the chat already holds it, and only when both characters
+// were found. The one the player plays is in every scene and rarely named, so they count as found.
+// While no memory has that one's name, one of the two is enough, or how others speak to the player
+// would stay out.
 import { isEventMessage, lastOfPlayer } from '../../../lib/crack-chat.ts';
 import type { ChatMemories } from '../../../lib/crack-chat.ts';
 import { fold, terms } from '../store/search.ts';
@@ -26,6 +33,8 @@ export interface Turn {
   content: string;
   /** Names a story event's own message, which is neither the player's nor a reply. */
   kind?: string;
+  /** The turn a reply answers, shared with its rerolls. */
+  parentTurnId?: string;
 }
 
 /** What was last read of the chat. A part that is null was not read, or is out of date. */
@@ -33,6 +42,8 @@ export interface ChatContext {
   /** The newest messages, oldest first. */
   recent: ReadonlyArray<Turn> | null;
   memory: ChatMemories | null;
+  /** The name of the character the player plays, or null when Crack gave none. */
+  persona?: string | null;
   /** The hashes of the chat's messages as the learner last read them, oldest first. */
   hashes?: ReadonlyArray<string>;
 }
@@ -107,7 +118,8 @@ export interface Near {
  * Why an entry was recalled without being picked: the words of the draft it shares, as the player
  * wrote them, the words of one of the story's last replies it shares, the entry the draft's words recalled
  * that the graph links it to, how semantically close it is, that the player repaired a reply the
- * continuity check found contradicting it, or that it is a line of the standing list.
+ * continuity check found contradicting it, that it is a line of the standing list, or that it says how
+ * one character speaks to another.
  */
 export type Why =
   | { by: 'words'; words: ReadonlyArray<string> }
@@ -115,7 +127,8 @@ export type Why =
   | { by: 'link'; from: Entry }
   | { by: 'meaning' }
   | { by: 'repair' }
-  | { by: 'standing' };
+  | { by: 'standing' }
+  | { by: 'speech' };
 
 /** An entry recalled without being picked, with why. */
 export interface Recalled {
@@ -189,12 +202,49 @@ function spokenOf(qualified: ReadonlyArray<Match>, answered: Set<string>): Array
   });
 }
 
+/** The characters a text names, among others, with the terms that name them. */
+const namedIn = (matches: ReadonlyArray<Match>): Array<{ entity: Entry; by: Array<string> }> =>
+  matches.flatMap(({ entry, terms: shared }) => {
+    const names = terms([entry.title, ...(entry.cues || [])].join(' '));
+    const by = entry.kind === 'entity' ? shared.filter((term) => names.includes(term)) : [];
+    return by.length ? [{ entity: entry, by }] : [];
+  });
+
+/** How the characters found in a text speak and are spoken to, with the words that name them: first where both were found, then the ones written later. */
+function speechOf(
+  view: RoomView,
+  text: string,
+  found: ReadonlyArray<{ entity: Entry; by: ReadonlyArray<string> }>,
+): Array<{ entry: Entry; words: Array<string> }> {
+  const named = found.map(({ entity, by }) => ({ by, linked: new Set(view.linked(entity)) }));
+  return view.entries
+    .filter((entry) => entry.address)
+    .flatMap((entry) => {
+      const of = named.filter(({ linked }) => linked.has(entry));
+      return of.length
+        ? [
+            {
+              entry,
+              count: of.length,
+              words: wordsGiving(
+                text,
+                of.flatMap(({ by }) => by),
+              ),
+            },
+          ]
+        : [];
+    })
+    .reverse()
+    .sort((a, b) => b.count - a.count);
+}
+
 /**
  * The entries the draft recalls, best first: the ones its words recall, then the ones the story's
  * last replies recall, then the ones linked to what the draft speaks of, so that where space is short a
  * link never takes that of a direct match. Nothing limits how many. `skip` says which entries are
  * out: those the player picked or removed. Such an entry, or one already said, still brings what is
- * linked to it, since the draft speaks of it all the same.
+ * linked to it, since the draft speaks of it all the same. With `context` null, nothing is left out for
+ * being said already.
  *
  * `replies` are the story's last replies, newest first, in a room that also recalls by them, so a
  * draft that only answers one ("of course") gets what the reply asked about, also an exchange later.
@@ -207,11 +257,18 @@ function spokenOf(qualified: ReadonlyArray<Match>, answered: Set<string>): Array
  * first, and `semantic.replies` those close to each of the replies, empty when the text could not be
  * encoded. All of them are recalled that pass the same checks, and those close to the draft bring
  * what the graph links to them.
+ *
+ * How one character speaks to another is recalled by words when the text names either of them, and takes
+ * no word from another memory. By semantic search it is recalled when it is close to the text itself
+ * or either of them is, also for a reply. What the replies bring of it goes last, so it takes no space
+ * from a link, and after that what the checks would leave out of other memories. In the end only what
+ * is between characters that the draft and the replies found together stays, or any that was found
+ * while the room does not know the player's own character by `context.persona`.
  */
 export function recall(
   view: RoomView,
   draft: string,
-  context: ChatContext,
+  context: ChatContext | null,
   skip: (entry: Entry) => boolean,
   replies: ReadonlyArray<string> = [],
   semantic?: { near: ReadonlyArray<Near>; replies: ReadonlyArray<ReadonlyArray<Near>> },
@@ -219,10 +276,10 @@ export function recall(
   const byRevision = new Map(view.entries.map((entry) => [entry.revision, entry]));
   const entriesOf = (near: ReadonlyArray<Near>) =>
     near.flatMap(({ revision }) => byRevision.get(revision) || []);
-  const matches = semantic ? [] : view.matches(draft);
+  const matching = (text: string) => view.matches(text).filter((match) => !match.entry.address);
+  const matches = semantic ? [] : matching(draft);
   const qualified = matches.filter((match) => match.terms.length >= WORDS_NEEDED);
-  const isCovered = coverage(draft, context, replies);
-  const passes = (entry: Entry) => !skip(entry) && !isCovered(entry);
+  const isCovered = context ? coverage(draft, context, replies) : () => false;
   const answered = new Set<string>();
   const spoken = semantic ? entriesOf(semantic.near) : spokenOf(qualified, answered);
   // An entity and what is linked to it do not compete: the draft speaks of the entity also when one of those answered its words.
@@ -233,15 +290,24 @@ export function recall(
       ? [match.entry]
       : [],
   );
+  const named = namedIn(matches);
+  /** The characters found, among other entries. */
+  const present = new Set([...spoken, ...behind, ...named.map(({ entity }) => entity)]);
   const recalled: Array<Recalled> = [];
   const claims = new Set<string>();
+  /** How the characters speak where the chat already holds it. */
+  const heldSpeech: Array<Recalled> = [];
   /** Adds those that pass and that say what none before them does. */
   const add = (found: ReadonlyArray<Recalled>) => {
     for (const each of found) {
       const said = claim(each.entry);
-      if (!claims.has(said) && passes(each.entry)) {
+      if (claims.has(said) || skip(each.entry)) {
+        continue;
+      }
+      const covered = isCovered(each.entry);
+      if (!covered || view.speech.includes(each.entry)) {
         claims.add(said);
-        recalled.push(each);
+        (covered ? heldSpeech : recalled).push(each);
       }
     }
   };
@@ -254,11 +320,31 @@ export function recall(
             : [],
         ),
   );
+  add(
+    speechOf(view, draft, named).map(({ entry, words }) => ({
+      entry,
+      why: { by: 'words', words },
+    })),
+  );
+  const speech: Array<Recalled> = [];
   for (const near of semantic?.replies || []) {
-    add(entriesOf(near).map((entry) => ({ entry, why: { by: 'reply', words: [] } })));
+    const by = (entry: Entry): Recalled => ({ entry, why: { by: 'reply', words: [] } });
+    const close = entriesOf(near);
+    close.forEach((entry) => present.add(entry));
+    add(close.filter((entry) => !entry.address).map(by));
+    const characters = close.flatMap((entity) =>
+      entity.kind === 'entity' ? [{ entity, by: [] }] : [],
+    );
+    speech.push(
+      ...close.filter((entry) => entry.address).map(by),
+      ...speechOf(view, '', characters).map(({ entry }) => by(entry)),
+    );
   }
   for (const reply of semantic ? [] : replies) {
-    const heard = view.matches(reply).filter((match) => match.terms.length >= WORDS_NEEDED);
+    const matched = matching(reply);
+    const namedThere = namedIn(matched);
+    namedThere.forEach(({ entity }) => present.add(entity));
+    const heard = matched.filter((match) => match.terms.length >= WORDS_NEEDED);
     const replied = spokenOf(heard, answered);
     add(
       heard.flatMap((match): Array<Recalled> =>
@@ -267,7 +353,26 @@ export function recall(
           : [],
       ),
     );
+    speech.push(
+      ...speechOf(view, reply, namedThere).map(({ entry, words }): Recalled => ({
+        entry,
+        why: { by: 'reply', words },
+      })),
+    );
   }
   add(linkedTo(view, spoken.concat(behind), matches));
-  return recalled;
+  add(speech);
+  const persona = fold(context?.persona || '');
+  const players = view.entries.filter(
+    (entry) =>
+      entry.kind === 'entity' &&
+      persona &&
+      [entry.title, ...(entry.cues || [])].some((name) => fold(name) === persona),
+  );
+  players.forEach((entry) => present.add(entry));
+  const together = (entry: Entry) =>
+    view.linked(entry).every((other) => other.kind !== 'entity' || present.has(other));
+  return recalled
+    .concat(heldSpeech)
+    .filter(({ entry }) => !players.length || !view.speech.includes(entry) || together(entry));
 }

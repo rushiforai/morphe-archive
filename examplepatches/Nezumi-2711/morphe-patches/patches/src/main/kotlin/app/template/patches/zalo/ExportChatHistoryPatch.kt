@@ -22,6 +22,8 @@ val exportChatHistoryPatch = patch(
     description = "Adds an Export chat row to chat info that saves the messages and photos on this device as a ZIP with a chat-style HTML page.",
     default = true,
 ) {
+    category("Backup & export")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",
@@ -30,7 +32,7 @@ val exportChatHistoryPatch = patch(
         targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
-    dependsOn(chatInfoRowsPatch)
+    dependsOn(nativeSignaturePatch, chatInfoRowsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

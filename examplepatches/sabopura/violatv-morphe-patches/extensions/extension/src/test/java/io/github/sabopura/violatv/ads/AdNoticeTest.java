@@ -96,7 +96,7 @@ public class AdNoticeTest {
 
     /** A2 covers a break on a player. */
     private static void covered() throws ReflectiveOperationException {
-        breaks().put("player", new StreamAds.Break(false, () -> { }));
+        breaks().put("player", new StreamAds.Break("player", "ivs", false));
     }
 
     /** Runs the checks waiting now (not the ones they hand on). */

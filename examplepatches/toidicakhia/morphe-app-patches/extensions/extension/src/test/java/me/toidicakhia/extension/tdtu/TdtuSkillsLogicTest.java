@@ -589,6 +589,8 @@ class TdtuSkillsLogicTest {
         long plus7Ms = TdtuSkillsModels.parseDateMillis("2026-12-21T07:00:00+07:00");
         assertTrue(utcMs > 0L);
         assertEquals(utcMs, plus7Ms);
+        assertEquals(-1L, TdtuSkillsModels.parseDateMillis("2026-12-21T07:00:00+07:60"));
+        assertEquals(-1L, TdtuSkillsModels.parseDateMillis("2026-12-21T07:00:00-18:01"));
         assertEquals(-1L, TdtuSkillsModels.parseDateMillis("2026-02-31 10:00"));
         assertEquals("2026-02-31 10:00", TdtuSkillsModels.formatDisplayDate("2026-02-31 10:00"));
     }

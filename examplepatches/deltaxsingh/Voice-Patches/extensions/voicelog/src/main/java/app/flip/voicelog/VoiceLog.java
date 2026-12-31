@@ -55,17 +55,23 @@ public class VoiceLog extends ContentProvider {
     private static final String[] INCLUDE_TOKENS = {
             "Morphe",
             "GmsGcm",
+            "McsService",
+            "GmsGcmTrigger",
+            "BroadcastQueueInjector",
+            "GreezeManager",
+            "SwipeUpClean",
+            "MorpheReliability",
             "googlevoice",
             "VoipConnection",
             "FirebaseMessaging",
             "CallForeground",
             "CallStyle",
             "BAL_BLOCK",
-            "trampoline",
     };
 
     private static final String[] PROTECTED_TOKENS = {
             "Morphe",
+            "MorpheReliability",
             "AndroidRuntime",
             "FATAL EXCEPTION",
             "CallStyle",
@@ -150,15 +156,21 @@ public class VoiceLog extends ContentProvider {
             "PowerRankHelperHolder",
             "MiuiFreeform",
             "MiuiMultiWindow",
+            // Misc camera / install-time noise
+            "CameraProviderManager",
+            "reported as REPLACED, but missing application info",
     };
 
     private static volatile Object activeShizukuProcess;
     private static volatile String activeCaptureMode = "own-uid";
+    private static volatile boolean activeOwnUidFallback;
+    private static volatile boolean shizukuUpgradeListenerRegistered;
 
     @Override
     public boolean onCreate() {
         Context ctx = getContext();
         if (ctx != null) {
+            registerShizukuUpgradeListenerOnce(ctx);
             boolean shouldStart = resolveInitialEnabled(ctx);
             enabled = shouldStart;
             if (shouldStart) {
@@ -185,9 +197,48 @@ public class VoiceLog extends ContentProvider {
         return false;
     }
 
+    private static void registerShizukuUpgradeListenerOnce(Context context) {
+        if (context == null || shizukuUpgradeListenerRegistered) return;
+        final Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        synchronized (LOCK) {
+            if (shizukuUpgradeListenerRegistered) return;
+            shizukuUpgradeListenerRegistered = true;
+        }
+        try {
+            Class<?> bridge = Class.forName("app.flip.emergency.ShizukuBridge");
+            java.lang.reflect.Method addListener = bridge.getMethod("addOnAuthorizedListener", Runnable.class);
+            addListener.invoke(null, (Runnable) () -> upgradeToShizukuIfNeeded(app));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void upgradeToShizukuIfNeeded(Context context) {
+        if (context == null || !enabled) return;
+        java.lang.Process procToKill;
+        synchronized (LOCK) {
+            if (!enabled || !running || !activeOwnUidFallback) {
+                return;
+            }
+            Log.w(TAG, "Shizuku attached after cold start; upgrading capture to shizuku-unified");
+            activeOwnUidFallback = false;
+            running = false;
+            generation++;
+            procToKill = activeProcess;
+            activeProcess = null;
+        }
+        if (procToKill != null) {
+            try {
+                procToKill.destroy();
+            } catch (Throwable ignored) {
+            }
+        }
+        start(context);
+    }
+
     static void start(Context context) {
         if (context == null) return;
         final Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        registerShizukuUpgradeListenerOnce(app);
         final int myGen;
         final String name;
         synchronized (LOCK) {
@@ -195,6 +246,7 @@ public class VoiceLog extends ContentProvider {
             enabled = true;
             if (running) return;
             running = true;
+            activeOwnUidFallback = false;
             myGen = ++generation;
             name = "morphe-voice-logcat-"
                     + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".txt";
@@ -337,12 +389,14 @@ public class VoiceLog extends ContentProvider {
                 if (inputStream != null) {
                     shizukuProc = candidate;
                     activeCaptureMode = "shizuku-unified";
+                    activeOwnUidFallback = false;
                 } else {
                     destroyShizukuProcess(candidate);
                 }
             }
             if (inputStream == null) {
                 activeCaptureMode = "own-uid";
+                activeOwnUidFallback = true;
                 // Own-UID logs only (no READ_LOGS needed); includes the last part of the buffer.
                 logcat = Runtime.getRuntime().exec(LOGCAT_CMD);
                 inputStream = logcat.getInputStream();

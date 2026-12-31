@@ -1,10 +1,16 @@
-{{#expect note, statements, listNote, lines }}
+{{#expect note, statements, speechNote, speech, listNote, lines }}
 
 
 [OOC 기억: {{{ note }}}]
 {{#each statements as statement}}
 {{{ statement }}}
 {{/each}}
+{{#if speech.length}}
+({{{ speechNote }}})
+{{#each speech as line}}
+{{{ line }}}
+{{/each}}
+{{/if}}
 {{#if lines.length}}
 ({{{ listNote }}})
 {{#each lines as line}}

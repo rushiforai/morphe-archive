@@ -34,6 +34,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -935,8 +936,11 @@ public class UnifiedPushTest {
         UnifiedPush.choose(context, OTHER, true);
         shadowOf(context.getPackageManager()).removeResolveInfosForIntent(new Intent(UnifiedPush.REGISTER), OTHER);
         UnifiedPush.receive(context, from(UnifiedPush.UNREGISTERED, token), () -> {});
-        int registers = count(UnifiedPush.REGISTER);
+        // The pick and the end take their turns in the order they came: ntfy, the one app left, is asked before its end.
         for (Runnable step : queued) step.run();
+        assertNull(token());
+        int registers = count(UnifiedPush.REGISTER);
+        UnifiedPush.sync(context, true);
         assertEquals("ntfy isn't asked again behind its back", registers, count(UnifiedPush.REGISTER));
         assertNull(token());
     }
@@ -988,12 +992,12 @@ public class UnifiedPushTest {
         List<Runnable> queued = new ArrayList<>();
         UnifiedPush.work = queued::add;
         UnifiedPush.choose(context, OTHER, true);
-        queued.clear();
+        Runnable firstPick = queued.remove(0);
         Thread[] move = new Thread[1];
         // The move to the other app has read its pick when the user picks a third one.
         flaky.afterReadOf = UnifiedPush.ENDPOINT;
         flaky.afterRead = () -> move[0] = overlapping(() -> UnifiedPush.choose(context, third, true));
-        UnifiedPush.sync(context, true);
+        firstPick.run();
         finished(move[0]);
         assertEquals(OTHER, last(UnifiedPush.REGISTER).getPackage());
         // Then the other app ends the sign-up it was just asked for.
@@ -1013,12 +1017,12 @@ public class UnifiedPushTest {
         UnifiedPush.work = queued::add;
         UnifiedPush.choose(context, OTHER, true);
         UnifiedPush.receive(context, from(UnifiedPush.UNREGISTERED, token), () -> {});
-        // Writes start failing once the move's sign-up is under way.
+        // Writes start failing once the move's sign-up is under way, and the end lands while they do.
         flaky.afterReadOf = UnifiedPush.ENDPOINT;
         flaky.afterRead = () -> flaky.failWrites = true;
         for (Runnable step : queued) step.run();
-        assertNull(token());
         assertNotEquals(OTHER, last(UnifiedPush.REGISTER).getPackage());
+        assertEquals("the pick is kept", OTHER, flaky.getString(UnifiedPush.PICKED, null));
         flaky.failWrites = false;
         UnifiedPush.sync(context, true);
         assertEquals(OTHER, last(UnifiedPush.REGISTER).getPackage());
@@ -1031,11 +1035,78 @@ public class UnifiedPushTest {
         UnifiedPush.work = queued::add;
         UnifiedPush.choose(context, UnifiedPush.NTFY, true);
         UnifiedPush.receive(context, from(UnifiedPush.UNREGISTERED, token), () -> {});
-        int registers = count(UnifiedPush.REGISTER);
         for (Runnable step : queued) step.run();
+        int registers = count(UnifiedPush.REGISTER);
+        UnifiedPush.sync(context, true);
         assertEquals("the app that ended it isn't asked again behind its back", registers, count(UnifiedPush.REGISTER));
         assertEquals("io.heckel.ntfy ended the sign-up. Turn the switch off and on to sign up again.", UnifiedPush.status(context, true));
     }
+
+    /** The app's answer is saved off the thread the broadcast came in on, and the broadcast is held until it is. */
+    @Test public void anAnswerIsSavedOnTheSignUpsThreadWithTheBroadcastHeldUntilThen() {
+        install(UnifiedPush.NTFY);
+        Settings.UNIFIED_PUSH.save(true);
+        UnifiedPush.sync(context, true);
+        List<Runnable> queued = new ArrayList<>();
+        UnifiedPush.work = queued::add;
+        int[] done = {0};
+        UnifiedPush.receive(context, from(UnifiedPush.NEW_ENDPOINT, token()).putExtra("endpoint", ENDPOINT), () -> done[0]++);
+        assertNull("nothing is written on the broadcast's thread", UnifiedPush.activeEndpoint());
+        assertEquals("the broadcast is still held", 0, done[0]);
+        for (Runnable step : queued) step.run();
+        assertEquals(ENDPOINT, UnifiedPush.activeEndpoint());
+        assertEquals(1, done[0]);
+    }
+
+    @Test public void anAnswerThatFailsStillLetsTheBroadcastGo() {
+        String token = signedUp();
+        List<Runnable> queued = new ArrayList<>();
+        UnifiedPush.work = queued::add;
+        UnifiedPush.telegram = new UnifiedPush.Telegram() {
+            @Override public void register(String endpoint) {}
+            @Override public void wake(Runnable done) {}
+            @Override public void release(String endpoint) { throw new IllegalStateException("Telegram isn't there"); }
+        };
+        int[] done = {0};
+        UnifiedPush.receive(context, from(UnifiedPush.UNREGISTERED, token), () -> done[0]++);
+        assertEquals(0, done[0]);
+        for (Runnable step : queued) step.run();
+        assertEquals("finished once, failure and all", 1, done[0]);
+        assertTrue(String.join("\n", HookStatus.missing()).contains("UnifiedPush broadcast"));
+    }
+
+    @Test public void aPickIsSavedOnTheSignUpsThreadRatherThanTheSettingsPages() {
+        install(UnifiedPush.NTFY, OTHER);
+        List<Runnable> queued = new ArrayList<>();
+        UnifiedPush.work = queued::add;
+        UnifiedPush.choose(context, OTHER, true);
+        assertNull(UnifiedPush.prefs(context).getString(UnifiedPush.CHOSEN, null));
+        for (Runnable step : queued) step.run();
+        assertEquals(OTHER, UnifiedPush.chosen(context));
+        assertEquals(OTHER, last(UnifiedPush.REGISTER).getPackage());
+    }
+
+    /** Any app can send a reason, so it goes in the log on one line of its own, cut short. */
+    @Test public void anAppsReasonGoesInTheLogOnOneShortLine() {
+        String token = signedUp();
+        ShadowLog.clear();
+        StringBuilder reason = new StringBuilder("NETWORK\nUnifiedPush: a line it made up\r\t");
+        reason.appendCodePoint(RIGHT_TO_LEFT_OVERRIDE);
+        for (int i = 0; i < 500; i++) reason.append('x');
+        UnifiedPush.receive(context, from(UnifiedPush.REGISTRATION_FAILED, token).putExtra("reason", reason.toString()), () -> {});
+        String logged = null;
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (String.valueOf(item.msg).contains("ignored a refusal")) logged = item.msg;
+        }
+        assertNotNull(logged);
+        assertFalse(logged, logged.contains("\n") || logged.contains("\r") || logged.contains("\t"));
+        assertTrue(logged.indexOf(RIGHT_TO_LEFT_OVERRIDE) < 0);
+        assertTrue(logged, logged.contains("NETWORK"));
+        assertTrue("cut to about 200 characters: " + logged.length(), logged.length() < 300);
+    }
+
+    /** U+202E, which turns the text after it around. */
+    private static final int RIGHT_TO_LEFT_OVERRIDE = 0x202E;
 
     /** Signed up with ntfy and waiting for its address, another app installed, the switch on. */
     private String waitingForAnAddress() {

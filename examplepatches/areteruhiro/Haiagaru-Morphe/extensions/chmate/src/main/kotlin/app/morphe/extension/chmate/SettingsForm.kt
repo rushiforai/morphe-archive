@@ -329,8 +329,7 @@ internal fun BoundSettingRow(item: BoundSetting, changed: () -> Unit) = BoundSet
 internal fun BoundSettingRow(item: BoundSetting, changed: () -> Unit, onLongClick: (() -> Unit)?) {
     val highlight = LocalSettingHighlight.current
     val customized = LocalCustomizedSettings.current
-    val settingKey = SettingsProfiles.changedSettingKey(item.control)
-    val custom = settingKey != null && settingKey in customized
+    val custom = SettingsProfiles.hasChangedSetting(item.control, customized)
     val displayLabel = if (custom && item.control !is SettingsSection) "${item.label} *" else item.label
     val bringIntoView = remember { BringIntoViewRequester() }
     var blue by remember(item.control, highlight) { mutableStateOf(false) }

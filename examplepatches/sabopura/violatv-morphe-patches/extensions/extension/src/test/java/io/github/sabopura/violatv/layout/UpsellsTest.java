@@ -9,23 +9,20 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
 
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
-import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /** G2: no gifting and no subscribing unless subscribed, no Turbo offer at start or after signing up, no label on the Turbo row. */
-public class UpsellsTest {
+public class UpsellsTest extends Switches.TestCase {
     /** A subscription status: [enabled] subscribing, [gifting], [subscribed]. */
     private static final class Status {
         final boolean enabled, gifting, subscribed;
@@ -35,21 +32,6 @@ public class UpsellsTest {
             this.gifting = gifting;
             this.subscribed = subscribed;
         }
-    }
-
-    @Before
-    @After
-    public void reset() throws ReflectiveOperationException {
-        Field failed = Guard.class.getDeclaredField("FAILED");
-        failed.setAccessible(true);
-        Arrays.fill((boolean[]) failed.get(null), false);
-        switches(Features.DEFAULT_ON.clone());
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
     }
 
     /** What the buttons are told for [status]: subscribing, then gifting. */
@@ -70,16 +52,14 @@ public class UpsellsTest {
     }
 
     @Test
-    public void offTheStatusDecides() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.INTERFACE_UPSELLS] = false;
-        switches(values);
+    public void offTheStatusDecides() {
+        Switches.defaultsWithOff(Features.INTERFACE_UPSELLS);
         assertEquals("true true", told(new Status(true, true, false)));
     }
 
     @Test
-    public void aFailureLetsTheStatusDecide() throws ReflectiveOperationException {
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.INTERFACE_UPSELLS));
+    public void aFailureLetsTheStatusDecide() {
+        Switches.truncateAt(Features.INTERFACE_UPSELLS);
         assertEquals("true true", told(new Status(true, true, false)));
         assertTrue(Guard.failed(Features.INTERFACE_UPSELLS));
     }
@@ -116,13 +96,11 @@ public class UpsellsTest {
     }
 
     @Test
-    public void offOrAfterAFailureTheTurboOfferAndItsLabelShow() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.INTERFACE_UPSELLS] = false;
-        switches(values);
+    public void offOrAfterAFailureTheTurboOfferAndItsLabelShow() {
+        Switches.defaultsWithOff(Features.INTERFACE_UPSELLS);
         assertEquals(Arrays.asList(TURBO_OFFER, CHANNEL), opened(TURBO_OFFER, CHANNEL));
         assertEquals(Arrays.asList(true, false), labels(true, false));
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.INTERFACE_UPSELLS));
+        Switches.truncateAt(Features.INTERFACE_UPSELLS);
         assertEquals(Arrays.asList(TURBO_OFFER), opened(TURBO_OFFER));
         assertTrue(Guard.failed(Features.INTERFACE_UPSELLS));
         assertEquals(Arrays.asList(true), labels(true));
@@ -140,32 +118,28 @@ public class UpsellsTest {
 
     /** Q2b, 2026-12-01: right after signing up, Twitch offered Turbo with the switch on. */
     @Test
-    public void theTurboOfferAfterSigningUpOpensOnlyWhileOff() throws ReflectiveOperationException {
+    public void theTurboOfferAfterSigningUpOpensOnlyWhileOff() {
         assertEquals(List.of(), offered("signup"));
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.INTERFACE_UPSELLS] = false;
-        switches(values);
+        Switches.defaultsWithOff(Features.INTERFACE_UPSELLS);
         assertEquals(List.of("signup"), offered("signup"));
         // The part fails alone, or the switches can't be read: the offer opens.
-        switches(Features.DEFAULT_ON.clone());
+        Switches.replace(Features.DEFAULT_ON.clone());
         Guard.failed(Features.INTERFACE_UPSELLS_SIGNUP, new IllegalStateException("a newer Twitch"));
         assertEquals(List.of("signup"), offered("signup"));
         reset();
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.INTERFACE_UPSELLS));
+        Switches.truncateAt(Features.INTERFACE_UPSELLS);
         assertEquals(List.of("signup"), offered("signup"));
         assertTrue(Guard.failed(Features.INTERFACE_UPSELLS_SIGNUP));
     }
 
     @Test
-    public void reactNativesTurboButtonIsToldNoOfferIsOpenToYouWhileOn() throws ReflectiveOperationException {
+    public void reactNativesTurboButtonIsToldNoOfferIsOpenToYouWhileOn() {
         byte[] turbo = ("{\"data\":{\"subscriptionProduct\":{\"offers\":[{\"eligibility\":{\"isEligible\":true}}]}},"
                 + "\"extensions\":{\"operationName\":\"TurboUpsellButton\"}}").getBytes(StandardCharsets.UTF_8);
         assertTrue(new String(Upsells.response(turbo), StandardCharsets.UTF_8).contains("\"isEligible\":false"));
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.INTERFACE_UPSELLS] = false;
-        switches(values);
+        Switches.defaultsWithOff(Features.INTERFACE_UPSELLS);
         assertSame(turbo, Upsells.response(turbo));
-        switches(Features.DEFAULT_ON.clone());
+        Switches.replace(Features.DEFAULT_ON.clone());
         byte[] broken = "{\"TurboUpsellButton\":".getBytes(StandardCharsets.UTF_8);
         assertSame(broken, Upsells.response(broken));
         assertTrue(Guard.failed(Features.INTERFACE_UPSELLS));

@@ -61,6 +61,12 @@ final class AnimatedCover {
     private static long sampledAt;
     /** The last transform set, so an unchanged layout is not set again each frame. */
     private static final float[] fitWas = new float[6];
+    /** Counts what the view showed: a new clip frame, or the same one placed anew. */
+    private static int frameNo;
+    /** The player was started and not paused since (isPlaying asks the media server, too slow for each frame). */
+    private static boolean running;
+    /** The clip's length (0 or less: unknown), and how often its frames were read for the letterbox zoom. */
+    private static int clipMs, zoomLooks;
 
     private AnimatedCover() {
     }
@@ -95,7 +101,7 @@ final class AnimatedCover {
 
     private static void tick(Activity activity, View decor, int pageId, int thumbId, int artistId, int titleId) {
         Properties ps = Features.props();
-        if (!CanvasSettings.anyMaster(ps) || CanvasSettings.blockedByMobile(activity, ps)) {
+        if (!CanvasSettings.anyMaster(ps) || mobileBlocked(activity, ps)) {
             // switched off in the settings (or on mobile data, when asked): drop the clip and show YT's art
             if (!key.isEmpty() || player != null) {
                 key = "";
@@ -206,6 +212,23 @@ final class AnimatedCover {
         applyVisibility(wanted, music);
     }
 
+    private static long netAt;
+    private static boolean netBlocked;
+
+    /** CanvasSettings.blockedByMobile for each frame: the network is asked for at most once a second, and only with the setting on. */
+    private static boolean mobileBlocked(Activity activity, Properties ps) {
+        if (!"1".equals(ps.getProperty("canvasMobile"))) {
+            netAt = 0;
+            return false;
+        }
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (netAt == 0 || now - netAt >= 1000) {
+            netAt = now;
+            netBlocked = CanvasSettings.blockedByMobile(activity, ps);
+        }
+        return netBlocked;
+    }
+
     private static long lastTextCheck;
     private static String lastSettings = "";
     private static boolean lastWanted, prepared;
@@ -287,9 +310,10 @@ final class AnimatedCover {
     private static void sampled() {
         if (!clipShowing() || !view.isAvailable() || !FullArt.clipMode() || videoW == 0) return;
         // reading a frame back from the GPU stalls the main thread: only when it is used, the
-        // backdrop's next mesh (every 3 s) or the letterbox zoom still measured (4 times a second)
+        // backdrop's next mesh (every 3 s) or the letterbox zoom still measured (4 times a second,
+        // for the clip's first two passes: a clip without bars by then has none)
         long now = android.os.SystemClock.uptimeMillis();
-        boolean measuring = zoom <= 1f && now - sampledAt >= 250;
+        boolean measuring = zoom <= 1f && now - sampledAt >= 250 && (clipMs <= 0 || zoomLooks < 2 * clipMs / 250 + 8);
         if (!measuring && !ArtBackdrop.wantsFrame()) return;
         sampledAt = now;
         int[] sz = sampleSize(48);
@@ -300,6 +324,7 @@ final class AnimatedCover {
         } catch (Throwable t) {
             return;
         }
+        if (measuring) zoomLooks++;
         int[] px = new int[sz[0] * sz[1]];
         sample.getPixels(px, 0, sz[0], 0, 0, sz[0], sz[1]);
         float z = nextZoom(zoom, letterboxZoom(px, sz[0], sz[1]));
@@ -311,13 +336,19 @@ final class AnimatedCover {
         ArtBackdrop.live(px, sz[0], sz[1], tallClip());
     }
 
-    /** A frame of the shown clip at w x h (the background's blurred backdrop), or null. */
-    static android.graphics.Bitmap frame(int w, int h) {
-        if (!clipShowing() || !view.isAvailable()) return null;
+    /** Changes with each new picture of the clip: the same number, the same frame. */
+    static int frameNo() {
+        return frameNo;
+    }
+
+    /** The shown clip's frame drawn into [into], over all of it; false when there is none. */
+    static boolean frame(android.graphics.Bitmap into) {
+        if (!clipShowing() || !view.isAvailable()) return false;
         try {
-            return view.getBitmap(w, h);
+            view.getBitmap(into);
+            return true;
         } catch (Throwable t) {
-            return null;
+            return false;
         }
     }
 
@@ -325,11 +356,13 @@ final class AnimatedCover {
         if (player != null) {
             boolean ready = prepared; // not the first frame: a clip paused before it never shows one
             boolean run = wanted && music;
-            if (run && ready && !player.isPlaying()) {
+            if (run && ready && !running) {
                 player.start();
+                running = true;
                 Log.i(TAG, "canvas: resumed (expanded, music playing)");
-            } else if (!run && player.isPlaying()) {
+            } else if (!run && running) {
                 player.pause();
+                running = false;
                 Log.i(TAG, "canvas: paused (" + (wanted ? "music paused" : "collapsed or video mode") + ")");
             }
         }
@@ -399,6 +432,7 @@ final class AnimatedCover {
 
             @Override
             public void onSurfaceTextureUpdated(SurfaceTexture st) {
+                frameNo++;
                 // switched off for this run after it kept failing (Features.failed)
                 if ("0".equals(Features.props().getProperty("canvas frame"))) return;
                 try {
@@ -421,7 +455,10 @@ final class AnimatedCover {
      */
     static void ahead(java.util.List<String[]> next) {
         if (cacheDir == null) return;
-        for (String[] s : next) {
+        // whole videos: the next song's only, two long ones pass the cache's size and push each other out
+        int n = CanvasSettings.fullVideo(Features.props()) ? Math.min(1, next.size()) : next.size();
+        for (int i = 0; i < n; i++) {
+            String[] s = next.get(i);
             // no artist: no search (a "no video" answer would be saved for a day)
             if (s[0] == null || s[1] == null || s.length < 3 || s[2] == null || s[2].isEmpty() || !aheadAsked.add(s[0])) continue;
             main.postDelayed(() -> aheadWorker.execute(() -> {
@@ -445,6 +482,9 @@ final class AnimatedCover {
                         aheadAsked.remove(s[0]);
                         return;
                     }
+                    // a downloaded song plays its saved clip before any online one
+                    String saved = savedClip(s[0], p, ch);
+                    if (saved != null && !saved.isEmpty()) return;
                     String mvKey = CanvasCache.videoKey(s[0]) + CanvasSettings.videoKeySuffix(p) + ch.keySuffix();
                     boolean[] none = {false};
                     java.io.File f;
@@ -661,6 +701,14 @@ final class AnimatedCover {
             if (had == null) {
                 try {
                     boolean[] none = {false};
+                    // a skipped song's cut stops between its steps, the next song's waits for it. Once
+                    // stopped it stays so, also when the listener comes straight back (that lookup is a new one)
+                    boolean[] cancelled = {false};
+                    java.util.function.BooleanSupplier gone = () -> {
+                        if (!cancelled[0] && !forKey.equals(key)
+                                && !vid.equals(app.ayham.extension.music.automix.Automix.currentIdFor(title))) cancelled[0] = true;
+                        return cancelled[0];
+                    };
                     java.io.File f;
                     synchronized (VideoCanvas.class) {
                         // one cut at a time: by the time this one's turn comes the queue may have moved
@@ -676,7 +724,11 @@ final class AnimatedCover {
                             });
                             return true;
                         }
-                        f = VideoCanvas.clip(vid, title, artist, songMs, cacheDir, artPx, none, CanvasSettings.ytHeight(l.p), CanvasSettings.fullVideo(l.p), l.ch);
+                        f = VideoCanvas.clip(vid, title, artist, songMs, cacheDir, artPx, none, CanvasSettings.ytHeight(l.p), CanvasSettings.fullVideo(l.p), l.ch, gone);
+                    }
+                    if (cancelled[0]) {
+                        Log.i(TAG, "canvas: '" + title + "' skipped: its cut stopped");
+                        return true;
                     }
                     // still this song: a clip cut while the queue moved on is not saved under its id
                     if (!vid.equals(app.ayham.extension.music.automix.Automix.currentIdFor(title))) {
@@ -844,8 +896,12 @@ final class AnimatedCover {
                 if (m != player) return;
                 Log.i(TAG, "canvas: prepared in " + (System.currentTimeMillis() - start) + " ms");
                 prepared = true;
-                if (PlayerScreen.playingFor(view.getContext() instanceof android.app.Activity ? (android.app.Activity) view.getContext() : null, 0) == Boolean.TRUE) m.start();
-                else Log.i(TAG, "canvas: prepared while the music is paused: held");
+                clipMs = m.getDuration();
+                // not seen (the app left, the player collapsed): the page's next frame starts it (applyVisibility)
+                if (Features.onScreen() && view.isShown() && PlayerScreen.playingFor(view.getContext() instanceof android.app.Activity ? (android.app.Activity) view.getContext() : null, 0) == Boolean.TRUE) {
+                    m.start();
+                    running = true;
+                } else Log.i(TAG, "canvas: prepared while the music is paused or the player not shown: held");
             });
             mp.prepareAsync();
         } catch (Exception e) {
@@ -856,8 +912,9 @@ final class AnimatedCover {
 
     /** The app went to the background: the clip stops decoding (the next frame of the page starts it again). */
     static void background() {
-        if (player != null && player.isPlaying()) {
+        if (player != null && running) {
             player.pause();
+            running = false;
             Log.i(TAG, "canvas: paused (the app is in the background)");
         }
     }
@@ -888,7 +945,10 @@ final class AnimatedCover {
         videoW = videoH = 0;
         zoom = 1f;
         java.util.Arrays.fill(fitWas, 0);
+        cardFit = null; // with fitWas emptied, fit() can't tell the full-screen fit is still on the view
         prepared = false;
+        running = false;
+        clipMs = zoomLooks = 0;
     }
 
     /**
@@ -936,6 +996,7 @@ final class AnimatedCover {
         Matrix m = new Matrix();
         m.setRectToRect(src, new android.graphics.RectF(0, 0, vw, vh), Matrix.ScaleToFit.FILL);
         view.setTransform(m);
+        frameNo++;
     }
 
     /**
@@ -964,6 +1025,7 @@ final class AnimatedCover {
         Matrix m = new Matrix();
         m.setRectToRect(new android.graphics.RectF(0, 0, vw, vh), new android.graphics.RectF(l, t, l + w, t + h), Matrix.ScaleToFit.FILL);
         view.setTransform(m);
+        frameNo++;
         view.invalidate();
         return true;
     }

@@ -3217,6 +3217,45 @@
       "options": []
     },
     {
+      "name": "Square avatars",
+      "description": "Draws profile pictures as rounded squares instead of circles, the way older Tumblr versions did. Your blog's own avatar shape stays as you set it. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
+      "category": "Appearance",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushTumblr settings"
+      ],
+      "compatiblePackages": {
+        "com.tumblr": [
+          "47.7.0.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Tumblr",
+          "packageName": "com.tumblr",
+          "description": null,
+          "appIconColor": 6453,
+          "signatures": [
+            "39ac9c821ad2d605e4849f066e8aad3cca27d5e13eb03ad8755be234a2985dfd"
+          ],
+          "targets": [
+            {
+              "version": "47.7.0.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 1470700108,
+                "ARMEABI_V7A": 1470700108,
+                "X86": 1470700108,
+                "X86_64": 1470700108
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Start on another tab",
       "description": "Opens Tumblr on the tab you pick instead of the dashboard when you start it from its icon. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
       "category": "Navigation",

@@ -21,6 +21,7 @@ final class Glyph extends Drawable {
     static final int MOON = -4;
     static final int BATTERY = -5;
     static final int HEART = -6;
+    static final int CLEAR = -7;
 
     private final int icon;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -52,6 +53,10 @@ final class Glyph extends Drawable {
         paint.setStyle(icon == DROP ? Paint.Style.FILL : Paint.Style.STROKE);
         path.reset();
         switch (icon) {
+            case CLEAR:
+                path.moveTo(6, 6); path.lineTo(18, 18);
+                path.moveTo(18, 6); path.lineTo(6, 18);
+                break;
             case Features.ICON_SHIELD:
                 path.moveTo(12, 3); path.lineTo(19, 6); path.lineTo(19, 11); path.cubicTo(19, 16, 15.5f, 19, 12, 21);
                 path.cubicTo(8.5f, 19, 5, 16, 5, 11); path.lineTo(5, 6); path.close();

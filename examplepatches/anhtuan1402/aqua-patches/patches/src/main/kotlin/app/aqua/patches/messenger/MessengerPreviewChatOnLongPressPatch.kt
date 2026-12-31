@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 // MobileConfig boolean flags gating InboxThreadPreviewDialogFragment on long press.
 // Supports Messenger 589.x (0x0532 / 0x055d), 590.x (0x0531 / 0x055c), and 591.x (0x052d / 0x0558).
 private val MC_INBOX_PREVIEW_ENABLED_SET = setOf(
+    0x0101051e00004662L, // 593.0.0.0.56
     0x0101052d000046f9L, // 591.1.0.72.94
     0x0101053100004676L, // 590.0.0.61.199
     0x010105320000451eL, // 589.0.0.118.98
@@ -28,11 +29,13 @@ private val MC_INBOX_PREVIEW_E2EE_SET = setOf(
 )
 // Both cold-start flags hold the preview back until a chat has opened; both must evaluate to false.
 private val MC_INBOX_PREVIEW_COLD_BLOCK_1_SET = setOf(
+    0x2101051e00044665L, // 593.0.0.0.56
     0x2101052d000446fcL, // 591.1.0.72.94
     0x2101053100044679L, // 590.0.0.61.199
     0x2101053200044521L, // 589.0.0.118.98
 )
 private val MC_INBOX_PREVIEW_COLD_BLOCK_2_SET = setOf(
+    0x2101051e00084668L, // 593.0.0.0.56
     0x2101052d000846ffL, // 591.1.0.72.94
     0x210105310008467cL, // 590.0.0.61.199
     0x2101053200084524L, // 589.0.0.118.98
@@ -42,6 +45,17 @@ private fun com.android.tools.smali.dexlib2.iface.Method.hasAnyWideLiteral(value
     val insns = implementation?.instructions ?: return false
     return insns.any { (it as? WideLiteralInstruction)?.wideLiteral in values }
 }
+
+// 593 outlines dialog creation and moves the click handler into a Function1.
+private object PreviewClick593 : Fingerprint(
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    custom = { method, _ ->
+        method.hasAnyWideLiteral(setOf(0x0101051e00004662L)) &&
+            method.hasAnyWideLiteral(setOf(0x2101051e00084668L))
+    },
+)
 
 private object DefaultThreadListClickHandlerPreviewFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
@@ -57,11 +71,9 @@ private object DefaultThreadListClickHandlerPreviewFingerprint : Fingerprint(
 private object ThreadListPreviewPrewarmFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("I", "Ljava/lang/Object;", "Ljava/lang/Object;"),
-    filters = listOf(
-        string("InboxThreadPreviewDialogFragment"),
-    ),
     custom = { method, _ ->
-        method.hasAnyWideLiteral(MC_INBOX_PREVIEW_ENABLED_SET)
+        method.hasAnyWideLiteral(MC_INBOX_PREVIEW_ENABLED_SET) &&
+            method.hasAnyWideLiteral(MC_INBOX_PREVIEW_COLD_BLOCK_1_SET)
     },
 )
 
@@ -175,8 +187,12 @@ val messengerPreviewChatOnLongPressPatch = patch(
         attachMessengerSettings("attachPreviewChat")
         attachMessengerSettings("attachBiggerPreview")
 
-        check(DefaultThreadListClickHandlerPreviewFingerprint.matchAll(1..1).size == 1)
-        hookPreviewGates(DefaultThreadListClickHandlerPreviewFingerprint.method)
+        if (PreviewClick593.matchAll(0..1).isNotEmpty()) {
+            hookPreviewGates(PreviewClick593.method)
+        } else {
+            check(DefaultThreadListClickHandlerPreviewFingerprint.matchAll(1..1).size == 1)
+            hookPreviewGates(DefaultThreadListClickHandlerPreviewFingerprint.method)
+        }
 
         check(ThreadListPreviewPrewarmFingerprint.matchAll(1..1).size == 1)
         hookPreviewGates(ThreadListPreviewPrewarmFingerprint.method)

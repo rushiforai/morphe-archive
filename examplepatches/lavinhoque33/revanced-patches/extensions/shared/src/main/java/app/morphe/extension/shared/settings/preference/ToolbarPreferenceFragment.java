@@ -90,6 +90,11 @@ public class ToolbarPreferenceFragment extends AbstractPreferenceFragment
     private BaseSearchViewController activeSearchController;
     private List<PreferenceScreen> lastPagePath = List.of();
 
+    @Nullable
+    protected final BaseSearchViewController getRootSearchController() {
+        return rootSearchController;
+    }
+
     public void attachSettingsSearch(Activity activity, Toolbar toolbar) {
         rootSearchController = createSearchController(activity, toolbar, List.of(), null, null);
     }

@@ -45,6 +45,35 @@ public final class Shortcuts {
         return "";
     }
 
+    private static boolean wants(String key) {
+        try {
+            Application app = (Application) Class.forName("android.app.ActivityThread")
+                    .getMethod("currentApplication").invoke(null);
+            return app.getSharedPreferences("firefox_mods", 0).getBoolean(key, true);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private static int number(Context context, String key, int usual) {
+        return context.getSharedPreferences("firefox_mods", 0).getInt(key, usual);
+    }
+
+    /** The name under a shortcut; empty when labels are off. */
+    public static String label(String title) {
+        return wants("shortcut_labels") ? title : "";
+    }
+
+    /** The circle's color as Compose packs it; zero is fully clear. */
+    public static long card(long color) {
+        return wants("shortcut_back") ? color : 0L;
+    }
+
+    /** The shadow under a shortcut; without a circle there is nothing to cast one. */
+    public static float elevation(float usual) {
+        return wants("shortcut_back") ? usual : 0f;
+    }
+
     /** Takes the place of Firefox's own icon drawing. */
     public static void icon(String url, float size, Object composer) {
         Slot slot = slot(composer);
@@ -107,8 +136,17 @@ public final class Shortcuts {
         }
 
         @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            // The size and corners may have changed in settings meanwhile.
+            requestLayout();
+            invalidate();
+        }
+
+        @Override
         protected void onMeasure(int width, int height) {
-            int px = Math.round(size * getResources().getDisplayMetrics().density);
+            int px = Math.round(number(getContext(), "shortcut_size", Math.round(size))
+                    * getResources().getDisplayMetrics().density);
             setMeasuredDimension(resolveSize(px, width), resolveSize(px, height));
         }
 
@@ -132,7 +170,16 @@ public final class Shortcuts {
             boolean tint = night ? icon.deep : icon.pale;
             paint.setColorFilter(tint ? new PorterDuffColorFilter(
                     night ? 0xFFE6E1E5 : 0xFF1D1B20, PorterDuff.Mode.SRC_IN) : null);
-            canvas.drawBitmap(bitmap, place, paint);
+            // Drawn through a shader, so the rounded corners stay smooth.
+            BitmapShader shader = new BitmapShader(bitmap, Shader.TileMode.CLAMP,
+                    Shader.TileMode.CLAMP);
+            shader.setLocalMatrix(place);
+            paint.setShader(shader);
+            RectF at = new RectF(0, 0, bitmap.getWidth(), bitmap.getHeight());
+            place.mapRect(at);
+            float round = number(getContext(), "shortcut_round", 24) / 100f
+                    * Math.min(at.width(), at.height());
+            canvas.drawRoundRect(at, round, round, paint);
         }
     }
 

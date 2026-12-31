@@ -91,15 +91,17 @@ public final class SavedPlaces {
                 pickOpen = false;
                 a.getWindow().getDecorView().postDelayed(() -> {
                     try {
-                        showAddPlace(a);
+                        showAddPlace(a, pickAlias == 0 ? null : aliasHint(a, pickAlias));
                     } catch (Throwable t) {
                         pickList = null;
+                        pickAlias = 0;
                         android.util.Log.w("UA", "Add a place", t);
                     }
                 }, 250);
             }
             // Maps is in front: the one moment a timeline left on may be restarted.
             TimelineService.resumeIfWanted(a);
+            refreshHomeChip(a);
         }
         @Override public void onActivityCreated(Activity a, android.os.Bundle b) {}
         @Override public void onActivityStarted(Activity a) {}
@@ -107,6 +109,139 @@ public final class SavedPlaces {
         @Override public void onActivityStopped(Activity a) {}
         @Override public void onActivitySaveInstanceState(Activity a, android.os.Bundle b) {}
         @Override public void onActivityDestroyed(Activity a) {}
+    }
+
+    // ---- Home chip: "Home" / "Work" pinned under the search bar (issue #307) --------------
+
+    private static final java.util.WeakHashMap<android.view.View, android.view.View> HOME_CHIP_ROWS = new java.util.WeakHashMap<>();
+    private static final java.util.WeakHashMap<android.view.View, android.view.View.OnLayoutChangeListener> HOME_CHIP_LISTENERS = new java.util.WeakHashMap<>();
+
+    /** From Front.onActivityResumed: shows, updates or removes the Home/Work chip row. */
+    private static void refreshHomeChip(Activity a) {
+        try {
+            if (!a.getClass().getName().equals("com.google.android.maps.MapsActivity")) return;
+            android.view.ViewGroup decor = (android.view.ViewGroup) a.getWindow().getDecorView();
+            android.view.View row = HOME_CHIP_ROWS.get(decor);
+            SavedStore.load(a);
+            boolean home = SavedStore.home != null && SavedStore.home.located();
+            boolean work = SavedStore.work != null && SavedStore.work.located();
+            if (!Shapes.HOME_CHIP || !(home || work)) {
+                if (row != null) { decor.removeView(row); HOME_CHIP_ROWS.remove(decor); }
+                return;
+            }
+            if (row == null) {
+                float d = a.getResources().getDisplayMetrics().density;
+                LinearLayout r = new LinearLayout(a);
+                r.setOrientation(LinearLayout.HORIZONTAL);
+                if (home) r.addView(homeChipPill(a, "🏠 Home", v -> directions(a, SavedStore.home)));
+                if (work) {
+                    android.view.View w = homeChipPill(a, "💼 Work", v -> directions(a, SavedStore.work));
+                    LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    wp.leftMargin = Math.round(8 * d);
+                    r.addView(w, wp);
+                }
+                android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
+                lp.leftMargin = Math.round(16 * d);
+                lp.topMargin = statusBarHeight(a) + Math.round(128 * d);   // placeholder; positionHomeChip below corrects it
+                decor.addView(r, lp);
+                HOME_CHIP_ROWS.put(decor, row = r);
+                if (!HOME_CHIP_LISTENERS.containsKey(decor)) {
+                    // Maps handles rotation itself (configChanges) and does not recreate this
+                    // Activity (tracks.md 6ad/6af), so a rotate never runs refreshHomeChip again --
+                    // only the window's own layout change does.
+                    android.view.View.OnLayoutChangeListener l = (v, l1, t1, r1, b1, ol, ot, orr, ob) -> positionHomeChip(a, decor);
+                    decor.addOnLayoutChangeListener(l);
+                    HOME_CHIP_LISTENERS.put(decor, l);
+                }
+                // The search bar / category chips can still be binding content asynchronously
+                // when this first runs; one delayed re-check catches that.
+                decor.postDelayed(() -> positionHomeChip(a, decor), 400);
+            }
+            positionHomeChip(a, decor);
+        } catch (Throwable t) {
+            android.util.Log.w("UA", "home chip", t);
+        }
+    }
+
+    /**
+     * Anchors the Home/Work row to the measured bottom of whatever Maps drew at the top of the
+     * window -- the search bar, and the category-chip row under it when shown -- instead of a
+     * guessed offset: neither is a stable resource id to read off a merged install (see CLAUDE.md),
+     * and a fixed dp figure only ever matched one font size / orientation / screen size (72dp hid
+     * the chip behind the category row at the default size; 128dp cleared both only there, and
+     * was never checked against landscape, a larger font, or a tablet). Falls back to that old
+     * fixed offset when nothing in the top third of the window measures sanely -- a different
+     * screen, or Maps changed its layout under us.
+     */
+    private static void positionHomeChip(Activity a, android.view.ViewGroup decor) {
+        try {
+            android.view.View row = HOME_CHIP_ROWS.get(decor);
+            if (row == null || !(row.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams)) return;
+            android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) row.getLayoutParams();
+            float d = a.getResources().getDisplayMetrics().density;
+            int statusBar = statusBarHeight(a);
+            int top = statusBar + Math.round(128 * d);   // fallback: the old fixed offset
+            if (decor.getHeight() > 0) {
+                int limit = decor.getHeight() / 3;
+                int found = chipRowBottom(decor, Shapes.decorTop(decor), limit, -1, row);
+                if (found > statusBar) top = found + Math.round(8 * d);
+            }
+            if (lp.topMargin != top) {
+                lp.topMargin = top;
+                row.setLayoutParams(lp);
+            }
+        } catch (Throwable t) {
+            android.util.Log.w("UA", "home chip position", t);
+        }
+    }
+
+    /**
+     * The lowest edge, in decor-relative pixels, of any visible UI chrome sitting within [limit]
+     * px of the window's top -- below that band is the map canvas itself, which this must never
+     * anchor to. [skip] excludes the chip row's own view from the walk (already a child of the
+     * decor by the time this runs from the layout-change listener). Returns [best] unchanged
+     * (-1 on the first call) when nothing in the subtree qualifies -- positionHomeChip then keeps
+     * the fixed fallback.
+     */
+    private static int chipRowBottom(android.view.View v, int decorTop, int limit, int best, android.view.View skip) {
+        if (v == skip) return best;
+        if (v.isShown() && v.getWidth() > 0 && v.getHeight() > 0 && v.getHeight() < limit) {
+            int[] o = new int[2];
+            v.getLocationOnScreen(o);
+            int top = o[1] - decorTop;
+            if (top >= 0 && top < limit) best = Math.max(best, top + v.getHeight());
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) best = chipRowBottom(g.getChildAt(i), decorTop, limit, best, skip);
+        }
+        return best;
+    }
+
+    private static android.view.View homeChipPill(Activity a, String label, android.view.View.OnClickListener click) {
+        float d = a.getResources().getDisplayMetrics().density;
+        TextView v = new TextView(a);
+        v.setText(label);
+        v.setTextColor(0xFFFFFFFF);
+        v.setTextSize(14);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(0xCC000000);
+        g.setCornerRadius(999f);
+        v.setBackground(g);
+        int ph = Math.round(14 * d), pv = Math.round(8 * d);
+        v.setPadding(ph, pv, ph, pv);
+        v.setElevation(6 * d);
+        v.setOnClickListener(click);
+        return v;
+    }
+
+    private static int statusBarHeight(Activity a) {
+        int id = a.getResources().getIdentifier("status_bar_height", "dimen", "android");
+        return id != 0 ? a.getResources().getDimensionPixelSize(id)
+                : Math.round(24 * a.getResources().getDisplayMetrics().density);
     }
 
     // ---- Add on a list: Maps' own "Add a place" screen ------------------------------------
@@ -124,6 +259,8 @@ public final class SavedPlaces {
      */
     static void addPlaceTo(Activity from, String listId) {
         pickList = listId;
+        pickAlias = 0;
+        reopenLabeled = false;
         pickAt = System.currentTimeMillis();
         pickOpen = true;
         from.startActivity(new Intent().setClassName(from.getPackageName(), "com.google.android.maps.MapsActivity")
@@ -131,10 +268,11 @@ public final class SavedPlaces {
     }
 
     /**
-     * Opens Maps' "Add a place" screen over [maps] (Maps' own activity). The body is the patch's:
-     * it builds the screen exactly as a list's Add does in Maps and shows it.
+     * Opens Maps' "Add a place" screen over [maps] (Maps' own activity), with the search hint [hint] (null:
+     * Maps' own "Add a place"). The body is the patch's: it builds the screen exactly as a list's Add does in
+     * Maps and shows it.
      */
-    public static void showAddPlace(Activity maps) {}
+    public static void showAddPlace(Activity maps, String hint) {}
 
     /**
      * From the start of "Add a place"'s pick (after interacted saw the place): true when the place went
@@ -146,7 +284,11 @@ public final class SavedPlaces {
         if (was) {
             Activity a = resumed.get();
             String list = reopenList;
-            if (a != null && list != null) {
+            if (a != null && reopenLabeled) {
+                // Set from Local saved's Labeled page: back to it.
+                reopenLabeled = false;
+                a.getWindow().getDecorView().postDelayed(() -> a.startActivity(YouActivity.labeledIntent(a)), 300);
+            } else if (a != null && list != null) {
                 String name = SavedStore.lists.get(list);
                 Toast.makeText(a,
                         name != null ? I18n.tr("Added to " + name, "Zu " + name + " hinzugef\u00FCgt")
@@ -156,6 +298,185 @@ public final class SavedPlaces {
             }
         }
         return was;
+    }
+
+    // ---- Home and Work as Maps' quick buttons (issue #252) --------------------------------
+
+    static final int HOME = 1, WORK = 2;
+    private static int pickAlias;
+    private static boolean reopenLabeled;
+
+    /**
+     * From Maps' alias card, the Home and Work shortcuts it shows with the search box empty (on the home
+     * screen and in directions' start and destination pickers), with the Google account's personal places:
+     * Local saved's Home and Work are added, as Maps' own, when the account has none. A tap then routes to
+     * them, or fills the waypoint, as for an account's.
+     */
+    public static Object withLocalAliases(Object list) {
+        try {
+            if (!(list instanceof List)) return list;
+            Context c = Shapes.appContext();
+            if (c == null) return list;
+            SavedStore.load(c);
+            SavedStore.Place home = SavedStore.home, work = SavedStore.work;
+            if ((home == null || !home.located()) && (work == null || !work.located())) {
+                addedHome = addedWork = false;
+                return list;
+            }
+            boolean hasHome = false, hasWork = false;
+            for (Object o : (List<?>) list) {
+                int k = aliasType(o);
+                if (k == HOME) hasHome = true;
+                else if (k == WORK) hasWork = true;
+            }
+            List<Object> out = new ArrayList<>((List<?>) list);
+            addedHome = !hasHome && home != null && home.located();
+            addedWork = !hasWork && work != null && work.located();
+            if (addedHome) out.add(alias(HOME, home));
+            if (addedWork) out.add(alias(WORK, work));
+            return out.size() == ((List<?>) list).size() ? list : SavedOnMap.immutable(out);
+        } catch (Throwable t) {
+            android.util.Log.w("UA", "home and work shortcuts", t);
+            return list;
+        }
+    }
+
+    /**
+     * From the search page, with each of its answers to "show the alias card?" -- signed in, and the
+     * account's personal places on: yes as well when Local saved has Home or Work, and always in Ungoogled
+     * Maps, whose "Set location" sets them in Local saved.
+     */
+    public static boolean aliasCard(boolean maps) {
+        if (maps || Shapes.localSavedPatched()) return true;
+        try {
+            Context c = Shapes.appContext();
+            if (c == null) return false;
+            SavedStore.load(c);
+            return (SavedStore.home != null && SavedStore.home.located()) || (SavedStore.work != null && SavedStore.work.located());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static Object alias(int kind, SavedStore.Place p) {
+        long high = 0, low = 0;
+        int colon = p.ftid == null ? -1 : p.ftid.indexOf(':');
+        if (colon > 2 && p.ftid.startsWith("0x") && p.ftid.startsWith("0x", colon + 1)) {
+            high = Long.parseUnsignedLong(p.ftid.substring(2, colon), 16);
+            low = Long.parseUnsignedLong(p.ftid.substring(colon + 3), 16);
+        }
+        return newAlias(kind, high, low, p.lat, p.lng, p.name != null ? p.name : "");
+    }
+
+    /** Whether the last alias card update added Local saved's Home / Work (the account had none). */
+    private static volatile boolean addedHome, addedWork;
+
+    /**
+     * From Maps' personal place -> waypoint conversion, with the entity type it picked: Home and Work go
+     * as Maps' Home / Work entities, which Google's server resolves from the account -- signed out, routing to
+     * Local saved's Home failed ("Something went wrong"). One of ours goes as a plain place (still named
+     * Home or Work, with its feature id and position).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object waypointType(Object alias, Object type) {
+        try {
+            // Maps copies its personal places around (they are Serializable), so ours are known by kind:
+            // a Home that the account lacks is Local saved's.
+            int kind = aliasType(alias);
+            boolean ours = kind == HOME ? addedHome : kind == WORK && addedWork;
+            if (!ours || !(type instanceof Enum)) return type;
+            android.util.Log.i("UA", "home and work: " + (kind == HOME ? "Home" : "Work") + " from Local saved as a plain waypoint");
+            return Enum.valueOf(((Enum) type).getDeclaringClass(), "ENTITY_TYPE_DEFAULT");
+        } catch (Throwable t) {
+            return type;
+        }
+    }
+
+    private static final List<java.lang.ref.WeakReference<Object>> aliasCards = new ArrayList<>();
+
+    /** From the start of the alias card manager's update: remembered, to be updated again when Home or Work changes here. */
+    public static void aliasCardManager(Object manager) {
+        synchronized (aliasCards) {
+            for (java.util.Iterator<java.lang.ref.WeakReference<Object>> it = aliasCards.iterator(); it.hasNext(); ) {
+                Object o = it.next().get();
+                if (o == null) it.remove();
+                else if (o == manager) return;
+            }
+            aliasCards.add(new java.lang.ref.WeakReference<>(manager));
+        }
+    }
+
+    /** From SavedStore, after Home or Work changed: Maps' Home and Work shortcuts show the new ones. */
+    static void aliasesChanged() {
+        List<Object> live = new ArrayList<>();
+        synchronized (aliasCards) {
+            for (java.lang.ref.WeakReference<Object> r : aliasCards) {
+                Object o = r.get();
+                if (o != null) live.add(o);
+            }
+        }
+        for (Object o : live) {
+            try {
+                updateAliasCard(o);
+            } catch (Throwable t) {
+                android.util.Log.w("UA", "home and work shortcuts update", t);
+            }
+        }
+    }
+
+    /** Rewritten by the patch: runs the alias card manager's own update. */
+    static void updateAliasCard(Object manager) {}
+
+    /** Rewritten by the patch: 1 when [alias], one of Maps' personal places, is Home, 2 Work, 0 anything else. */
+    static int aliasType(Object alias) { return 0; }
+
+    /** Rewritten by the patch: Maps' personal place for Home (1) or Work (2) -- feature id, position and address. */
+    static Object newAlias(int kind, long high, long low, double lat, double lng, String address) { return null; }
+
+    /**
+     * From the start of Maps' "set Home / Work" (the alias card's "Set location", and every other way in),
+     * with the kind it sets: Maps keeps Home and Work in the Google account, so signed out it only asked to
+     * sign in. Maps' own "Add a place" search opens instead, titled "Set home" / "Set work", and the place
+     * picked there becomes Local saved's. True when it is handled; any other kind keeps Maps' own.
+     */
+    public static boolean setAlias(Object type) {
+        try {
+            String name = type instanceof Enum ? ((Enum<?>) type).name() : null;
+            int kind = "HOME".equals(name) ? HOME : "WORK".equals(name) ? WORK : 0;
+            if (kind == 0) return false;
+            Activity a = resumed.get();
+            if (a == null || a.getClass().getName().startsWith("org.ungoogled.")) return false;
+            pickList = null;
+            pickAlias = kind;
+            reopenLabeled = false;
+            pickAt = System.currentTimeMillis();
+            showAddPlace(a, aliasHint(a, kind));
+            return true;
+        } catch (Throwable t) {
+            pickAlias = 0;
+            android.util.Log.w("UA", "set home or work", t);
+            return false;
+        }
+    }
+
+    /** From Local saved's Labeled page: back to Maps, which opens its "Set home" / "Set work" search. */
+    static void setAliasFrom(Activity from, boolean home) {
+        pickList = null;
+        pickAlias = home ? HOME : WORK;
+        reopenLabeled = true;
+        pickAt = System.currentTimeMillis();
+        pickOpen = true;
+        from.startActivity(new Intent().setClassName(from.getPackageName(), "com.google.android.maps.MapsActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+    }
+
+    private static String aliasHint(Context c, int kind) {
+        int id = kind == HOME ? Res.string_SET_HOME_TITLE : Res.string_SET_WORK_TITLE;
+        try {
+            return c.getString(id);
+        } catch (Throwable t) {
+            return kind == HOME ? "Set home" : "Set work";
+        }
     }
 
     // ---- hooks ------------------------------------------------------------------
@@ -199,6 +520,20 @@ public final class SavedPlaces {
             p.photos.addAll(photoUrls(photos, photoField));
             p.rating = rating;
             p.reviews = Math.max(0, reviews);
+            if (kind == PICKED && pickAlias != 0) {
+                // Picked on "Set home" / "Set work": Local saved's Home or Work.
+                int alias = pickAlias;
+                pickAlias = 0;
+                if (System.currentTimeMillis() - pickAt > PICK_WINDOW) return;
+                SavedStore.load(c);
+                if (alias == HOME) SavedStore.setHome(c, SavedStore.aliasOf(p));
+                else SavedStore.setWork(c, SavedStore.aliasOf(p));
+                String aliasName = alias == HOME ? I18n.tr("Home", "Zuhause") : I18n.tr("Work", "Arbeit");
+                Toast.makeText(c, I18n.isGerman() ? aliasName + " auf " + p.name + " gesetzt" : aliasName + " set to " + p.name, Toast.LENGTH_SHORT).show();
+                reopenList = null;
+                picked = true;
+                return;
+            }
             if (kind == PICKED) {
                 // Picked on "Add a place" for one of the user's lists: into that list.
                 String list = pickList;
@@ -648,9 +983,23 @@ public final class SavedPlaces {
             Context c = v != null ? v.getContext() : resumed.get();
             if (c == null) c = Shapes.appContext();
             if (c == null) return;
-            Intent i = Screens.intent(c, YouActivity.class);
-            if (!(c instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            c.startActivity(i);
+            openYouTab(c);
         }
+    }
+
+    /**
+     * Issue #228: with the option on, the "You" tab opens Local saved instead of the sign-in
+     * dialog Maps would otherwise show (there is nothing else behind it signed out -- Maps'
+     * own You-tab content is only reachable past that dialog). Called from the same three
+     * places Maps itself would build that dialog.
+     */
+    public static void openYouTab(Object activity) {
+        Context c = activity instanceof Context ? (Context) activity : null;
+        if (c == null) c = resumed.get();
+        if (c == null) c = Shapes.appContext();
+        if (c == null) return;
+        Intent i = Screens.intent(c, YouActivity.class);
+        if (!(c instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        c.startActivity(i);
     }
 }

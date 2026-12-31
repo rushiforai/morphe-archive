@@ -85,6 +85,11 @@ internal val photosNamesPatch = bytecodePatch {
                 def.methods.any { it.name == "<init>" && it.parameterTypes.size == 7 && it.parameterTypes[0].toString() == "I" }
         }?.let { names["media"] = javaName(it.type) }
 
+        // TrashMedia, what Photos' Trash screen holds: needed to restore.
+        classes.values.firstOrNull { def ->
+            def.methods.any { it.name == "toString" && it.strings().any { s -> s.startsWith("TrashMedia{accountId=") } }
+        }?.let { names["trash.media"] = javaName(it.type) }
+
         val trash = classes[TRASH_TASK]
         if (trash != null) {
             // TaskResult's status field: in the result class of the task body, the boolean method comparing an int

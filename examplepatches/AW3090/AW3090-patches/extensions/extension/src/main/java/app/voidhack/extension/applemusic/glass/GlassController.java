@@ -1,11 +1,11 @@
 package app.voidhack.extension.applemusic.glass;
 
-import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.animation.ValueAnimator;
 import android.content.res.AssetManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.util.Log;
 import android.view.Choreographer;
 import android.view.View;
 import android.view.ViewGroup;
@@ -188,7 +188,7 @@ final class GlassController implements View.OnAttachStateChangeListener,
                 appliedActiveColor = active;
             } catch (ReflectiveOperationException exception) {
                 tintAvailable = false;
-                PatchLog.w(LiquidGlass.TAG, "Keeping native tab tint: navigation API unavailable", exception);
+                Log.w(LiquidGlass.TAG, "Keeping native tab tint: navigation API unavailable", exception);
             }
         }
         colorsApplied = true;

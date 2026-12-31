@@ -1,3 +1,25 @@
+## 3.13.0 (2026-12-30)
+
+### New Features
+- **Google Photos:** Find damaged videos and restore their originals; 8.4.0 is the supported version.
+- **Google Photos:** AMOLED black dark theme.
+- **Google Photos:** Backup doctor, Storage audit, Clean shares and Removable storage are on by default.
+- **Google Photos:** Largest files and exact duplicates in Backup & storage.
+- **Google Photos:** Hide AI and Hide promos.
+- **Google Photos:** Move to free storage keeps favourites, archive and your albums.
+- Liquid Glass bottom bar for Google Photos, Splitwise and LinkedIn (off by default).
+
+### Fixes
+- **Gboard:** The app drawer icon stays off after a restart (#42).
+- **Google Photos:** Move to free storage never replaces an original with a smaller copy.
+- **Splitwise:** Material You and AMOLED black reach the group and friend pages (#15).
+- **Splitwise:** Material You and black theme stay on screens that set their own theme (#15).
+
+### Updated App Support
+- **ADM:** ADM 14.0.46 and 14.0.45 are supported, replacing 14.0.44.
+
+**95 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
 ## 3.12.2 (2026-12-29)
 
 ### Fixes

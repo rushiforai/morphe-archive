@@ -56,6 +56,7 @@ public class ShizukuBinderProvider extends ContentProvider {
         Context ctx = getContext();
         if (ctx != null) {
             EmergencyCallHandler.init(ctx);
+            CallReliabilityManager.init(ctx);
             PatchSettings.registerLauncherShortcut(ctx);
             Application app = ctx instanceof Application
                     ? (Application) ctx
@@ -72,6 +73,9 @@ public class ShizukuBinderProvider extends ContentProvider {
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
         if (method == null) return null;
+        if ("ping".equals(method)) {
+            return new Bundle();
+        }
         Context ctx = getContext();
         if (ShizukuBridge.METHOD_SEND_BINDER.equals(method)) {
             if (extras == null || ctx == null) return new Bundle();
@@ -105,6 +109,7 @@ public class ShizukuBinderProvider extends ContentProvider {
             public void onActivityResumed(Activity activity) {
                 if (activity == null) return;
                 PatchSettings.attachSettingsEntryIfNeeded(activity);
+                CallReliabilityManager.onAppForegrounded(activity);
                 if (isExcludedActivity(activity)) return;
                 // Delay briefly so Shizuku's sendBinder handshake has time to arrive on cold start
                 // and so the activity window is ready.
@@ -166,9 +171,8 @@ public class ShizukuBinderProvider extends ContentProvider {
                 if (promptedShizukuThisSession) return;
                 boolean emergencyActive = PatchSettings.isEmergencyPatchInstalled(activity)
                         && PatchSettings.isEmergencyEnabled(activity);
-                boolean relayInstalled = PatchSettings.isRelayPatchInstalled(activity)
-                        && StockVoiceRelay.isStockVoiceInstalled(activity);
-                if (!emergencyActive && !relayInstalled) {
+                boolean reliabilityAvailable = PatchSettings.isPatchSettingsInstalled(activity);
+                if (!emergencyActive && !reliabilityAvailable) {
                     return;
                 }
                 if (!ShizukuBridge.isRunning(activity) || ShizukuBridge.isAuthorized(activity)) {
@@ -183,15 +187,16 @@ public class ShizukuBinderProvider extends ContentProvider {
                 prefs.edit().putLong(KEY_ASKED_SHIZUKU, now).apply();
                 String title;
                 String msg;
-                if (emergencyActive && relayInstalled) {
+                if (emergencyActive && reliabilityAvailable) {
                     title = "Enable Shizuku for Voice";
-                    msg = "Shizuku is running on this device. Granting permission enables one-tap Stock Voice "
-                            + "relay setup (Notification Access + full-screen call alerts), Morphe MicroG 8 call "
-                            + "wake nudges, and Shizuku 911 emergency backup.";
-                } else if (relayInstalled) {
-                    title = "Enable Shizuku for Stock Voice relay";
-                    msg = "Shizuku is running on this device. Granting permission enables one-tap Stock Voice "
-                            + "relay setup and fast Morphe MicroG 8 wake nudges when a call comes in.";
+                    msg = "Shizuku is running on this device. Granting permission enables one-tap Call "
+                            + "Reliability setup (Doze/background exemptions for Patched Voice & Morphe MicroG 8, "
+                            + "Native Watchdog) and Shizuku 911 emergency backup.";
+                } else if (reliabilityAvailable) {
+                    title = "Enable Shizuku for Call Reliability";
+                    msg = "Shizuku is running on this device. Granting permission enables one-tap Call "
+                            + "Reliability setup (exemptions for Patched Voice & Morphe MicroG 8) and the "
+                            + "zero-polling Native Watchdog.";
                 } else {
                     title = "Enable Shizuku emergency backup";
                     msg = "Shizuku is running on this device. Granting permission lets Google Voice use "
@@ -214,7 +219,6 @@ public class ShizukuBinderProvider extends ContentProvider {
                 String name = activity.getClass().getName();
                 return name.equals("app.flip.emergency.PatchSettingsActivity")
                         || name.equals("app.flip.emergency.EmergencyDialActivity")
-                        || name.equals("app.flip.emergency.RelayIncomingCallActivity")
                         || name.equals("app.flip.voicedialer.extension.DialActivity")
                         || name.equals("app.flip.voicedialer.extension.InCallActivity");
             }

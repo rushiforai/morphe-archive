@@ -44,8 +44,9 @@ import app.hushgram.extension.shared.ui.Dim;
 
 /**
  * The page's side edges, as the S25 showed them (2026-11-03): main-page rows drew a grey hairline
- * down both screen edges, Restart now sat 12dp in while the cards and the search field sit 18dp in,
- * and the viewing history's search sat 16dp in.
+ * down both screen edges, Restart now sat 12dp in while the cards and the search field sat 18dp in,
+ * and the viewing history's search sat 16dp in. The 2026-12-28 redesign moved the cards, and with
+ * them the search field and the bars, to 16dp.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37}, qualifiers = "w320dp-h640dp-xhdpi")
@@ -127,16 +128,18 @@ public class SettingsEdgeInsetsTest {
     private void mainPageRowsKeepTheirStrokesOffTheScreenEdges(boolean black) throws Exception {
         open(black, true);
         int width = dp(320);
+        // 18dp until the 2026-12-28 redesign set every card 16dp in.
         Rect overview = surfaceOf(categoryRow("Ads and privacy"));
-        assertEquals("#650: a category's card sits 18dp in, as a page's rows do", dp(18), overview.left);
-        assertEquals(width - dp(18), overview.right);
+        assertEquals("#650: a category's card sits 16dp in, off the screen's edge, as a page's rows do",
+                dp(16), overview.left);
+        assertEquals(width - dp(16), overview.right);
 
         Preference ads = categoryRow("Ads and privacy");
         assertTrue(ads.getOnPreferenceClickListener().onPreferenceClick(ads));
         ShadowLooper.idleMainLooper();
         Rect card = surfaceOf(page.findPreference(Settings.HIDE_ADS.key));
-        assertEquals("an expanded row keeps its card 18dp in", dp(18), card.left);
-        assertEquals(width - dp(18), card.right);
+        assertEquals("an expanded row keeps its card 16dp in", dp(16), card.left);
+        assertEquals(width - dp(16), card.right);
     }
 
     @Test public void mainPageRowsKeepTheirStrokesOffTheScreenEdges() throws Exception {
@@ -156,8 +159,8 @@ public class SettingsEdgeInsetsTest {
         ShadowLooper.idleMainLooper();
         View bar = dialog.getView().findViewById(SettingsDialog.RESTART_ID);
         ViewGroup.MarginLayoutParams space = (ViewGroup.MarginLayoutParams) bar.getLayoutParams();
-        assertEquals("the cards' 18dp, not 12", dp(18), space.leftMargin);
-        assertEquals(dp(18), space.rightMargin);
+        assertEquals("the cards' 16dp, not 12", dp(16), space.leftMargin);
+        assertEquals(dp(16), space.rightMargin);
     }
 
     @Test public void theViewingHistorySearchSitsWhereTheSettingsSearchDoes() throws Exception {
@@ -173,8 +176,9 @@ public class SettingsEdgeInsetsTest {
         try {
             ViewGroup.MarginLayoutParams space = (ViewGroup.MarginLayoutParams) history.search.getLayoutParams();
             // Dim keeps the density of whichever test loaded it first, so this reads Dim too.
-            assertEquals("the settings search's 18dp", Dim.dp(18), space.getMarginStart());
-            assertEquals(Dim.dp(18), space.getMarginEnd());
+            // The settings search follows the cards, 16dp in since the 2026-12-28 redesign; this field stayed at 18.
+            assertEquals("the settings search's 16dp", Dim.dp(16), space.getMarginStart());
+            assertEquals(Dim.dp(16), space.getMarginEnd());
         } finally {
             history.dialog.dismiss();
         }

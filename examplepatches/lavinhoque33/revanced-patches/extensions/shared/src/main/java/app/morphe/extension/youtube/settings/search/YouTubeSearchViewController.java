@@ -55,6 +55,7 @@ import android.app.Dialog;
 import android.graphics.drawable.Drawable;
 import android.preference.Preference;
 import android.preference.PreferenceScreen;
+import android.view.MenuItem;
 import android.widget.Toolbar;
 
 import androidx.annotation.Nullable;
@@ -71,6 +72,7 @@ import java.util.Set;
 import java.util.concurrent.Future;
 import java.util.function.BooleanSupplier;
 
+import app.morphe.extension.shared.settings.preference.NewSettingsIndicator;
 import app.morphe.extension.shared.settings.preference.ToolbarPreferenceFragment;
 import app.morphe.extension.shared.settings.search.AiSearchType;
 import app.morphe.extension.shared.settings.search.BaseSearchResultItem;
@@ -94,6 +96,7 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
     private static final long GEMINI_SEARCH_DEBOUNCE_MILLISECONDS = 700;
     private static final int MAX_GEMINI_SEARCH_RESULTS = 10;
 
+    private MenuItem homeShortcut;
     private Future<?> geminiSearchTask;
     private Runnable pendingGeminiSearch;
     private volatile long geminiSearchGeneration;
@@ -109,9 +112,27 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
 
     @Override
     protected void addToolbarShortcuts() {
-        addToolbarShortcut("revanced_language", "revanced_language_title", "revanced_settings_section_language");
+        if (getSubPage() == null) {
+            homeShortcut = toolbar.getMenu().add("");
+            updateHomeShortcut();
+        } else {
+            addToolbarShortcut("revanced_language", "revanced_language_title", "revanced_settings_section_language");
+        }
         addToolbarShortcut("revanced_preference_screen_about", "revanced_preference_screen_about_title",
                 "revanced_settings_section_info");
+    }
+
+    public void updateHomeShortcut() {
+        if (Settings.SETTINGS_MARK_SEEN_SHORTCUT.get()) {
+            configureToolbarShortcut(homeShortcut, "morphe_settings_new_indicator_clear_title",
+                    "revanced_settings_custom_checkmark", item -> {
+                        NewSettingsIndicator.markAllSeen(fragment.getPreferenceScreenForSearch());
+                        return true;
+                    });
+        } else {
+            configureToolbarShortcut(homeShortcut, "revanced_language_title", "revanced_settings_section_language",
+                    item -> fragment.activateSearchShortcut(List.of(), "revanced_language"));
+        }
     }
 
     // The YouTube icon style has icons on the rows that open a screen only.

@@ -165,7 +165,7 @@ public final class RamblerAtMentionStripRuntime {
     private static volatile String cachedFailedCandidateClass, cachedFailedBuilderClass;
     private static volatile Method cachedSwiftKeyReadEnabled, cachedSwiftKeyReadTypingStats, cachedSwiftKeyReadAutoSpace,
             cachedSwiftKeyOnSuggestionAccepted, cachedSwiftKeyReadShiftCase, cachedSwiftKeyReadQuickPredict,
-            cachedSwiftKeyNoteNativeSuggestion, cachedSwiftKeyNoteStripCommit;
+            cachedSwiftKeyNoteNativeSuggestion, cachedSwiftKeyNoteStripCommit, cachedSwiftKeyNoteStripCommitAnchored;
     private static final MonoField SLOT_EVT_KEY_DATA = new MonoField(), SLOT_KEY_CODE = new MonoField(),
             SLOT_KEY_PAYLOAD = new MonoField(), SLOT_WRAPPER_CAND = new MonoField();
     private static volatile Method cachedTextCandidatesUpdatedMethod, cachedImeActiveBundleMethod;
@@ -768,6 +768,7 @@ public final class RamblerAtMentionStripRuntime {
             cachedSwiftKeyReadQuickPredict = s.getMethod("readQuickPredictSpaceEnabled", Context.class);
             try { cachedSwiftKeyOnSuggestionAccepted = Class.forName("dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeyTypingStats").getMethod("onSuggestionAccepted", Context.class); } catch (Throwable ignored) {}
             try { cachedSwiftKeyNoteNativeSuggestion = Class.forName("dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeyRuntime").getMethod("noteNativeSuggestionAccepted"); } catch (Throwable ignored) {}
+            try { cachedSwiftKeyNoteStripCommitAnchored = Class.forName("dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeyRuntime").getMethod("noteSuggestionCommitted", boolean.class, String.class); } catch (Throwable ignored) {}
             try { cachedSwiftKeyNoteStripCommit = Class.forName("dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeyRuntime").getMethod("noteSuggestionCommitted", boolean.class); } catch (Throwable ignored) {}
         } catch (Throwable ignored) {} finally { swiftKeyReflectionProbed = true; }
     }
@@ -812,14 +813,23 @@ public final class RamblerAtMentionStripRuntime {
     /** Our own strip commit may have added a trailing space that Gboard does not know about. */
     private static void noteSwiftKeyStripCommit(InputMethodService service) {
         boolean trailingSpace = false;
+        String anchor = "";
         try {
             InputConnection ic = service.getCurrentInputConnection();
-            CharSequence before = ic != null ? ic.getTextBeforeCursor(1, 0) : null;
-            trailingSpace = before != null && before.length() == 1 && before.charAt(0) == ' ';
+            CharSequence before = ic != null ? ic.getTextBeforeCursor(4, 0) : null;
+            if (before != null && before.length() > 0 && before.charAt(before.length() - 1) == ' ') {
+                trailingSpace = true;
+                int end = before.length() - 1;
+                if (end > 0) anchor = before.subSequence(Math.max(0, end - 3), end).toString();
+            }
         } catch (Throwable ignored) {}
         try {
             ensureSwiftKeyReflection();
-            if (cachedSwiftKeyNoteStripCommit != null) cachedSwiftKeyNoteStripCommit.invoke(null, trailingSpace);
+            if (cachedSwiftKeyNoteStripCommitAnchored != null) {
+                cachedSwiftKeyNoteStripCommitAnchored.invoke(null, trailingSpace, trailingSpace ? anchor : null);
+            } else if (cachedSwiftKeyNoteStripCommit != null) {
+                cachedSwiftKeyNoteStripCommit.invoke(null, trailingSpace);
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -1168,6 +1178,7 @@ public final class RamblerAtMentionStripRuntime {
         boolean noSpace = RamblerAtMentionStore.isValidFullEmail(sc.expansion) || sc.expansion.contains("\n");
         String commit = computeCommitText(NativeMentionTag.shortcut(sc.expansion, sc.trigger, noSpace, sc.pinned), after, isAutoSpaceEnabled(ims), RamblerStripMacroResolver.activeClock());
         if (!batchReplace(ic, true, match.deleteCount, 0, false, commit)) return false;
+        noteSwiftKeyStripCommit(ims);
         pendingSuggestionUndo = new PendingSuggestionUndo(match.triggerPrefix, commit, SystemClock.uptimeMillis());
         boolean keepCaps = RamblerSwiftKeyStripCase.currentShiftCaseMode() == RamblerSwiftKeyStripCase.CASE_UPPER
                 || RamblerSwiftKeyStripCase.isCapsLockState(readLiveKeyboardShiftState(ims));
@@ -1193,6 +1204,7 @@ public final class RamblerAtMentionStripRuntime {
 
     private static boolean commitSpaceReplacement(InputMethodService ims, InputConnection ic, int delLeft, int delRight, String original, String commit, boolean keepCapsLock) {
         if (!batchReplace(ic, true, delLeft, delRight, true, commit)) return false;
+        noteSwiftKeyStripCommit(ims);
         pendingSuggestionUndo = new PendingSuggestionUndo(original, commit, SystemClock.uptimeMillis());
         clearStripAfterExternalCommit(ims, !keepCapsLock, true);
         recordSwiftKeySuggestionAccepted(ims);
@@ -1535,7 +1547,7 @@ public final class RamblerAtMentionStripRuntime {
         swiftKeyStripCacheReadMs = 0L; cachedSwiftKeyStripOrQuickPredict = false; swiftKeyReflectionProbed = false;
         cachedSwiftKeyReadEnabled = cachedSwiftKeyReadTypingStats = cachedSwiftKeyReadAutoSpace =
                 cachedSwiftKeyReadShiftCase = cachedSwiftKeyReadQuickPredict = cachedSwiftKeyOnSuggestionAccepted = null;
-        cachedSwiftKeyNoteNativeSuggestion = cachedSwiftKeyNoteStripCommit = null;
+        cachedSwiftKeyNoteNativeSuggestion = cachedSwiftKeyNoteStripCommit = cachedSwiftKeyNoteStripCommitAnchored = null;
         cachedHandles = null; cachedFailedHandlesLoader = null; cachedFailedCandidateClass = cachedFailedBuilderClass = null;
         cachedTextCandidatesUpdatedMethod = cachedImeActiveBundleMethod = null; cachedTextCandidatesUpdatedOwner = cachedImeActiveBundleOwner = null;
         DELEGATE_BUNDLE_FIELDS.clear();
@@ -1779,13 +1791,26 @@ public final class RamblerAtMentionStripRuntime {
         return null;
     }
 
+    public static void onActiveKeyboardChanged() {
+        if (!RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS) return;
+        InputMethodService service;
+        boolean noSuggest;
+        synchronized (LOCK) { service = activeService.get(); noSuggest = noSuggestSession; }
+        if (service != null && !noSuggest) scheduleCoalescedRefresh(service);
+    }
+
     /** Generic smart replies without quoted context belong to chat editors; skip browser form fields. */
     private static boolean isBrowserEditor(EditorInfo info) {
         if (info == null || info.packageName == null) return false;
         String p = info.packageName.toLowerCase(Locale.ROOT);
         return p.contains("chrome") || p.contains("firefox") || p.contains("ironfox") || p.contains("mozilla")
                 || p.contains("browser") || p.contains("brave") || p.contains("opera") || p.contains("vivaldi")
-                || p.contains("microsoft.emmx") || p.contains("microsoft.edge");
+                || p.contains("microsoft.emmx") || p.contains("microsoft.edge")
+                || p.contains("sbrowser") || p.contains("duckduckgo") || p.contains("kiwibrowser")
+                || p.contains("fennec") || p.contains("mull") || p.contains("cromite")
+                || p.contains("bromite") || p.contains("vanadium") || p.contains("torbrowser")
+                || p.contains("viabrowser") || p.contains("yandex.browser") || p.contains("ucmobile")
+                || p.contains("phoenix");
     }
 
     /** Bangla AI smart replies / context chips belong to Bangla and mixed keyboards, never English. */
@@ -1796,6 +1821,8 @@ public final class RamblerAtMentionStripRuntime {
             if (physical == 3) return false;
             if (physical == 1 || physical == 2) return true;
             if (GboardRamblerScriptFix.hasExplicitActiveKeyboard()) return false;
+            int subLayout = GboardRamblerScriptFix.physicalSubtypeLayout3();
+            if (subLayout != 0) return subLayout != 3;
             return GboardRamblerScriptFix.currentLayout3() != 3;
         } catch (Throwable ignored) { return false; }
     }

@@ -212,7 +212,7 @@ public final class PatchesSettingsActivity extends PatchesSettingsActivityBase {
             addCustomInstructionsRow(messageBox, this, this::refreshContent);
         }
         addSwitches(cards, SwitchSetting.REMOVE_ATTACHMENT_PROMPT_SUGGESTIONS,
-                SwitchSetting.REMOVE_MODEL_SWITCH_SUGGESTIONS, SwitchSetting.SHOW_EXPERT_AND_VISION_MODELS);
+                SwitchSetting.REMOVE_MODEL_SWITCH_SUGGESTIONS);
         LinearLayout home = cards.card(SettingSection.HOME);
         LinearLayout standardGreeting = cards.addSwitch(SettingSection.HOME, SwitchSetting.STANDARD_HOME_GREETING);
         if (standardGreeting != null && AppliedPatches.isApplied(AppliedPatches.CUSTOM_GREETING)) {
@@ -372,7 +372,7 @@ public final class PatchesSettingsActivity extends PatchesSettingsActivityBase {
 
     @Override
     protected SettingsStyle createStyle() {
-        this.style = new SettingsStyle(this);
+        this.style = SettingsStyle.forSettingsPages(this);
         return this.style;
     }
 

@@ -22,10 +22,6 @@ package me.toidicakhia.extension.locket;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.json.JSONObject;
@@ -36,7 +32,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
 import java.lang.reflect.Field;
-import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -117,7 +112,6 @@ public class LocketRuntimeModulesTest {
         // Master pause disables widget pause deferral
         LocketSettings.setPausedForTest(true);
         assertFalse(LocketWidgetPause.shouldPauseNow(null));
-        assertEquals(300_000L, LocketWidgetPause.effectiveRefreshIntervalMs(null, 300_000L));
     }
 
     // ------------------------------------------------------------------
@@ -289,52 +283,6 @@ public class LocketRuntimeModulesTest {
         assertEquals(12L, LocketSpoofs.spoofStreakCount(12L));
     }
 
-    @Test
-    void spoofsWrapLocationConsumerProxyContractAndExceptionUnwrapping() throws Exception {
-        FakeLocationConsumer raw = new FakeLocationConsumer("gps-listener");
-
-        // Null / inactive / no-interface passthrough
-        assertNull(LocketSpoofs.wrapLocationConsumer(null));
-        assertSame(raw, LocketSpoofs.wrapLocationConsumer(raw));
-
-        LocketSettings.markLocationSpoofPatchApplied();
-        LocketSettings.LOCATION_SPOOF_ENABLED.set(prefs, true);
-
-        Object noIface = new Object();
-        assertSame(noIface, LocketSpoofs.wrapLocationConsumer(noIface));
-
-        Object wrappedObj = LocketSpoofs.wrapLocationConsumer(raw);
-        assertNotSame(raw, wrappedObj);
-        assertTrue(Proxy.isProxyClass(wrappedObj.getClass()));
-        assertTrue(wrappedObj instanceof TestConsumer);
-
-        TestConsumer wrapped = (TestConsumer) wrappedObj;
-
-        // equals / hashCode / toString
-        assertTrue(wrapped.equals(wrapped));
-        assertFalse(wrapped.equals(raw));
-        assertFalse(wrapped.equals(null));
-        assertEquals(System.identityHashCode(wrapped), wrapped.hashCode());
-        assertEquals("SpoofConsumer(" + raw + ")", wrapped.toString());
-
-        // Normal delegation
-        assertEquals("handled:hello", wrapped.accept("hello"));
-
-        // Unchecked InvocationTargetException unwrapping
-        IllegalStateException runtimeBoom = assertThrows(
-                IllegalStateException.class, wrapped::throwRuntime);
-        assertEquals("runtime-boom", runtimeBoom.getMessage());
-
-        // Checked InvocationTargetException unwrapping
-        TestCheckedException checkedBoom = assertThrows(
-                TestCheckedException.class, wrapped::throwChecked);
-        assertEquals("checked-boom", checkedBoom.getMessage());
-
-        // Paused -> returns unwrapped consumer
-        LocketSettings.setPausedForTest(true);
-        assertSame(raw, LocketSpoofs.wrapLocationConsumer(raw));
-    }
-
     // ------------------------------------------------------------------
     // 4. LocketDataSaver
     // ------------------------------------------------------------------
@@ -484,45 +432,4 @@ public class LocketRuntimeModulesTest {
         cachedPreferences.set(null, preferences);
     }
 
-    public static final class TestCheckedException extends Exception {
-        TestCheckedException(String message) {
-            super(message);
-        }
-    }
-
-    public interface TestConsumer {
-        String accept(Object value);
-
-        void throwRuntime();
-
-        void throwChecked() throws TestCheckedException;
-    }
-
-    private static final class FakeLocationConsumer implements TestConsumer {
-        private final String label;
-
-        FakeLocationConsumer(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String accept(Object value) {
-            return "handled:" + value;
-        }
-
-        @Override
-        public void throwRuntime() {
-            throw new IllegalStateException("runtime-boom");
-        }
-
-        @Override
-        public void throwChecked() throws TestCheckedException {
-            throw new TestCheckedException("checked-boom");
-        }
-
-        @Override
-        public String toString() {
-            return label;
-        }
-    }
 }

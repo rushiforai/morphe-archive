@@ -15,4 +15,16 @@ internal object GboardAccessPointContributionsTargets {
         emptyList(),
         "V",
     )
+    val accessPointsPanelSetItems = GboardMethodTarget(
+        "Lcom/google/android/libraries/inputmethod/accesspoint/widget/AccessPointsPanelV2;",
+        "m",
+        listOf("Ljava/util/List;"),
+        "V",
+    )
+    val accessPointsPanelClear = GboardMethodTarget(
+        "Lcom/google/android/libraries/inputmethod/accesspoint/widget/AccessPointsPanelV2;",
+        "l",
+        emptyList(),
+        "V",
+    )
 }

@@ -1,6 +1,5 @@
 package io.github.sabopura.violatv.ads
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -248,13 +247,29 @@ val adsPatch = bytecodePatch(name = Group.ADS.patchName, description = Group.ADS
             if (slotFields["playerCustody"] != RN_CUSTODY || slotFields["edge"] != "Lcom/twitchrn/player/PlaybackEdge;") {
                 throw PatchException("the React Native player holds no custody and edge")
             }
-            fun slotMethod(name: String, parameters: List<String>) = slot.methods.singleOrNull {
+            fun optionalSlotMethod(name: String, parameters: List<String>) = slot.methods.singleOrNull {
                 it.name == name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == parameters
-            } ?: throw PatchException("the React Native player has no $name")
+            }
+            fun slotMethod(name: String, parameters: List<String>) = optionalSlotMethod(name, parameters)
+                ?: throw PatchException("the React Native player has no $name")
             bridge(Ext(STREAM_ADS, "playerOf"), "$RN_CUSTODY->getPlayer()$MEDIA_PLAYER")
             hook(slotMethod("routeAdCue", listOf("Ljava/lang/String;")), Hook.SkipIf(Ext(STREAM_ADS, "rnCue"), listOf(Arg.This, Arg.Param(0)), Result.Void))
-            hook(slotMethod("setStreamUrl", listOf("Ljava/lang/String;")), Hook.SkipIf(Ext(STREAM_ADS, "rnLoading"), listOf(Arg.This, Arg.Param(0)), Result.Void))
+            // setStreamUrl can keep an existing stream even after its token changes. startSource also sees
+            // the receiving slot's player after a feed handoff, before Twitch reveals its surface.
+            val source = optionalSlotMethod("startSource", listOf("Ljava/lang/String;"))
+            val loader = if (source != null) Ext(STREAM_ADS, "rnStarting") else Ext(STREAM_ADS, "rnLoading")
+            hook(source ?: slotMethod("setStreamUrl", listOf("Ljava/lang/String;")),
+                Hook.SkipIf(loader, listOf(Arg.This, Arg.Param(0)), Result.Void))
             hook(slotMethod("release", listOf()), Hook.SkipIf(Ext(STREAM_ADS, "loading"), listOf(Arg.This), Result.Void))
+            part("player_handoff") {
+                val edge = "Lcom/twitchrn/player/PlaybackEdge;"
+                val edgeArgs = listOf(edge, "Lcom/twitchrn/player/PlayerEventSink;")
+                val connect = optionalSlotMethod("connectEdge", edgeArgs) ?: slotMethod("attach", edgeArgs)
+                hook(connect, Hook.SkipIf(Ext(STREAM_ADS, "rnAttached"), listOf(Arg.This, Arg.Param(0)), Result.Void))
+                optionalSlotMethod("disconnectEdge", listOf(edge))?.let {
+                    hook(it, Hook.SkipIf(Ext(STREAM_ADS, "rnDetached"), listOf(Arg.This, Arg.Param(0)), Result.Void))
+                }
+            }
             part("warm_preload") {
                 if (slotFields["ownsAdState"] != "Z" ||
                     slotFields["lastSourceFence"] != "Ljava/lang/Runnable;" ||
@@ -303,6 +318,7 @@ val adsPatch = bytecodePatch(name = Group.ADS.patchName, description = Group.ADS
         }
 
         applyFeature(Registry.playlistProxy) {
+            usesSharedHooks(Registry.stitchedAds.id)
             // Every player's playlist fetch (Android, React Native, preloads) goes through IVS's network client,
             // which reads the request's address once.
             val execute = mutableClassDefBy(IVS_CLIENT).methods.singleOrNull {

@@ -1,4 +1,40 @@
-# MaterialTidal v0.7.0
+# Changelog
+
+## v0.7.1
+
+A polish and navigation update introducing the **Compact scrolling dock**, **Google Sans Rounded** as the new default font, **Material 3 Expressive switches & settings screens**, and smoother physics across the player, queue, and bottom sheets.
+
+### ✨ What's New
+
+#### 🧭 Compact scrolling dock *(Apple Music style)*
+- New **Compact scrolling dock** patch (`Navigation` category, enabled by default): when scrolling down, the mini-player smoothly morphs between the Menu and Search buttons via a shared-element overlay (`ExpressiveDockMorphOverlayView`).
+- Scroll back up or tap Menu to expand the dock again with damped spring physics and subtle haptic feedback.
+- Adds **3 new live options** in **Settings → MaterialTidal → Navigation & Gestures** (now **99 total options** across **23 patches**): toggle scroll docking, haptic feedback, and scroll sensitivity (`Responsive` / `Balanced` / `Calm`).
+
+#### 🔤 Google Sans Rounded as Default Font
+- Bundles **Google Sans Rounded** (variable `.ttf`, SIL Open Font License 1.1) directly in the extension and sets it as the new default font across both Compose and Android Views.
+- You can still switch anytime to your system font, Roboto, Serif, Monospace, TIDAL's original Nationale, or a custom `.ttf`/`.otf` file in **Settings → MaterialTidal → Typography**.
+
+#### 🎛️ Material 3 Expressive Settings, Quality Selector & Switches
+- Upgrades TIDAL's Compose **Settings screen**, **Quality selector bottom sheet**, and **WaveSwitch** toggles to full M3 Expressive styling with grouped cards, updated row spacing/dividers, and checked thumb checkmarks (`M3SwitchThumbCheckAdapter`).
+- Extends **M3 bottom sheets & menus** with improved rounded surfaces, insets, and theming consistency across dialogs and sheets.
+
+#### 🎨 Pull-to-Refresh & Loading Indicator Theming
+- Square Market's `MarketPullRefreshIndicator` and `CircularProgressIndicator` now adopt dynamic Monet `primaryContainer` / `onPrimaryContainer` colors instead of hard-coded black surfaces.
+
+#### ⏱️ Track Row Durations & Smoother Motion
+- Adds subtle theme-tinted **track duration labels** next to the options button on phone media pages (`TrackRowDurationHelper`).
+- Adds velocity-preserving **analytic spring animations** (`MotionSpring`) for smoother sheet and pull-to-dismiss settling in the full player and Play Queue.
+
+### 🔧 Improvements & Fixes
+- **Navbar & Mini-Player:** Major layout, transition, and progressive blur refinements in `ExpressiveNavbarView`, `ExpressiveMiniPlayerView`, and `ExpressiveMiniPlayerExpandOverlayView`.
+- **Play Queue:** Pull-to-dismiss gesture support on both the queue and suggestions lists, plus cleaner row layout handling for extra/AI badges.
+- **Search & Subpages:** Refined spacing, colors, and contrast in `ExpressiveSearchStyler`, `ExpressiveSubpageStyler`, and `ExpressiveDynamicPageController`.
+- **Blur & Color Engine:** Updated `ExpressiveBlurKit`, `ExpressiveLoadingIndicatorDrawable`, and `MaterialYouColorEngine` for more consistent Light/Dark contrast.
+- **Settings Reload UX:** Fixed reload-level state reset when applying changes from `PatchSettingsBottomSheet`.
+- **User-Agent:** Bumped Last.fm & ListenBrainz client `User-Agent` to `MaterialTidal/0.7.1`.
+
+## v0.7.0
 
 A huge update adding **Jam Sessions**, **Last.fm & ListenBrainz scrobbling**, **Smart DJ (AutoMix)**, **custom fonts**, and a major polish pass across the UI.
 

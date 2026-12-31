@@ -11,7 +11,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * at its mute check and a restricted chat's at its folder check, so the log, which reads messages as their notification
  * is built, never saw either. With this switch on, the check lets both on and marks the chat quiet here, the log keeps
  * the message, and the notification manager drops a quiet chat's notification right before it would go up. Unsends
- * still go through, so the log marks them as it does in any chat.
+ * still go through. Messenger finds no notification of its own to take back for a dropped one, so the notification
+ * manager hands the log every unsend before it looks ({@link Settings#unsentNotified}, #377).
  *
  * An encrypted chat's push is gated earlier still, in Messenger's native code, which files a muted chat's message as
  * already shown before any of this runs. {@link MuteQuery} takes that gate out while the switch is on, and the push

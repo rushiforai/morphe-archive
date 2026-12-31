@@ -324,8 +324,8 @@ private class Proof(private val ownPackage: String) {
     /**
      * Whether every PackageInfo [register] can hold at [at] is Instagram's own or null, and one of
      * them is Instagram's own. A null never answers a code, so a null set where Instagram has no
-     * PackageManager doesn't make the read another app's (459's hero_sw_aac_fallback read in
-     * LX/0yiZ;->A00 on 386513438 sets its PackageInfo register to null on that path).
+     * PackageManager doesn't make the read another app's. The minSdk 26 builds' aac cache does that
+     * (LX/0upF;->A00 on 386614098, LX/0r2k;->A00 on 386614100, LX/0tfJ;->A00 on 386614048).
      */
     fun ownPackageInfo(flow: Flow, register: Int, at: Int, moves: Int): Boolean {
         val writers = flow.writers(register, at)

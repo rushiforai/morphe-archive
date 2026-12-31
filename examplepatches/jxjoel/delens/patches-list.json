@@ -1,0 +1,481 @@
+{
+  "NOTE": "Generated for Lens Enhanced using ./gradlew generatePatchesList.",
+  "version": "1.0.1",
+  "patches": [
+    {
+      "name": "AMOLED review screen",
+      "description": "Use a black background in the local review interface.",
+      "default": true,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Allow screenshots",
+      "description": "Allow screenshots and screen recording in Lens Enhanced review, its dialogs and local camera. Other apps and system policies are unchanged.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bing Visual Search",
+      "description": "Experimental Bing form upload. Open validated results in a Custom Tab.",
+      "default": true,
+      "category": "Search",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Change package name",
+      "description": "Install as DeLens alongside Lens. Use a unique package name. Untick to keep the original package and app name.",
+      "default": true,
+      "category": "General",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Unique Android application ID for DeLens. Keep it unchanged for updates.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.lensenhanced.delens",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Compact review screen",
+      "description": "Hide the introductory help and shorten local controls. Keep destination warnings.",
+      "default": true,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Lens",
+      "description": "Add Google Lens to the provider box. Only Search shares the cropped JPEG with the installed Google app. Requires a compatible image receiver.",
+      "default": true,
+      "category": "Search",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Liquid glass (translucent fallback)",
+      "description": "Adds Settings → Liquid glass. Starts on when patched. Translucent camera controls and review sheet, without live blur or refraction.",
+      "default": true,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local camera",
+      "description": "Open directly in the rear camera. Capture the preview for local cropping. Only the separate Search button sends a photo.",
+      "default": true,
+      "category": "Local tools",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Offline QR and barcode scan",
+      "description": "Automatically detect QR codes and barcodes offline in the camera and on gallery images. Results appear as a chip. Links open only after a tap.",
+      "default": true,
+      "category": "Local tools",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Offline only",
+      "description": "Remove INTERNET and all online options, including the browser shortcut. Overrides provider selections. Includes local code scanning.",
+      "default": false,
+      "category": "Advanced",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Reduce launcher telemetry",
+      "description": "Remove advertising ID and GServices permissions, measurement services and the Primes receiver. Does not change other apps.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Search provider selector",
+      "description": "Review shared or picked images full screen. Adjust the crop and choose a patched provider. Only the named Search button sends the cleaned selection.",
+      "default": true,
+      "category": "Search",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Strict privacy mode",
+      "description": "Remove stock startup, secondary activities and background components. Google photo sharing requires the separate Google Lens patch and a Search tap.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "TinEye website",
+      "description": "Open the TinEye website manually. No pixels, files or search terms are sent by the patch.",
+      "default": true,
+      "category": "Search",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Yandex Images",
+      "description": "Send the reviewed JPEG directly to Yandex. Open results in a Custom Tab.",
+      "default": true,
+      "category": "Search",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.ar.lens",
+          "name": "Google Lens",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "debacca80bc71aa7df5f0ffb769f36207ea0ae36180197b61d2667e9b98b4b8e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.18.250731009",
+              "versionCodes": {
+                "ARM64_V8A": 250731009
+              },
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": "Launcher only. Android validation pending."
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

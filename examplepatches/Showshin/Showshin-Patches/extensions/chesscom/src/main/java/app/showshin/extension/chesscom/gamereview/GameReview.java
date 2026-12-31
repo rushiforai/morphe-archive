@@ -45,7 +45,7 @@ public final class GameReview {
     private GameReview() {}
 
     /** Who reviews the next game, picked in the review chooser. */
-    public enum Mode { CHESSCOM, STOCKFISH, LAPTOP, LICHESS, CHESSIGMA }
+    public enum Mode { CHESSCOM, STOCKFISH, LAPTOP, LICHESS, CHESSIGMA, CHESSBIRD }
 
     private static final String REVIEW_HIDDEN_SOURCES = "review_hidden_sources";
 
@@ -57,6 +57,7 @@ public final class GameReview {
         if (computerReview()) list.add(Mode.LAPTOP);
         list.add(Mode.LICHESS);
         list.add(Mode.CHESSIGMA);
+        list.add(Mode.CHESSBIRD);
         return list.toArray(new Mode[0]);
     }
 
@@ -147,7 +148,7 @@ public final class GameReview {
         if (chosen == Mode.STOCKFISH && !Features.stockfishPatched()) return Mode.CHESSCOM;
         // Stockfish on the computer needs its own patch, not the phone's engine: the search runs there.
         if (chosen == Mode.LAPTOP && !computerReview()) return Mode.CHESSCOM;
-        if (chosen == Mode.CHESSIGMA) return Mode.CHESSCOM;
+        if (chosen == Mode.CHESSIGMA || chosen == Mode.CHESSBIRD) return Mode.CHESSCOM;
         return chosen;
     }
 
@@ -409,10 +410,11 @@ public final class GameReview {
         if (preferences != null) preferences.edit().putInt(REVIEW_ENGINES, engines).apply();
     }
 
-    /** The engines a review runs with now. */
+    /** The engines a review runs with now (caps Full at 4 to avoid LMK/OOM even if Lite used 5-6). */
     public static int reviewEngines(Context context) {
+        boolean lite = liteEngine();
         int chosen = reviewEnginesSetting();
-        return chosen > 0 ? chosen : FishnetSearch.defaultEngines(context, liteEngine());
+        return chosen > 0 ? Math.min(chosen, lite ? 6 : 4) : FishnetSearch.defaultEngines(context, lite);
     }
 
     public static int savedReviews() {

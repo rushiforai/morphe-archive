@@ -4999,3 +4999,33 @@ Glass	Şüşə
 Size and names	Ölçü və adlar
 Highlight	Vurğu
 Behind the bar	Panelin arxasında
+Export your account lists	Hesab siyahılarınızı ixrac edin
+Saves your reposts, likes, Favorites, comments, following and blocked accounts as CSV files in Download/Hushfeed, one per list. Nothing is removed.	Repostlarınızı, bəyənmələrinizi, Sevimlilər siyahısını, şərhlərinizi, izlədiklərinizi və bloklanmış hesabları Download/Hushfeed qovluğunda CSV faylları kimi saxlayır, hər siyahı üçün bir fayl. Heç nə silinmir.
+Pick the lists to export	İxrac ediləcək siyahıları seçin
+Export (%1$d)	İxrac et (%1$d)
+Exporting: %1$s (%2$s)	İxrac edilir: %1$s (%2$s)
+Saved to %1$s	%1$s qovluğunda saxlanıldı
+%1$s couldn't be read. Try again in a moment.	%1$s siyahısını oxumaq olmadı. Bir azdan yenidən cəhd edin.
+Only the first %1$s rows are in the file.	Faylda yalnız ilk %1$s sətir var.
+Import creators to hide	Gizlədiləcək yaradıcıları idxal edin
+Adds the accounts in a file to Creators hidden on this phone: a following or blocked list Hushfeed saved, a text file with one @username or profile link per line, or your TikTok data export in JSON format, whose block list is read. Nothing is sent to TikTok.	Fayldakı hesabları Bu telefonda gizlədilən yaradıcılar siyahısına əlavə edir: Hushfeed-in saxladığı izlədiklər və ya bloklananlar siyahısı, hər sətirdə bir @username və ya profil linki olan mətn faylı, yaxud JSON formatında TikTok məlumat ixracı (onun blok siyahısı oxunur). TikTok-a heç nə göndərilmir.
+No accounts found in that file. Choose another one.	Bu faylda hesab tapılmadı. Başqa fayl seçin.
+Creators added: %1$d. Already hidden: %2$d.	Əlavə edilən yaradıcılar: %1$d. Artıq gizlədilib: %2$d.
+The list is full, so %1$d weren't added.	Siyahı doludur, ona görə %1$d əlavə edilmədi.
+Reading the file	Fayl oxunur
+# context: Backup and restore page: title of the switch that gives the signed-in TikTok account (its @handle) its own copy of Hushfeed's settings
+Separate settings for @%1$s	@%1$s üçün ayrıca ayarlar
+# context: The same switch's title when the account's handle can't be read
+Separate settings for this account	Bu hesab üçün ayrıca ayarlar
+# context: That switch's description. The shared settings are the ones every account without its own uses
+Keeps a copy of Hushfeed's settings just for this account, starting from what's set now. Other accounts keep the shared settings.	Hushfeed ayarlarının bir nüsxəsini yalnız bu hesab üçün saxlayır, indiki ayarlardan başlayaraq. Digər hesablar ümumi ayarlardan istifadə edir.
+# context: That switch's description while it's greyed out because nobody is signed in to TikTok
+Sign in to TikTok to give an account its own settings.	Hesaba öz ayarlarını vermək üçün TikTok-a daxil olun.
+# context: Banner when turning that switch on or off couldn't be saved
+Couldn't save this account's settings. Try again.	Bu hesabın ayarlarını saxlamaq alınmadı. Yenidən cəhd edin.
+# context: The green restart button at the bottom of a settings page, when the restart loads that account's own settings
+Restart to use @%1$s's settings	@%1$s ayarlarından istifadə etmək üçün yenidən başladın
+# context: The same button when the account's handle can't be read
+Restart to use this account's settings	Bu hesabın ayarlarından istifadə etmək üçün yenidən başladın
+# context: The same button when the restart loads the shared settings
+Restart to use the shared settings	Ümumi ayarlardan istifadə etmək üçün yenidən başladın

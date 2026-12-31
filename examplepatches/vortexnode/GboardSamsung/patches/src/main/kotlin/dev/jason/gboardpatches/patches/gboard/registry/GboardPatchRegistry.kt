@@ -38,6 +38,7 @@ import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomT
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeManifestPatch
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeOfficialImportPatch
+import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardAmoledBlackFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.websearch.gboardFloatingWebSearchFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.websearch.gboardFloatingWebSearchManifestPatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardDeviceIntelligenceFeatureMarkerPatch
@@ -374,6 +375,7 @@ val gboardTextShortcutsPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardTextShortcutsFeatureMarkerPatch,
         gboardToolbarRoundChipsSoftKeyPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 
@@ -408,6 +410,7 @@ val gboardKeyEffectsPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardKeyEffectsFeatureMarkerPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 
@@ -424,6 +427,7 @@ val gboardCustomSoundsPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardCustomSoundsFeatureMarkerPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 
@@ -440,6 +444,7 @@ val gboardTypingStatsPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardTypingStatsFeatureMarkerPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 
@@ -456,6 +461,7 @@ val gboardAutofillToolbarButtonPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardAutofillToolbarFeatureMarkerPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 
@@ -472,6 +478,7 @@ val gboardWhatsAppEnterKeyPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardWhatsAppEnterFeatureMarkerPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 
@@ -488,6 +495,7 @@ val gboardCircleToSearchEnterKeyPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardCircleToSearchEnterFeatureMarkerPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 
@@ -647,6 +655,23 @@ val gboardFrostedGlassPatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
+val gboardAmoledBlackPatch = gboardPublicResourcePatch(
+    featureId = "amoled_black",
+    name = "AMOLED Black",
+    description = "Turn Gboard's dark dynamic theme into pure AMOLED black (#000000) without enabling blur or glass effects.\n" +
+        "Превращает тёмную динамическую тему Gboard в чисто чёрную AMOLED (#000000) без размытия и стекла.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardAmoledBlackFeatureMarkerPatch,
+        gboardFrostedGlassLifecyclePatch,
+    )
+}
+
+@Suppress("unused")
 val gboardAccessPointCountPatch = gboardPublicResourcePatch(
     featureId = "access_point_count",
     name = "Top Toolbar Item Count",
@@ -660,22 +685,6 @@ val gboardAccessPointCountPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardAccessPointCountFeatureMarkerPatch,
         gboardAccessPointCountFlagValuePatch,
-    )
-}
-
-@Suppress("unused")
-val gboardDisableGifsStickersPatch = gboardPublicResourcePatch(
-    featureId = "disable_gifs_stickers",
-    name = "Disable GIFs & Stickers",
-    description = "Hide GIF and sticker buttons, tabs, and suggestions, and block them from loading.\n" +
-        "Скрывает кнопки, вкладки и подсказки GIF и стикеров и запрещает их загрузку.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardDisableGifsStickersFeatureMarkerPatch,
     )
 }
 
@@ -767,9 +776,9 @@ val gboardBackupRestorePatch = gboardPublicResourcePatch(
 @Suppress("unused")
 val gboardSymbolsFooterOrderPatch = gboardPublicResourcePatch(
     featureId = "emojis_stickers_gifs_tab_order",
-    name = "Emojis, stickers & GIFs Tab Order",
-    description = "Customize the bottom tab order in Gboard's Emojis, stickers & GIFs panel with drag-and-drop reordering.\n" +
-        "Позволяет менять порядок нижних вкладок панели эмодзи, стикеров и GIF перетаскиванием.",
+    name = "Emojis, stickers & GIFs Panel",
+    description = "Reorder or hide bottom tabs in the Emojis, stickers & GIFs panel, and optionally block loading, buttons, and suggestions for hidden GIFs or stickers.\n" +
+        "Порядок и скрытие нижних вкладок панели эмодзи, стикеров и GIF, а также блокировка загрузки, кнопок и подсказок для скрытых GIF и стикеров.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -777,7 +786,7 @@ val gboardSymbolsFooterOrderPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardSymbolFooterOrderFeatureMarkerPatch,
-        gboardSymbolFooterOrderBytecodePatch
+        gboardDisableGifsStickersFeatureMarkerPatch,
     )
 }
 
@@ -1077,11 +1086,11 @@ object GboardPublishedPatchCatalog {
         gboardSplitKeyboardPatch,
         gboardRoundedKeyboardPanelPatch,
         gboardFrostedGlassPatch,
+        gboardAmoledBlackPatch,
         gboardLiquidGlassPatch,
         gboardSecondToolbarRowPatch,
         gboardAccessPointCountPatch,
         gboardCloseProactiveSuggestionsPatch,
-        gboardDisableGifsStickersPatch,
         gboardCustomThemePatch,
         gboardCustomSymbolsPatch,
         gboardBackupRestorePatch,

@@ -6,6 +6,10 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.AccessFlags
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import io.github.sabopura.violatv.hooks.Ledger
@@ -53,29 +57,45 @@ fun BytecodePatchContext.find(target: Target): Match {
 /** How many methods [target] matches here. Used by fpscan; patches use [find]. */
 fun BytecodePatchContext.count(target: Target): Int = matches(target).size.also { target.fingerprint.clearMatch() }
 
-/**
- * The method Twitch always calls on the same object right after [call]: in every Twitch method that
- * calls [call], the next call on [call]'s class taking nothing and returning nothing. Throws unless
- * there is such a caller and all of them agree.
- */
-fun BytecodePatchContext.callAfter(call: MethodReference): MethodReference {
-    val same = { r: MethodReference? ->
-        r != null && r.definingClass == call.definingClass && r.name == call.name && r.parameterTypes.isEmpty() && r.returnType == call.returnType
-    }
-    val callers = Fingerprint(custom = { method, _ ->
-        inTwitch(method.definingClass) && method.implementation?.instructions?.any { same((it as? ReferenceInstruction)?.reference as? MethodReference) } == true
+/** Resolve the continuation separately for every routing site. Looking past a return can pick up
+ * a second call to route in the next arm of the same callback. */
+fun BytecodePatchContext.afterRouting(route: MethodReference): MethodReference? {
+    val callers = Fingerprint(custom = { method, _ -> callsRoute(method, route) })
+    return routingContinuation(route, callers.matchAllOrNull().orEmpty().map {
+        it.originalMethod.implementation!!.instructions.toList()
     })
-    val next = callers.matchAllOrNull().orEmpty().flatMap { match ->
-        val instructions = match.originalMethod.implementation!!.instructions.toList()
-        instructions.indices.filter { same((instructions[it] as? ReferenceInstruction)?.reference as? MethodReference) }.map { at ->
-            instructions.drop(at + 1).asSequence()
-                .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-                .firstOrNull { it.definingClass == call.definingClass && it.parameterTypes.isEmpty() && it.returnType == "V" }
+}
+
+internal fun callsRoute(method: Method, route: MethodReference): Boolean =
+    inTwitch(method.definingClass) && method.implementation?.instructions?.any {
+        (it as? ReferenceInstruction)?.reference == route
+    } == true
+
+internal fun routingContinuation(route: MethodReference, callers: List<List<Instruction>>): MethodReference? {
+    val sites = callers.flatMap { code ->
+        code.indices.filter { (code[it] as? ReferenceInstruction)?.reference == route }.map { at ->
+            val call = code[at] as? FiveRegisterInstruction
+            val next = code.getOrNull(at + 1) as? FiveRegisterInstruction
+            val target = (next as? ReferenceInstruction)?.reference as? MethodReference
+            if (call?.opcode != Opcode.INVOKE_VIRTUAL || next?.opcode != Opcode.INVOKE_VIRTUAL ||
+                call.registerC != next.registerC || target == null || target.definingClass != route.definingClass ||
+                target.parameterTypes.isNotEmpty() || target == route
+            ) throw PatchException("unexpected call after routing")
+            when {
+                target.returnType == "V" -> target
+                // 30.3–32.1: both callbacks record page_loaded_landing inline, then return.
+                // Leave that bookkeeping in Twitch's callback. Only routing needs a fallback.
+                target.returnType.startsWith("L") && code.asSequence().drop(at + 1).take(11).map { it.opcode }.toList() == listOf(
+                    Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.IGET_OBJECT, Opcode.SGET_OBJECT,
+                    Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.INVOKE_VIRTUAL, Opcode.IPUT_BOOLEAN,
+                    Opcode.SGET_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_OBJECT,
+                ) && code.any { (it as? ReferenceInstruction)?.reference.toString() == "page_loaded_landing" } -> null
+                else -> throw PatchException("unknown routing continuation")
+            }
         }
-    }
-    val found = next.map { it?.let { r -> "${r.definingClass}->${r.name}()V" } }.distinct()
-    if (found.size != 1 || found.single() == null) throw PatchException("no single call after ${call.name}: $found")
-    return next.first()!!
+    }.distinct()
+    if (sites.size != 1) throw PatchException("no single routing continuation: $sites")
+    return sites.single()
 }
 
 /** The patchable method [reference] names. */

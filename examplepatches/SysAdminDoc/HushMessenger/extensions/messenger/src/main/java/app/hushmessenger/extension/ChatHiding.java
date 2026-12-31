@@ -60,8 +60,15 @@ public final class ChatHiding {
         noAccountUntil = 0;
     }
 
-    /** The patched items read hands over its supplier and the chats its filters kept, and walks what comes back. */
+    /**
+     * The patched items read hands over its supplier and the chats its filters kept, and walks what comes back. Mark all
+     * as read (#433) keeps what the list ends up showing, so a long press on Chats marks the chats on screen.
+     */
     public static Object inboxRows(Object supplier, Object rows) {
+        return MarkAllRead.listed(shownRows(supplier, rows));
+    }
+
+    private static Object shownRows(Object supplier, Object rows) {
         try {
             Route target = route();
             if (target == null || supplier == null || !(rows instanceof List)) return rows;
@@ -95,7 +102,7 @@ public final class ChatHiding {
     }
 
     /**
-     * The chat menu's finished rows, which also carry Chat folders' Add to folder, Special contacts' Track this person, Remove contact and the Message log row. Messenger pads the list with
+     * The chat menu's finished rows, which also carry Chat folders' Add to folder, Chat tags' Tags, Special contacts' Track this person, Remove contact and the Message log row. Messenger pads the list with
      * empty slots up to the count it expected, but its menu reads every entry and usually gets a full list, so each row
      * takes the first empty slot when there is one and goes on the end otherwise.
      */
@@ -127,6 +134,7 @@ public final class ChatHiding {
             }
         }
         ChatFolders.menuRow(target, summary, rows);
+        ChatTags.menuRow(target, rows);
         ChatLock.menuRow(target, summary, rows);
         SpecialContacts.menuRow(target, summary, rows);
         RemoveContact.chatMenuRow(target, menu, summary, rows);
@@ -134,6 +142,7 @@ public final class ChatHiding {
         PreviewTaps.menuRow(target, rows);
         ScheduledMessages.menuRow(target, rows);
         ChatExport.menuRow(target, rows);
+        CallRecordingLists.menuRow(target, summary, rows);
     }
 
     /** A row of ours in the first empty slot, or on the end of a full menu. */
@@ -180,11 +189,28 @@ public final class ChatHiding {
             }
             return true;
         }
+        if (id == CallRecordingLists.ROW_ID) {
+            try {
+                Route target = route();
+                if (target != null) CallRecordingLists.menuTapped(target, menu);
+            } catch (Throwable error) {
+                Settings.hookFailed(CallRecording.KEY, "Can't open the chat's recordings", error);
+            }
+            return true;
+        }
         if (id == ChatFolders.ROW_ID) {
             try {
                 ChatFolders.menuTapped(route(), menu);
             } catch (Throwable error) {
                 Settings.hookFailed(ChatFolders.KEY, "Can't open the folders", error);
+            }
+            return true;
+        }
+        if (id == ChatTags.ROW_ID) {
+            try {
+                ChatTags.menuTapped(route(), menu);
+            } catch (Throwable error) {
+                Settings.hookFailed(ChatTags.KEY, "Can't open the tags", error);
             }
             return true;
         }
@@ -342,6 +368,12 @@ public final class ChatHiding {
         List<String> lines = new ArrayList<>();
         for (Map.Entry<String, String> chat : hidden.entrySet()) lines.add(chat.getKey() + "\t" + chat.getValue());
         Settings.preferences.edit().putString(SAVED + savedUnder, String.join("\n", lines)).apply();
+    }
+
+    /** The key of the chat a ThreadSummary is for, or null when it isn't one or this build didn't prove the route (#448). */
+    static String chatKey(Object summary) throws ReflectiveOperationException {
+        Route target = route();
+        return target != null && target.summary.isInstance(summary) ? target.key(summary) : null;
     }
 
     /** Whether this build proved the chat list's route, without which no chat list read reaches the extension. */

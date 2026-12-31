@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
  */
 public final class Settings {
     static final String FILE = "violatv_settings";
+    static final String FAVORITES = "core.favorite_settings";
     static final String PAUSED = "core.paused";
     private static volatile boolean[] enabled = Features.DEFAULT_ON.clone();
     private static volatile String[] chosen = Features.CHOICE_DEFAULT.clone();
@@ -96,23 +97,67 @@ public final class Settings {
     }
 
     /** Every setting back to its registry default, unpaused (the totals and the start's records are other files). */
-    public static synchronized void reset(Context context) {
+    public static synchronized boolean reset(Context context) {
         load(context);
-        preferences.edit().clear().commit();
+        if (!preferences.edit().clear().commit()) return false;
         readAll();
+        return true;
+    }
+
+    private static SharedPreferences.Editor edit(Context context) {
+        load(context);
+        Backup.edited();
+        return preferences.edit();
+    }
+
+    /** A missing value means the starter set; an empty one means the viewer removed every shortcut. */
+    public static synchronized java.util.List<Integer> favorites(Context context) {
+        String stored = text(stored(context), FAVORITES, null);
+        if (stored != null) return decodeFavorites(stored);
+        return new java.util.ArrayList<>(Arrays.asList(Features.PLAYBACK_DEFAULT_QUALITY, Features.PLAYBACK_BACKGROUND_AUDIO,
+                Features.INTERFACE_CLEAR_STAGE, Features.PLAYBACK_GESTURES, Features.CHAT_LOOK, Features.INTERFACE_NOCTURNE));
+    }
+
+    static java.util.List<Integer> decodeFavorites(String value) {
+        java.util.List<Integer> order = new java.util.ArrayList<>();
+        java.util.List<String> keys = Arrays.asList(Features.KEYS);
+        for (String key : value.split(",")) {
+            int id = keys.indexOf(key);
+            if (id >= 0 && Features.SWITCH[id] && !order.contains(id)) order.add(id);
+        }
+        return order;
+    }
+
+    static String encodeFavorites(java.util.List<Integer> order) {
+        StringBuilder encoded = new StringBuilder();
+        for (int feature : order) {
+            if (encoded.length() > 0) encoded.append(',');
+            encoded.append(Features.KEYS[feature]);
+        }
+        return encoded.toString();
+    }
+
+    public static synchronized void resetFavorites(Context context) {
+        edit(context).remove(FAVORITES).apply();
+    }
+
+    public static synchronized void saveFavorites(Context context, java.util.List<Integer> order) {
+        edit(context).putString(FAVORITES, encodeFavorites(order)).apply();
     }
 
     /** Pauses ViolaTV or carries on; hooks see it at once (a feature that works from the start needs a restart). */
     public static synchronized void pause(Context context, boolean on) {
-        load(context);
-        preferences.edit().putBoolean(PAUSED, on).apply();
+        edit(context).putBoolean(PAUSED, on).apply();
         paused = on;
     }
 
     /** Saves a switch from the settings screen; hooks see it at once. */
     public static synchronized void set(Context context, int feature, boolean on) {
-        load(context);
-        preferences.edit().putBoolean(Features.KEYS[feature], on).apply();
+        saveSwitch(edit(context), feature, on);
+    }
+
+    private static void saveSwitch(SharedPreferences.Editor changes, int feature, boolean on) {
+        changes.putBoolean(Features.KEYS[feature], on).apply();
         boolean[] next = enabled.clone();
         next[feature] = on;
         enabled = next;
@@ -120,8 +165,7 @@ public final class Settings {
 
     /** Saves a choice from the settings screen; hooks see it at once. */
     public static synchronized void choose(Context context, int choice, String value) {
-        load(context);
-        preferences.edit().putString(Features.CHOICE_KEYS[choice], value).apply();
+        edit(context).putString(Features.CHOICE_KEYS[choice], value).apply();
         String[] next = chosen.clone();
         next[choice] = value;
         chosen = next;
@@ -129,18 +173,23 @@ public final class Settings {
 
     /** Saves a check from the settings screen; hooks see it at once. */
     public static synchronized void tick(Context context, int check, boolean on) {
-        load(context);
-        preferences.edit().putBoolean(Features.CHECK_KEYS[check], on).apply();
+        edit(context).putBoolean(Features.CHECK_KEYS[check], on).apply();
         boolean[] next = checked.clone();
         next[check] = on;
         checked = next;
     }
 
     /** Saves a list from the settings screen, one entry per line of [text]; hooks see it at once. */
-    public static synchronized void keep(Context context, int list, String text) {
-        load(context);
+    public static void keep(Context context, int list, String text) {
+        keep(context, list, text, -1);
+    }
+
+    /** Commit the menu choice and any newly enabled prerequisite together. */
+    public static synchronized void keep(Context context, int list, String text, int enable) {
         String[] words = split(text);
-        preferences.edit().putString(Features.LIST_KEYS[list], String.join("\n", words)).apply();
+        SharedPreferences.Editor changes = edit(context).putString(Features.LIST_KEYS[list], String.join("\n", words));
+        if (enable >= 0) saveSwitch(changes, enable, true);
+        else changes.apply();
         String[][] next = lists.clone();
         next[list] = words;
         lists = next;

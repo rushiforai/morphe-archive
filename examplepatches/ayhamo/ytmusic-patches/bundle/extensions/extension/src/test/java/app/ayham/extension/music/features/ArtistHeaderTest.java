@@ -5,9 +5,40 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.io.File;
+import java.io.IOException;
 
 public class ArtistHeaderTest {
+    @Rule
+    public TemporaryFolder tmp = new TemporaryFolder();
+
+    private File file(String name, long ageMs) throws IOException {
+        File f = tmp.newFile(name);
+        assertTrue(f.setLastModified(System.currentTimeMillis() - ageMs));
+        return f;
+    }
+
+    @Test
+    public void theTwentyNewestImagesAreKept() throws IOException {
+        File[] images = new File[22];
+        // (not in the order of their names)
+        for (int i = 0; i < images.length; i++) images[i] = file((i * 7 % 22) + ".img", (i + 1) * 60_000L);
+        ArtistHeader.trimImages(tmp.getRoot());
+        for (int i = 0; i < images.length; i++) assertEquals("image " + i, i < 20, images[i].exists());
+    }
+
+    @Test
+    public void onlyAnAbandonedDownloadIsDropped() throws IOException {
+        File old = file("a.img.1.part", 2 * 3_600_000L), running = file("b.img.2.part", 60_000L);
+        ArtistHeader.trimImages(tmp.getRoot());
+        assertFalse(old.exists());
+        assertTrue(running.exists());
+    }
+
     @Test
     public void theNameComesFromTheSubscribeButton() {
         assertEquals("Lady Gaga", ArtistHeader.nameFrom("Subscribe to Lady Gaga. 30.9 million"));

@@ -328,6 +328,8 @@ Only reels from accounts I follow	Только Reels от аккаунтов, н
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	На вкладке Reels остаются только ролики людей и Страниц, на которые вы подписаны, начиная со следующей порции, которую загрузит Facebook. Вкладка может заполняться дольше. По умолчанию выключено.
 Filters ran out of reels, so these aren't filtered.	Фильтрам не хватило роликов, эти не фильтруются.
 Home ends here. Suggested posts past it are hidden.	Главная заканчивается здесь. Рекомендации скрыты.
+Home ends here. Posts past it are ones you've seen.	Главная заканчивается здесь. Дальнейшие публикации вы уже видели.
+Home ends here. Suggested and seen posts past it are hidden.	Главная заканчивается здесь. Рекомендации и просмотренные публикации скрыты.
 Download quality	Качество скачивания
 Choose quality on each save	Выбирать качество при каждом сохранении
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Кнопка «Скачать» у Reels и «Скачать на телефон» у видео сначала показывают варианты качества, и сохраняется выбранный. Качество скачивания остаётся прежним.
@@ -504,6 +506,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	Порядок комментариев по умолчанию
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	Использовать порядок, выбранный ниже. Выбор для отдельной публикации действует до перезапуска. Ссылки на комментарии сохраняют порядок Facebook.
+Comment order in post menus	Порядок комментариев в меню публикаций
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	Добавляет «Порядок комментариев» в меню с тремя точками у публикации, для аккаунтов, у которых в комментариях нет выбора порядка. Выбранный там порядок сохраняется для комментариев этой публикации до перезапуска.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Скрывать сводки комментариев от Meta AI
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row
@@ -2862,6 +2866,8 @@ Block button on reaction lists	Кнопка блокировки в списка
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	В списке людей, отреагировавших на публикацию, кнопка в каждой строке, например «Добавить в друзья» или «Написать», заменяется кнопкой «Заблокировать». Одно нажатие открывает экран блокировки Facebook.
 Hold a profile picture to see it bigger	Удерживайте фото профиля, чтобы увидеть его крупнее
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	В списке людей, отреагировавших на публикацию, удерживайте фото человека, чтобы увидеть его крупно. Нажатие или «Назад» закрывает его, а обычное нажатие по-прежнему открывает профиль. Пока это включено, список загружает фото побольше.
+Open the picture with a tap	Открывать фото касанием
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Если включено «Удерживайте фото профиля, чтобы увидеть его крупнее», одно касание фото человека тоже открывает его крупно. Касание имени или другого места в строке по-прежнему открывает профиль.
 Couldn't open Block for this person.	Не открылось «Заблокировать» для этого человека.
 this person	этого человека
 Most viewed on profile Reels	Самые просматриваемые Reels в профиле
@@ -4202,3 +4208,14 @@ Reaction face size	Размер значков реакций
 How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Насколько большие значки реакций под публикациями, вверху комментариев и на комментариях, в процентах от размера Facebook, от %1$s до %2$s. Оставьте поле пустым для %3$s. Изменение видно на публикациях, показанных после него.
 Reaction faces show at %1$s percent of Facebook's size.	Значки реакций показываются в %1$s процентах от размера Facebook.
 Full-screen videos and reels lose the count under their Like icon too.	Полноэкранные видео и Reels тоже теряют число под значком «Нравится».
+Mark as read	Отметить как прочитанное
+Marked as read. Home won't show it again.	Отмечено как прочитанное. Главная больше это не покажет.
+Show seen posts until Facebook restarts	Показывать просмотренные публикации до перезапуска Facebook
+Seen posts are hidden again.	Просмотренные публикации снова скрыты.
+Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Просмотренные публикации показываются на Главной до перезапуска Facebook. Потяните Главную вниз, чтобы загрузить их.
+Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	Пока возвращает просмотренные публикации на Главную. Переключатель и список остаются как есть.
+Push notifications need %1$s	Для push-уведомлений нужен %1$s
+This phone doesn't have it. Install it, then restart Facebook.	На этом телефоне его нет. Установите его, затем перезапустите Facebook.
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	На этом телефоне вместо него %1$s. Установите указанный выше или пропатчите Facebook заново, выбрав %1$s в %2$s.
+Ambient mode behind reels	Фоновый режим за Reels
+The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Чёрные полосы вокруг Reels или полноэкранного видео, которое не заполняет экран, показывают вместо этого мягкую затемнённую копию его цветов. Картинка остаётся целиком.

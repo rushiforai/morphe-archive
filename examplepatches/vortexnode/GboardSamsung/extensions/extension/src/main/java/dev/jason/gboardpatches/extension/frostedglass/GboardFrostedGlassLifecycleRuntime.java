@@ -39,6 +39,12 @@ public final class GboardFrostedGlassLifecycleRuntime {
             dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsRuntime
                     .onWindowHidden();
         } catch (Throwable ignored) { /* Never affect hiding the IME. */ }
+        if (receiver instanceof android.content.Context ctx) {
+            try {
+                dev.jason.gboardpatches.extension.backuprestore.GboardAutoBackupManager
+                        .maybeRunScheduledBackup(ctx);
+            } catch (Throwable ignored) { /* Never affect hiding the IME. */ }
+        }
         if (!supported()) return;
         try {
             GboardFrostedGlassRuntime.onWindowHidden(receiver);

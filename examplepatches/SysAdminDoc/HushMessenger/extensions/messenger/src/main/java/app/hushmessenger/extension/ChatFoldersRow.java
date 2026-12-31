@@ -127,6 +127,8 @@ final class ChatFoldersRow {
             for (ChatFolders.Folder known : ChatFolders.folders()) {
                 if (known.id.equals(folder)) return page.text.get("chat_folders_showing", known.name);
             }
+            ChatTags.Tag tag = ChatTags.folder(folder);
+            if (tag != null) return page.text.get("chat_folders_showing", tag.name);
         }
         return page.text.get("chat_folders_showing_all");
     }
@@ -277,6 +279,11 @@ final class ChatFoldersRow {
         for (ChatFolders.Folder folder : ChatFolders.folders()) {
             Button button = choice(sheet, folder.id, folder.name, folder.id.equals(shown));
             ui.add(sheet.body, button, 8);
+        }
+        // Chat tags' Tags work as folders (#448): each tag after the folders, as a folder of the chats with it.
+        for (ChatTags.Tag tag : ChatTags.folders()) {
+            String id = ChatTags.FOLDER_PREFIX + tag.id;
+            ui.add(sheet.body, choice(sheet, id, tag.name, id.equals(shown)), 8);
         }
         Button settings = ui.button(text.get("chat_folders_settings"));
         settings.setTag("chat_folders_settings");

@@ -102,6 +102,10 @@ public class OpenedMarkTest {
             if (directWorks) direct.add(request);
             return directWorks;
         }
+
+        @Override public long[] place(Object message) {
+            return new long[] {0, ((Message) message).dialog, ((Message) message).id};
+        }
     }
 
     /** The connection: every request passes Ghost mode's gate the way ConnectionsManager's send does. */
@@ -129,6 +133,8 @@ public class OpenedMarkTest {
 
     private static final OpenedMark.Telegram TELEGRAM = OpenedMark.telegram;
     private static final GhostMode.Requests REQUESTS = GhostMode.requests;
+    private static final ReadReceipt.Telegram READS = ReadReceipt.telegram;
+    private static final KeepTimedMedia.Telegram TIMED = KeepTimedMedia.telegram;
 
     private Context context;
     private Fake fake;
@@ -150,7 +156,10 @@ public class OpenedMarkTest {
         OpenedMark.telegram = TELEGRAM;
         OpenedMark.forgetSent();
         GhostMode.requests = REQUESTS;
+        ReadReceipt.telegram = READS;
+        KeepTimedMedia.telegram = TIMED;
         Settings.KEEP_TIMED_MEDIA.resetToDefault();
+        Settings.KEEP_TIMED_OPENED.resetToDefault();
         Settings.GHOST_MODE.resetToDefault();
         Settings.GHOST_READS.resetToDefault();
         GhostMode.forgetHeld();
@@ -263,5 +272,54 @@ public class OpenedMarkTest {
         idle();
         assertEquals(1, wire.out.size());
         assertEquals(Collections.singletonList(21), ids(wire.out.get(0)));
+    }
+
+    @Test public void openingKeptMediaMarksItOpenedOnlyWithTheSwitchOnAndWhileReadsGoOut() {
+        // #82: Keep view-once and timed media holds the timer back where the media opens.
+        KeepTimedMedia.telegram = new KeepTimedMedia.Telegram() {
+            @Override public boolean receivedTimedMedia(Object message) { return ((Message) message).timed; }
+            @Override public boolean secretChat(Object message) { return false; }
+            @Override public boolean secretDialog(long dialogId) { return false; }
+        };
+        Message message = timed(PERSON, 30);
+        assertTrue(KeepTimedMedia.hold(message));
+        assertTrue("off by default the sender isn't told", fake.direct.isEmpty());
+
+        Settings.KEEP_TIMED_OPENED.save(true);
+        Settings.GHOST_MODE.save(true);
+        assertTrue(KeepTimedMedia.hold(message));
+        assertTrue("Ghost mode keeps reads back, so the mark stays too", fake.direct.isEmpty());
+        assertTrue(String.join("\n", HookStatus.report()).contains("opened marks kept back with read receipts"));
+
+        Settings.GHOST_MODE.save(false);
+        assertTrue("the copy here stays", KeepTimedMedia.hold(message));
+        assertEquals(1, fake.direct.size());
+        assertEquals(Collections.singletonList(30), ids(fake.direct.get(0)));
+        assertTrue(KeepTimedMedia.hold(message));
+        assertEquals("once per message", 1, fake.direct.size());
+        assertFalse("Mark as opened has nothing left to do", OpenedMark.offered(message));
+        assertFalse(KeepTimedMedia.hold(new Message(31, PERSON, false)));
+        assertEquals("media with no timer goes Telegram's way", 1, fake.direct.size());
+    }
+
+    @Test public void markAsOpenedSendsTheReadReceiptTooWhileGhostModeKeepsItBack() {
+        ReadReceipt.telegram = new ReadReceiptTest.Fake();
+        Settings.GHOST_MODE.save(true);
+        OpenedMark.mark(context, timed(PERSON, 33));
+        idle();
+        assertEquals("off, only the opened mark", 1, wire.out.size());
+
+        Settings.KEEP_TIMED_OPENED.save(true);
+        OpenedMark.mark(context, timed(PERSON, 34));
+        idle();
+        assertEquals(3, wire.out.size());
+        assertEquals(Collections.singletonList(34), ids(wire.out.get(1)));
+        assertEquals("the read up to that message", 34, ((TLRPC.TL_messages_readHistory) wire.out.get(2)).max_id);
+        assertEquals("Marked as opened.", ShadowToast.getTextOfLatestToast());
+
+        Settings.GHOST_MODE.save(false);
+        OpenedMark.mark(context, timed(PERSON, 35));
+        idle();
+        assertEquals("the read already went out with the chat", 4, wire.out.size());
     }
 }

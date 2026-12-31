@@ -271,6 +271,18 @@ public final class ZVault {
         }
     }
 
+    /** Whether the vault has a copy, so Zalo's large file rule of My Documents must not hide the file. */
+    public static boolean isKept(Object message) {
+        try {
+            if (message == null || !VaultServices.active()) return false;
+            Media media = describe(message);
+            return media != null && isMediaType(media.type) && VaultServices.isVaulted(media.owner, media.gid);
+        } catch (RuntimeException | LinkageError failure) {
+            hookFailed("large file hook failed", failure);
+            return false;
+        }
+    }
+
     /**
      * Replaces zCloud's own call of the age-based rolled test (ZaloPhoto album thumbnails), so
      * zCloud always sees Zalo's real answer and behaves exactly as without ZVault.

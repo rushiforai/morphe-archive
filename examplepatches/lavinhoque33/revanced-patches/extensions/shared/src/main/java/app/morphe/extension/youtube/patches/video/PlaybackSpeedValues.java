@@ -19,7 +19,7 @@ public final class PlaybackSpeedValues {
 
     /** Keep the fractional digit on whole speeds without rounding custom presets to the slider grid. */
     public static String overlayLabel(float rate) {
-        return Float.toString(rate) + 'x';
+        return Float.toString(rate);
     }
 
     public static boolean isPlayable(float rate) {

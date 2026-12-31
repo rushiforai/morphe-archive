@@ -12,6 +12,9 @@ import { hexHue } from "./stories/misc.js";
 setInApp(typeof window.MorpheApp !== "undefined"); // env.js
 let LIVE = { values: {}, version: "" };
 if (INAPP) {
+  // The menu stands from the start (until app-post.js tells the app it is ready). This class takes it from 95% of its size to all of
+  // it: grown there, it stayed drawn at 95% for 0.15 s after the app showed the page, its texts 1 px off (Dec 30).
+  const menu = document.getElementById("picker"); if (menu) menu.style.transition = "none";
   document.documentElement.classList.add("inapp");
   // The editor's flight recorder (the main menu still flashed on the phone after a fix that
   // passed every check in a desktop browser, so the cause is something only the phone has, and it has to be

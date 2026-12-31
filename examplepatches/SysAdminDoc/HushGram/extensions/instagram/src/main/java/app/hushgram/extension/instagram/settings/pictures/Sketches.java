@@ -149,6 +149,11 @@ public final class Sketches {
         choice("hushgram_ios_shared_post_name_size_percent", Sketches::sharedPostNameSize,
                 () -> percent(50), () -> percent(150));
         toggle("hushgram_story_highlight_cover", Sketches::storyHighlightCover);
+        toggle("hushgram_story_song_save", Sketches::storySongSave);
+        // Notifications.
+        toggle("hushgram_clear_notifications", Sketches::clearAllNotifications);
+        // Messages.
+        toggle("hushgram_voice_changer", Sketches::voiceChanger);
         // Profiles.
         toggle("hushgram_likes_shortcut", Sketches::likesShortcut);
         toggle("hushgram_liked_feed", Sketches::likedFeed);
@@ -163,6 +168,7 @@ public final class Sketches {
         choice("hushgram_reel_caption_lines", ReelSketches::reelCaptionLines,
                 () -> L10n.t("1 line"), () -> L10n.t("Whole caption"));
         toggle("hushgram_hide_reel_hashtags", ReelSketches::hideReelHashtags);
+        toggle("hushgram_reel_caption_in_place", ReelSketches::reelCaptionInPlace);
         toggle("hushgram_hide_reel_header_line", ReelSketches::hideReelHeaderLine);
         BY_KEY.put("hushgram_reel_header_line_hidden", new Sketch(ReelSketches::whatToHideUnderNames, null,
                 Sketches::songAndPlace));
@@ -658,6 +664,11 @@ public final class Sketches {
             return;
         }
         captionedPost(p, 2, false);
+        captionSheet(p);
+    }
+
+    /** The comments sheet risen over the screen after "more", the caption's row at its top, then comments. */
+    static void captionSheet(Phone p) {
         float sheet = STATUS + 52;
         p.rect(0, sheet, WIDTH, HEIGHT + 6, 6, p.bar);
         p.rect(WIDTH / 2 - 6, sheet + 3, WIDTH / 2 + 6, sheet + 4.2f, 0.6f, p.line);
@@ -1101,10 +1112,88 @@ public final class Sketches {
         p.navigationBar(false);
     }
 
+    /** Bar heights of a song's clip playing: loud and quiet in turn. */
+    private static final float[] SONG_BARS = {4, 7, 10, 6, 9, 12, 8, 5, 9, 11, 7, 4, 6};
+
+    /**
+     * A photo story saved from the editor, open in the gallery: the photo with its music sticker, a pill with the
+     * song's cover and two lines, and the sound under it. Off, the sound is a flat grey line. On, the clip's bars
+     * rise in the accent (#1112).
+     */
+    private static void storySongSave(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION;
+        p.statusBar(false);
+        p.rect(8, STATUS + 6, WIDTH - 8, bottom - 30, 3, p.block);
+        float sticker = STATUS + 40;
+        p.rect(20, sticker - 6, WIDTH - 20, sticker + 6, 6, p.bar);
+        p.circle(28, sticker, 3, p.line);
+        p.text(34, sticker - 1.8f, 22, p.line);
+        p.text(34, sticker + 2.2f, 14, p.soft);
+        float base = bottom - 14;
+        for (int bar = 0; bar < SONG_BARS.length; bar++) {
+            float left = 14 + bar * 4.4f;
+            float half = on ? SONG_BARS[bar] / 2f : 0.6f;
+            p.rect(left, base - half, left + 2.4f, base + half, 1, on ? p.accent : p.soft);
+        }
+        p.navigationBar(false);
+    }
+
     /** An eye: a ring with its pupil. */
     private static void eye(Phone p, float centerX, float centerY, int color) {
         p.ring(centerX, centerY, 3, 1, color);
         p.circle(centerX, centerY, 1.1f, color);
+    }
+
+    // Notifications.
+
+    /**
+     * The Notifications page: its title and rows of a picture, two lines and a post, from under the title down to the
+     * tab bar. On, only the newest row is left at the top, and a Clear all pill sits at the bottom end (#1291).
+     */
+    private static void clearAllNotifications(Phone p, boolean on) {
+        p.statusBar(false);
+        p.text(6, STATUS + 5, 22, p.line);
+        float top = STATUS + 11;
+        float last = on ? top + 14 : TABS;
+        for (float row = top + 6; row < last; row += 14) {
+            p.circle(9, row, 5, p.block);
+            p.text(18, row - 2.5f, 34, p.line);
+            p.text(18, row + 2.5f, 22, p.block);
+            p.rect(68, row - 5, 79, row + 5, 1, p.block);
+        }
+        if (on) p.rect(WIDTH - 32, TABS - 15, WIDTH - 5, TABS - 5, 5, p.accent);
+        p.tabBar(TABS, false);
+        p.navigationBar(false);
+    }
+
+    // Messages.
+
+    /** Bar heights of your voice as you speak it: quick and uneven. */
+    private static final float[] OWN_VOICE = {3, 6, 4, 8, 5, 3, 7, 4, 6, 3, 5, 8, 4};
+
+    /** Bar heights of the changed voice the other person hears: one slow, even swell after another. */
+    private static final float[] CHANGED_VOICE = {2, 5, 8, 9, 8, 5, 2, 5, 8, 9, 8, 5, 2};
+
+    /**
+     * A call screen: the other person's picture and name at the top, and the call buttons at the bottom. In
+     * between, your voice as it goes to them, a row of bars: as you speak it when off, and in the accent with a
+     * slow, even swell when on, since they hear it changed (#733).
+     */
+    private static void voiceChanger(Phone p, boolean on) {
+        p.statusBar(false);
+        p.circle(WIDTH / 2, STATUS + 26, 13, p.block);
+        p.text(WIDTH / 2 - 12, STATUS + 46, 24, p.line);
+        float[] heights = on ? CHANGED_VOICE : OWN_VOICE;
+        int color = on ? p.accent : p.line;
+        float middle = STATUS + 80;
+        float left = WIDTH / 2 - heights.length * 2.5f;
+        for (int i = 0; i < heights.length; i++) {
+            float x = left + i * 5;
+            p.rect(x, middle - heights[i], x + 2.5f, middle + heights[i], 1.2f, color);
+        }
+        float buttons = HEIGHT - NAVIGATION - 16;
+        for (float x = WIDTH / 2 - 22; x <= WIDTH / 2 + 22; x += 22) p.circle(x, buttons, 6, p.block);
+        p.navigationBar(false);
     }
 
     // Profiles.

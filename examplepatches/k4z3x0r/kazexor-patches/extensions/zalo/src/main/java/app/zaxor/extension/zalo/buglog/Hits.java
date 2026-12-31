@@ -95,6 +95,10 @@ public final class Hits {
         ZaxorLog.hit(Patch.CUSTOM_LOCATION_PICKER);
     }
 
+    public static void customSystemMessagePill() {
+        ZaxorLog.hit(Patch.CUSTOM_SYSTEM_MESSAGE_PILL);
+    }
+
     public static void groupNotificationsByConversation() {
         ZaxorLog.hit(Patch.GROUP_NOTIFICATIONS_BY_CONVERSATION);
     }
@@ -705,5 +709,25 @@ public final class Hits {
 
     public static void readablePhotoSelectionCount() {
         ZaxorLog.hit(Patch.READABLE_PHOTO_SELECTION_COUNT);
+    }
+
+    public static void installApkFilesFromChats() {
+        ZaxorLog.hit(Patch.INSTALL_APK_FILES_FROM_CHATS);
+    }
+
+    public static void openDocumentsInApp() {
+        ZaxorLog.hit(Patch.OPEN_DOCUMENTS_IN_APP);
+    }
+
+    public static void sendLongTextAsFile() {
+        ZaxorLog.hit(Patch.SEND_LONG_TEXT_AS_FILE);
+    }
+
+    public static void highlightChats() {
+        ZaxorLog.hit(Patch.HIGHLIGHT_CHATS);
+    }
+
+    public static void fakeGroupRole() {
+        ZaxorLog.hit(Patch.FAKE_GROUP_ROLE);
     }
 }

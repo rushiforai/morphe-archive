@@ -571,6 +571,18 @@ public final class GboardKeyCapEffectDrawable extends DrawableWrapper {
                 paint.setShader(null);
                 break;
             }
+            case GboardKeyEffectsSettings.KEY_COLOR_GRADIENT_TOP: {
+                // 7. Top-down Soft Gradient: color starts at the top edge and fades to transparent at bottom
+                int aTop = clampAlpha(235 * fade * alphaScale);
+                int aMid = clampAlpha(120 * fade * alphaScale);
+                paint.setShader(new LinearGradient(
+                        rect.centerX(), rect.top, rect.centerX(), rect.bottom,
+                        new int[] {withAlpha(c1, aTop), withAlpha(c2, aMid), 0},
+                        new float[] {0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(rect, radius, radius, paint);
+                paint.setShader(null);
+                break;
+            }
             case GboardKeyEffectsSettings.KEY_COLOR_BORDER: {
                 // 6. Glowing Neon Border flush with the keycap perimeter
                 paint.setStyle(Paint.Style.FILL);

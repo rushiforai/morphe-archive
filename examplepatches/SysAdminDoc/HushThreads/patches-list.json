@@ -1146,7 +1146,7 @@
     },
     {
       "name": "Hide the Create group button",
-      "description": "Takes the Create group button off the share sheet, so picking two people or more only offers Send separately. You can still start a group from your messages. Starts off. Turn it on in HushThreads settings > Appearance.",
+      "description": "Takes the Create group buttons off the share sheet, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages. Starts off. Turn it on in HushThreads settings > Appearance.",
       "category": "Interface",
       "use": true,
       "dependencies": [

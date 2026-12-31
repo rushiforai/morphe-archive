@@ -138,7 +138,7 @@ public final class FreeProxies {
         /**
          * The addresses of the person's own lists, one a line, read instead of {@link #FEEDS}. Kept
          * here rather than in Settings, so an address with a private token in it never goes in a
-         * settings file someone shares.
+         * settings file someone shares, and sealed by {@link SecretPrefs}.
          */
         static final StringSetting LISTS = new StringSetting("hushtelegram_free_proxies_lists", "", false, false);
 
@@ -446,7 +446,7 @@ public final class FreeProxies {
     /** The person's own lists: what's kept, less any line that isn't an address, at most {@link #MAX_OWN_LISTS}. */
     public static List<String> ownLists() {
         List<String> lists = new ArrayList<>();
-        for (String line : lines(Stored.LISTS.get())) {
+        for (String line : lines(SecretPrefs.read(Stored.LISTS))) {
             if (lists.size() < MAX_OWN_LISTS && listAddress(line)) lists.add(line);
         }
         return lists;
@@ -454,7 +454,7 @@ public final class FreeProxies {
 
     /** Keeps [lists] as the person's own in place of any before, none meaning the public lists again. Off the main thread. */
     public static boolean saveLists(List<String> lists) {
-        return Stored.LISTS.saveCommitted(String.join("\n", lists));
+        return SecretPrefs.saveCommitted(Stored.LISTS, String.join("\n", lists));
     }
 
     /**
@@ -528,12 +528,52 @@ public final class FreeProxies {
             else if (key.equals("secret")) secret = value.replace('+', '-').replace('/', '_');
         }
         if (server == null || port == null || secret == null) return null;
-        if (!HOST.matcher(server).matches() && !IPV4.matcher(server).matches()) return null;
+        boolean literal = IPV4.matcher(server).matches();
+        if (!HOST.matcher(server).matches() && !literal) return null;
+        // A list's proxy on the phone itself or the network it's on would have Telegram knock on a
+        // router or a local service: only an address out on the internet is one.
+        if (literal && !globalAddress(ipv4(server))) return null;
         if (!PORT.matcher(port).matches()) return null;
         int number = Integer.parseInt(port);
         if (number < 1 || number > 65535) return null;
         if (secret.length() > MAX_SECRET || !SECRET.matcher(secret).matches()) return null;
         return new Proxy(server, number, secret);
+    }
+
+    private static byte[] ipv4(String dotted) {
+        String[] parts = dotted.split("\\.");
+        byte[] address = new byte[4];
+        for (int i = 0; i < 4; i++) address[i] = (byte) Integer.parseInt(parts[i]);
+        return address;
+    }
+
+    /**
+     * Whether [address], 4 or 16 bytes, is out on the internet: not this phone, the network it's on,
+     * a carrier's shared range, a reserved range or a multicast group. An IPv4 address carried in an
+     * IPv6 one (::, ::1, ::ffff:a.b.c.d, 64:ff9b::a.b.c.d) is judged as that IPv4 address.
+     */
+    static boolean globalAddress(byte[] address) {
+        if (address.length == 16) {
+            int first = address[0] & 0xff;
+            int second = address[1] & 0xff;
+            // Multicast ff00::/8, unique local fc00::/7, link-local fe80::/10 and the old site-local fec0::/10.
+            if (first == 0xff || (first & 0xfe) == 0xfc || (first == 0xfe && (second & 0x80) == 0x80)) return false;
+            boolean zeros = true;
+            for (int i = 0; i < 10; i++) zeros &= address[i] == 0;
+            boolean compatible = zeros && address[10] == 0 && address[11] == 0;
+            boolean mapped = zeros && address[10] == (byte) 0xff && address[11] == (byte) 0xff;
+            boolean translated = first == 0 && second == 0x64 && (address[2] & 0xff) == 0xff && (address[3] & 0xff) == 0x9b;
+            for (int i = 4; i < 12; i++) translated &= address[i] == 0;
+            return !(compatible || mapped || translated) || globalAddress(Arrays.copyOfRange(address, 12, 16));
+        }
+        if (address.length != 4) return false;
+        int first = address[0] & 0xff;
+        int second = address[1] & 0xff;
+        return first != 0 && first != 10 && first != 127 && first < 224
+                && !(first == 100 && (second & 0xc0) == 64)
+                && !(first == 169 && second == 254)
+                && !(first == 172 && (second & 0xf0) == 16)
+                && !(first == 192 && second == 168);
     }
 
     /** A server in lower case, less the one dot a fully written name can end with. */

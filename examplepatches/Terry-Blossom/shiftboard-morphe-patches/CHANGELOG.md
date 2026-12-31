@@ -1,3 +1,15 @@
+## [1.0.3](https://github.com/Terry-Blossom/shiftboard-morphe-patches/compare/v1.0.2...v1.0.3) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **export:** fix workplace CSV failure (NullPointerException when the GroupDto list is empty or unloaded) with snapshotting, public-field reads, and shop.db → GroupDto → TS_SHIFT_DATA fallbacks ([88d326b](https://github.com/Terry-Blossom/shiftboard-morphe-patches/commit/88d326b9a23c5f219355d1db885e8707c4b0146d))
+
+## [1.0.2](https://github.com/Terry-Blossom/shiftboard-morphe-patches/compare/v1.0.1...v1.0.2) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **export:** add workplace CSV export alongside shift CSV ([c9229e7](https://github.com/Terry-Blossom/shiftboard-morphe-patches/commit/c9229e768bbef81ab9ebf0b1e4bddb8241d5a954))
+
 ## [1.0.1](https://github.com/Terry-Blossom/shiftboard-morphe-patches/compare/v1.0.0...v1.0.1) (2026-12-29)
 
 ### 🚀 Updated App Support

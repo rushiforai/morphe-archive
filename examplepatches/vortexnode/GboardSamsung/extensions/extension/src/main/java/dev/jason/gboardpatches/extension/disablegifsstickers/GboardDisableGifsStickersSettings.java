@@ -6,7 +6,7 @@ import dev.jason.gboardpatches.extension.flagsettings.GboardBooleanFlagSettings;
 
 public final class GboardDisableGifsStickersSettings {
     public static final String PREF_KEY_ENABLED = "pref_disable_gifs_stickers_enabled";
-    public static final boolean DEFAULT_ENABLED = true;
+    public static final boolean DEFAULT_ENABLED = false;
 
     private GboardDisableGifsStickersSettings() {
     }

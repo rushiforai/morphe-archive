@@ -56,4 +56,40 @@ public class GboardShiftCaseRuntimeTest {
         Assert.assertEquals("İstanbul",
                 GboardShiftCaseRuntime.transformWordCase("istanbul", GboardShiftCaseSettings.MODE_CAPITALIZE, tr));
     }
+
+    @Test
+    public void capitalizeInsideLowercaseWordReplacesOnlyLeftPrefixWithoutMovingCursor() {
+        GboardShiftCaseRuntime.WordBounds bounds =
+                GboardShiftCaseRuntime.extractWordAroundCursor("пере", "ключатель");
+        Assert.assertNotNull(bounds);
+        String transformed = GboardShiftCaseRuntime.transformWordCase(
+                bounds.word, GboardShiftCaseSettings.MODE_CAPITALIZE, Locale.forLanguageTag("ru"));
+        Assert.assertEquals("Переключатель", transformed);
+
+        GboardShiftCaseRuntime.ReplacementPlan plan =
+                GboardShiftCaseRuntime.buildReplacementPlan(bounds, transformed);
+        Assert.assertEquals(4, plan.deleteBefore);
+        Assert.assertEquals(0, plan.deleteAfter);
+        Assert.assertEquals("Пере", plan.commitText);
+        Assert.assertEquals(4, plan.targetLeftOffset);
+        Assert.assertEquals(0, plan.stepsBackCodePoints);
+    }
+
+    @Test
+    public void fullWordCaseChangeInsideLongWordComputesExactStepsBack() {
+        GboardShiftCaseRuntime.WordBounds bounds =
+                GboardShiftCaseRuntime.extractWordAroundCursor("Пе", "реключатель");
+        Assert.assertNotNull(bounds);
+        String transformed = GboardShiftCaseRuntime.transformWordCase(
+                bounds.word, GboardShiftCaseSettings.MODE_CYCLE, Locale.forLanguageTag("ru"));
+        Assert.assertEquals("ПЕРЕКЛЮЧАТЕЛЬ", transformed);
+
+        GboardShiftCaseRuntime.ReplacementPlan plan =
+                GboardShiftCaseRuntime.buildReplacementPlan(bounds, transformed);
+        Assert.assertEquals(2, plan.deleteBefore);
+        Assert.assertEquals(11, plan.deleteAfter);
+        Assert.assertEquals("ПЕРЕКЛЮЧАТЕЛЬ", plan.commitText);
+        Assert.assertEquals(2, plan.targetLeftOffset);
+        Assert.assertEquals(11, plan.stepsBackCodePoints);
+    }
 }

@@ -1,3 +1,28 @@
+## [1.14.0](https://github.com/richomeless/x-swipe-patch/compare/v1.13.3...v1.14.0) (2026-12-31)
+
+### ✨ New Features
+
+* **Twitter:** Clean share links — cleans share links and coexists with Piko custom sharing domain ([316fd57](https://github.com/richomeless/x-swipe-patch/commit/316fd5799e09c0487b1fa3550afce61ee143b3ad))
+* **Twitter:** Exact post time — shows exact relative and absolute time on videos and expanded unit times in timeline (enabled by default) ([f8be3dc](https://github.com/richomeless/x-swipe-patch/commit/f8be3dc5261db9e7a135bf33ef90f60766c87380))
+* **Twitter:** Hide bars in landscape fullscreen ([e9126ad](https://github.com/richomeless/x-swipe-patch/commit/e9126ada88c4b51dc6ca7ce0725a4f2a21743ff9))
+* **Twitter:** Quiet Space, video unmuted — lowers Spaces volume while videos play (enabled by default) ([24d4088](https://github.com/richomeless/x-swipe-patch/commit/24d4088dd9f5c15583b7b5529b9df9232480c7d1))
+* **Twitter:** Smooth scrolling — stops timeline scrolls from being swallowed while settling and speeds up For You / Following tab transitions ([a095bb2](https://github.com/richomeless/x-swipe-patch/commit/a095bb29d15a5c1c70b42937f2422610a1bbd559))
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Fix compile error in Speaker avatar pulse ([2f8093c](https://github.com/richomeless/x-swipe-patch/commit/2f8093ccf7c9e9b8f6fe278633c044248184b010))
+* **Twitter:** Glass keys no longer clash with other patch bundles ([b138835](https://github.com/richomeless/x-swipe-patch/commit/b1388351154950d789cf6e1043a2ebb2bc5153be))
+* **Twitter:** Home timeline swipe switches smoothly with full-gesture angle tracking and no midway sticking ([d768373](https://github.com/richomeless/x-swipe-patch/commit/d768373b8f9a15038f88466eee92ec80ddd4b729))
+* **Twitter:** Organize patch sections (Xperimental, Spaces) and update patch titles ([11a98d0](https://github.com/richomeless/x-swipe-patch/commit/11a98d0112a19362df1809761774c0be8ef1f3bf))
+* **Twitter:** Smooth video seek bar — reduces jitter, resets on new video, and enlarges touch target upward ([fde47de](https://github.com/richomeless/x-swipe-patch/commit/fde47de4dd95765bc0cb5daba72d5a3b271bf7c2))
+* **Twitter:** Support X 12.54.3 alongside 12.53 ([472573d](https://github.com/richomeless/x-swipe-patch/commit/472573dd7f39617c3894cb7795f1a1c4b8d03a89))
+
+## [1.13.3](https://github.com/richomeless/x-swipe-patch/compare/v1.13.2...v1.13.3) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Smooth scrolling, Exact post time, Clean share links, Quiet Space, landscape bars, seek bar, X 12.54.3 support, and scroll performance fixes ([50f8e44](https://github.com/richomeless/x-swipe-patch/commit/50f8e442e9865af5c96ae11049e903619122a1d0))
+
 ## [1.13.2](https://github.com/richomeless/x-swipe-patch/compare/v1.13.1...v1.13.2) (2026-12-28)
 
 ### 🐛 Bug Fixes

@@ -34,6 +34,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import app.morphe.util.names.origName
 import app.morphe.util.names.origParameterTypes
 import app.morphe.util.names.origReturnType
+import app.morphe.util.names.origString
 import app.morphe.util.names.origType
 import app.morphe.util.names.tgMutableClassDefBy
 
@@ -55,6 +56,7 @@ private const val TIMED_DIALOG_ID = "$MESSAGE_OBJECT->getDialogId()J"
 internal const val TIMED_IS_ENCRYPTED = "$TIMED_DIALOG_OBJECT->isEncryptedDialog(J)Z"
 internal const val TIMED_HOLD = "$KEEP_TIMED_MEDIA->hold(Ljava/lang/Object;)Z"
 internal const val TIMED_KEEP_STORED = "$KEEP_TIMED_MEDIA->keepStored(J)Z"
+internal const val TIMED_HOLD_QUEUED = "$KEEP_TIMED_MEDIA->holdQueued(JJ)Z"
 /** What emptying a chat's expired media reads back first, the start of a query R8 builds piece by piece. */
 internal const val TIMED_EMPTY_QUERY = "SELECT data, mid, date, uid, custom_params FROM messages_v2 WHERE mid IN ("
 
@@ -81,7 +83,27 @@ internal open class TimedMediaSite(val method: MutableMethod, val what: String, 
     }
 }
 
-/** The four places, or why this build can't have Keep view-once and timed media. */
+/**
+ * MessagesController's mark that tells the server timed media was opened, asked first with the chat
+ * and the queued task it sends the mark for. Telegram queues each mark in storage before sending it
+ * and sends what's still queued at its next start, task and all, so a mark from media opened before
+ * the switch went on can come back after. A yes leaves it queued and unsent; the chat's own opening
+ * hands over task 0 and was asked already.
+ */
+private class TimedQueuedMark(method: MutableMethod) : TimedMediaSite(method, "queued opened mark", "p1", stored = true) {
+    override fun insert(target: MutableMethod) {
+        target.addInstructionsWithLabels(0, """
+            move-wide/from16 v0, ${target.parameterRegister(0)}
+            move-wide/from16 v2, ${target.parameterRegister(4)}
+            invoke-static {v0, v1, v2, v3}, $TIMED_HOLD_QUEUED
+            move-result v0
+            if-eqz v0, :hush_stock
+            return-void
+        """, ExternalLabel("hush_stock", target.getInstruction(0)))
+    }
+}
+
+/** The five places, or why this build can't have Keep view-once and timed media. */
 internal class KeepTimedMediaPlan(val sites: List<TimedMediaSite>, val missing: String?)
 
 private class TimedMediaUnbuilt(why: String) : Exception(why)
@@ -92,21 +114,22 @@ private fun timedNeed(ok: Boolean, why: String) {
 
 /**
  * The runtime's questions and where they go: the chat's timed media opening, its view-once
- * expiring, a voice or video message marked played, and storage emptying expired media. The
- * runtime missing refuses the patch. Telegram's side missing leaves the switch out and the rest of
- * Keep deleted messages in.
+ * expiring, a voice or video message marked played, an opened mark sent again from Telegram's
+ * queue, and storage emptying expired media. The runtime missing refuses the patch. Telegram's side
+ * missing leaves the switch out and the rest of Keep deleted messages in.
  */
 internal fun BytecodePatchContext.resolveKeepTimedMedia(): KeepTimedMediaPlan {
     requireStatusMethod("keepTimedMedia")
     controlHook(KEEP_TIMED_MEDIA, "hold", listOf(TIMED_OBJECT), "Z")
     controlHook(KEEP_TIMED_MEDIA, "keepStored", listOf("J"), "Z")
+    controlHook(KEEP_TIMED_MEDIA, "holdQueued", listOf("J", "J"), "Z")
     controlHook(KEEP_TIMED_MEDIA, "receivedTimedMedia", listOf(TIMED_OBJECT), "Z")
     controlHook(KEEP_TIMED_MEDIA, "secretChat", listOf(TIMED_OBJECT), "Z")
     controlHook(KEEP_TIMED_MEDIA, "secretDialog", listOf("J"), "Z")
     return try {
         for (reference in listOf(TIMED_IS_OUT, TIMED_IS_SECRET_MEDIA, TIMED_DIALOG_ID, TIMED_OWNER)) requireReachable(reference, false)
         requireReachable(TIMED_IS_ENCRYPTED, true)
-        KeepTimedMediaPlan(listOf(opener(), expirer(), contentRead(), emptyMedia()), null)
+        KeepTimedMediaPlan(listOf(opener(), expirer(), contentRead(), queuedMark(), emptyMedia()), null)
     } catch (missing: TimedMediaUnbuilt) {
         KeepTimedMediaPlan(emptyList(), missing.message)
     } catch (missing: PatchException) {
@@ -212,6 +235,15 @@ private fun BytecodePatchContext.contentRead(): TimedMediaSite {
     timedNeed(method.size == 1, "MessagesController.markMessageContentAsRead is missing or ambiguous")
     ready(method.single(), "the played mark")
     return TimedMediaSite(method.single(), "played mark", method.single().parameterRegister(0), stored = false)
+}
+
+/** MessagesController's own opened mark, [TIMED_OPENED], which a queued task calls again at Telegram's start. */
+private fun BytecodePatchContext.queuedMark(): TimedMediaSite {
+    val method = tgMutableClassDefBy(MESSAGES_CONTROLLER).methods.filter { it.origString() == TIMED_OPENED }
+    timedNeed(method.size == 1, "MessagesController.markMessageAsRead2 is missing or ambiguous")
+    ready(method.single(), "the queued opened mark")
+    timedNeed(method.single().localRegisterCount() >= 4, "the queued opened mark has no four registers for the question")
+    return TimedQueuedMark(method.single())
 }
 
 /**

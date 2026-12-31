@@ -153,8 +153,10 @@ public class PausedHooksTest {
     private static Map<PatchFamily, List<Probe>> probes() {
         registerProbeBrowser();
         Map<PatchFamily, List<Probe>> probes = new EnumMap<>(PatchFamily.class);
-        // A sponsored messages, video ads or search ads request is answered without ever being made.
-        probes.put(PatchFamily.HIDE_ADS, Arrays.asList(Ads::skipSponsoredMessages, Ads::skipVideoAds, Ads::skipSearchAds));
+        // A sponsored messages, video ads or search ads request is answered without ever being made,
+        // and so is a Plus Messenger banner or native ad load.
+        probes.put(PatchFamily.HIDE_ADS, Arrays.asList(Ads::skipSponsoredMessages, Ads::skipVideoAds, Ads::skipSearchAds,
+                Ads::skipPlusBanner, Ads::skipPlusNativeAd));
         probes.put(PatchFamily.HIDE_STORIES, Arrays.asList(
                 Stories::skipStoryRequests, Stories::hideStoryBar,
                 () -> !Stories.showStoryCamera(true),
@@ -482,7 +484,7 @@ public class PausedHooksTest {
         // The main screen keeps its Contacts tab, and a swipe from Chats lands on its page. Its bar
         // keeps Telegram's 72 dp height.
         probes.put(PatchFamily.HIDE_CONTACTS_TAB, Arrays.asList(
-                () -> app.hushtelegram.extension.telegram.misc.MainTabs.blocksSwipe(0, true),
+                () -> app.hushtelegram.extension.telegram.misc.MainTabs.skipsContacts(0, 1) != 1,
                 () -> app.hushtelegram.extension.telegram.misc.MainTabs.barHeight(72) != 72,
                 () -> app.hushtelegram.extension.telegram.misc.MainTabsForTests.hidesNewMessage(),
                 () -> app.hushtelegram.extension.telegram.misc.MainTabsForTests.outlinesBar()));

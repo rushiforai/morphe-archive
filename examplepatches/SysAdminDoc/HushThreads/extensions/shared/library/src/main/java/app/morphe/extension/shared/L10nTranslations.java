@@ -641,8 +641,6 @@ public final class L10nTranslations {
                 "\u064a\u062a\u0645 \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0635\u0648\u0631 \u0628\u0623\u0643\u0628\u0631 \u062d\u062c\u0645 \u0645\u062a\u0648\u0641\u0631 \u0641\u064a Threads\u060c \u0648\u0644\u064a\u0633 \u0628\u062d\u062c\u0645 \u0645\u062e\u062a\u0627\u0631 \u0644\u0634\u0627\u0634\u0627\u062a\u0643. \u062a\u0628\u062f\u0648 \u0623\u0643\u062b\u0631 \u0648\u0636\u0648\u062d\u064b\u0627 \u0648\u062a\u0633\u062a\u062e\u062f\u0645 \u0628\u064a\u0627\u0646\u0627\u062a \u0623\u0643\u062b\u0631.");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "\u062a\u064f\u0631\u0641\u0639 \u0627\u0644\u0635\u0648\u0631 \u0627\u0644\u062a\u064a \u062a\u0646\u0634\u0631\u0647\u0627 \u0628\u062f\u0648\u0646 \u0645\u0648\u0642\u0639 GPS \u0648\u062a\u0641\u0627\u0635\u064a\u0644 \u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0629 \u0641\u064a\u0647\u0627. \u0627\u0644\u0635\u0648\u0631\u0629 \u0646\u0641\u0633\u0647\u0627 \u0644\u0627 \u062a\u062a\u063a\u064a\u0631.");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "\u0639\u0646\u062f \u0627\u062e\u062a\u064a\u0627\u0631 \u0634\u062e\u0635\u064a\u0646 \u0623\u0648 \u0623\u0643\u062b\u0631 \u0641\u064a \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629\u060c \u064a\u0638\u0647\u0631 \u00ab\u0625\u0631\u0633\u0627\u0644 \u0628\u0634\u0643\u0644 \u0645\u0646\u0641\u0635\u0644\u00bb \u0641\u0642\u0637\u060c \u0628\u062f\u0648\u0646 \u00ab\u0625\u0646\u0634\u0627\u0621 \u0645\u062c\u0645\u0648\u0639\u0629\u00bb. \u0644\u0627 \u064a\u0632\u0627\u0644 \u0628\u0625\u0645\u0643\u0627\u0646\u0643 \u0628\u062f\u0621 \u0645\u062c\u0645\u0648\u0639\u0629 \u0645\u0646 \u0631\u0633\u0627\u0626\u0644\u0643.");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "\u0635\u0648\u0631\u0629: %1$s\u060c %2$s\u060c \u062b\u0645 %3$s");
         table.put("Play",
@@ -691,11 +689,11 @@ public final class L10nTranslations {
                 "\u064a\u062a\u0645 \u0627\u0633\u062a\u0628\u0639\u0627\u062f \u0627\u0644\u0631\u062f\u0648\u062f \u0627\u0644\u062a\u064a \u062a\u062d\u062a\u0648\u064a \u0639\u0644\u0649 \u0631\u0627\u0628\u0637 \u0648\u064a\u0628\u060c \u0628\u063a\u0636 \u0627\u0644\u0646\u0638\u0631 \u0639\u0646 \u0627\u0644\u0623\u0646\u0645\u0627\u0637. \u0623\u0636\u0641 \u0627\u0633\u0645 \u0645\u0648\u0642\u0639 \u0645\u062c\u0631\u062f \u0645\u062b\u0644 shopee.vn \u0643\u0646\u0645\u0637.");
         table.put("Reply depth",
                 "\u0639\u0645\u0642 \u0627\u0644\u0631\u062f\u0648\u062f");
+        table.put("Report a problem",
+                "\u0627\u0644\u0625\u0628\u0644\u0627\u063a \u0639\u0646 \u0645\u0634\u0643\u0644\u0629");
     }
 
     private static void fillAr5(Map<String, String> table) {
-        table.put("Report a problem",
-                "\u0627\u0644\u0625\u0628\u0644\u0627\u063a \u0639\u0646 \u0645\u0634\u0643\u0644\u0629");
         table.put("Reposts come out of For you and Following, every one or only those by the accounts below. Original posts and quotes stay.",
                 "\u062a\u064f\u0632\u0627\u0644 \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a \u0627\u0644\u0645\u064f\u0639\u0627\u062f \u0646\u0634\u0631\u0647\u0627 \u0645\u0646 \u00ab\u0644\u0643\u00bb \u0648\u00ab\u0627\u0644\u0645\u062a\u0627\u0628\u064e\u0639\u0648\u0646\u00bb\u060c \u0643\u0644\u0647\u0627 \u0623\u0648 \u0641\u0642\u0637 \u062a\u0644\u0643 \u0627\u0644\u062e\u0627\u0635\u0629 \u0628\u0627\u0644\u062d\u0633\u0627\u0628\u0627\u062a \u0623\u062f\u0646\u0627\u0647. \u062a\u0628\u0642\u0649 \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a \u0627\u0644\u0623\u0635\u0644\u064a\u0629 \u0648\u0627\u0644\u0627\u0642\u062a\u0628\u0627\u0633\u0627\u062a.");
         table.put("Reposts in your feed",
@@ -814,11 +812,11 @@ public final class L10nTranslations {
                 "\u062a\u0645 \u062a\u0635\u062f\u064a\u0631 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a. \u0644\u0645 \u064a\u0633\u0645\u062d \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0627\u0644\u0630\u064a \u064a\u062d\u0645\u0644 \u0627\u0644\u0645\u0644\u0641 \u0644\u0640 HushThreads \u0628\u0642\u0631\u0627\u0621\u062a\u0647 \u0645\u062c\u062f\u062f\u064b\u0627\u060c \u0644\u0630\u0644\u0643 \u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646\u0647.");
         table.put("Settings imported.",
                 "\u062a\u0645 \u0627\u0633\u062a\u064a\u0631\u0627\u062f \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a.");
+        table.put("Settings imported. %1$d switch changed.",
+                "\u062a\u0645 \u0627\u0633\u062a\u064a\u0631\u0627\u062f \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a. \u062a\u063a\u064a\u0651\u0631 %1$d \u0645\u0641\u062a\u0627\u062d.");
     }
 
     private static void fillAr6(Map<String, String> table) {
-        table.put("Settings imported. %1$d switch changed.",
-                "\u062a\u0645 \u0627\u0633\u062a\u064a\u0631\u0627\u062f \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a. \u062a\u063a\u064a\u0651\u0631 %1$d \u0645\u0641\u062a\u0627\u062d.");
         table.put("Settings imported. %1$d switches changed.",
                 "\u062a\u0645 \u0627\u0633\u062a\u064a\u0631\u0627\u062f \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a. \u062a\u063a\u064a\u0651\u0631\u062a %1$d \u0645\u0641\u0627\u062a\u064a\u062d.");
         table.put("Settings imported. %1$d switches changed.|few",
@@ -937,11 +935,11 @@ public final class L10nTranslations {
                 "\u0647\u0630\u0627 \u0644\u064a\u0633 \u0645\u0644\u0641 \u062e\u0637 \u064a\u0645\u0643\u0646 \u0644\u0640 Android \u0627\u0633\u062a\u062e\u062f\u0627\u0645\u0647. \u0644\u0645 \u064a\u062a\u0645 \u062a\u063a\u064a\u064a\u0631 \u0623\u064a \u0634\u064a\u0621.");
         table.put("That isn't a website address.",
                 "\u0647\u0630\u0627 \u0644\u064a\u0633 \u0639\u0646\u0648\u0627\u0646 \u0645\u0648\u0642\u0639 \u0648\u064a\u0628.");
+        table.put("That settings file holds a value HushThreads can't read. Nothing was changed.",
+                "\u064a\u062d\u062a\u0648\u064a \u0645\u0644\u0641 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0647\u0630\u0627 \u0639\u0644\u0649 \u0642\u064a\u0645\u0629 \u0644\u0627 \u064a\u0633\u062a\u0637\u064a\u0639 HushThreads \u0642\u0631\u0627\u0621\u062a\u0647\u0627. \u0644\u0645 \u064a\u062a\u0645 \u062a\u063a\u064a\u064a\u0631 \u0623\u064a \u0634\u064a\u0621.");
     }
 
     private static void fillAr7(Map<String, String> table) {
-        table.put("That settings file holds a value HushThreads can't read. Nothing was changed.",
-                "\u064a\u062d\u062a\u0648\u064a \u0645\u0644\u0641 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0647\u0630\u0627 \u0639\u0644\u0649 \u0642\u064a\u0645\u0629 \u0644\u0627 \u064a\u0633\u062a\u0637\u064a\u0639 HushThreads \u0642\u0631\u0627\u0621\u062a\u0647\u0627. \u0644\u0645 \u064a\u062a\u0645 \u062a\u063a\u064a\u064a\u0631 \u0623\u064a \u0634\u064a\u0621.");
         table.put("That settings file is damaged or only partly downloaded. Nothing was changed.",
                 "\u0645\u0644\u0641 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0647\u0630\u0627 \u062a\u0627\u0644\u0641 \u0623\u0648 \u062a\u0645 \u062a\u0646\u0632\u064a\u0644\u0647 \u062c\u0632\u0626\u064a\u064b\u0627 \u0641\u0642\u0637. \u0644\u0645 \u064a\u062a\u0645 \u062a\u063a\u064a\u064a\u0631 \u0623\u064a \u0634\u064a\u0621.");
         table.put("That settings file was written by a newer HushThreads than this one. Nothing was changed.",
@@ -974,6 +972,8 @@ public final class L10nTranslations {
                 "\u062a\u0639\u0630\u0651\u0631 \u0639\u0644\u0649 \u0627\u0644\u0625\u0639\u062f\u0627\u062f \u0625\u0643\u0645\u0627\u0644 \u0627\u0644\u062a\u062d\u062f\u064a\u062b. \u064a\u062a\u0645 \u0639\u0631\u0636 \u0642\u064a\u0645\u062a\u0647 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0629.");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "\u062a\u0645 \u062d\u0641\u0638 \u0645\u0644\u0641 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a\u060c \u0644\u0643\u0646\u0647 \u0644\u0627 \u064a\u064f\u0642\u0631\u0623 \u0645\u062c\u062f\u062f\u064b\u0627 \u0643\u0645\u0627 \u0643\u064f\u062a\u0628. \u0627\u062d\u0641\u0638\u0647 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649 \u0643\u0645\u0644\u0641 \u062c\u062f\u064a\u062f.");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "\u062a\u062e\u062a\u0641\u064a \u0623\u0632\u0631\u0627\u0631 \u00ab\u0625\u0646\u0634\u0627\u0621 \u0645\u062c\u0645\u0648\u0639\u0629\u00bb \u0645\u0646 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629\u060c \u0627\u0644\u0632\u0631 \u0628\u062c\u0627\u0646\u0628 \u0645\u0631\u0628\u0639 \u0627\u0644\u0628\u062d\u062b \u0648\u0627\u0644\u0632\u0631 \u0623\u0633\u0641\u0644 \u00ab\u0625\u0631\u0633\u0627\u0644 \u0628\u0634\u0643\u0644 \u0645\u0646\u0641\u0635\u0644\u00bb \u0639\u0646\u062f \u0627\u062e\u062a\u064a\u0627\u0631 \u0634\u062e\u0635\u064a\u0646 \u0623\u0648 \u0623\u0643\u062b\u0631. \u0644\u0627 \u064a\u0632\u0627\u0644 \u0628\u0625\u0645\u0643\u0627\u0646\u0643 \u0628\u062f\u0621 \u0645\u062c\u0645\u0648\u0639\u0629 \u0645\u0646 \u0631\u0633\u0627\u0626\u0644\u0643.");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "\u062a\u0639\u0631\u0636 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0627\u062a \u0627\u0644\u0645\u0648\u062c\u0648\u062f\u0629 \u0644\u062f\u064a\u0643 \u0641\u0642\u0637\u060c \u0628\u062f\u0648\u0646 \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0627\u0644\u0630\u064a\u0646 \u064a\u0642\u062a\u0631\u062d\u0647\u0645 Threads. \u0648\u0644\u0627 \u064a\u0632\u0627\u0644 \u0627\u0644\u0628\u062d\u062b \u064a\u062c\u062f \u0623\u064a \u0634\u062e\u0635.");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",
@@ -1676,8 +1676,6 @@ public final class L10nTranslations {
                 "Fotos werden in der gr\u00f6\u00dften Gr\u00f6\u00dfe geladen, die Threads hat, nicht in einer f\u00fcr deinen Bildschirm gew\u00e4hlten. Sie wirken sch\u00e4rfer und verbrauchen mehr Daten.");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "Fotos, die du postest, werden ohne den darin gespeicherten GPS-Standort und die Kameradaten hochgeladen. Das Bild selbst bleibt gleich.");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "W\u00e4hlst du im Teilen-Men\u00fc zwei oder mehr Personen aus, gibt es nur noch \u201eSeparat senden\u201c, ohne \u201eGruppe erstellen\u201c. Eine Gruppe kannst du weiterhin in deinen Nachrichten starten.");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "Bild: %1$s, %2$s, dann %3$s");
         table.put("Play",
@@ -1758,11 +1756,11 @@ public final class L10nTranslations {
                 "Daten und Zahlen mit dem Video speichern");
         table.put("Save folder",
                 "Speicherordner");
+        table.put("Save full report",
+                "Vollst\u00e4ndigen Bericht speichern");
     }
 
     private static void fillDe5(Map<String, String> table) {
-        table.put("Save full report",
-                "Vollst\u00e4ndigen Bericht speichern");
         table.put("Save photo",
                 "Foto speichern");
         table.put("Save photos and videos",
@@ -1881,11 +1879,11 @@ public final class L10nTranslations {
                 "Kleinste");
         table.put("Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.",
                 "Manche Threads-Bildschirme pr\u00fcfen, wer die App signiert hat, und scheitern bei einer gepatchten. Dieser Fix l\u00e4sst sie wieder \u00f6ffnen.");
+        table.put("Source code and issues",
+                "Quellcode und Issues");
     }
 
     private static void fillDe6(Map<String, String> table) {
-        table.put("Source code and issues",
-                "Quellcode und Issues");
         table.put("Spam replies by words or links",
                 "Spam-Antworten nach W\u00f6rtern oder Links");
         table.put("Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.",
@@ -1998,6 +1996,8 @@ public final class L10nTranslations {
                 "Die Einstellung lie\u00df sich nicht vollst\u00e4ndig aktualisieren. Der gespeicherte Wert wird angezeigt.");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "Die Einstellungsdatei wurde gespeichert, liest sich aber nicht so zur\u00fcck, wie sie geschrieben wurde. Speichere sie noch einmal als neue Datei.");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "Das Teilen-Men\u00fc zeigt kein \u201eGruppe erstellen\u201c mehr, weder neben dem Suchfeld noch unter \u201eSeparat senden\u201c, wenn du zwei oder mehr Personen ausw\u00e4hlst. Eine Gruppe kannst du weiterhin in deinen Nachrichten starten.");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "Das Teilen-Men\u00fc zeigt nur Chats, die du schon hast, ohne Personen, die Threads vorschl\u00e4gt. \u00dcber die Suche findest du weiterhin alle.");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",
@@ -2697,8 +2697,6 @@ public final class L10nTranslations {
                 "Las fotos se cargan en el tama\u00f1o m\u00e1s grande que tiene Threads, no en uno elegido para tu pantalla. Se ven m\u00e1s n\u00edtidas y usan m\u00e1s datos.");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "Las fotos que publicas se suben sin la ubicaci\u00f3n GPS ni los datos de la c\u00e1mara guardados en ellas. La imagen en s\u00ed no cambia.");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "Al elegir dos o m\u00e1s personas en el men\u00fa de compartir, solo aparece Enviar por separado, sin Crear grupo. Puedes seguir creando un grupo desde tus mensajes.");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "Imagen: %1$s, %2$s y luego %3$s");
         table.put("Play",
@@ -2779,11 +2777,11 @@ public final class L10nTranslations {
                 "Guardar fechas y cifras con el video");
         table.put("Save folder",
                 "Carpeta de guardado");
+        table.put("Save full report",
+                "Guardar informe completo");
     }
 
     private static void fillEs5(Map<String, String> table) {
-        table.put("Save full report",
-                "Guardar informe completo");
         table.put("Save photo",
                 "Guardar foto");
         table.put("Save photos and videos",
@@ -2902,11 +2900,11 @@ public final class L10nTranslations {
                 "La m\u00e1s peque\u00f1a");
         table.put("Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.",
                 "Algunas pantallas de Threads comprueban qui\u00e9n firm\u00f3 la app y fallan en una parcheada. Esta correcci\u00f3n hace que vuelvan a abrirse.");
+        table.put("Source code and issues",
+                "C\u00f3digo fuente e incidencias");
     }
 
     private static void fillEs6(Map<String, String> table) {
-        table.put("Source code and issues",
-                "C\u00f3digo fuente e incidencias");
         table.put("Spam replies by words or links",
                 "Respuestas de spam por palabras o enlaces");
         table.put("Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.",
@@ -3019,6 +3017,8 @@ public final class L10nTranslations {
                 "No se pudo terminar de actualizar el ajuste. Se muestra su valor guardado.");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "El archivo de configuraci\u00f3n se guard\u00f3, pero al volver a leerlo no coincide con lo que se escribi\u00f3. Gu\u00e1rdalo de nuevo como un archivo nuevo.");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "El men\u00fa de compartir deja de mostrar Crear grupo, ni junto al cuadro de b\u00fasqueda ni debajo de Enviar por separado al elegir dos o m\u00e1s personas. Puedes seguir creando un grupo desde tus mensajes.");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "El men\u00fa de compartir muestra solo los chats que ya tienes, sin las personas que sugiere Threads. Con la b\u00fasqueda sigues encontrando a cualquiera.");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",
@@ -3718,8 +3718,6 @@ public final class L10nTranslations {
                 "Les photos se chargent dans la plus grande taille dont Threads dispose, et non dans une taille choisie pour votre \u00e9cran. Elles sont plus nettes et consomment plus de donn\u00e9es.");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "Les photos que vous publiez partent sans la position GPS ni les d\u00e9tails de l'appareil photo qu'elles contiennent. L'image elle-m\u00eame ne change pas.");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "Choisir au moins deux personnes dans la fen\u00eatre de partage ne propose plus que l'envoi s\u00e9par\u00e9, sans Cr\u00e9er un groupe. Vous pouvez toujours cr\u00e9er un groupe depuis vos messages.");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "Image : %1$s, %2$s, puis %3$s");
         table.put("Play",
@@ -3800,11 +3798,11 @@ public final class L10nTranslations {
                 "Enregistrer les dates et les compteurs avec une vid\u00e9o");
         table.put("Save folder",
                 "Dossier d'enregistrement");
+        table.put("Save full report",
+                "Enregistrer le rapport complet");
     }
 
     private static void fillFr5(Map<String, String> table) {
-        table.put("Save full report",
-                "Enregistrer le rapport complet");
         table.put("Save photo",
                 "Enregistrer la photo");
         table.put("Save photos and videos",
@@ -3923,11 +3921,11 @@ public final class L10nTranslations {
                 "La plus petite");
         table.put("Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.",
                 "Certains \u00e9crans de Threads v\u00e9rifient qui a sign\u00e9 l'appli et \u00e9chouent sur une appli patch\u00e9e. Ce correctif leur permet de s'ouvrir \u00e0 nouveau.");
+        table.put("Source code and issues",
+                "Code source et signalements");
     }
 
     private static void fillFr6(Map<String, String> table) {
-        table.put("Source code and issues",
-                "Code source et signalements");
         table.put("Spam replies by words or links",
                 "R\u00e9ponses ind\u00e9sirables par mots ou liens");
         table.put("Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.",
@@ -4040,6 +4038,8 @@ public final class L10nTranslations {
                 "Le param\u00e8tre n'a pas pu finir de se mettre \u00e0 jour. Sa valeur enregistr\u00e9e est affich\u00e9e.");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "Le fichier de param\u00e8tres a \u00e9t\u00e9 enregistr\u00e9, mais sa relecture ne correspond pas \u00e0 ce qui a \u00e9t\u00e9 \u00e9crit. Enregistrez-le \u00e0 nouveau dans un nouveau fichier.");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "La fen\u00eatre de partage n'affiche plus Cr\u00e9er un groupe, ni \u00e0 c\u00f4t\u00e9 du champ de recherche, ni sous l'envoi s\u00e9par\u00e9 quand vous choisissez au moins deux personnes. Vous pouvez toujours cr\u00e9er un groupe depuis vos messages.");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "La fen\u00eatre de partage n'affiche que les discussions que vous avez d\u00e9j\u00e0, sans les personnes que Threads sugg\u00e8re. La recherche trouve toujours tout le monde.");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",
@@ -4739,8 +4739,6 @@ public final class L10nTranslations {
                 "Foto dimuat dalam ukuran terbesar yang dimiliki Threads, bukan ukuran yang dipilih untuk layarmu. Foto terlihat lebih tajam dan memakai lebih banyak data.");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "Foto yang kamu posting diunggah tanpa lokasi GPS dan detail kamera yang tersimpan di dalamnya. Gambarnya sendiri tidak berubah.");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "Saat memilih dua orang atau lebih di lembar bagikan, hanya ada Kirim secara terpisah, tanpa Buat grup. Anda tetap bisa membuat grup dari pesan Anda.");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "Gambar: %1$s, %2$s, lalu %3$s");
         table.put("Play",
@@ -4821,11 +4819,11 @@ public final class L10nTranslations {
                 "Simpan tanggal dan jumlah bersama video");
         table.put("Save folder",
                 "Folder simpan");
+        table.put("Save full report",
+                "Simpan laporan lengkap");
     }
 
     private static void fillIn5(Map<String, String> table) {
-        table.put("Save full report",
-                "Simpan laporan lengkap");
         table.put("Save photo",
                 "Simpan foto");
         table.put("Save photos and videos",
@@ -4944,11 +4942,11 @@ public final class L10nTranslations {
                 "Terkecil");
         table.put("Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.",
                 "Beberapa layar Threads memeriksa siapa yang menandatangani aplikasi dan gagal pada aplikasi yang ditambal. Perbaikan ini membuatnya terbuka lagi.");
+        table.put("Source code and issues",
+                "Kode sumber dan laporan masalah");
     }
 
     private static void fillIn6(Map<String, String> table) {
-        table.put("Source code and issues",
-                "Kode sumber dan laporan masalah");
         table.put("Spam replies by words or links",
                 "Balasan spam berdasarkan kata atau tautan");
         table.put("Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.",
@@ -5061,6 +5059,8 @@ public final class L10nTranslations {
                 "Pengaturan ini tidak dapat selesai diperbarui. Nilai yang tersimpan ditampilkan.");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "File pengaturan sudah disimpan, tetapi isinya saat dibaca kembali tidak sama dengan yang ditulis. Simpan lagi sebagai file baru.");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "Lembar bagikan tidak lagi menampilkan Buat grup, baik di samping kotak pencarian maupun di bawah Kirim secara terpisah saat memilih dua orang atau lebih. Anda tetap bisa membuat grup dari pesan Anda.");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "Lembar bagikan hanya menampilkan chat yang sudah Anda punya, tanpa orang yang disarankan Threads. Pencarian tetap bisa menemukan siapa saja.");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",
@@ -5760,8 +5760,6 @@ public final class L10nTranslations {
                 "Le foto si caricano alla dimensione pi\u00f9 grande che Threads ha, non a una scelta per il tuo schermo. Sono pi\u00f9 nitide e usano pi\u00f9 dati.");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "Le foto che pubblichi vengono caricate senza la posizione GPS e i dettagli della fotocamera salvati al loro interno. L'immagine in s\u00e9 non cambia.");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "Scegliendo due o pi\u00f9 persone nel menu di condivisione, compare solo Invia separatamente, senza Crea gruppo. Puoi sempre creare un gruppo dai tuoi messaggi.");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "Immagine: %1$s, %2$s, poi %3$s");
         table.put("Play",
@@ -5842,11 +5840,11 @@ public final class L10nTranslations {
                 "Salva date e conteggi con il video");
         table.put("Save folder",
                 "Cartella di salvataggio");
+        table.put("Save full report",
+                "Salva il report completo");
     }
 
     private static void fillIt5(Map<String, String> table) {
-        table.put("Save full report",
-                "Salva il report completo");
         table.put("Save photo",
                 "Salva foto");
         table.put("Save photos and videos",
@@ -5965,11 +5963,11 @@ public final class L10nTranslations {
                 "Minima");
         table.put("Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.",
                 "Alcune schermate di Threads controllano chi ha firmato l'app e non funzionano su un'app con patch. Questa correzione le fa aprire di nuovo.");
+        table.put("Source code and issues",
+                "Codice sorgente e segnalazioni");
     }
 
     private static void fillIt6(Map<String, String> table) {
-        table.put("Source code and issues",
-                "Codice sorgente e segnalazioni");
         table.put("Spam replies by words or links",
                 "Risposte spam per parole o link");
         table.put("Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.",
@@ -6082,6 +6080,8 @@ public final class L10nTranslations {
                 "Non \u00e8 stato possibile completare l'aggiornamento dell'impostazione. Viene mostrato il valore salvato.");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "Il file di impostazioni \u00e8 stato salvato, ma rileggendolo non corrisponde a quanto scritto. Salvalo di nuovo come nuovo file.");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "Il menu di condivisione non mostra pi\u00f9 Crea gruppo, n\u00e9 accanto alla casella di ricerca n\u00e9 sotto Invia separatamente quando scegli due o pi\u00f9 persone. Puoi sempre creare un gruppo dai tuoi messaggi.");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "Il menu di condivisione mostra solo le chat che hai gi\u00e0, senza le persone suggerite da Threads. Con la ricerca trovi comunque chiunque.");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",
@@ -6781,8 +6781,6 @@ public final class L10nTranslations {
                 "\u753b\u9762\u306b\u5408\u308f\u305b\u305f\u30b5\u30a4\u30ba\u3067\u306f\u306a\u304f\u3001Threads\u306b\u3042\u308b\u6700\u5927\u306e\u30b5\u30a4\u30ba\u3067\u5199\u771f\u3092\u8aad\u307f\u8fbc\u307f\u307e\u3059\u3002\u3088\u308a\u304f\u3063\u304d\u308a\u898b\u3048\u307e\u3059\u304c\u3001\u30c7\u30fc\u30bf\u4f7f\u7528\u91cf\u304c\u5897\u3048\u307e\u3059\u3002");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "\u6295\u7a3f\u3059\u308b\u5199\u771f\u304b\u3089\u3001\u4e2d\u306b\u4fdd\u5b58\u3055\u308c\u305fGPS\u306e\u4f4d\u7f6e\u60c5\u5831\u3068\u30ab\u30e1\u30e9\u306e\u8a73\u7d30\u3092\u53d6\u308a\u9664\u304d\u307e\u3059\u3002\u5199\u771f\u305d\u306e\u3082\u306e\u306f\u5909\u308f\u308a\u307e\u305b\u3093\u3002");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "\u5171\u6709\u30b7\u30fc\u30c8\u30672\u4eba\u4ee5\u4e0a\u3092\u9078\u3076\u3068\u300c\u500b\u5225\u306b\u9001\u4fe1\u300d\u3060\u3051\u304c\u8868\u793a\u3055\u308c\u3001\u300c\u30b0\u30eb\u30fc\u30d7\u3092\u4f5c\u6210\u300d\u306f\u51fa\u306a\u304f\u306a\u308a\u307e\u3059\u3002\u30e1\u30c3\u30bb\u30fc\u30b8\u304b\u3089\u306f\u3053\u308c\u307e\u3067\u3069\u304a\u308a\u30b0\u30eb\u30fc\u30d7\u3092\u4f5c\u308c\u307e\u3059\u3002");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "\u753b\u50cf: %1$s\u3001%2$s\u3001\u7d9a\u3044\u3066%3$s");
         table.put("Play",
@@ -6863,11 +6861,11 @@ public final class L10nTranslations {
                 "\u52d5\u753b\u3068\u4e00\u7dd2\u306b\u65e5\u6642\u3068\u4ef6\u6570\u3092\u4fdd\u5b58");
         table.put("Save folder",
                 "\u4fdd\u5b58\u5148\u30d5\u30a9\u30eb\u30c0\u30fc");
+        table.put("Save full report",
+                "\u5b8c\u5168\u306a\u30ec\u30dd\u30fc\u30c8\u3092\u4fdd\u5b58");
     }
 
     private static void fillJa5(Map<String, String> table) {
-        table.put("Save full report",
-                "\u5b8c\u5168\u306a\u30ec\u30dd\u30fc\u30c8\u3092\u4fdd\u5b58");
         table.put("Save photo",
                 "\u5199\u771f\u3092\u4fdd\u5b58");
         table.put("Save photos and videos",
@@ -6986,11 +6984,11 @@ public final class L10nTranslations {
                 "\u6700\u5c0f");
         table.put("Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.",
                 "Threads\u306e\u4e00\u90e8\u306e\u753b\u9762\u306f\u30a2\u30d7\u30ea\u306e\u7f72\u540d\u8005\u3092\u78ba\u8a8d\u3057\u3001\u30d1\u30c3\u30c1\u9069\u7528\u7248\u3067\u306f\u5931\u6557\u3057\u307e\u3059\u3002\u3053\u306e\u4fee\u6b63\u3067\u307e\u305f\u958b\u3051\u308b\u3088\u3046\u306b\u306a\u308a\u307e\u3059\u3002");
+        table.put("Source code and issues",
+                "\u30bd\u30fc\u30b9\u30b3\u30fc\u30c9\u3068\u554f\u984c\u306e\u5831\u544a");
     }
 
     private static void fillJa6(Map<String, String> table) {
-        table.put("Source code and issues",
-                "\u30bd\u30fc\u30b9\u30b3\u30fc\u30c9\u3068\u554f\u984c\u306e\u5831\u544a");
         table.put("Spam replies by words or links",
                 "\u8a00\u8449\u3084\u30ea\u30f3\u30af\u306b\u3088\u308b\u30b9\u30d1\u30e0\u8fd4\u4fe1");
         table.put("Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.",
@@ -7103,6 +7101,8 @@ public final class L10nTranslations {
                 "\u8a2d\u5b9a\u306e\u66f4\u65b0\u3092\u5b8c\u4e86\u3067\u304d\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u4fdd\u5b58\u3055\u308c\u3066\u3044\u308b\u5024\u3092\u8868\u793a\u3057\u3066\u3044\u307e\u3059\u3002");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "\u8a2d\u5b9a\u30d5\u30a1\u30a4\u30eb\u306f\u4fdd\u5b58\u3055\u308c\u307e\u3057\u305f\u304c\u3001\u66f8\u304d\u8fbc\u3093\u3060\u5185\u5bb9\u3068\u4e00\u81f4\u3057\u307e\u305b\u3093\u3002\u65b0\u3057\u3044\u30d5\u30a1\u30a4\u30eb\u3068\u3057\u3066\u4fdd\u5b58\u3057\u76f4\u3057\u3066\u304f\u3060\u3055\u3044\u3002");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "\u5171\u6709\u30b7\u30fc\u30c8\u306b\u300c\u30b0\u30eb\u30fc\u30d7\u3092\u4f5c\u6210\u300d\u304c\u51fa\u306a\u304f\u306a\u308a\u307e\u3059\u3002\u691c\u7d22\u30dc\u30c3\u30af\u30b9\u306e\u6a2a\u306b\u3082\u30012\u4eba\u4ee5\u4e0a\u3092\u9078\u3093\u3060\u3068\u304d\u306e\u300c\u500b\u5225\u306b\u9001\u4fe1\u300d\u306e\u4e0b\u306b\u3082\u8868\u793a\u3055\u308c\u307e\u305b\u3093\u3002\u30e1\u30c3\u30bb\u30fc\u30b8\u304b\u3089\u306f\u3053\u308c\u307e\u3067\u3069\u304a\u308a\u30b0\u30eb\u30fc\u30d7\u3092\u4f5c\u308c\u307e\u3059\u3002");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "\u5171\u6709\u30b7\u30fc\u30c8\u306b\u306f\u3001\u3059\u3067\u306b\u3042\u308b\u30c1\u30e3\u30c3\u30c8\u3060\u3051\u304c\u8868\u793a\u3055\u308c\u3001Threads\u304c\u304a\u3059\u3059\u3081\u3059\u308b\u4eba\u306f\u51fa\u306a\u304f\u306a\u308a\u307e\u3059\u3002\u691c\u7d22\u3059\u308c\u3070\u3053\u308c\u307e\u3067\u3069\u304a\u308a\u8ab0\u3067\u3082\u898b\u3064\u3051\u3089\u308c\u307e\u3059\u3002");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",
@@ -7802,8 +7802,6 @@ public final class L10nTranslations {
                 "\ud654\uba74\uc5d0 \ub9de\ucd98 \ud06c\uae30\uac00 \uc544\ub2c8\ub77c Threads\uac00 \uac00\uc9c4 \uac00\uc7a5 \ud070 \ud06c\uae30\ub85c \uc0ac\uc9c4\uc744 \ubd88\ub7ec\uc635\ub2c8\ub2e4. \ub354 \uc120\uba85\ud558\uc9c0\ub9cc \ub370\uc774\ud130\ub97c \ub354 \ub9ce\uc774 \uc0ac\uc6a9\ud569\ub2c8\ub2e4.");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "\uac8c\uc2dc\ud558\ub294 \uc0ac\uc9c4\uc774 \uc0ac\uc9c4\uc5d0 \uc800\uc7a5\ub41c GPS \uc704\uce58\uc640 \uce74\uba54\ub77c \uc815\ubcf4 \uc5c6\uc774 \uc5c5\ub85c\ub4dc\ub429\ub2c8\ub2e4. \uc0ac\uc9c4 \uc790\uccb4\ub294 \ubc14\ub00c\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4.");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "\uacf5\uc720 \uc2dc\ud2b8\uc5d0\uc11c \ub450 \uba85 \uc774\uc0c1\uc744 \uc120\ud0dd\ud558\uba74 \uadf8\ub8f9 \ub9cc\ub4e4\uae30 \uc5c6\uc774 \ub530\ub85c \ubcf4\ub0b4\uae30\ub9cc \ud45c\uc2dc\ub429\ub2c8\ub2e4. \uadf8\ub8f9\uc740 \uba54\uc2dc\uc9c0\uc5d0\uc11c \uacc4\uc18d \ub9cc\ub4e4 \uc218 \uc788\uc2b5\ub2c8\ub2e4.");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "\uadf8\ub9bc: %1$s, %2$s, \uadf8\ub2e4\uc74c %3$s");
         table.put("Play",
@@ -7884,11 +7882,11 @@ public final class L10nTranslations {
                 "\ub3d9\uc601\uc0c1\uacfc \ud568\uaed8 \ub0a0\uc9dc\uc640 \ud69f\uc218 \uc800\uc7a5");
         table.put("Save folder",
                 "\uc800\uc7a5 \ud3f4\ub354");
+        table.put("Save full report",
+                "\uc804\uccb4 \ubcf4\uace0\uc11c \uc800\uc7a5");
     }
 
     private static void fillKo5(Map<String, String> table) {
-        table.put("Save full report",
-                "\uc804\uccb4 \ubcf4\uace0\uc11c \uc800\uc7a5");
         table.put("Save photo",
                 "\uc0ac\uc9c4 \uc800\uc7a5");
         table.put("Save photos and videos",
@@ -8007,11 +8005,11 @@ public final class L10nTranslations {
                 "\ucd5c\uc18c");
         table.put("Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.",
                 "\uc77c\ubd80 Threads \ud654\uba74\uc740 \uc571 \uc11c\uba85\uc790\ub97c \ud655\uc778\ud558\ubbc0\ub85c \ud328\uce58\ub41c \uc571\uc5d0\uc11c\ub294 \uc5f4\ub9ac\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4. \uc774 \uc218\uc815\uc73c\ub85c \ub2e4\uc2dc \uc5f4\ub9bd\ub2c8\ub2e4.");
+        table.put("Source code and issues",
+                "\uc18c\uc2a4 \ucf54\ub4dc \ubc0f \uc774\uc288");
     }
 
     private static void fillKo6(Map<String, String> table) {
-        table.put("Source code and issues",
-                "\uc18c\uc2a4 \ucf54\ub4dc \ubc0f \uc774\uc288");
         table.put("Spam replies by words or links",
                 "\ub2e8\uc5b4\ub098 \ub9c1\ud06c\ub85c \uac70\ub974\ub294 \uc2a4\ud338 \ub2f5\uae00");
         table.put("Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.",
@@ -8124,6 +8122,8 @@ public final class L10nTranslations {
                 "\uc124\uc815 \uc5c5\ub370\uc774\ud2b8\ub97c \ub9c8\uce58\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. \uc800\uc7a5\ub41c \uac12\uc774 \ud45c\uc2dc\ub429\ub2c8\ub2e4.");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "\uc124\uc815 \ud30c\uc77c\uc774 \uc800\uc7a5\ub418\uc5c8\uc9c0\ub9cc \ub2e4\uc2dc \uc77d\uc740 \ub0b4\uc6a9\uc774 \uae30\ub85d\ud55c \ub0b4\uc6a9\uacfc \ub2e4\ub985\ub2c8\ub2e4. \uc0c8 \ud30c\uc77c\ub85c \ub2e4\uc2dc \uc800\uc7a5\ud558\uc138\uc694.");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "\uacf5\uc720 \uc2dc\ud2b8\uc5d0 \uadf8\ub8f9 \ub9cc\ub4e4\uae30\uac00 \ub354 \uc774\uc0c1 \ud45c\uc2dc\ub418\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4. \uac80\uc0c9\ucc3d \uc606\uc5d0\ub3c4, \ub450 \uba85 \uc774\uc0c1\uc744 \uc120\ud0dd\ud588\uc744 \ub54c \ub530\ub85c \ubcf4\ub0b4\uae30 \uc544\ub798\uc5d0\ub3c4 \ub098\uc624\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4. \uadf8\ub8f9\uc740 \uba54\uc2dc\uc9c0\uc5d0\uc11c \uacc4\uc18d \ub9cc\ub4e4 \uc218 \uc788\uc2b5\ub2c8\ub2e4.");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "\uacf5\uc720 \uc2dc\ud2b8\uc5d0 Threads\uac00 \ucd94\ucc9c\ud558\ub294 \uc0ac\uc6a9\uc790 \uc5c6\uc774 \uc774\ubbf8 \uc788\ub294 \ucc44\ud305\ub9cc \ud45c\uc2dc\ub429\ub2c8\ub2e4. \uac80\uc0c9\ud558\uba74 \uacc4\uc18d \ub204\uad6c\ub4e0\uc9c0 \ucc3e\uc744 \uc218 \uc788\uc2b5\ub2c8\ub2e4.");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",
@@ -8823,8 +8823,6 @@ public final class L10nTranslations {
                 "As fotos carregam no maior tamanho que o Threads tem, n\u00e3o em um escolhido para a sua tela. Ficam mais n\u00edtidas e usam mais dados.");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "As fotos que voc\u00ea publica s\u00e3o enviadas sem a localiza\u00e7\u00e3o GPS e os dados da c\u00e2mera salvos nelas. A imagem em si n\u00e3o muda.");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "Ao escolher duas ou mais pessoas no menu de compartilhamento, s\u00f3 aparece Enviar separadamente, sem Criar grupo. Voc\u00ea ainda pode criar um grupo nas suas mensagens.");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "Imagem: %1$s, %2$s e depois %3$s");
         table.put("Play",
@@ -8905,11 +8903,11 @@ public final class L10nTranslations {
                 "Salvar datas e contagens com o v\u00eddeo");
         table.put("Save folder",
                 "Pasta de destino");
+        table.put("Save full report",
+                "Salvar relat\u00f3rio completo");
     }
 
     private static void fillPt_rBR5(Map<String, String> table) {
-        table.put("Save full report",
-                "Salvar relat\u00f3rio completo");
         table.put("Save photo",
                 "Salvar foto");
         table.put("Save photos and videos",
@@ -9028,11 +9026,11 @@ public final class L10nTranslations {
                 "A menor");
         table.put("Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.",
                 "Algumas telas do Threads verificam quem assinou o app e falham em um app com patches. Esta corre\u00e7\u00e3o faz com que abram de novo.");
+        table.put("Source code and issues",
+                "C\u00f3digo-fonte e relatos de problemas");
     }
 
     private static void fillPt_rBR6(Map<String, String> table) {
-        table.put("Source code and issues",
-                "C\u00f3digo-fonte e relatos de problemas");
         table.put("Spam replies by words or links",
                 "Respostas de spam por palavras ou links");
         table.put("Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.",
@@ -9145,6 +9143,8 @@ public final class L10nTranslations {
                 "N\u00e3o foi poss\u00edvel concluir a atualiza\u00e7\u00e3o da configura\u00e7\u00e3o. O valor salvo est\u00e1 sendo mostrado.");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "O arquivo de configura\u00e7\u00f5es foi salvo, mas ao ser lido de volta n\u00e3o corresponde ao que foi gravado. Salve de novo como um arquivo novo.");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "O menu de compartilhamento deixa de mostrar Criar grupo, tanto ao lado da caixa de busca quanto abaixo de Enviar separadamente ao escolher duas ou mais pessoas. Voc\u00ea ainda pode criar um grupo nas suas mensagens.");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "O menu de compartilhamento mostra s\u00f3 as conversas que voc\u00ea j\u00e1 tem, sem as pessoas que o Threads sugere. A busca continua encontrando qualquer pessoa.");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",
@@ -9860,8 +9860,6 @@ public final class L10nTranslations {
                 "\u0424\u043e\u0442\u043e \u0437\u0430\u0433\u0440\u0443\u0436\u0430\u044e\u0442\u0441\u044f \u0432 \u0441\u0430\u043c\u043e\u043c \u0431\u043e\u043b\u044c\u0448\u043e\u043c \u0440\u0430\u0437\u043c\u0435\u0440\u0435, \u043a\u043e\u0442\u043e\u0440\u044b\u0439 \u0435\u0441\u0442\u044c \u0443 Threads, \u0430 \u043d\u0435 \u0432 \u043f\u043e\u0434\u043e\u0431\u0440\u0430\u043d\u043d\u043e\u043c \u043f\u043e\u0434 \u044d\u043a\u0440\u0430\u043d. \u041e\u043d\u0438 \u0447\u0435\u0442\u0447\u0435, \u043d\u043e \u0440\u0430\u0441\u0445\u043e\u0434\u0443\u044e\u0442 \u0431\u043e\u043b\u044c\u0448\u0435 \u0442\u0440\u0430\u0444\u0438\u043a\u0430.");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "\u0424\u043e\u0442\u043e, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0432\u044b \u043f\u0443\u0431\u043b\u0438\u043a\u0443\u0435\u0442\u0435, \u0437\u0430\u0433\u0440\u0443\u0436\u0430\u044e\u0442\u0441\u044f \u0431\u0435\u0437 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0445 \u0432 \u043d\u0438\u0445 GPS-\u043a\u043e\u043e\u0440\u0434\u0438\u043d\u0430\u0442 \u0438 \u0434\u0430\u043d\u043d\u044b\u0445 \u043e \u043a\u0430\u043c\u0435\u0440\u0435. \u0421\u0430\u043c\u043e \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435 \u043d\u0435 \u043c\u0435\u043d\u044f\u0435\u0442\u0441\u044f.");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "\u0415\u0441\u043b\u0438 \u0432\u044b\u0431\u0440\u0430\u0442\u044c \u0434\u0432\u0443\u0445 \u0438\u043b\u0438 \u0431\u043e\u043b\u044c\u0448\u0435 \u0447\u0435\u043b\u043e\u0432\u0435\u043a \u0432 \u043c\u0435\u043d\u044e \u00ab\u041f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f\u00bb, \u043e\u0441\u0442\u0430\u043d\u0435\u0442\u0441\u044f \u0442\u043e\u043b\u044c\u043a\u043e \u00ab\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u043f\u043e \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u0438\u00bb, \u0431\u0435\u0437 \u00ab\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0433\u0440\u0443\u043f\u043f\u0443\u00bb. \u0413\u0440\u0443\u043f\u043f\u0443 \u043f\u043e-\u043f\u0440\u0435\u0436\u043d\u0435\u043c\u0443 \u043c\u043e\u0436\u043d\u043e \u0441\u043e\u0437\u0434\u0430\u0442\u044c \u0432 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u044f\u0445.");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "\u041a\u0430\u0440\u0442\u0438\u043d\u043a\u0430: %1$s, %2$s, \u0437\u0430\u0442\u0435\u043c %3$s");
         table.put("Play",
@@ -9926,11 +9924,11 @@ public final class L10nTranslations {
                 "\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0435 \u0434\u0430\u043d\u043d\u044b\u0435");
         table.put("Resume",
                 "\u0412\u043e\u0437\u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c");
+        table.put("Retry",
+                "\u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u044c");
     }
 
     private static void fillRu5(Map<String, String> table) {
-        table.put("Retry",
-                "\u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u044c");
         table.put("Returning to Threads within ten minutes keeps your place. Pull to refresh still works.",
                 "\u0415\u0441\u043b\u0438 \u0432\u0435\u0440\u043d\u0443\u0442\u044c\u0441\u044f \u0432 Threads \u0432 \u0442\u0435\u0447\u0435\u043d\u0438\u0435 \u0434\u0435\u0441\u044f\u0442\u0438 \u043c\u0438\u043d\u0443\u0442, \u043b\u0435\u043d\u0442\u0430 \u043e\u0441\u0442\u0430\u043d\u0435\u0442\u0441\u044f \u043d\u0430 \u0442\u043e\u043c \u0436\u0435 \u043c\u0435\u0441\u0442\u0435. \u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 \u0441\u0432\u0430\u0439\u043f\u043e\u043c \u0432\u043d\u0438\u0437 \u043f\u043e-\u043f\u0440\u0435\u0436\u043d\u0435\u043c\u0443 \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442.");
         table.put("SIM region",
@@ -10049,11 +10047,11 @@ public final class L10nTranslations {
                 "\u042f\u0440\u043b\u044b\u043a \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a \u043d\u0430 \u0437\u043d\u0430\u0447\u043a\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f");
         table.put("Share sheet entry removed",
                 "\u041f\u0443\u043d\u043a\u0442 \u0432 \u043c\u0435\u043d\u044e \u00ab\u041f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f\u00bb \u0443\u0434\u0430\u043b\u0435\u043d");
+        table.put("Show all settings as a list",
+                "\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u0432\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0441\u043f\u0438\u0441\u043a\u043e\u043c");
     }
 
     private static void fillRu6(Map<String, String> table) {
-        table.put("Show all settings as a list",
-                "\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u0432\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0441\u043f\u0438\u0441\u043a\u043e\u043c");
         table.put("Show categories as a grid",
                 "\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438 \u0441\u0435\u0442\u043a\u043e\u0439");
         table.put("Show categories as rows",
@@ -10172,11 +10170,11 @@ public final class L10nTranslations {
                 "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043e\u0442\u0447\u0435\u0442. \u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u0435 \u043f\u043e\u043f\u044b\u0442\u043a\u0443.");
         table.put("The file %1$s couldn't be removed. Delete it from %2$s to turn HushThreads back on.",
                 "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u0444\u0430\u0439\u043b %1$s. \u0423\u0434\u0430\u043b\u0438\u0442\u0435 \u0435\u0433\u043e \u0438\u0437 %2$s, \u0447\u0442\u043e\u0431\u044b \u0441\u043d\u043e\u0432\u0430 \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u044c HushThreads.");
+        table.put("The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.",
+                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u0444\u0430\u0439\u043b %1$s. \u0423\u0434\u0430\u043b\u0438\u0442\u0435 \u0435\u0433\u043e \u0438\u0437 %2$s, \u0437\u0430\u0442\u0435\u043c \u0441\u043d\u043e\u0432\u0430 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u00ab\u0412\u043e\u0437\u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c\u00bb.");
     }
 
     private static void fillRu7(Map<String, String> table) {
-        table.put("The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.",
-                "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u0444\u0430\u0439\u043b %1$s. \u0423\u0434\u0430\u043b\u0438\u0442\u0435 \u0435\u0433\u043e \u0438\u0437 %2$s, \u0437\u0430\u0442\u0435\u043c \u0441\u043d\u043e\u0432\u0430 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u00ab\u0412\u043e\u0437\u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c\u00bb.");
         table.put("The name under the app's icon.",
                 "\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u043f\u043e\u0434 \u0437\u043d\u0430\u0447\u043a\u043e\u043c \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f.");
         table.put("The newest HushThreads release is %1$s.",
@@ -10189,6 +10187,8 @@ public final class L10nTranslations {
                 "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u044c \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438. \u041f\u043e\u043a\u0430\u0437\u0430\u043d\u043e \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u043d\u043e\u0435 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435.");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "\u0424\u0430\u0439\u043b \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d, \u043d\u043e \u043f\u0440\u0438 \u0447\u0442\u0435\u043d\u0438\u0438 \u043d\u0435 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u0435\u0442 \u0441 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043d\u044b\u043c. \u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u0435 \u0435\u0433\u043e \u0437\u0430\u043d\u043e\u0432\u043e \u0432 \u043d\u043e\u0432\u044b\u0439 \u0444\u0430\u0439\u043b.");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "\u0412 \u043c\u0435\u043d\u044e \u00ab\u041f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f\u00bb \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435\u0442 \u00ab\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0433\u0440\u0443\u043f\u043f\u0443\u00bb \u043d\u0438 \u0440\u044f\u0434\u043e\u043c \u0441 \u043f\u043e\u043b\u0435\u043c \u043f\u043e\u0438\u0441\u043a\u0430, \u043d\u0438 \u043f\u043e\u0434 \u00ab\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u043f\u043e \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u0438\u00bb, \u0435\u0441\u043b\u0438 \u0432\u044b\u0431\u0440\u0430\u0442\u044c \u0434\u0432\u0443\u0445 \u0438\u043b\u0438 \u0431\u043e\u043b\u044c\u0448\u0435 \u0447\u0435\u043b\u043e\u0432\u0435\u043a. \u0413\u0440\u0443\u043f\u043f\u0443 \u043f\u043e-\u043f\u0440\u0435\u0436\u043d\u0435\u043c\u0443 \u043c\u043e\u0436\u043d\u043e \u0441\u043e\u0437\u0434\u0430\u0442\u044c \u0432 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u044f\u0445.");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "\u0412 \u043c\u0435\u043d\u044e \u00ab\u041f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f\u00bb \u043e\u0441\u0442\u0430\u044e\u0442\u0441\u044f \u0442\u043e\u043b\u044c\u043a\u043e \u0432\u0430\u0448\u0438 \u0447\u0430\u0442\u044b, \u0431\u0435\u0437 \u043b\u044e\u0434\u0435\u0439, \u043a\u043e\u0442\u043e\u0440\u044b\u0445 \u043f\u0440\u0435\u0434\u043b\u0430\u0433\u0430\u0435\u0442 Threads. \u0427\u0435\u0440\u0435\u0437 \u043f\u043e\u0438\u0441\u043a \u043f\u043e-\u043f\u0440\u0435\u0436\u043d\u0435\u043c\u0443 \u043c\u043e\u0436\u043d\u043e \u043d\u0430\u0439\u0442\u0438 \u043b\u044e\u0431\u043e\u0433\u043e.");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",
@@ -10889,8 +10889,6 @@ public final class L10nTranslations {
                 "Foto\u011fraflar ekran\u0131na g\u00f6re se\u00e7ilen bir boyutta de\u011fil, Threads'te bulunan en b\u00fcy\u00fck boyutta y\u00fcklenir. Daha net g\u00f6r\u00fcn\u00fcr ve daha fazla veri kullan\u0131r.");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "Payla\u015ft\u0131\u011f\u0131n foto\u011fraflar, i\u00e7lerinde kay\u0131tl\u0131 GPS konumu ve kamera bilgileri olmadan y\u00fcklenir. Foto\u011fraf\u0131n kendisi de\u011fi\u015fmez.");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "Payla\u015f\u0131m sayfas\u0131nda iki veya daha fazla ki\u015fi se\u00e7ti\u011finde yaln\u0131zca Ayr\u0131 olarak g\u00f6nder \u00e7\u0131kar, Grup olu\u015ftur \u00e7\u0131kmaz. Mesajlar\u0131ndan yine grup ba\u015flatabilirsin.");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "Resim: %1$s, %2$s, sonra %3$s");
         table.put("Play",
@@ -10971,11 +10969,11 @@ public final class L10nTranslations {
                 "Videoyla birlikte tarihleri ve say\u0131lar\u0131 kaydet");
         table.put("Save folder",
                 "Kay\u0131t klas\u00f6r\u00fc");
+        table.put("Save full report",
+                "Tam raporu kaydet");
     }
 
     private static void fillTr5(Map<String, String> table) {
-        table.put("Save full report",
-                "Tam raporu kaydet");
         table.put("Save photo",
                 "Foto\u011fraf\u0131 kaydet");
         table.put("Save photos and videos",
@@ -11094,11 +11092,11 @@ public final class L10nTranslations {
                 "En k\u00fc\u00e7\u00fck");
         table.put("Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.",
                 "Baz\u0131 Threads ekranlar\u0131 uygulamay\u0131 kimin imzalad\u0131\u011f\u0131na bakar ve yamal\u0131 uygulamada a\u00e7\u0131lmaz. Bu d\u00fczeltme onlar\u0131 yeniden a\u00e7\u0131l\u0131r yapar.");
+        table.put("Source code and issues",
+                "Kaynak kodu ve sorunlar");
     }
 
     private static void fillTr6(Map<String, String> table) {
-        table.put("Source code and issues",
-                "Kaynak kodu ve sorunlar");
         table.put("Spam replies by words or links",
                 "Kelimeye veya ba\u011flant\u0131ya g\u00f6re spam yan\u0131tlar");
         table.put("Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.",
@@ -11211,6 +11209,8 @@ public final class L10nTranslations {
                 "Ayar\u0131n g\u00fcncellenmesi tamamlanamad\u0131. Kay\u0131tl\u0131 de\u011feri g\u00f6steriliyor.");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "Ayar dosyas\u0131 kaydedildi, ancak geri okundu\u011funda yaz\u0131lanla ayn\u0131 de\u011fil. Yeni bir dosya olarak tekrar kaydet.");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "Payla\u015f\u0131m sayfas\u0131nda Grup olu\u015ftur art\u0131k \u00e7\u0131kmaz, ne arama kutusunun yan\u0131nda ne de iki veya daha fazla ki\u015fi se\u00e7ti\u011finde Ayr\u0131 olarak g\u00f6nder'in alt\u0131nda. Mesajlar\u0131ndan yine grup ba\u015flatabilirsin.");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "Payla\u015f\u0131m sayfas\u0131 yaln\u0131zca mevcut sohbetlerini g\u00f6sterir, Threads'in \u00f6nerdi\u011fi ki\u015fileri g\u00f6stermez. Aramayla yine herkesi bulabilirsin.");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",
@@ -11910,8 +11910,6 @@ public final class L10nTranslations {
                 "\u1ea2nh \u0111\u01b0\u1ee3c t\u1ea3i \u1edf k\u00edch th\u01b0\u1edbc l\u1edbn nh\u1ea5t Threads c\u00f3, thay v\u00ec k\u00edch th\u01b0\u1edbc ch\u1ecdn theo m\u00e0n h\u00ecnh c\u1ee7a b\u1ea1n. \u1ea2nh tr\u00f4ng s\u1eafc n\u00e9t h\u01a1n v\u00e0 t\u1ed1n nhi\u1ec1u d\u1eef li\u1ec7u h\u01a1n.");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "\u1ea2nh b\u1ea1n \u0111\u0103ng \u0111\u01b0\u1ee3c t\u1ea3i l\u00ean m\u00e0 kh\u00f4ng c\u00f3 v\u1ecb tr\u00ed GPS v\u00e0 chi ti\u1ebft m\u00e1y \u1ea3nh l\u01b0u b\u00ean trong. B\u1ea3n th\u00e2n b\u1ee9c \u1ea3nh kh\u00f4ng \u0111\u1ed5i.");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "Khi ch\u1ecdn hai ng\u01b0\u1eddi tr\u1edf l\u00ean tr\u00ean b\u1ea3ng chia s\u1ebb, b\u1ea1n ch\u1ec9 th\u1ea5y G\u1eedi ri\u00eang, kh\u00f4ng c\u00f3 T\u1ea1o nh\u00f3m. B\u1ea1n v\u1eabn c\u00f3 th\u1ec3 t\u1ea1o nh\u00f3m t\u1eeb ph\u1ea7n tin nh\u1eafn.");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "H\u00ecnh: %1$s, %2$s, r\u1ed3i %3$s");
         table.put("Play",
@@ -11992,11 +11990,11 @@ public final class L10nTranslations {
                 "L\u01b0u ng\u00e0y gi\u1edd v\u00e0 s\u1ed1 l\u01b0\u1ee3t c\u00f9ng video");
         table.put("Save folder",
                 "Th\u01b0 m\u1ee5c l\u01b0u");
+        table.put("Save full report",
+                "L\u01b0u b\u00e1o c\u00e1o \u0111\u1ea7y \u0111\u1ee7");
     }
 
     private static void fillVi5(Map<String, String> table) {
-        table.put("Save full report",
-                "L\u01b0u b\u00e1o c\u00e1o \u0111\u1ea7y \u0111\u1ee7");
         table.put("Save photo",
                 "L\u01b0u \u1ea3nh");
         table.put("Save photos and videos",
@@ -12115,11 +12113,11 @@ public final class L10nTranslations {
                 "Nh\u1ecf nh\u1ea5t");
         table.put("Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.",
                 "M\u1ed9t s\u1ed1 m\u00e0n h\u00ecnh Threads ki\u1ec3m tra ai \u0111\u00e3 k\u00fd \u1ee9ng d\u1ee5ng v\u00e0 b\u1ecb l\u1ed7i tr\u00ean b\u1ea3n \u0111\u00e3 v\u00e1. B\u1ea3n s\u1eeda n\u00e0y gi\u00fap ch\u00fang m\u1edf l\u1ea1i \u0111\u01b0\u1ee3c.");
+        table.put("Source code and issues",
+                "M\u00e3 ngu\u1ed3n v\u00e0 b\u00e1o l\u1ed7i");
     }
 
     private static void fillVi6(Map<String, String> table) {
-        table.put("Source code and issues",
-                "M\u00e3 ngu\u1ed3n v\u00e0 b\u00e1o l\u1ed7i");
         table.put("Spam replies by words or links",
                 "C\u00e2u tr\u1ea3 l\u1eddi r\u00e1c theo t\u1eeb ho\u1eb7c li\u00ean k\u1ebft");
         table.put("Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.",
@@ -12232,6 +12230,8 @@ public final class L10nTranslations {
                 "C\u00e0i \u0111\u1eb7t ch\u01b0a c\u1eadp nh\u1eadt xong. Gi\u00e1 tr\u1ecb \u0111\u00e3 l\u01b0u \u0111ang \u0111\u01b0\u1ee3c hi\u1ec3n th\u1ecb.");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "\u0110\u00e3 l\u01b0u t\u1ec7p c\u00e0i \u0111\u1eb7t, nh\u01b0ng n\u1ed9i dung \u0111\u1ecdc l\u1ea1i kh\u00f4ng kh\u1edbp v\u1edbi n\u1ed9i dung \u0111\u00e3 ghi. H\u00e3y l\u01b0u l\u1ea1i th\u00e0nh m\u1ed9t t\u1ec7p m\u1edbi.");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "B\u1ea3ng chia s\u1ebb kh\u00f4ng c\u00f2n hi\u1ec7n T\u1ea1o nh\u00f3m, c\u1ea3 b\u00ean c\u1ea1nh \u00f4 t\u00ecm ki\u1ebfm l\u1eabn b\u00ean d\u01b0\u1edbi G\u1eedi ri\u00eang khi ch\u1ecdn hai ng\u01b0\u1eddi tr\u1edf l\u00ean. B\u1ea1n v\u1eabn c\u00f3 th\u1ec3 t\u1ea1o nh\u00f3m t\u1eeb ph\u1ea7n tin nh\u1eafn.");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "B\u1ea3ng chia s\u1ebb ch\u1ec9 hi\u1ec7n c\u00e1c \u0111o\u1ea1n chat b\u1ea1n \u0111\u00e3 c\u00f3, kh\u00f4ng c\u00f3 nh\u1eefng ng\u01b0\u1eddi Threads g\u1ee3i \u00fd. B\u1ea1n v\u1eabn c\u00f3 th\u1ec3 t\u00ecm ki\u1ebfm b\u1ea5t k\u1ef3 ai.");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",
@@ -12931,8 +12931,6 @@ public final class L10nTranslations {
                 "\u7167\u7247\u6309 Threads \u62e5\u6709\u7684\u6700\u5927\u5c3a\u5bf8\u52a0\u8f7d\uff0c\u800c\u4e0d\u662f\u6309\u4f60\u7684\u5c4f\u5e55\u6311\u9009\u7684\u5c3a\u5bf8\u3002\u770b\u8d77\u6765\u66f4\u6e05\u6670\uff0c\u4e5f\u4f1a\u4f7f\u7528\u66f4\u591a\u6d41\u91cf\u3002");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "\u4f60\u53d1\u5e03\u7684\u7167\u7247\u5728\u4e0a\u4f20\u65f6\u4e0d\u542b\u5176\u4e2d\u4fdd\u5b58\u7684 GPS \u4f4d\u7f6e\u548c\u76f8\u673a\u8be6\u60c5\u3002\u56fe\u7247\u672c\u8eab\u4e0d\u53d8\u3002");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "\u5728\u5206\u4eab\u9762\u677f\u4e2d\u9009\u62e9\u4e24\u4eba\u6216\u66f4\u591a\u4eba\u65f6\uff0c\u53ea\u63d0\u4f9b\u201c\u5206\u522b\u53d1\u9001\u201d\uff0c\u4e0d\u518d\u663e\u793a\u201c\u521b\u5efa\u7fa4\u7ec4\u201d\u3002\u4f60\u4ecd\u53ef\u4ece\u79c1\u4fe1\u4e2d\u521b\u5efa\u7fa4\u7ec4\u3002");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "\u56fe\u7247\uff1a%1$s\uff0c%2$s\uff0c\u7136\u540e %3$s");
         table.put("Play",
@@ -13013,11 +13011,11 @@ public final class L10nTranslations {
                 "\u968f\u89c6\u9891\u4fdd\u5b58\u65e5\u671f\u548c\u8ba1\u6570");
         table.put("Save folder",
                 "\u4fdd\u5b58\u6587\u4ef6\u5939");
+        table.put("Save full report",
+                "\u4fdd\u5b58\u5b8c\u6574\u62a5\u544a");
     }
 
     private static void fillZh5(Map<String, String> table) {
-        table.put("Save full report",
-                "\u4fdd\u5b58\u5b8c\u6574\u62a5\u544a");
         table.put("Save photo",
                 "\u4fdd\u5b58\u7167\u7247");
         table.put("Save photos and videos",
@@ -13136,11 +13134,11 @@ public final class L10nTranslations {
                 "\u6700\u5c0f");
         table.put("Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.",
                 "Threads \u7684\u67d0\u4e9b\u9875\u9762\u4f1a\u68c0\u67e5\u5e94\u7528\u7684\u7b7e\u540d\u8005\uff0c\u5728\u4fee\u8865\u8fc7\u7684\u5e94\u7528\u4e0a\u4f1a\u5931\u8d25\u3002\u6b64\u4fee\u590d\u8ba9\u5b83\u4eec\u80fd\u91cd\u65b0\u6253\u5f00\u3002");
+        table.put("Source code and issues",
+                "\u6e90\u4ee3\u7801\u548c\u95ee\u9898\u53cd\u9988");
     }
 
     private static void fillZh6(Map<String, String> table) {
-        table.put("Source code and issues",
-                "\u6e90\u4ee3\u7801\u548c\u95ee\u9898\u53cd\u9988");
         table.put("Spam replies by words or links",
                 "\u6309\u8bcd\u8bed\u6216\u94fe\u63a5\u8fc7\u6ee4\u5783\u573e\u56de\u590d");
         table.put("Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.",
@@ -13253,6 +13251,8 @@ public final class L10nTranslations {
                 "\u8bbe\u7f6e\u672a\u80fd\u66f4\u65b0\u5b8c\u6210\u3002\u73b0\u5728\u663e\u793a\u7684\u662f\u5df2\u4fdd\u5b58\u7684\u503c\u3002");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "\u8bbe\u7f6e\u6587\u4ef6\u5df2\u4fdd\u5b58\uff0c\u4f46\u8bfb\u56de\u7684\u5185\u5bb9\u4e0e\u5199\u5165\u7684\u4e0d\u4e00\u81f4\u3002\u8bf7\u53e6\u5b58\u4e3a\u4e00\u4e2a\u65b0\u6587\u4ef6\u3002");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "\u5206\u4eab\u9762\u677f\u4e0d\u518d\u663e\u793a\u201c\u521b\u5efa\u7fa4\u7ec4\u201d\uff0c\u641c\u7d22\u6846\u65c1\u548c\u9009\u62e9\u4e24\u4eba\u6216\u66f4\u591a\u4eba\u65f6\u201c\u5206\u522b\u53d1\u9001\u201d\u4e0b\u65b9\u90fd\u4e0d\u4f1a\u51fa\u73b0\u3002\u4f60\u4ecd\u53ef\u4ece\u79c1\u4fe1\u4e2d\u521b\u5efa\u7fa4\u7ec4\u3002");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "\u5206\u4eab\u9762\u677f\u53ea\u5217\u51fa\u4f60\u5df2\u6709\u7684\u804a\u5929\uff0c\u4e0d\u663e\u793a Threads \u63a8\u8350\u7684\u7528\u6237\u3002\u4f60\u4ecd\u53ef\u901a\u8fc7\u641c\u7d22\u627e\u5230\u4efb\u4f55\u4eba\u3002");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",
@@ -13952,8 +13952,6 @@ public final class L10nTranslations {
                 "\u76f8\u7247\u6703\u4ee5 Threads \u63d0\u4f9b\u7684\u6700\u5927\u5c3a\u5bf8\u8f09\u5165\uff0c\u800c\u975e\u4f9d\u87a2\u5e55\u9078\u64c7\u7684\u5c3a\u5bf8\u3002\u756b\u9762\u6703\u66f4\u6e05\u6670\uff0c\u4f46\u6703\u4f7f\u7528\u66f4\u591a\u6d41\u91cf\u3002");
         table.put("Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.",
                 "\u4f60\u767c\u5e03\u7684\u76f8\u7247\u4e0a\u50b3\u6642\u4e0d\u6703\u9644\u4e0a\u5176\u4e2d\u5132\u5b58\u7684 GPS \u4f4d\u7f6e\u548c\u76f8\u6a5f\u8cc7\u8a0a\u3002\u76f8\u7247\u672c\u8eab\u4e0d\u6703\u6539\u8b8a\u3002");
-        table.put("Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.",
-                "\u5728\u5206\u4eab\u9762\u677f\u9078\u53d6\u5169\u4eba\u4ee5\u4e0a\u6642\uff0c\u53ea\u6703\u986f\u793a\u300c\u500b\u5225\u767c\u9001\u300d\uff0c\u4e0d\u6703\u51fa\u73fe\u300c\u5efa\u7acb\u7fa4\u7d44\u300d\u3002\u4f60\u4ecd\u7136\u53ef\u4ee5\u5f9e\u8a0a\u606f\u4e2d\u5efa\u7acb\u7fa4\u7d44\u3002");
         table.put("Picture: %1$s, %2$s, then %3$s",
                 "\u5716\u7247\uff1a%1$s\uff0c%2$s\uff0c\u7136\u5f8c %3$s");
         table.put("Play",
@@ -14034,11 +14032,11 @@ public final class L10nTranslations {
                 "\u5132\u5b58\u5f71\u7247\u6642\u4e00\u4f75\u5132\u5b58\u65e5\u671f\u548c\u6b21\u6578");
         table.put("Save folder",
                 "\u5132\u5b58\u8cc7\u6599\u593e");
+        table.put("Save full report",
+                "\u5132\u5b58\u5b8c\u6574\u5831\u544a");
     }
 
     private static void fillZh_rTW5(Map<String, String> table) {
-        table.put("Save full report",
-                "\u5132\u5b58\u5b8c\u6574\u5831\u544a");
         table.put("Save photo",
                 "\u5132\u5b58\u76f8\u7247");
         table.put("Save photos and videos",
@@ -14157,11 +14155,11 @@ public final class L10nTranslations {
                 "\u6700\u5c0f");
         table.put("Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.",
                 "\u90e8\u5206 Threads \u756b\u9762\u6703\u6aa2\u67e5\u61c9\u7528\u7a0b\u5f0f\u7c3d\u7f72\u8005\uff0c\u56e0\u6b64\u5728\u4fee\u88dc\u7248\u4e2d\u7121\u6cd5\u958b\u555f\u3002\u6b64\u4fee\u6b63\u53ef\u8b93\u5b83\u5011\u91cd\u65b0\u958b\u555f\u3002");
+        table.put("Source code and issues",
+                "\u539f\u59cb\u78bc\u8207\u554f\u984c\u56de\u5831");
     }
 
     private static void fillZh_rTW6(Map<String, String> table) {
-        table.put("Source code and issues",
-                "\u539f\u59cb\u78bc\u8207\u554f\u984c\u56de\u5831");
         table.put("Spam replies by words or links",
                 "\u4f9d\u5b57\u8a5e\u6216\u9023\u7d50\u904e\u6ffe\u5783\u573e\u56de\u8986");
         table.put("Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.",
@@ -14274,6 +14272,8 @@ public final class L10nTranslations {
                 "\u8a2d\u5b9a\u7121\u6cd5\u5b8c\u6210\u66f4\u65b0\uff0c\u986f\u793a\u7684\u662f\u5df2\u5132\u5b58\u7684\u503c\u3002");
         table.put("The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.",
                 "\u8a2d\u5b9a\u6a94\u5df2\u5132\u5b58\uff0c\u4f46\u8b80\u56de\u7684\u5167\u5bb9\u8207\u5beb\u5165\u5167\u5bb9\u4e0d\u540c\u3002\u8acb\u53e6\u5b58\u70ba\u65b0\u6a94\u6848\u3002");
+        table.put("The share sheet drops its Create group buttons, the one beside the search box and the one under Send separately when two people or more are picked. You can still start a group from your messages.",
+                "\u5206\u4eab\u9762\u677f\u4e0d\u518d\u986f\u793a\u300c\u5efa\u7acb\u7fa4\u7d44\u300d\uff0c\u641c\u5c0b\u6846\u65c1\u548c\u9078\u53d6\u5169\u4eba\u4ee5\u4e0a\u6642\u300c\u500b\u5225\u767c\u9001\u300d\u4e0b\u65b9\u90fd\u4e0d\u6703\u51fa\u73fe\u3002\u4f60\u4ecd\u7136\u53ef\u4ee5\u5f9e\u8a0a\u606f\u4e2d\u5efa\u7acb\u7fa4\u7d44\u3002");
         table.put("The share sheet lists only chats you already have, without people Threads suggests. Search still finds anyone.",
                 "\u5206\u4eab\u9762\u677f\u53ea\u6703\u5217\u51fa\u4f60\u5df2\u6709\u7684\u804a\u5929\uff0c\u4e0d\u6703\u986f\u793a Threads \u5efa\u8b70\u7684\u7528\u6236\u3002\u4f60\u4ecd\u53ef\u900f\u904e\u641c\u5c0b\u627e\u5230\u4efb\u4f55\u4eba\u3002");
         table.put("The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.",

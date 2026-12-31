@@ -96,6 +96,10 @@ public class ScreenBuilder {
             buildGlassNavigationBarSection();
         } else if (Constants.PIKO_FRAGMENT_SECURITY.equals(fragmentName)) {
             buildSecuritySection();
+        } else if (Constants.PIKO_FRAGMENT_SYSTEM.equals(fragmentName)) {
+            PortedFeatures.addRows(this, helper, context, PortedFeatures.Page.SYSTEM);
+        } else if (Constants.PIKO_FRAGMENT_SENT_REQUESTS.equals(fragmentName)) {
+            PortedFeatures.addSentRequests(this, helper, context);
         }
     }
 
@@ -339,7 +343,7 @@ public class ScreenBuilder {
         }
     }
 
-    private void addPreference(Preference pref) {
+    void addPreference(Preference pref) {
         addPreference(null, pref);
     }
 
@@ -743,6 +747,8 @@ public class ScreenBuilder {
                     )
             );
         }
+
+        PortedFeatures.addRows(this, helper, context, PortedFeatures.Page.DM);
     }
 
     public void ghostSection() {
@@ -1233,6 +1239,8 @@ public class ScreenBuilder {
                     )
             );
         }
+
+        PortedFeatures.addRows(this, helper, context, PortedFeatures.Page.PROFILE);
     }
 
     private void buildPostsSection() {
@@ -1290,6 +1298,8 @@ public class ScreenBuilder {
                     )
             );
         }
+
+        PortedFeatures.addRows(this, helper, context, PortedFeatures.Page.POSTS);
     }
 
     private void buildReelsSection() {
@@ -1353,6 +1363,8 @@ public class ScreenBuilder {
                     Settings.REEL_SEEK_BAR_PHOTOS
             ));
         }
+
+        PortedFeatures.addRows(this, helper, context, PortedFeatures.Page.REELS);
     }
 
     public void buildInstantsSection() {
@@ -1780,6 +1792,8 @@ public class ScreenBuilder {
                     )
             );
         }
+
+        PortedFeatures.addRows(this, helper, context, PortedFeatures.Page.STORY);
     }
 
     private void addHomeCategory(PreferenceCategory section, String key) {
@@ -1794,12 +1808,14 @@ public class ScreenBuilder {
         boolean ghost = SettingsStatus.ghostSection();
         boolean dm = SettingsStatus.dmSection();
         boolean security = SettingsStatus.securitySection();
+        boolean system = PortedFeatures.any(PortedFeatures.Page.SYSTEM);
         boolean profile = SettingsStatus.profileSection();
         boolean posts = SettingsStatus.postsSection();
         boolean reels = SettingsStatus.resumeReelsAfterScrolling
                 || SettingsStatus.hideReelsCommentBar
                 || SettingsStatus.reelSeekBar
-                || SettingsStatus.findReelOrigin;
+                || SettingsStatus.findReelOrigin
+                || PortedFeatures.any(PortedFeatures.Page.REELS);
         boolean story = SettingsStatus.storySection();
         boolean instants = SettingsStatus.instantsDownload || SettingsStatus.hideInstants;
         boolean links = SettingsStatus.linksSection();
@@ -1830,6 +1846,7 @@ public class ScreenBuilder {
         }
 
         PreferenceCategory app = addCategory(str("piko_section_app"));
+        if (system) addHomeCategory(app, Constants.PIKO_FRAGMENT_SYSTEM);
         addHomeCategory(app, Constants.PIKO_FRAGMENT_ABOUT);
 
         PreferenceCategory extras = addCategory(str("piko_section_extras"));

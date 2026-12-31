@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.TimeZone;
+import me.toidicakhia.extension.locket.LocketStrings;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,6 +69,19 @@ class PostCaptureTimeTest {
         assertEquals("2024-01-01 00:00", PostCaptureTimeMath.formatLocalEditor(1704067200L, ZoneId.of("UTC")));
     }
 
+    @Test void localMinuteRoundTripsWhenOffsetIncludesSeconds() {
+        ZoneId zone = ZoneId.of("+00:09:21");
+        long epoch = PostCaptureTimeMath.parseLocalDateTime("1900-01-01 10:30", zone);
+        assertEquals("1900-01-01 10:30", PostCaptureTimeMath.formatLocalEditor(epoch + 15, zone));
+    }
+
+    @Test void exactEpochCanBePreviewedWhenItsLocalMinuteIsAmbiguous() {
+        ZoneId zone = ZoneId.of("America/New_York");
+        long secondOccurrence = Instant.parse("2026-11-01T06:30:15Z").getEpochSecond();
+        assertEquals("", PostCaptureTimeMath.formatLocalEditor(secondOccurrence, zone));
+        assertEquals("01:30:15", PostCaptureTimeMath.previewTime(secondOccurrence, zone));
+    }
+
     @Test void offAlwaysReturnsOriginalObjectAndSavedValueIsIndependent() {
         Instant first = Instant.ofEpochSecond(-2_208_988_800L);
         Instant second = Instant.ofEpochSecond(4_102_444_800L);
@@ -110,18 +124,36 @@ class PostCaptureTimeTest {
         assertTrue(PostCaptureTimeSettings.isActive());
 
         PostCaptureTimeSettings.resetForTest();
-        PostCaptureTimeSettings.replaceStoreForTest(new MemoryStore(true, true, Long.MAX_VALUE));
+        MemoryStore corruptStore = new MemoryStore(true, true, Long.MAX_VALUE);
+        PostCaptureTimeSettings.replaceStoreForTest(corruptStore);
         Instant original = Instant.ofEpochSecond(123L);
         assertFalse(PostCaptureTimeSettings.setEnabled(true));
+        assertFalse(PostCaptureTimeSettings.snapshot().enabled);
+        assertEquals(0, corruptStore.writes);
         PostCaptureTimeSettings.markPatchApplied();
         assertSame(original, PostCaptureTimeBridge.captureTime(original));
+
+        PostCaptureTimeSettings.saveEpochSeconds(4_102_444_800L);
+        assertTrue(PostCaptureTimeSettings.setEnabled(true));
+        PostCaptureTimeSettings.reset();
+        assertFalse(PostCaptureTimeSettings.snapshot().enabled);
+        assertFalse(corruptStore.enabled);
         assertSame(original, PostCaptureTimeBridge.captureTime(original));
     }
 
     @Test void disclosureCannotMistakeLocalValueForServerTruth() {
-        assertTrue(PostCaptureTimeSettings.disclosure().contains("real server timestamp"));
-        assertTrue(PostCaptureTimeSettings.disclosure().contains("does not alter the actual capture time"));
-        assertTrue(PostCaptureTimeSettings.disclosure().contains("No upload"));
-        assertTrue(PostCaptureTimeSettings.disclosure().contains("device clock"));
+        String previousLanguage = LocketStrings.language();
+        try {
+            LocketStrings.setLanguage(LocketStrings.LANG_EN);
+            String english = PostCaptureTimeSettings.disclosure();
+            assertTrue(english.contains("real server timestamp"));
+            assertTrue(english.contains("does not alter the actual capture time"));
+            assertTrue(english.contains("No upload"));
+            assertTrue(english.contains("device clock"));
+            LocketStrings.setLanguage(LocketStrings.LANG_VI);
+            assertTrue(PostCaptureTimeSettings.disclosure().contains("dấu thời gian thực trên máy chủ"));
+        } finally {
+            LocketStrings.setLanguage(previousLanguage);
+        }
     }
 }

@@ -51,6 +51,8 @@ ChMateに設定・閲覧・検索・NG・バックアップ機能を追加する
 
 [Siki PC版との同期プラグイン](https://github.com/areteruhiro/siki-haiagaru-sync)
 
+[ChMate 191／242の自作パッチ開発用解析資料・版間対応表・検証結果](https://github.com/areteruhiro/Haiagaru-ChMate-Analysis)
+
 ## 導入と更新
 
 [導入方法(動画)](https://www.youtube.com/watch?v=ZiFHjQon694)

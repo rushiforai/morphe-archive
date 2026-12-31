@@ -62,15 +62,20 @@ internal fun customTextSizeRules(defaultScale: String = "1.15"): List<ChunkRule>
                 val fallbackNum = if (safeScale == "system") "1" else safeScale
                 "function(){" +
                     "if(!$capMod.Capacitor.isNativePlatform())return()=>{};" +
-                    "let __p=$capMod.Capacitor.getPlatform()," +
+                    "let __p=$capMod.Capacitor.getPlatform(),__dead=!1," +
+                    "__zoom=(globalThis.__morpheTextZoom??={set:!1,rev:0})," +
                     "__apply=async()=>{" +
+                    "if(__dead)return;let __rev=++__zoom.rev;" +
                     "try{" +
                     "if(!$enabledCheck){" +
-                    "if(\"ios\"===__p){let{value:__v}=await $tzPlugin.getPreferred();await $tzPlugin.set({value:Math.min(__v,1.2)})}" +
-                    "else await $tzPlugin.set({value:1});" +
+                    // Leave untouched WebViews alone. After a custom zoom, keep refreshing the preferred size.
+                    "if(\"ios\"===__p||__zoom.set){let{value:__v}=await $tzPlugin.getPreferred();" +
+                    "if(!__dead&&__rev===__zoom.rev)await $tzPlugin.set({value:\"ios\"===__p?Math.min(__v,1.2):__v})}" +
                     "return}" +
                     "let __sc=String($scaleExpr);" +
-                    "if(\"system\"===__sc){let{value:__v}=await $tzPlugin.getPreferred();await $tzPlugin.set({value:__v});return}" +
+                    "if(\"system\"===__sc){let{value:__v}=await $tzPlugin.getPreferred();" +
+                    "if(!__dead&&__rev===__zoom.rev){__zoom.set=!0;await $tzPlugin.set({value:__v})}return}" +
+                    "__zoom.set=!0;" +
                     "let __n=Number(__sc);" +
                     "await $tzPlugin.set({value:Number.isFinite(__n)&&__n>=.75&&__n<=1.5?__n:$fallbackNum})" +
                     "}catch(__e){console.warn(\"[TextZoom] failed to apply scale\",__e)}" +
@@ -79,7 +84,7 @@ internal fun customTextSizeRules(defaultScale: String = "1.15"): List<ChunkRule>
                     "let __vis=()=>{\"visible\"===document.visibilityState&&__apply()}," +
                     "__unsub=globalThis.${AkiraRuntime.HELPER_GLOBAL}?.sub(__apply);" +
                     "return document.addEventListener(\"visibilitychange\",__vis)," +
-                    "()=>{document.removeEventListener(\"visibilitychange\",__vis),__unsub?.()}" +
+                    "()=>{__dead=!0;document.removeEventListener(\"visibilitychange\",__vis),__unsub?.()}" +
                     "}()"
             },
         ),

@@ -886,7 +886,10 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
                 ? (InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED)
                 : InputType.TYPE_CLASS_NUMBER;
         String defaultHint = spec.minValue + "\u2013" + spec.maxValue + (spec.unit.isEmpty() ? "" : " " + spec.unit);
-        buildValidatedInputSection(host, container, spec.currentValue, spec.hint != null ? spec.hint : defaultHint,
+        // A numeric picker can include presets outside its custom input range.
+        String initialText = validateNumeric(spec.currentValue, spec.minValue, spec.maxValue) == null
+                ? spec.currentValue : "";
+        buildValidatedInputSection(host, container, initialText, spec.hint != null ? spec.hint : defaultHint,
                 numberInputType, raw -> validateNumericLocalized(raw, spec.minValue, spec.maxValue), raw -> raw.trim());
     }
 

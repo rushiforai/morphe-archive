@@ -627,9 +627,15 @@ public class VideoOverlayHiderTest {
             for (View glyph : glyphs) {
                 assertEquals(1f, glyph.getScaleX(), 0f);
             }
+            assertFalse("Normal gives the glyph Android's own centre pivot back", glyphs[1].isPivotSet());
             glyphs[1].setScaleX(1.3f);
             content.getViewTreeObserver().dispatchOnPreDraw();
             assertEquals("Normal must not keep rewriting TikTok's own scale", 1.3f, glyphs[1].getScaleX(), 0f);
+            // A layout landing mid-bounce (#784): neither the scale nor TikTok's pivot is touched.
+            glyphs[3].setPivotX(7f);
+            VideoOverlayHider.applyTo(activity);
+            assertEquals("a layout at Normal must not cut TikTok's bounce short", 1.3f, glyphs[1].getScaleX(), 0f);
+            assertEquals("a layout at Normal must not move TikTok's pivot", 7f, glyphs[3].getPivotX(), 0f);
 
             // Right column position (#784) moves the whole column sideways, counts and all, no
             // further than the row offers, and puts it back where TikTok had it.
@@ -652,6 +658,62 @@ public class VideoOverlayHiderTest {
             for (String name : names) {
                 VideoOverlayHider.resolveForTests(name, 0);
             }
+        }
+    }
+
+    @Test
+    public void aNewButtonSizeOrColumnPlaceReachesTheVideoOnScreenAtOnce() {
+        // On the S22 both changed only from the next video (#784): nothing lays out for a changed
+        // setting, so the right column already bound kept its old size and place.
+        String like = "48.4.2:ki6";
+        int cellId = 0x7f0a0a71, actionBarId = 0x7f0a0a72, likeId = 0x7f0a0a73;
+        VideoOverlayHider.resolveForTests("view_rootview", cellId);
+        VideoOverlayHider.resolveForTests("48.4.2:nlb", actionBarId);
+        VideoOverlayHider.resolveForTests(like, likeId);
+        try (var controller = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            Activity activity = controller.get();
+            Utils.setContext(activity);
+            FrameLayout cell = new FrameLayout(activity);
+            cell.setId(cellId);
+            FrameLayout column = new FrameLayout(activity);
+            column.setId(actionBarId);
+            cell.addView(column);
+            FrameLayout button = new FrameLayout(activity);
+            button.setId(likeId);
+            View glyph = new View(activity);
+            button.addView(glyph, new FrameLayout.LayoutParams(40, 40));
+            column.addView(button, new FrameLayout.LayoutParams(120, 80));
+            activity.setContentView(cell);
+            var main = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper());
+            VideoOverlayHider.install(activity);
+            main.idle();
+            View content = activity.findViewById(android.R.id.content);
+            content.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY));
+            content.layout(0, 0, 1080, 1920);
+            VideoOverlayHider.applyTo(activity);
+            assertEquals(1f, glyph.getScaleX(), 0f);
+            assertEquals(0f, column.getTranslationX(), 0f);
+
+            Settings.TOUCH_TARGET_SCALE.save("0.9");
+            main.idle();
+            assertEquals("the bound column takes the new size with no swipe", 0.9f, glyph.getScaleX(), 0f);
+            float density = activity.getResources().getDisplayMetrics().density;
+            Settings.FEED_BUTTON_SHIFT.save("-24");
+            main.idle();
+            assertEquals("and the new place", Math.round(-24 * density), column.getTranslationX(), 0f);
+
+            Settings.TOUCH_TARGET_SCALE.save("1");
+            Settings.FEED_BUTTON_SHIFT.save("0");
+            main.idle();
+            assertEquals(1f, glyph.getScaleX(), 0f);
+            assertEquals(0f, column.getTranslationX(), 0f);
+        } finally {
+            Settings.FEED_BUTTON_SHIFT.resetToDefault();
+            Settings.TOUCH_TARGET_SCALE.resetToDefault();
+            VideoOverlayHider.resolveForTests("view_rootview", 0);
+            VideoOverlayHider.resolveForTests("48.4.2:nlb", 0);
+            VideoOverlayHider.resolveForTests(like, 0);
         }
     }
 

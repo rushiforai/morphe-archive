@@ -5,7 +5,6 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.SupportedAbi
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 
@@ -16,22 +15,19 @@ internal val analyzedBuildCheck = patch {
 
 internal object BatteryGuruBuild {
     const val packageName = "com.paget96.batteryguru"
-    const val version = "2.5.1.5"
-    const val versionCode = 750
+    const val version = "2.5.1.6"
+    const val versionCode = 751
 
     val compatibility = Compatibility(
         packageName = packageName,
         name = "Battery Guru",
-        apkFileType = ApkFileType.XAPK,
+        apkFileType = ApkFileType.APKM,
         appIconColor = 0x0F5A70,
         signatures = setOf("931ae12bb880a13d7d890c7c579f56be9762e0d7c820af18fa9d74ef29e8864b"),
         targets = listOf(AppTarget(
             version = version,
-            // The DEX files are identical in the analyzed ARM64 and ARM64 + ARMv7 downloads.
-            versionCodes = mapOf(
-                SupportedAbi.ARM64_V8A to versionCode,
-                SupportedAbi.ARMEABI_V7A to versionCode,
-            ),
+            // The DEX files are identical in the analyzed archives, and the patch edits only DEX code.
+            versionCode = versionCode,
             minSdk = 32,
             isExperimental = false,
         )),

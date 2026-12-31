@@ -410,6 +410,10 @@ public final class ZaxorSettings {
         ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_CUSTOM_LOCATION_PICKER);
     }
 
+    public static void attachCustomSystemMessagePill(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_CUSTOM_SYSTEM_MESSAGE_PILL);
+    }
+
     public static void attachGroupNotifsByConversation(View root, View anchor) {
         ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_GROUP_NOTIFS_BY_CONVERSATION);
     }
@@ -612,5 +616,25 @@ public final class ZaxorSettings {
 
     public static void attachHiddenChatShield(View root, View anchor) {
         ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_HIDDEN_CHAT_SHIELD);
+    }
+
+    public static void attachInstallApkFromChat(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_INSTALL_APK_FROM_CHAT);
+    }
+
+    public static void attachOpenDocumentsInApp(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_OPEN_DOCUMENTS_IN_APP);
+    }
+
+    public static void attachSendLongTextAsFile(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_SEND_LONG_TEXT_AS_FILE);
+    }
+
+    public static void attachHighlightChats(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_HIGHLIGHT_CHATS);
+    }
+
+    public static void attachFakeGroupRole(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_FAKE_GROUP_ROLE);
     }
 }

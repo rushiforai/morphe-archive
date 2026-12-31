@@ -219,7 +219,7 @@ public final class LocketThemeStudio {
             replacement = palette.getBackgroundColor();
         } else if (token == LocketThemePalette.STOCK_SURFACE
                 || token == LocketThemePalette.STOCK_SURFACE_ALT) {
-            replacement = palette.getSurfaceColor();
+            replacement = palette.accentSurface();
         } else if (token == LocketThemePalette.STOCK_ACCENT) {
             replacement = palette.getAccentColor();
         } else if (token == LocketThemePalette.STOCK_BUTTON) {
@@ -245,9 +245,6 @@ public final class LocketThemeStudio {
     /** Patch-owned two-stop vertical/angled background. Other View types are never guessed. */
     static final class ThemeBackgroundDrawable extends Drawable {
         private final LocketThemePalette palette;
-        private Shader shader;
-        private int width;
-        private int height;
         private final android.graphics.Paint paint = new android.graphics.Paint(
                 android.graphics.Paint.ANTI_ALIAS_FLAG);
 
@@ -256,31 +253,30 @@ public final class LocketThemeStudio {
             paint.setStyle(android.graphics.Paint.Style.FILL);
         }
 
-        @Override public void draw(Canvas canvas) {
-            Rect bounds = getBounds();
-            if (bounds.isEmpty()) return;
-            if (shader == null || width != bounds.width() || height != bounds.height()) {
-                width = bounds.width();
-                height = bounds.height();
-                int start = palette.fadeBackground();
-                int end = palette.isBackgroundGradientEnabled()
-                        ? palette.fadeBackground(palette.getGradientEndColor()) : start;
-                if (start == end || width <= 0 || height <= 0) {
-                    shader = null;
-                    paint.setShader(null);
-                    paint.setColor(start);
-                } else {
-                    double angle = Math.toRadians(palette.getGradientAngle());
-                    float dx = (float) Math.cos(angle) * width / 2f;
-                    float dy = (float) Math.sin(angle) * height / 2f;
-                    float cx = width / 2f;
-                    float cy = height / 2f;
-                    shader = new LinearGradient(cx - dx, cy - dy, cx + dx, cy + dy,
-                            start, end, Shader.TileMode.CLAMP);
-                    paint.setShader(shader);
-                }
+        @Override protected void onBoundsChange(Rect bounds) {
+            int start = palette.fadeBackground();
+            int end = palette.isBackgroundGradientEnabled()
+                    ? palette.fadeBackground(palette.getGradientEndColor()) : start;
+            if (start == end || bounds.isEmpty()) {
+                int alpha = paint.getAlpha();
+                paint.setShader(null);
+                paint.setColor(start);
+                paint.setAlpha(alpha);
+            } else {
+                double angle = Math.toRadians(palette.getGradientAngle());
+                double x = Math.cos(angle);
+                double y = Math.sin(angle);
+                float dx = LocketThemePalette.gradientOffset(x, y, bounds.width(), bounds.height());
+                float dy = LocketThemePalette.gradientOffset(y, x, bounds.height(), bounds.width());
+                float cx = bounds.exactCenterX();
+                float cy = bounds.exactCenterY();
+                paint.setShader(new LinearGradient(cx - dx, cy - dy, cx + dx, cy + dy,
+                        start, end, Shader.TileMode.CLAMP));
             }
-            canvas.drawRect(bounds, paint);
+        }
+
+        @Override public void draw(Canvas canvas) {
+            canvas.drawRect(getBounds(), paint);
         }
 
         @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); invalidateSelf(); }

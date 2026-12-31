@@ -25,7 +25,6 @@ import android.graphics.Bitmap;
 import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -45,6 +44,7 @@ import me.toidicakhia.extension.locket.settings.FeatureIntSetting;
 import me.toidicakhia.extension.locket.settings.FeatureLongSetting;
 import me.toidicakhia.extension.locket.settings.FeatureStringSetting;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
+import me.toidicakhia.extension.locket.ui.LocketUiDensity;
 import me.toidicakhia.extension.shared.settings.BoolSetting;
 import me.toidicakhia.extension.shared.settings.ChoiceSetting;
 import me.toidicakhia.extension.shared.settings.IntSetting;
@@ -131,7 +131,8 @@ public final class LocketSettings {
                     "Shows Account Data Export in Privacy & Data. Applies after restart; server approval may still be required.", "locket.shows_account_data_export_in_privacy_data_applies_after_rest");
     public static final FeatureBoolSetting LOCAL_ACCOUNT_ARCHIVE = new FeatureBoolSetting(
                     "locket_extra_local_account_archive_enabled", false, LocketPreferences.PROVIDER, "localAccountArchive")
-            .desc("Copies own completed capture files into the private archive while enabled. Export ZIP is a separate explicit action.");
+            .desc("Copies your completed captures to the private archive. Exporting a ZIP is a separate action.",
+                    "locket.local_archive_retain_photos_description");
     public static final FeatureBoolSetting ACCOUNT_MENU_ROW = new FeatureBoolSetting(
                     "locket_extra_account_menu_row", true, LocketPreferences.PROVIDER, "accountSwitcher")
             .desc(
@@ -157,10 +158,20 @@ public final class LocketSettings {
                     "Skips client-side reCAPTCHA on supported account and social actions. Applies after restart; server checks may still apply.", "locket.skips_client_side_recaptcha_on_supported_account_and_social");
     public static final FeatureBoolSetting CAMERA_BRIGHTNESS_BOOST = new FeatureBoolSetting(
                     "locket_extra_camera_brightness_boost", false, LocketPreferences.PROVIDER, "cameraBrightnessBoost")
-            .desc("Raises screen brightness to full while Locket is open. Takes effect immediately.", "locket.raises_screen_brightness_to_full_while_locket_is_open_takes");
+            .desc("Sets screen brightness while composing in the camera, then restores it on exit. Takes effect immediately.", "locket.camera_brightness_boost_description");
+    public static final FeatureIntSetting CAMERA_BRIGHTNESS_PERCENT = new FeatureIntSetting(
+            "locket_extra_camera_brightness_percent", 100, 1, 100, LocketPreferences.PROVIDER, "cameraBrightnessBoost");
     public static final FeatureBoolSetting CAMERA_GRID_OVERLAY = new FeatureBoolSetting(
                     "locket_extra_camera_grid_overlay", false, LocketPreferences.PROVIDER, "cameraGridOverlay")
             .desc("Draws a rule-of-thirds grid over the viewfinder. Takes effect immediately.", "locket.draws_a_rule_of_thirds_grid_over_the_viewfinder_takes_effect");
+    public static final FeatureBoolSetting CAMERA_EXIF_WATERMARK = new FeatureBoolSetting(
+                    "locket_extra_camera_exif_watermark", false, LocketPreferences.PROVIDER, "cameraExifWatermark")
+            .desc("Adds a camera EXIF badge to new photo drafts when the source has model, exposure or date metadata. Takes effect immediately.",
+                    "locket.camera_exif_watermark_description");
+    public static final FeatureBoolSetting SPEED_ALTITUDE_OVERLAY = new FeatureBoolSetting(
+                    "locket_extra_speed_altitude_overlay", false, LocketPreferences.PROVIDER, "speedAltitudeOverlay")
+            .desc("Shows GPS speed and altitude on the camera viewfinder. Requires location permission.",
+                    "locket.speed_altitude_overlay_description");
     public static final FeatureBoolSetting CAMERA_ROTATION = new FeatureBoolSetting("locket_extra_camera_rotation",
                     true, LocketPreferences.PROVIDER, "cameraRotation")
             .desc(
@@ -169,35 +180,6 @@ public final class LocketSettings {
                     "locket_extra_hold_shutter_video", true, LocketPreferences.PROVIDER, "holdShutterVideo")
             .desc("Hold the Photo shutter to record video and lift your finger to stop.",
                     "locket.hold_shutter_video_description");
-    // Native feature exposure controls. Applied markers are independent so every
-    // switch can override the broad Gold/unlock-all configuration deliberately.
-    public static final FeatureBoolSetting APP_ICON_PICKER = new FeatureBoolSetting(
-                    "locket_extra_app_icon_picker", true, LocketPreferences.PROVIDER, "appIconPicker")
-            .desc("Restores the native app-icon picker entitlement. Applies after restart.", "locket.app_icon_picker_description");
-    public static final FeatureBoolSetting CAMERA_ROLL_GATE = new FeatureBoolSetting(
-                    "locket_extra_camera_roll_gate", true, LocketPreferences.PROVIDER, "cameraRollGate")
-            .desc("Restores the native camera-roll entitlement. Applies after restart.", "locket.camera_roll_access_description");
-    public static final FeatureBoolSetting CAMERA_THEME = new FeatureBoolSetting(
-                    "locket_extra_camera_theme", true, LocketPreferences.PROVIDER, "cameraTheme")
-            .desc("Restores the native camera-theme entitlement, separate from custom film styles. Applies after restart.", "locket.camera_theme_description");
-    public static final FeatureBoolSetting CUSTOM_WIDGET_FRAMES = new FeatureBoolSetting(
-                    "locket_extra_custom_widget_frames", true, LocketPreferences.PROVIDER, "customWidgetFrames")
-            .desc("Restores native widget-frame options, separate from custom widget rendering. Applies after restart.", "locket.custom_widget_frames_description");
-    public static final FeatureBoolSetting LOCKET_VIEWS = new FeatureBoolSetting(
-                    "locket_extra_locket_views", true, LocketPreferences.PROVIDER, "locketViews")
-            .desc("Restores the native Locket Views entitlement. Applies after restart.", "locket.locket_views_description");
-    public static final FeatureBoolSetting RESTORE_PURCHASES = new FeatureBoolSetting(
-                    "locket_extra_restore_purchases", true, LocketPreferences.PROVIDER, "restorePurchases")
-            .desc("Shows the real Restore purchases action. Account and storefront recovery requirements still apply. Applies after restart.", "locket.restore_purchases_description");
-    public static final FeatureBoolSetting HOME_TRIP_TOP_REFRESH = new FeatureBoolSetting(
-                    "locket_extra_home_trip_top_refresh", true, LocketPreferences.PROVIDER, "homeTripTopRefresh")
-            .desc("Enables the native pull-to-refresh behavior at the top of Home Trip. Applies after restart.", "locket.home_trip_top_refresh_description");
-    public static final FeatureBoolSetting SHOW_GOLD_SUBSCRIBE_BUTTON = new FeatureBoolSetting(
-                    "locket_extra_show_gold_subscribe_button", false, LocketPreferences.PROVIDER, "showGoldSubscribeButton")
-            .desc("Shows the real Subscribe Gold action when enabled. Hide Subscribe Gold takes precedence. Applies after restart.", "locket.show_gold_subscribe_button_description");
-    public static final FeatureBoolSetting UNLOCK_ROLLCALL = new FeatureBoolSetting(
-                    "locket_extra_unlock_rollcall", true, LocketPreferences.PROVIDER, "unlockRollcall")
-            .desc("Enables Rollcall independently of Groups and Birthday frames. Applies after restart.", "locket.unlock_rollcall_description");
     public static final FeatureBoolSetting MUSIC_CAPTION = new FeatureBoolSetting(
                     "locket_extra_music_caption", true, LocketPreferences.PROVIDER, "musicCaption")
             .desc("Restores the stock Now Playing music-caption card. Availability of music recognition and content is unchanged. Applies after restart.", "locket.music_caption_description");
@@ -400,6 +382,10 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "unsendMessage")
             .desc(
                     "Shows Undo Send for your own chat messages within 24 hours. Turn off to hide it. Applies after restart.", "locket.shows_undo_send_for_your_own_chat_messages_within_24_hours_t");
+    public static final FeatureBoolSetting PHOTO_UPLOAD_SIZE_VIEWER = new FeatureBoolSetting(
+                    "locket_extra_photo_upload_size_viewer", true, LocketPreferences.PROVIDER, "photoUploadSizeViewer")
+            .desc("Records the file size and dimensions of photo moment uploads for this session.",
+                    "locket.photo_upload_size_viewer_description");
     public static final FeatureBoolSetting UPLOAD_DEBUG = new FeatureBoolSetting("locket_extra_upload_debug", false,
                     LocketPreferences.PROVIDER, "uploadDebug")
             .desc("Shows the size of the file being uploaded as a toast and in logcat. Applies immediately.", "locket.shows_the_size_of_the_file_being_uploaded_as_a_toast_and_in");
@@ -420,6 +406,10 @@ public final class LocketSettings {
     public static final FeatureBoolSetting WIDGET_HIDE_BADGES = new FeatureBoolSetting(
                     "locket_extra_widget_hide_badges", true, LocketPreferences.PROVIDER, "customWidget")
             .desc("Hides badge and streak overlays on the home screen widget.", "locket.hides_badge_and_streak_overlays_on_the_home_screen_widget");
+    public static final FeatureBoolSetting WIDGET_EXACT_TIMESTAMP = new FeatureBoolSetting(
+                    "locket_extra_widget_exact_timestamp", false, LocketPreferences.PROVIDER, "customWidget")
+            .desc("Show the post’s local date and time. Turn off to show how long ago it was posted.",
+                    "locket.desc_widget_exact_timestamp");
     public static final FeatureBoolSetting WIDGET_HIDE_CAPTIONS = new FeatureBoolSetting(
                     "locket_extra_widget_hide_captions", false, LocketPreferences.PROVIDER, "customWidget")
             .desc("Hides caption text overlays on the home screen widget.", "locket.hides_caption_text_overlays_on_the_home_screen_widget");
@@ -432,6 +422,10 @@ public final class LocketSettings {
     public static final FeatureBoolSetting WIDGET_PRIVACY_BLUR = new FeatureBoolSetting(
                     "locket_extra_widget_privacy_blur", false, LocketPreferences.PROVIDER, "customWidget")
             .desc("Blurs widget photos on the home screen until opened.", "locket.blurs_widget_photos_on_the_home_screen_until_opened");
+    public static final FeatureBoolSetting WIDGET_NIGHT_DIMMING = new FeatureBoolSetting(
+                    "locket_extra_widget_night_dimming", false, LocketPreferences.PROVIDER, "customWidget")
+            .desc("Adjusts the widget photo during your sleep window. The photo changes when the widget refreshes.",
+                    "locket.desc_widget_night_dimming");
     public static final FeatureBoolSetting YEAR_OF_HORSE_ICON = new FeatureBoolSetting(
                     "locket_extra_year_of_horse_icon", true, LocketPreferences.PROVIDER, "yearOfHorseIcon")
             .desc("Enables the seasonal Year of the Horse app icon. Applies after restart.", "locket.enables_the_seasonal_year_of_the_horse_app_icon_applies_afte");
@@ -462,6 +456,10 @@ public final class LocketSettings {
                     : strength <= 82
                             ? LocketStrings.t("locket.desc_blur_medium", strength)
                             : LocketStrings.t("locket.desc_blur_heavy", strength));
+    public static final FeatureIntSetting WIDGET_NIGHT_BRIGHTNESS = new FeatureIntSetting(
+            "locket_extra_widget_night_brightness", 40, 0, 100, LocketPreferences.PROVIDER, "customWidget");
+    public static final FeatureIntSetting WIDGET_NIGHT_OPACITY = new FeatureIntSetting(
+            "locket_extra_widget_night_opacity", 100, 0, 100, LocketPreferences.PROVIDER, "customWidget");
     public static final FeatureIntSetting MAX_VIDEO_LENGTH_SECONDS = new FeatureIntSetting(
                     "locket_extra_max_video_length_seconds", 60, 1, 60, LocketPreferences.PROVIDER, "recordVideo")
             .describe(seconds ->
@@ -539,6 +537,14 @@ public final class LocketSettings {
             .describeLocalized(emoji -> emoji == null || emoji.isEmpty()
                     ? LocketStrings.t("locket.locket_s_order")
                     : emoji);
+    public static final FeatureIntSetting UI_DENSITY = new FeatureIntSetting("locket_extra_ui_density",
+            LocketUiDensity.SYSTEM,
+            LocketPreferences.PROVIDER, "uiDensity") {
+        @Override
+        protected Integer validate(Integer value) {
+            return LocketUiDensity.normalizeChoice(value == null ? defaultValue() : value);
+        }
+    };
     public static final FeatureStringSetting CUSTOM_FONT = new FeatureStringSetting("locket_extra_custom_font", "",
                     LocketPreferences.PROVIDER, "customFont")
             .describe(family -> family == null || family.isEmpty() ? "System" : family)
@@ -559,6 +565,10 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "quickSnap")
             .desc(
                     "The shutter sends the photo at once to all your friends. No review screen or animation, only a short message. Takes effect immediately.", "locket.pressing_the_shutter_button_immediately_sends_the_locket_wit");
+    public static final FeatureBoolSetting SEND_WHOOSH = new FeatureBoolSetting("locket_extra_send_whoosh", true,
+                    LocketPreferences.PROVIDER, "sendWhoosh")
+            .desc("Plays a short custom whoosh after a Locket is sent successfully. Takes effect immediately.",
+                    "locket.send_whoosh_description");
     public static final FeatureBoolSetting FRIEND_NICKNAMES_ENABLED = new FeatureBoolSetting(
                     "locket_extra_friend_nicknames_enabled", true, LocketPreferences.PROVIDER, "friendNickname")
             .desc("Replaces friend display names with custom nicknames you set. Takes effect immediately.", "locket.replaces_friend_display_names_with_custom_nicknames_you_set");
@@ -583,6 +593,10 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "cropRotate")
             .desc(
                     "Adds a Crop button to the photo review screen, with rotate and straighten.", "locket.desc_crop_rotate");
+    public static final FeatureBoolSetting COUNTDOWN_STICKER = new FeatureBoolSetting(
+                    "locket_extra_countdown_sticker", true, LocketPreferences.PROVIDER, "countdownSticker")
+            .desc("Adds a countdown or milestone date sticker to photos on the review screen.",
+                    "locket.desc_countdown_sticker");
     public static final FeatureBoolSetting FRONT_FLASH_COLOR_ENABLED = new FeatureBoolSetting(
                     "locket_extra_front_flash_color_enabled", false, LocketPreferences.PROVIDER, "frontFlashColor")
             .desc(
@@ -607,6 +621,12 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "levelLine")
             .desc(
                     "Shows a thin horizon line over the camera. It turns yellow when the phone is level and is never in the photo.", "locket.desc_level_line");
+    public static final FeatureBoolSetting SHAKE_TO_FLIP = new FeatureBoolSetting("locket_extra_shake_to_flip", false,
+                    LocketPreferences.PROVIDER, "shakeToFlip")
+            .desc("Flick your wrist while the camera preview is open to switch lenses.", "locket.desc_shake_to_flip");
+    public static final FeatureBoolSetting POCKET_SHUTTER = new FeatureBoolSetting("locket_extra_pocket_shutter", false,
+                    LocketPreferences.PROVIDER, "pocketShutter")
+            .desc("Blocks new captures when the proximity sensor is covered over the live viewfinder. Recording stops still work.", "locket.desc_pocket_shutter");
     public static final FeatureBoolSetting BATTERY_TAG = new FeatureBoolSetting("locket_extra_battery_tag", true,
                     LocketPreferences.PROVIDER, "batteryTag")
             .desc(
@@ -638,11 +658,11 @@ public final class LocketSettings {
                     "Pauses widget refreshes at or below the chosen battery percentage or while Power Saver is on. Takes effect immediately.", "locket.pauses_widget_refreshes_at_or_below_the_chosen_battery_perce");
     public static final FeatureIntSetting WIDGET_NIGHT_START_HOUR = new FeatureIntSetting(
                     "locket_extra_widget_night_start_hour", 23, 0, 23, LocketPreferences.PROVIDER, "widgetRefresh")
-            .describe(hour -> hour + ":00. Start of the nightly pause window.")
+            .describe(hour -> hour + ":00. Start of the sleep window.")
             .describeLocalized(hour -> LocketStrings.t("locket.desc_night_start", hour));
     public static final FeatureIntSetting WIDGET_NIGHT_END_HOUR = new FeatureIntSetting(
                     "locket_extra_widget_night_end_hour", 6, 0, 23, LocketPreferences.PROVIDER, "widgetRefresh")
-            .describe(hour -> hour + ":00. End of the nightly pause window.")
+            .describe(hour -> hour + ":00. End of the sleep window.")
             .describeLocalized(hour -> LocketStrings.t("locket.desc_night_end", hour));
     public static final FeatureIntSetting WIDGET_LOW_BATTERY_PCT = new FeatureIntSetting(
                     "locket_extra_widget_low_battery_pct", 15, 5, 50, LocketPreferences.PROVIDER, "widgetRefresh")
@@ -854,79 +874,6 @@ public final class LocketSettings {
         markApplied("unlockSocial");
     }
 
-    /** Marks Rollcall as independently patched; Groups and Birthday have their own bundle. */
-    public static void markUnlockRollcallPatchApplied() {
-        markApplied("unlockRollcall");
-    }
-
-    public static void markAppIconPickerPatchApplied() {
-        markApplied("appIconPicker");
-    }
-
-    public static void markCameraRollPatchApplied() {
-        markApplied("cameraRollGate");
-    }
-
-    public static void markCameraThemePatchApplied() {
-        markApplied("cameraTheme");
-    }
-
-    public static void markCustomWidgetFramesPatchApplied() {
-        markApplied("customWidgetFrames");
-    }
-
-    public static void markLocketViewsPatchApplied() {
-        markApplied("locketViews");
-    }
-
-    public static void markLongCaptionsEntitlementPatchApplied() {
-        markApplied("longCaptionsEntitlement");
-    }
-
-    public static void markLongerVideoEntitlementPatchApplied() {
-        markApplied("longerVideoEntitlement");
-    }
-
-    public static void markVideoEntitlementPatchApplied() {
-        markApplied("videoEntitlement");
-    }
-
-    public static void markProfileBadgeEntitlementPatchApplied() {
-        markApplied("profileBadgeEntitlement");
-    }
-
-    public static void markUnlimitedFriendsEntitlementPatchApplied() {
-        markApplied("unlimitedFriendsEntitlement");
-    }
-
-    public static void markRestorePurchasesPatchApplied() {
-        markApplied("restorePurchases");
-    }
-
-    public static void markHomeTripTopRefreshPatchApplied() {
-        markApplied("homeTripTopRefresh");
-    }
-
-    public static void markShowGoldSubscribeButtonPatchApplied() {
-        markApplied("showGoldSubscribeButton");
-    }
-
-    public static final FeatureBoolSetting LONG_CAPTIONS_ENTITLEMENT = new FeatureBoolSetting(
-            "locket_extra_long_captions_entitlement", true, LocketPreferences.PROVIDER, "longCaptionsEntitlement");
-    public static final FeatureBoolSetting LONGER_VIDEO_ENTITLEMENT = new FeatureBoolSetting(
-            "locket_extra_longer_video_entitlement", true, LocketPreferences.PROVIDER, "longerVideoEntitlement");
-    public static final FeatureBoolSetting VIDEO_ENTITLEMENT = new FeatureBoolSetting(
-            "locket_extra_video_entitlement", true, LocketPreferences.PROVIDER, "videoEntitlement");
-    public static final FeatureBoolSetting PROFILE_BADGE_ENTITLEMENT = new FeatureBoolSetting(
-            "locket_extra_profile_badge_entitlement", true, LocketPreferences.PROVIDER, "profileBadgeEntitlement");
-    public static final FeatureBoolSetting UNLIMITED_FRIENDS_ENTITLEMENT = new FeatureBoolSetting(
-            "locket_extra_unlimited_friends_entitlement", true, LocketPreferences.PROVIDER, "unlimitedFriendsEntitlement");
-
-    public static final List<FeatureBoolSetting> NATIVE_ENTITLEMENT_SETTINGS = Collections.unmodifiableList(Arrays.asList(
-            APP_ICON_PICKER, CAMERA_ROLL_GATE, CAMERA_THEME, CUSTOM_WIDGET_FRAMES, LOCKET_VIEWS,
-            LONG_CAPTIONS_ENTITLEMENT, LONGER_VIDEO_ENTITLEMENT, VIDEO_ENTITLEMENT,
-            PROFILE_BADGE_ENTITLEMENT, UNLIMITED_FRIENDS_ENTITLEMENT));
-
     public static void markHideFromRecentsPatchApplied() {
         markApplied("hideFromRecents");
     }
@@ -1091,12 +1038,20 @@ public final class LocketSettings {
         markApplied("cameraGridOverlay");
     }
 
+    public static void markSpeedAltitudeOverlayPatchApplied() {
+        markApplied("speedAltitudeOverlay");
+    }
+
     public static void markPinFriendsPatchApplied() {
         markApplied("pinFriends");
     }
 
     public static void markFriendRowInfoPatchApplied() {
         markApplied("friendRowInfo");
+    }
+
+    public static void markFriendBirthdayTrackerPatchApplied() {
+        markApplied("friendBirthdayTracker");
     }
 
     public static void markPrivateUploadPatchApplied() {
@@ -1109,6 +1064,10 @@ public final class LocketSettings {
 
     public static void markCropRotatePatchApplied() {
         markApplied("cropRotate");
+    }
+
+    public static void markCountdownStickerPatchApplied() {
+        markApplied("countdownSticker");
     }
 
     public static void markFrontFlashColorPatchApplied() {
@@ -1129,6 +1088,14 @@ public final class LocketSettings {
 
     public static void markLevelLinePatchApplied() {
         markApplied("levelLine");
+    }
+
+    public static void markShakeToFlipPatchApplied() {
+        markApplied("shakeToFlip");
+    }
+
+    public static void markPocketShutterPatchApplied() {
+        markApplied("pocketShutter");
     }
 
     public static void markWidgetFriendsPatchApplied() {
@@ -1240,6 +1207,10 @@ public final class LocketSettings {
         markApplied("cameraFilmStyle");
     }
 
+    public static void markCameraExifWatermarkPatchApplied() {
+        markApplied("cameraExifWatermark");
+    }
+
     public static void markStreakSpoofPatchApplied() {
         markApplied("streakSpoof");
     }
@@ -1304,6 +1275,10 @@ public final class LocketSettings {
         markApplied("uploadDebug");
     }
 
+    public static void markPhotoUploadSizeViewerPatchApplied() {
+        markApplied("photoUploadSizeViewer");
+    }
+
     public static void markMirrorFrontPatchApplied() {
         markApplied("mirrorFront");
     }
@@ -1316,6 +1291,10 @@ public final class LocketSettings {
         markApplied("customFont");
     }
 
+    public static void markUiDensityPatchApplied() {
+        markApplied("uiDensity");
+    }
+
     public static void markExifScrubberPatchApplied() {
         markApplied("exifScrubber");
     }
@@ -1326,6 +1305,10 @@ public final class LocketSettings {
 
     public static void markQuickSnapPatchApplied() {
         markApplied("quickSnap");
+    }
+
+    public static void markSendWhooshPatchApplied() {
+        markApplied("sendWhoosh");
     }
 
     public static void markFriendNicknamePatchApplied() {
@@ -1564,9 +1547,7 @@ public final class LocketSettings {
         if (isPaused()) {
             return WIDGET_REFRESH_MINUTES.defaultValue() * 60_000L;
         }
-        long configured = LocketSettings.WIDGET_REFRESH_MINUTES.get() * 60_000L;
-        return me.toidicakhia.extension.locket.widget.LocketWidgetPause.effectiveRefreshIntervalMs(
-                LocketPreferences.getAppContext(), configured);
+        return LocketSettings.WIDGET_REFRESH_MINUTES.get() * 60_000L;
     }
 
     public static int effectiveVideoSize(int stock) {

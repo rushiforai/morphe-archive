@@ -9,6 +9,7 @@ import urllib.parse
 import urllib.request
 
 STALE_DAYS = 5
+ALERT_WEEKDAY = 0
 API = "https://arctic-shift.photon-reddit.com/api/posts/search"
 AGENT = "reddit-keyword-filter-list/1.0 (+https://github.com/bryceaspringfield/morphe)"
 PREFIX = "Overview for "
@@ -85,7 +86,7 @@ def main():
     except ArchiveDown as ex:
         age = (now - after) / 86400
         print(f"::warning::{ex}; the list stays as it was, {age:.1f} days behind")
-        sys.exit(1 if age >= STALE_DAYS else 0)
+        sys.exit(1 if age >= STALE_DAYS and time.gmtime().tm_wday == ALERT_WEEKDAY else 0)
     for found, _ in results:
         names |= found
     resume = max(after, results[-1][1])

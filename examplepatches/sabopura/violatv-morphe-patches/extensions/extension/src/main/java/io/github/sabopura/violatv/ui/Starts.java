@@ -54,19 +54,22 @@ final class Starts {
     View card(Pick pick, View.OnClickListener later) {
         LinearLayout card = vertical();
         card.setPadding(dp(14), dp(10), dp(14), dp(14));
-        card.setBackground(rounded(palette.stage, 12));
+        GradientDrawable face = rounded(palette.stage, 20);
+        face.setStroke(Math.max(1, dp(1)), palette.stageEdge);
+        card.setBackground(face);
         LinearLayout head = new LinearLayout(context);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(strong(text("どう使いますか", "How do you watch?"), TwitchStyle.TITLE, palette.text), weighted());
+        head.addView(strong(text("始め方を選ぶ", "How do you watch?"), TwitchStyle.TITLE, palette.text), weighted());
         TextView put = strong(text("あとで", "Later"), TwitchStyle.BODY, palette.secondary);
         put.setMinHeight(dp(48));
+        put.setMinWidth(dp(48));
         put.setGravity(Gravity.CENTER_VERTICAL);
         put.setPadding(dp(16), 0, dp(2), 0);
         put.setOnClickListener(later);
         head.addView(put);
         card.addView(head);
-        TextView about = label(text("押すと、オンになる機能の一覧を開きます。見てから、まとめてオンにできます。オンにしたあとも元に戻せます。",
-                "A tap opens what it turns on, to look before turning it all on. It can be undone afterwards."),
+        TextView about = label(text("内容を確認してから、まとめてオンにできます。",
+                "Review each set before turning it on."),
                 TwitchStyle.BODY, palette.secondary);
         about.setPadding(0, 0, 0, dp(4));
         card.addView(about);
@@ -75,9 +78,7 @@ final class Starts {
             if (Presets.features(patched, preset) == 0) continue;
             View tile = tile(preset, ICONS[start], text(Features.START_LINE_JA[start], Features.START_LINE_EN[start]));
             tile.setOnClickListener(v -> pick.pick(preset));
-            LinearLayout.LayoutParams gap = matchWidth();
-            gap.setMargins(0, dp(8), 0, 0);
-            card.addView(tile, gap);
+            card.addView(tile, matchWidth());
         }
         LinearLayout.LayoutParams margins = matchWidth();
         margins.setMargins(dp(18), 0, dp(18), dp(10));
@@ -85,24 +86,21 @@ final class Starts {
         return card;
     }
 
-    /** The row after the first visit: the ways to start by name, leading to their page. */
+    /** After the first visit this shares the shortcut panel with feature health. */
     View row(View.OnClickListener open) {
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(14), dp(12), dp(14), dp(12));
-        row.setBackground(rounded(palette.stage, 12));
-        row.addView(icon(Features.ICON_SPARKLE, Features.HUE_GREY));
-        StringBuilder names = new StringBuilder();
-        for (int preset : Features.START_PRESETS) {
-            if (Presets.features(patched, preset) == 0) continue;
-            names.append(names.length() == 0 ? "" : text("・", ", ")).append(text(Features.PRESET_TITLE_JA[preset], Features.PRESET_TITLE_EN[preset]));
-        }
-        row.addView(words(text("始め方を選ぶ", "Ways to start"), names), weighted());
+        row.setMinimumHeight(dp(52));
+        row.setPadding(dp(16), dp(6), dp(16), 0);
+        ImageView mark = new ImageView(context);
+        mark.setImageDrawable(new Glyph(Features.ICON_SPARKLE, palette.accent));
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(mark, new LinearLayout.LayoutParams(dp(22), dp(22)));
+        TextView title = strong(text("始め方を選ぶ", "Ways to start"), 15, palette.text);
+        title.setPadding(dp(12), 0, dp(8), 0);
+        row.addView(title, weighted());
         row.addView(chevron());
         row.setOnClickListener(open);
-        LinearLayout.LayoutParams margins = matchWidth();
-        margins.setMargins(dp(18), 0, dp(18), dp(10));
-        row.setLayoutParams(margins);
         return row;
     }
 
@@ -110,9 +108,11 @@ final class Starts {
     private View tile(int preset, int glyph, String line) {
         LinearLayout tile = new LinearLayout(context);
         tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setPadding(dp(10), dp(10), dp(10), dp(10));
+        tile.setPadding(0, dp(9), dp(2), dp(9));
         tile.setMinimumHeight(dp(56));
-        tile.setBackground(rounded(palette.field, 10));
+        tile.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(palette.hueTile(Features.GROUP_HUE[Features.PRESET_GROUP[preset]])),
+                null, rounded(palette.stage, 12)));
         tile.addView(icon(glyph, Features.GROUP_HUE[Features.PRESET_GROUP[preset]]));
         tile.addView(words(text(Features.PRESET_TITLE_JA[preset], Features.PRESET_TITLE_EN[preset]), line), weighted());
         boolean on = Presets.applied(patched, preset);

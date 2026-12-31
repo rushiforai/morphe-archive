@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  */
 
@@ -231,6 +232,7 @@ public final class VideoEffectEditor {
             if (wasSelected) selectEffect(name);
             saveEffects(effects);
             if (wasSelected) selectEffect(name);
+            VideoEffectsPatch.updateTemporaryEffect(originalName, name);
 
             onClosed.run();
         } catch (Exception ex) {

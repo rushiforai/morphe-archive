@@ -32,6 +32,7 @@ uniform float radius, band, gloss, isDark, rimScale, saturation, density, spread
 uniform vec4 warp;         // the words' bend: how far at the rim, sideways and up and down; where it starts sideways, counted from the rim, and over how much it grows
 uniform vec4 grow;         // the word the glass goes to: its middle in the canvas, how far it reaches to each side, and the share it shrinks by where it is looked up
 uniform vec3 fade;         // words on their way to another colour: how far; how many rows down the picture has them in it (0: nowhere); where to look first
+uniform float lens;        // the slider's bar: how far the round edge bends it, along the edge's own direction
 uniform vec3 split;        // the rim's red and blue: how far apart, how strong each
 out vec4 o;
 
@@ -60,7 +61,7 @@ void light(vec3 c, float a) { o = o * (1. - a) + vec4(c, 1.) * a; }
 
 void main() {
   vec2 coord = vec2(gl_FragCoord.x, nodeSize.y - gl_FragCoord.y);
-  vec4 plain = words(coord);
+  vec4 plain = lens > 0. ? vec4(0.) : words(coord); // (beside a slider's glass the page draws the bar)
   vec2 halfSize = size * .5, p = coord - origin - halfSize;
   float d = sdPill(p, halfSize, radius);
   if (d > .85 * density) { o = plain; return; }
@@ -78,7 +79,7 @@ void main() {
   // from where they end, and never read backwards, so every letter stays whole while the glass passes over it. Morphe's
   // bend looked up the last letters so far inside that they melted into spots of colour, a flash on a quick tap)
   float far = max(0., 1. - max(0., halfSize.x - abs(p.x) - warp.z) / max(warp.w, 1.)), up = min(1., abs(p.y) / halfSize.y);
-  vec2 way = sign(p) * vec2(far * far * warp.x, up * up * warp.y);
+  vec2 way = sign(p) * vec2(far * far * warp.x, up * up * warp.y) + n * edgeFactor * edgeFactor * lens;
   // Full glass: five looks through the glass, blue bent more than red. Light glass and where nothing bends: one
   if (spread * length(way) > .04) {
     vec4 cB = words(coord - way * (1. + spread)), cC = words(coord - way * (1. + spread * .5)), cG = words(coord - way);
@@ -141,7 +142,7 @@ function glassMake() {
     words() { G.last = ""; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic); },
     // (a glass held still is not drawn again: the browser keeps showing the last picture)
     draw(u) {
-      u = { fade: [0, 0, 0], grow: [0, 0, 0, 0], growY: 1e4, ...u, nodeSize: [cv.width, cv.height] }; const now = Object.values(u).join(); if (now === G.last) return; G.last = now;
+      u = { fade: [0, 0, 0], grow: [0, 0, 0, 0], growY: 1e4, lens: 0, ...u, nodeSize: [cv.width, cv.height] }; const now = Object.values(u).join(); if (now === G.last) return; G.last = now;
       for (const n in u) { const v = [].concat(u[n]); gl["uniform" + v.length + "f"](n in at ? at[n] : at[n] = gl.getUniformLocation(P, n), ...v); }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
@@ -152,7 +153,8 @@ function glassMake() {
   return G;
 }
 let glassNone = false; // no WebGL 2 here: pressed controls play the Flat glass
-function glassGL() { if (glassNone) return null; const G = glassFree.pop() || glassMake(); if (!G?.ok()) { glassNone = !G || !G.cv.getContext("webgl2").isContextLost(); return null; } return G; }
+// (one whose graphics the system took back while it waited here is dropped: it would draw nothing)
+function glassGL() { if (glassNone) return null; let G; do G = glassFree.pop(); while (G?.cv.getContext("webgl2").isContextLost()); G ||= glassMake(); if (!G?.ok()) { glassNone = !G || !G.cv.getContext("webgl2").isContextLost(); return null; } return G; }
 // made while the page is idle, so the first press finds it ready
 function glassWarm() { if (!glassFree.length && !glassNone) { const G = glassMake(); if (G) glassFree.push(G); else glassNone = true; } }
 

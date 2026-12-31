@@ -16,6 +16,7 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.showshin.patches.chesscom.coach.levyBlunderCorePatch
 import app.showshin.patches.chesscom.misc.settings.settingsPatch
 import app.showshin.patches.chesscom.shared.Constants
 import app.showshin.patches.chesscom.shared.getterForLabel
@@ -71,11 +72,12 @@ private val REVIEW_SCREENS = listOf(
     "app.showshin.extension.chesscom.gamereview.LichessLoginActivity" to "Lichess",
     "app.showshin.extension.chesscom.gamereview.LichessActivity" to "Lichess",
     "app.showshin.extension.chesscom.gamereview.ChessigmaActivity" to "Chessigma",
+    "app.showshin.extension.chesscom.gamereview.ChessBirdActivity" to "ChessBird",
 )
 
 /** Lichess's move marks (?! ? ?? badges in its colors, and its words) and review browser pages. */
 private val lichessMarksResourcePatch = patch(
-    description = "Adds Lichess's move badges, colors and words, and the Lichess and Chessigma review pages.",
+    description = "Adds Lichess's move badges, colors and words, and the Lichess, Chessigma and ChessBird review pages.",
 ) {
     execute {
         document("AndroidManifest.xml").use { document ->
@@ -105,7 +107,7 @@ private val lichessMarksResourcePatch = patch(
                 }.outputStream().use { input.copyTo(it) }
             }
         }
-        listOf("chesscom", "lichess", "chessigma").forEach { name ->
+        listOf("chesscom", "lichess", "chessigma", "chessbird").forEach { name ->
             val logo = object {}.javaClass.classLoader?.getResourceAsStream("$LICHESS_MARKS/morphe_logo_$name.png")
                 ?: throw PatchException("The $name logo is missing from the patches")
             logo.use { input ->
@@ -148,18 +150,18 @@ val gameReviewPatch = bytecodePatch(
     description = "Game Review lets you pick a reviewer (and choose which sources show — picking one opens it directly): " +
         "Chess.com, Stockfish 19 on your phone (offline, no daily limit, Full or built-in Lite — lighter and faster " +
         "with matching review accuracy, via the Stockfish analysis patch), Stockfish on your computer (over Wi-Fi), " +
-        "Lichess (online with your Lichess account), or Chessigma (in-app WebView via Chessigma's public " +
-        "API, no login required). The phone and Lichess judge moves the Lichess way (?! inaccuracies, " +
+        "Lichess (online with your Lichess account), Chessigma, or ChessBird (in-app WebViews, " +
+        "no login required). The phone and Lichess judge moves the Lichess way (?! inaccuracies, " +
         "? mistakes, ?? blunders, accuracy and centipawn loss) in chess.com's own review screen, and the " +
         "phone marks the remaining moves Best, Excellent or Good. Finished games only; a live game on " +
         "screen is never analysed. Companion patches in this bundle add Stockfish on your computer, " +
         "Great (!) / Brilliant (!!) / Tricky (!?) marks, plus built-in offline Tactical Coach commentary across 10 languages. " +
         "Select Unlimited Game Review from this bundle only. " +
-        "In-app Lichess and Chessigma WebViews do not work with root mounting.",
+        "In-app Lichess, Chessigma and ChessBird WebViews do not work with root mounting.",
 ) {
     compatibleWith(Constants.COMPATIBILITY)
 
-    dependsOn(settingsPatch, lichessMarksResourcePatch)
+    dependsOn(settingsPatch, lichessMarksResourcePatch, levyBlunderCorePatch)
 
     execute {
         markFeaturePatched("gameReviewPatched")

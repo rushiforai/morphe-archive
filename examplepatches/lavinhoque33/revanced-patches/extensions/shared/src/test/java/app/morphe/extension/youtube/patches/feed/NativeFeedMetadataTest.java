@@ -69,6 +69,25 @@ public class NativeFeedMetadataTest {
     }
 
     @Test
+    public void lithoRecommendationUsesTheOriginalCountAfterThePlayPartIsRemoved() throws Exception {
+        var rows = ContentMetadataViewModel.newBuilder().addMetadataRows(row("Channel 24"))
+                .addMetadataRows(MetadataRow.newBuilder()
+                        .addMetadataParts(part("171K").setLeadingIcon(icon("play")))
+                        .addMetadataParts(part("12y ago")));
+        byte[] input = card(VIDEO, rows, false);
+        byte[] edited = NativeFeedMetadata.transform(input, true, true, false);
+        FeedElementViewCounts.register(VIDEO, ProtoNode.textNodes(ProtoNode.parse(edited)));
+
+        assertNull(FeedElementViewCounts.get(VIDEO));
+        assertEquals("171\u00a0K", FeedViewCountPatch.elementBadgeCount(VIDEO, true));
+        assertNull(FeedViewCountPatch.elementBadgeCount(OTHER, true));
+
+        rows.setMetadataRows(1, row("2.4M views"));
+        NativeFeedMetadata.transform(card(VIDEO, rows, false), true, true, true);
+        assertEquals("2.4\u00a0M", FeedViewCountPatch.elementBadgeCount(VIDEO, true));
+    }
+
+    @Test
     public void classicPreservesTheLinkAndMovesTheDateStyleWhenDeletingACompactCount() throws Exception {
         String content = "Channel   2.4M   8d ago";
         var link = TextCommandRun.newBuilder().setLength(7).build();

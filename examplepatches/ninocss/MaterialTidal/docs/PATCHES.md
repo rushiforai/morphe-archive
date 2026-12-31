@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md)
 
-All patch options configured in **Morphe Manager** serve as your initial reset defaults and can also be tweaked live inside **Settings → MaterialTidal** when **In-app patch settings** is enabled. The in-app menu exposes all **96 live options**.
+All patch options configured in **Morphe Manager** serve as your initial reset defaults and can also be tweaked live inside **Settings → MaterialTidal** when **In-app patch settings** is enabled. The in-app menu exposes all **99 live options**.
 
 ## Quick Overview
 
@@ -23,6 +23,7 @@ All patch options configured in **Morphe Manager** serve as your initial reset d
 | 13 | [M3 bottom sheets & menus](#13-m3-bottom-sheets--menus) | Layout | On | Material You dynamic theme |
 | 14 | [M3 homescreen widgets](#14-m3-homescreen-widgets) | Layout | On | Material You dynamic theme |
 | 15 | [M3 navbar & mini-player](#15-m3-navbar--mini-player) | Navigation | On | — |
+| + | [Compact scrolling dock (Apple Music style)](#compact-scrolling-dock-apple-music-style) | Navigation | On | M3 navbar & mini-player |
 | 16 | [Track swipe gestures](#16-track-swipe-gestures) | Gestures | On | — |
 | 17 | [Jam session (Shared Queue)](#17-jam-session-shared-queue) | Integrations | On | — |
 | 18 | [Last.fm & ListenBrainz scrobbling](#18-lastfm--listenbrainz-scrobbling) | Integrations | On | — |
@@ -51,9 +52,9 @@ Adds a Material You Light Mode and automatically switches TIDAL between Light an
 - `themeMode` (*App theme mode*, default: `"system"`) — `Follow System (Recommended)` (`system`), `Light Mode` (`light`), or `Dark Mode` (`dark`).
 
 ### 3. Custom & system fonts
-Replaces TIDAL's bundled font across Compose and Android Views while optionally keeping monospace styling for timers, technical specs, and code-style labels.
+Replaces TIDAL's bundled font across Compose and Android Views while optionally keeping monospace styling for timers, technical specs, and code-style labels. Bundles **Google Sans Rounded** (variable `.ttf`, SIL OFL 1.1) as the default font.
 
-- `fontFamily` (*Font family*, default: `"system"`) — `System default` (`system`), `Sans-Serif (Roboto)` (`sans_serif`), `Serif` (`serif`), `Monospace` (`monospace`), `Custom font file (.ttf/.otf)` (`custom`), or `TIDAL original (Nationale)` (`tidal`).
+- `fontFamily` (*Font family*, default: `"google_sans_rounded"`) — `Google Sans Rounded` (`google_sans_rounded`), `System default` (`system`), `Sans-Serif (Roboto)` (`sans_serif`), `Serif` (`serif`), `Monospace` (`monospace`), `Custom font file (.ttf/.otf)` (`custom`), or `TIDAL original (Nationale)` (`tidal`).
 - `customFontPath` (*Custom font file path*, default: `""`) — Optional readable path to a `.ttf` or `.otf` file when `fontFamily` is `custom` (for example `/sdcard/Download/Inter.ttf`).
 - `preserveMonospace` (*Preserve monospace font*, default: `true`) — Keeps monospace styling intact for technical specs, timers, and code-style labels when switching to another font.
 
@@ -179,6 +180,14 @@ Replaces TIDAL's bottom bar and mini-player with a floating M3 split-pill naviga
 - `miniPlayerSwipeToSkip` (*Mini-player swipe gestures*, default: `true`) — Horizontal swipe-to-skip and vertical pull-up to expand Now Playing.
 - `navbarProgressiveBlur` (*Progressive dock blur*, default: `true`) — Multi-tier GPU progressive blur behind the floating dock and mini-player.
 
+### Compact scrolling dock (Apple Music style)
+*(Depends on: **M3 navbar & mini-player**)*
+
+Moves the mini-player between the Menu and Search buttons when scrolling down, returning with a damped spring animation and subtle haptic feedback on scroll-up or Menu press.
+
+- `compactDockHaptics` (*Haptic feedback on dock morph*, default: `true`) — Subtle haptic feedback when the mini-player docks or expands.
+- `compactDockSensitivity` (*Scroll sensitivity*, default: `1`) — `Responsive` (`0`), `Balanced (Recommended)` (`1`), or `Calm` (`2`).
+
 ### 16. Track swipe gestures
 Adds spring-back left and right swipe actions to track rows across playlists, albums, search, and your library. Swiped rows morph into rounded cards over full-row action slots.
 
@@ -229,7 +238,7 @@ Introduces memory-aware Stale-While-Revalidate (SWR) caching and RAM LRUs for Dy
 - `cacheLyricsDisk` (*Persistent lyrics disk cache*, default: `true`).
 
 ### 21. In-app patch settings
-Adds a **`MaterialTidal`** menu inside TIDAL's main Settings screen so you can toggle and customize installed MaterialTidal patches live without re-patching. Includes **96 live options**, quick controls, organized sub-pages (**Theme & Monet**, **Navigation & Gestures**, **Audio & Playback**, **Jam Session**, **Scrobbling**, **Smart DJ**, **Typography**, **Performance & Caching**, **Developer & Privacy**), and per-page or full reset. Morphe Manager options act as the initial reset defaults.
+Adds a **`MaterialTidal`** menu inside TIDAL's main Settings screen so you can toggle and customize installed MaterialTidal patches live without re-patching. Includes **99 live options**, quick controls, organized sub-pages (**Theme & Monet**, **Navigation & Gestures**, **Audio & Playback**, **Jam Session**, **Scrobbling**, **Smart DJ**, **Typography**, **Performance & Caching**, **Developer & Privacy**), and per-page or full reset. Morphe Manager options act as the initial reset defaults.
 
 ### 22. Developer flags & telemetry blocker
 Unlocks power-user TIDAL feature flags and blocks Datadog telemetry out of the box. Options can also be toggled live in **Settings → MaterialTidal → Developer & Privacy**, where the Debug Menu and log export can also be launched directly.

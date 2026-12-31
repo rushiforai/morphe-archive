@@ -296,6 +296,11 @@ class TdtuUiLogicTest {
         assertEquals("Akira", TdtuExtraDialog.CREDITS_MAINTAINER_NAME);
         assertEquals("@RyuuseiAkira", TdtuExtraDialog.CREDITS_MAINTAINER_HANDLE);
         assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_MAINTAINER_URL));
+        assertEquals("toidicakhia", TdtuExtraDialog.CREDITS_OWNER_NAME);
+        assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_OWNER_URL));
+        assertEquals("dinokhoa", TdtuExtraDialog.CREDITS_COLLABORATOR_NAME);
+        assertEquals("@n0td1n0kh0a", TdtuExtraDialog.CREDITS_COLLABORATOR_HANDLE);
+        assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_COLLABORATOR_URL));
         assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_GITHUB_URL));
         assertTrue(TdtuExtraDialog.CREDITS_GITHUB_URL.contains("toidicakhia/morphe-app-patches"));
         assertTrue(M3eScreenKit.isSafeHttpUrl(TdtuExtraDialog.CREDITS_CALENDULA_URL));
@@ -304,6 +309,8 @@ class TdtuUiLogicTest {
         String[] keys = {
                 "credits_section",
                 "credits_maintainer_role",
+                "credits_owner_role",
+                "credits_collaborator_role",
                 "credits_github_title",
                 "credits_discord_copied",
                 "credits_copy_badge"
@@ -323,6 +330,23 @@ class TdtuUiLogicTest {
         assertTrue(M3eNavigationRail.shouldShowRailLabels(960, 3.0f));
         assertFalse(M3eNavigationRail.shouldShowRailLabels(840, 3.0f));
         assertFalse(M3eNavigationRail.shouldShowRailLabels(0, 3.0f));
+    }
+
+    @Test
+    void agendaSwipeCrossesGapsToTheNearestWeekRegardlessOfServerOrder() {
+        List<TdtuM3eModels.WeekData> weeks = Arrays.asList(
+                new TdtuM3eModels.WeekData(3, "2027-01-04", "2027-01-10", "", "W3", "", ""),
+                new TdtuM3eModels.WeekData(2, "2026-12-21", "", "", "W2", "", ""),
+                new TdtuM3eModels.WeekData(1, "2026-12-07", "2026-12-13", "", "W1", "", "")
+        );
+        M3eScheduleScreen.DayShiftResult forward = M3eScheduleScreen.resolveShiftedTimetableDay(
+                weeks, 2, "2026-12-13", 1);
+        assertEquals("2026-12-21", forward.dateIso);
+        assertEquals(1, forward.weekIndex);
+        M3eScheduleScreen.DayShiftResult back = M3eScheduleScreen.resolveShiftedTimetableDay(
+                weeks, 0, "2027-01-04", -1);
+        assertEquals("2026-12-27", back.dateIso);
+        assertEquals(1, back.weekIndex);
     }
 
     @Test

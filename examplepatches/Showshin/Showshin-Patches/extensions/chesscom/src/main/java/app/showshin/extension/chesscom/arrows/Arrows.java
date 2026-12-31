@@ -233,6 +233,19 @@ public final class Arrows {
         marks.invalidate();
     }
 
+    /** Orientation of the board on {@code screen}, or null when no board is attached yet. */
+    public static Boolean boardFlipped(View screen) {
+        if (screen == null) return null;
+        View root = screen.getRootView();
+        View fallback = null;
+        for (View board : MARKS.keySet()) {
+            if (board == null || board.getRootView() != root) continue;
+            if (board.isShown()) return BoardViews.flip(board);
+            fallback = board;
+        }
+        return fallback == null ? null : BoardViews.flip(fallback);
+    }
+
     static void register(ArrowsButton button) {
         BUTTONS.add(new WeakReference<>(button));
     }

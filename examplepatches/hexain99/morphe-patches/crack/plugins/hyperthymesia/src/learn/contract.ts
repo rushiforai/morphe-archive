@@ -13,20 +13,20 @@
 import { CUE_KINDS, NODE_KINDS } from '../schema.ts';
 import type { CueKind, NodeKind } from '../schema.ts';
 import type { Change, Confirmation, RoleDraft } from '../store/facts.ts';
-import { byRecency, isOn, LISTED, markOf, PINNED } from '../store/view.ts';
+import { ADDRESSES, byRecency, isOn, LISTED, markOf, PINNED } from '../store/view.ts';
 import type { Known } from '../store/view.ts';
 import type { Line } from './history.ts';
 import { UNEDITED } from '../prompts.ts';
 import type { PromptEdit } from '../prompts.ts';
-import { STANDARD } from './prompt.ts';
+import { ADDRESS, STANDARD, UNLISTED } from './prompt.ts';
 import renderRequest from './request.hbs';
 import { isRecord } from '../../../lib/util.ts';
 
 /** The most rows of the room a request tells the model. */
 export const KNOWN_LIMIT = 120;
-const TITLE_LIMIT = 60;
+export const TITLE_LIMIT = 60;
 export const BODY_LIMIT = 200;
-const VALUE_LIMIT = 40;
+export const VALUE_LIMIT = 40;
 const CUE_LIMIT = 40;
 const SUMMARY_LIMIT = 160;
 /** The most a request for a corrected answer adds of the refused one and why it was refused. */
@@ -35,6 +35,8 @@ const REFUSED_LIMIT = 30_000;
 export const CHANGED_LIMIT = 60;
 /** How many relationships nobody decided about a request tells whatever the batch is about. */
 const UNLISTED_TOLD = 5;
+/** How many of the newest scenes a request tells whatever the batch is about, since they say when the story is. */
+const SCENES_TOLD = 3;
 const CUES = 4;
 const isCueKind = (value: string): value is CueKind => CUE_KINDS.some((kind) => kind === value);
 
@@ -78,6 +80,10 @@ const ROLES: Record<string, Record<string, RoleRule>> = {
     subject: { kinds: ENTITY, required: true },
     qualifier: { kinds: ENTITY, required: true },
     reason: { kinds: ['scene'], exact: true },
+  },
+  [`state:${ADDRESSES}`]: {
+    subject: { kinds: ENTITY, required: true },
+    qualifier: { kinds: ENTITY, required: true },
   },
   'state:phase': { subject: { kinds: ['promise'], required: true } },
 };
@@ -204,7 +210,9 @@ export function knownRows(
  * What a learning request tells the model of the room: `knownRows`, with what is on the standing
  * list first in a room that knows more than a request holds, then the oldest relationships that
  * nobody decided about, for themselves or their holder, since whom the story left long ago is whom
- * the list is for and no batch is about them.
+ * the list is for and no batch is about them, then the newest scenes, since a time the batch gives
+ * may count from them. After these come, beyond the limit, how the told characters speak to each
+ * other, since the model reports that anew when it is not told.
  */
 export function learningRows(
   known: ReadonlyArray<Known>,
@@ -221,17 +229,29 @@ export function learningRows(
   const first = [
     ...recent.filter((row) => isOn(row.list)),
     ...recent.filter(open).reverse().slice(0, UNLISTED_TOLD),
+    ...recent.filter((row) => row.kind === 'scene').slice(0, SCENES_TOLD),
   ];
-  return knownRows(known, [...first.map((row) => row.revision), ...ranked]);
+  const told = new Set(knownRows(known, [...first.map((row) => row.revision), ...ranked]));
+  const nodes = new Set([...told].map((row) => row.nodeId));
+  return known.filter(
+    (row) =>
+      told.has(row) ||
+      (row.predicate === ADDRESSES && row.roles.every((role) => nodes.has(role.target))),
+  );
 }
 
 /** A known row as the model reads it, by its ID, in a request or a tool's result. */
-export function describeRow(row: Known): string {
+export const describeRow = (row: Known): string => describe(row, '');
+
+/** The same with the number of the newest message the row rests on, for a model that compares rows from all over the chat. */
+export const describePlacedRow = (row: Known): string => describe(row, ` message=${row.pos}`);
+
+function describe(row: Known, place: string): string {
   const kind = row.kind === 'state' ? `state:${row.predicate}` : row.kind;
   const value = row.value ? ` value=${row.value}` : '';
   const roles = row.roles.map((role) => ` ${role.name}=${role.target}`).join('');
   const list = row.list ? ` list=${row.list}` : '';
-  return `${row.nodeId} ${kind} "${row.title}"${value}${roles}${list} — ${row.body}`;
+  return `${row.nodeId} ${kind}${place} "${row.title}"${value}${roles}${list} — ${row.body}`;
 }
 
 /**
@@ -250,6 +270,8 @@ export function buildRequest(
 ): string {
   return renderRequest({
     standard: STANDARD,
+    address: ADDRESS,
+    unlisted: UNLISTED,
     ...edit,
     tools,
     limits: {
@@ -347,7 +369,7 @@ export function readList(
     }
     const id = oneLine(raw.id);
     const node = find(id);
-    if (!node || node.predicate === 'phase') {
+    if (!node || node.predicate === 'phase' || node.predicate === ADDRESSES) {
       return leave(`"id" names ${id}, which is no known fact that can be on the list`);
     }
     const { nodeId, title, body } = node;
@@ -730,8 +752,8 @@ export function readObservations(
         roles.find((role) => role.name === 'qualifier')?.target,
       );
       const before = existing ? held.get(existing) : undefined;
-      // A relationship's value is a word or two, so its sentence can change while the value stays.
-      const says = predicate !== 'relationship' || before?.body === body;
+      // The value of a relationship or of how one speaks is a few words, so its sentence can change while the value stays.
+      const says = !['relationship', ADDRESSES].includes(predicate) || before?.body === body;
       if (existing && before?.value === value && says) {
         return refer(existing);
       }

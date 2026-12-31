@@ -9,9 +9,11 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 public final class GboardSettingsGroupingTest {
     @Test
@@ -49,6 +51,96 @@ public final class GboardSettingsGroupingTest {
         reflectRunnable(item, "getAction").run();
 
         Assert.assertSame(availableFeature, host.openedFeature);
+    }
+
+    @Test
+    public void featureGroupSortsVisibleRowsAlphabeticallyWithoutChangingNavigationChildrenOrder()
+            throws Exception {
+        Locale previousLocale = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.ENGLISH);
+            FakeFeature textShortcuts = new FakeFeature("Text shortcuts", "Expand snippets", true);
+            FakeFeature autofill = new FakeFeature("Autofill", "Autofill helper", true);
+            FakeFeature amoled = new FakeFeature("AMOLED Black", "Pure black theme", true);
+            FakeFeature calculator = new FakeFeature("calculator", "Inline math", true);
+            GboardFeatureGroup group = new GboardFeatureGroup(
+                    "Tools", "", "Gboard", "", "", "",
+                    Arrays.asList(textShortcuts, autofill, amoled, calculator));
+
+            List<GboardPatchesSettingsContract.Feature> navChildren = group.getNavigationChildren();
+            Assert.assertSame(textShortcuts, navChildren.get(0));
+            Assert.assertSame(autofill, navChildren.get(1));
+            Assert.assertSame(amoled, navChildren.get(2));
+            Assert.assertSame(calculator, navChildren.get(3));
+
+            GboardPatchesSettingsContract.Screen screen = group.buildScreen(new RecordingHost());
+            List<GboardPatchesSettingsContract.Row> rows = screen.getRows();
+            Assert.assertEquals(
+                    Arrays.asList("AMOLED Black", "Autofill", "calculator", "Text shortcuts"),
+                    Arrays.asList(
+                            rows.get(0).getTitle().toString(),
+                            rows.get(1).getTitle().toString(),
+                            rows.get(2).getTitle().toString(),
+                            rows.get(3).getTitle().toString()));
+        } finally {
+            Locale.setDefault(previousLocale);
+        }
+    }
+
+    @Test
+    public void featureGroupSortsCyrillicRowsUsingRussianCollation() {
+        Locale previousLocale = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ru"));
+            GboardFeatureGroup group = new GboardFeatureGroup(
+                    "Инструменты", "", "Gboard", "", "", "",
+                    Arrays.asList(
+                            new FakeFeature("Ярлыки текста", "", true),
+                            new FakeFeature("Ёмкий режим", "", true),
+                            new FakeFeature("Ещё настройки", "", true),
+                            new FakeFeature("Автозаполнение", "", true)));
+
+            List<GboardPatchesSettingsContract.Row> rows = group.buildScreen(new RecordingHost()).getRows();
+            Assert.assertEquals(
+                    Arrays.asList("Автозаполнение", "Ёмкий режим", "Ещё настройки", "Ярлыки текста"),
+                    Arrays.asList(
+                            rows.get(0).getTitle().toString(),
+                            rows.get(1).getTitle().toString(),
+                            rows.get(2).getTitle().toString(),
+                            rows.get(3).getTitle().toString()));
+        } finally {
+            Locale.setDefault(previousLocale);
+        }
+    }
+
+    @Test
+    public void sortRowsAlphabeticallyHandlesMixedRowTypes() {
+        Locale previousLocale = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.ENGLISH);
+            List<GboardPatchesSettingsContract.Row> rows = new ArrayList<GboardPatchesSettingsContract.Row>(
+                    Arrays.asList(
+                            new GboardPatchesSettingsContract.NavigationRow("Settings homepage", "", true, () -> { }),
+                            new GboardPatchesSettingsContract.CommandRow("Mark all settings as viewed", "", true, () -> { }),
+                            new GboardPatchesSettingsContract.SelectorRow("Highlight new settings", "", "7 days", true, () -> { }),
+                            new GboardPatchesSettingsContract.NavigationRow("Backup & restore", "", true, () -> { })));
+
+            GboardFeatureGroup.sortRowsAlphabetically(null, rows);
+
+            Assert.assertEquals(
+                    Arrays.asList(
+                            "Backup & restore",
+                            "Highlight new settings",
+                            "Mark all settings as viewed",
+                            "Settings homepage"),
+                    Arrays.asList(
+                            rows.get(0).getTitle().toString(),
+                            rows.get(1).getTitle().toString(),
+                            rows.get(2).getTitle().toString(),
+                            rows.get(3).getTitle().toString()));
+        } finally {
+            Locale.setDefault(previousLocale);
+        }
     }
 
     @Test
@@ -110,15 +202,19 @@ public final class GboardSettingsGroupingTest {
                 "new GboardTextShortcutsSettingsFeature(context)",
                 "new GboardCursorMagnifierSettingsFeature(context)",
                 "new GboardKeypressHapticsSettingsFeature(context)",
+                "new GboardSplitKeyboardSettingsFeature(context)",
                 "new GboardLongPressQuickActionsSettingsFeature(context)",
                 "new GboardWhatsAppEnterSettingsFeature(context)",
                 "new GboardCircleToSearchEnterSettingsFeature(context)",
+                "new GboardDisableEnterOneHandedSettingsFeature(context)",
                 "new GboardSwipeDismissSettingsFeature(context)",
                 "new GboardAutofillSettingsFeature(context)",
                 "new GboardOcrSettingsFeature(context)",
                 "new GboardFloatingWebSearchSettingsFeature(context)",
                 "new GboardCalculatorSettingsFeature(context)",
                 "new GboardEditingAccessPointsSettingsFeature(context)",
+                "new GboardSecondToolbarSettingsFeature(context)",
+                "new GboardFastAccessBarSettingsFeature(context)",
                 "new GboardManualIncognitoSettingsFeature(context)");
         assertInOrder(layoutGroupSource.substring(layoutGroupSource.indexOf("Arrays.asList(")),
                 "new GboardLiquidGlassSettingsFeature(context)",
@@ -126,14 +222,11 @@ public final class GboardSettingsGroupingTest {
                 "new GboardFrostedGlassSettingsFeature(context)",
                 "new GboardAmoledBlackSettingsFeature(context)",
                 "new GboardCustomThemeSettingsFeature(context)",
-                "new GboardSecondToolbarSettingsFeature(context)",
                 "new GboardToolbarRoundChipsSettingsFeature(context)",
                 "new GboardSmoothSuggestionsSettingsFeature(context)",
                 "new GboardAccessPointCountSettingsFeature(context)",
                 "new GboardCloseProactiveSuggestionsSettingsFeature(context)",
-                "new GboardDisableGifsStickersSettingsFeature(context)",
                 "new GboardRoundedKeyboardSettingsFeature(context)",
-                "new GboardSplitKeyboardSettingsFeature(context)",
                 "new GboardSpacebarLogoSettingsFeature(context)",
                 "new GboardSymbolFooterOrderSettingsFeature(context)",
                 "new GboardKeyEffectsSettingsFeature(context)",

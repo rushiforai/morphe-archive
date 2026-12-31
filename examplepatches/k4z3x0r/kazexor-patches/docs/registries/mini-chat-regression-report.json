@@ -1,7 +1,7 @@
 {
   "schema": "kazexor-mini-chat-regression-report-v2",
-  "generated_at": "2026-12-14T13:14:11Z",
-  "status": "PASS",
+  "generated_at": "2026-12-30T04:28:55Z",
+  "status": "REVIEW_REQUIRED",
   "mini_chat": {
     "zalo": {
       "package": "com.zing.zalo",
@@ -21,13 +21,32 @@
     }
   },
   "portfolio_overlay_audit": {
-    "modules_audited": 9,
-    "risky_findings_total": 0,
+    "modules_audited": 12,
+    "risky_findings_total": 1,
     "modules": [
+      {
+        "module": "booking",
+        "system_overlay_files": [],
+        "fullscreen_dimmer_or_hud_files": [],
+        "risky_findings": [],
+        "status": "PASS"
+      },
       {
         "module": "fblite",
         "system_overlay_files": [],
         "fullscreen_dimmer_or_hud_files": [],
+        "risky_findings": [],
+        "status": "PASS"
+      },
+      {
+        "module": "gmail",
+        "system_overlay_files": [],
+        "fullscreen_dimmer_or_hud_files": [
+          {
+            "file": "extensions/gmail/src/main/java/app/zaxor/extension/gmail/GmailWindowController.java",
+            "non_blocking_verified": true
+          }
+        ],
         "risky_findings": [],
         "status": "PASS"
       },
@@ -88,6 +107,18 @@
         "status": "PASS"
       },
       {
+        "module": "soundcloud",
+        "system_overlay_files": [],
+        "fullscreen_dimmer_or_hud_files": [
+          {
+            "file": "extensions/soundcloud/src/main/java/app/zaxor/extension/soundcloud/SoundCloudRuntime.java",
+            "non_blocking_verified": true
+          }
+        ],
+        "risky_findings": [],
+        "status": "PASS"
+      },
+      {
         "module": "spotify",
         "system_overlay_files": [],
         "fullscreen_dimmer_or_hud_files": [],
@@ -97,7 +128,8 @@
       {
         "module": "zalo",
         "system_overlay_files": [
-          "extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ChatHeadAction.java"
+          "extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ChatHeadAction.java",
+          "extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/EmojiReactionDialog.java"
         ],
         "fullscreen_dimmer_or_hud_files": [
           {
@@ -105,8 +137,10 @@
             "non_blocking_verified": true
           }
         ],
-        "risky_findings": [],
-        "status": "PASS"
+        "risky_findings": [
+          "extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/EmojiReactionDialog.java: uses system overlay type without NOT_TOUCH_MODAL/NOT_TOUCHABLE/NOT_FOCUSABLE"
+        ],
+        "status": "NEEDS_REVIEW"
       }
     ]
   }

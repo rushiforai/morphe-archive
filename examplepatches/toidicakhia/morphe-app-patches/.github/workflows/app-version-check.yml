@@ -7,8 +7,8 @@ name: App Version Check
 # summary and an uploaded JSON artifact. Nothing in the repository is modified.
 #
 # Scheduled workflows only run from the default branch, so this file stays on
-# main while the checkout below points at `dev`. The check reads dev's
-# patches-list.json, not the stable release currently on main.
+# main while the checkout below points at `dev`. Only patches-bundle.json
+# follows dev builds; the tracked patches-list.json belongs to stable releases.
 
 on:
   schedule:
@@ -54,6 +54,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: dev
+
+      - name: Download the catalog for the published dev bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -er '.version' patches-bundle.json)
+          gh release download "v$version" --pattern patches-list.json --clobber
+          jq -e --arg v "$version" '.version == $v' patches-list.json
 
       - name: Setup Python
         uses: actions/setup-python@v7

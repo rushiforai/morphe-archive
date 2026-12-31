@@ -15,6 +15,8 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.WeakHashMap;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -392,5 +394,49 @@ public final class ReactionControls {
         Method m = ZaloReflectCache.findMethod(View.class, "setMeasuredDimension", int.class, int.class);
         if (m != null) setMeasuredDimensionMethod = m;
         return m;
+    }
+
+    public static String getDefaultReactionEmoji(Context context) {
+        if (context == null) return "";
+        String emoji = ZaxorPrefs.string(context, ZaxorPrefs.DEFAULT_REACTION_EMOJI, "");
+        return emoji != null ? emoji.trim() : "";
+    }
+
+    /** Replaces Zalo's default reaction model when the user has chosen a custom default emoji. */
+    public static Object filterDefaultReaction(Object originalModel) {
+        if (originalModel == null) return null;
+        try {
+            Context context = ZaloEnv.appContext(Patch.REACTION_CONTROLS);
+            if (isReactionBarHidden(context)) return originalModel;
+            String emoji = getDefaultReactionEmoji(context);
+            if (emoji.isEmpty()) return originalModel;
+            Object custom = buildReactionModel(originalModel.getClass(), emoji);
+            return custom != null ? custom : originalModel;
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.REACTION_CONTROLS, TAG, "filterDefaultReaction failed", failure);
+            return originalModel;
+        }
+    }
+
+    /** Replaces the first quick-reaction entry in the media viewer with the chosen default emoji. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static List filterViewerReactions(List originalList) {
+        if (originalList == null || originalList.isEmpty()) return originalList;
+        try {
+            Context context = ZaloEnv.appContext(Patch.REACTION_CONTROLS);
+            if (isReactionBarHidden(context)) return originalList;
+            String emoji = getDefaultReactionEmoji(context);
+            if (emoji.isEmpty()) return originalList;
+            Object first = originalList.get(0);
+            if (first == null) return originalList;
+            Object custom = buildReactionModel(first.getClass(), emoji);
+            if (custom == null) return originalList;
+            List updated = new ArrayList(originalList);
+            updated.set(0, custom);
+            return updated;
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.REACTION_CONTROLS, TAG, "filterViewerReactions failed", failure);
+            return originalList;
+        }
     }
 }

@@ -57,6 +57,38 @@ public class GmsCoreTest {
         assertTrue("before the settings provider stores a Context", GmsCore.pushTokenVersionCurrent("348119500", "348119500|1600000000000"));
     }
 
+    private void sendPermission(String name, String owner, int protection) {
+        android.content.pm.PermissionInfo send = new android.content.pm.PermissionInfo();
+        send.name = name;
+        send.packageName = owner;
+        send.protectionLevel = protection;
+        shadowOf(context.getPackageManager()).addPermissionInfo(send);
+    }
+
+    /** Messenger's push receiver lets MicroG's pushes through only when this build's MicroG owns the send permission at signature protection. */
+    @Test public void pushesAreTrustedOnlyFromTheMicroGThatOwnsTheSendPermission() {
+        String send = "app.revanced" + GmsCore.SEND_PERMISSION;
+        int signature = android.content.pm.PermissionInfo.PROTECTION_SIGNATURE;
+        assertFalse("no send permission at all", GmsCore.trustsPush(context));
+        sendPermission(send, GmsCore.PACKAGE, signature);
+        assertTrue("microG-RE owns it, signature only", GmsCore.trustsPush(context));
+        assertFalse("before Messenger hands over a Context", GmsCore.trustsPush(null));
+        sendPermission(send, GmsCore.PACKAGE, android.content.pm.PermissionInfo.PROTECTION_NORMAL);
+        assertFalse("any app could hold it", GmsCore.trustsPush(context));
+        sendPermission(send, "com.example.first", signature);
+        assertFalse("another app defined it first", GmsCore.trustsPush(context));
+        sendPermission(send, GmsCore.PACKAGE, signature);
+        GmsCore.vendorForTests = GmsCore.MORPHE_VENDOR;
+        try {
+            assertFalse("a Morphe MicroG build asks about Morphe MicroG's permission", GmsCore.trustsPush(context));
+            sendPermission(GmsCore.MORPHE_VENDOR + GmsCore.SEND_PERMISSION, GmsCore.MORPHE_VENDOR + ".android.gms",
+                    signature | android.content.pm.PermissionInfo.PROTECTION_FLAG_PRIVILEGED);
+            assertTrue("a flag beside signature protection still counts", GmsCore.trustsPush(context));
+        } finally {
+            GmsCore.vendorForTests = null;
+        }
+    }
+
     @Test public void withMicroGTheCheckPassesSoMessengerUsesIt() {
         install(GmsCore.PACKAGE);
         assertEquals("ConnectionResult.SUCCESS", 0, GmsCore.availability(context));

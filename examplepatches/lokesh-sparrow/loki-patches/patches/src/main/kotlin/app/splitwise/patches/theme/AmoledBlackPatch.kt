@@ -106,7 +106,7 @@ val amoledBlackPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_SPLITWISE)
-    dependsOn(menuPatch, amoledOverlay)
+    dependsOn(menuPatch, amoledOverlay, themeWrappersPatch)
 
     execute {
         // The group totals charts are drawn by a chart library that takes its background as a colour string,

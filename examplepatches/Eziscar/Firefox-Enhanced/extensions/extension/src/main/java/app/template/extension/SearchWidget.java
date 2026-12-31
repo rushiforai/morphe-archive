@@ -20,18 +20,16 @@ final class SearchWidget {
         return Resources.getSystem().getDisplayMetrics().density;
     }
 
-    /** Fills everything but the pill and the circle, so Firefox's buttons show through. */
-    static void frame(Canvas canvas, Context context, RectF bar, float circle) {
-        float dp = dp(), inset = 6 * dp;
-        float size = bar.height() - 2 * inset;
-        circle = Math.min(circle, bar.right - inset - size / 2);
+    /** A ring around one inner pill, so Firefox's buttons show through. */
+    static void frame(Canvas canvas, Context context, RectF bar, float radius) {
+        float inset = 6 * dp();
+        float outer = Math.min(radius, bar.height() / 2);
+        float inner = Math.max(0, outer - inset);
         Path path = new Path();
         path.setFillType(Path.FillType.EVEN_ODD);
-        path.addRoundRect(bar, bar.height() / 2, bar.height() / 2, Path.Direction.CW);
-        path.addRoundRect(new RectF(bar.left + inset, bar.top + inset,
-                circle - size / 2 - inset, bar.bottom - inset),
-                size / 2, size / 2, Path.Direction.CW);
-        path.addCircle(circle, bar.centerY(), size / 2, Path.Direction.CW);
+        path.addRoundRect(bar, outer, outer, Path.Direction.CW);
+        path.addRoundRect(new RectF(bar.left + inset, bar.top + inset, bar.right - inset,
+                bar.bottom - inset), inner, inner, Path.Direction.CW);
         boolean night = Reflect.night(context);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(Reflect.system(context, night ? "system_accent2_700" : "system_accent2_100",
@@ -39,20 +37,11 @@ final class SearchWidget {
         canvas.drawPath(path, paint);
     }
 
-    static Drawable foreground(View bar) {
+    static Drawable foreground(View bar, float radius) {
         return new Drawable() {
-            private float circle;
-            private int width;
-
             @Override
             public void draw(Canvas canvas) {
-                Rect area = getBounds();
-                if (width != area.width()) {
-                    float found = lastButton(bar);
-                    circle = found > 0 ? found : area.width() * 0.9f;
-                    if (found > 0) width = area.width();
-                }
-                frame(canvas, bar.getContext(), new RectF(area), circle);
+                frame(canvas, bar.getContext(), new RectF(getBounds()), radius);
             }
 
             @Override
@@ -87,28 +76,6 @@ final class SearchWidget {
         return Math.abs(Color.alpha(a) - Color.alpha(b)) + Math.abs(Color.red(a) - Color.red(b))
                 + Math.abs(Color.green(a) - Color.green(b))
                 + Math.abs(Color.blue(a) - Color.blue(b)) > 8;
-    }
-
-    /** The middle of the rightmost button, or 0. */
-    private static float lastButton(View bar) {
-        Bitmap bitmap = picture(bar);
-        if (bitmap == null) return 0;
-        int w = bitmap.getWidth(), h = bitmap.getHeight();
-        int back = bitmap.getPixel(2, h / 2);
-        int left = -1, right = -1;
-        for (int x = w - 3; x > w / 2; x--) {
-            boolean ink = false;
-            for (int y = h / 5; y < h * 4 / 5 && !ink; y += 2) {
-                ink = differs(bitmap.getPixel(x, y), back);
-            }
-            if (ink) {
-                if (right < 0) right = x;
-                left = x;
-            } else if (right >= 0 && left - x > 10 * dp()) {
-                break;
-            }
-        }
-        return right < 0 ? 0 : (left + right) / 2f;
     }
 
     private static final class Found {

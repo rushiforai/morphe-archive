@@ -24,12 +24,10 @@ class LocketHookIntegrityTest {
         val camSettings = File(patchesRoot, "locket/camera/LocketCameraSettingsPatch.kt").readText()
         val recordVideo = File(patchesRoot, "locket/camera/LocketRecordVideoPatch.kt").readText()
         val filmStyle = File(patchesRoot, "locket/camera/LocketCameraFilmStylePatch.kt").readText()
-        val locationSpoof = File(patchesRoot, "locket/privacy/LocketLocationSpoofPatch.kt").readText()
         assertTrue(camSettings.contains("check-cast v\$register, Ldc4;"))
         assertTrue(recordVideo.contains("check-cast v\$register, Ljava/util/LinkedHashMap;"))
         assertTrue(recordVideo.contains("check-cast v\$register, Lds6;"))
         assertTrue(filmStyle.contains("check-cast v\$providerRegister, \$providerType"))
-        assertTrue(locationSpoof.contains("check-cast p4, \$consumerType"))
     }
 
     @Test

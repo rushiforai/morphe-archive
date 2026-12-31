@@ -22,7 +22,9 @@ package me.toidicakhia.patches.locket.widget
 
 import app.morphe.patcher.patch.*
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.matchSingle
@@ -41,6 +43,14 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 private const val STOCK_INTERVAL_MS = 0x75300
+
+// Receives the repeating refresh alarm.
+private object WidgetRefreshReceiverFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/Locket/WidgetRefreshReceiver;",
+    name = "onReceive",
+    parameters = listOf("Landroid/content/Context;", "Landroid/content/Intent;"),
+    returnType = "V",
+)
 
 @Suppress("unused")
 val locketWidgetRefreshPatch = patch(
@@ -88,5 +98,17 @@ val locketWidgetRefreshPatch = patch(
             )
             implementation.addInstruction(index + 2, BuilderInstruction11x(Opcode.MOVE_RESULT_WIDE, register))
         }
+
+        WidgetRefreshReceiverFingerprint.matchSingle().method.addInstructions(
+            0,
+            """
+                invoke-static {p1, p2}, Lme/toidicakhia/extension/locket/widget/LocketWidgetPause;->skipsRefresh(Landroid/content/Context;Landroid/content/Intent;)Z
+                move-result v0
+                if-eqz v0, :refresh
+                return-void
+                :refresh
+                nop
+            """.trimIndent(),
+        )
     }
 }

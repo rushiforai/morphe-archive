@@ -1,0 +1,19 @@
+--- e/e/a/CommentListExtras$Follow.smali
++++ e/e/a/CommentListExtras$Follow.smali
+@@ -418,6 +418,16 @@
+ .method public run()V
+     .registers 14
+ 
++    invoke-static {p0}, Le/e/a/CommentSearchUi268;->activeFollow(Le/e/a/CommentListExtras$Follow;)Z
++
++    move-result v0
++
++    if-eqz v0, :search_not_active
++
++    return-void
++
++    :search_not_active
++
+     .line 40
+     iget-boolean v0, p0, Le/e/a/CommentListExtras$Follow;->active:Z
+ 

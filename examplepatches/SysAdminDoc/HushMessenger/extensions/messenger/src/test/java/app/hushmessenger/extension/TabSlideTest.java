@@ -8,11 +8,13 @@ import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -105,6 +107,44 @@ public class TabSlideTest {
         idle();
         assertEquals("The button the finger went down on isn't tapped too", List.of(), clicks);
         assertTrue(Settings.lastActive(TabSlide.KEY) > 0);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /** Mark all as read (#433): a finger held on Chats opens its menu, and only on Chats. */
+    @Test public void holdingChatsOpensMarkAllReadInsteadOfTappingIt() {
+        Settings.preferences.edit().putBoolean(MarkAllRead.KEY, true).commit();
+        TabSwipeTest.Home home = new TabSwipeTest.Home();
+        homeScreen(home, 4, Gravity.BOTTOM);
+        Duration hold = Duration.ofMillis(ViewConfiguration.getLongPressTimeout() + 50L);
+
+        press(button(0));
+        lift(middle(0));
+        idle();
+        assertEquals("A tap on Chats is still a tap", List.of(0), clicks);
+        assertNull(MarkAllRead.menuShown());
+
+        press(button(1));
+        shadowOf(Looper.getMainLooper()).idleFor(hold);
+        assertNull("Holding another tab opens nothing", MarkAllRead.menuShown());
+        lift(middle(1));
+        idle();
+        assertEquals(List.of(0, 1), clicks);
+
+        press(button(0));
+        shadowOf(Looper.getMainLooper()).idleFor(hold);
+        assertNotNull("Holding Chats opens the menu", MarkAllRead.menuShown());
+        lift(middle(0));
+        idle();
+        assertEquals("and letting go isn't a tap on Chats too", List.of(0, 1), clicks);
+
+        // A finger that moves off before the hold is up is a drag.
+        MarkAllRead.resetForTests();
+        press(button(0));
+        drag(middle(0), barY() - 200);
+        shadowOf(Looper.getMainLooper()).idleFor(hold);
+        assertNull(MarkAllRead.menuShown());
+        lift(middle(0));
+        idle();
         assertTrue(Settings.hookErrors.isEmpty());
     }
 
@@ -568,6 +608,7 @@ public class TabSlideTest {
     }
 
     @After public void restart() {
+        MarkAllRead.resetForTests();
         if (screen != null) screen.close();
         Settings.tabSwiping = null;
         Settings.bottomTabs.clear();

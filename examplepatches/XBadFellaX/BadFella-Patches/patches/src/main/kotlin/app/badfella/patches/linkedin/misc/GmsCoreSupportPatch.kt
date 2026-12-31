@@ -15,8 +15,12 @@ import app.badfella.patches.linkedin.misc.Constants.ACTIONS
 import app.badfella.patches.linkedin.misc.Constants.AUTHORITIES
 import app.badfella.patches.linkedin.misc.Constants.PERMISSIONS
 import app.badfella.patches.util.DEFAULT_GMS_CORE_VENDOR
+import app.badfella.patches.util.GOOGLE_ID_TOKEN_CREDENTIAL_TYPE
 import app.badfella.patches.util.LEGACY_GMS_CORE_VENDOR
+import app.badfella.patches.util.applyGmsCoreCredentialManagerRouting
 import app.badfella.patches.util.gmsCoreResourcePatch
+import app.badfella.patches.util.googleIdTokenCredentialTypeForVendor
+import app.badfella.patches.util.patchGooglePlayServicesUtilLightForGmsCore
 import app.badfella.patches.util.validateGmsCoreVendor
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -35,21 +39,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-
-/** Credential Manager's type for a Sign in with Google ID token. */
-private const val GOOGLE_ID_TOKEN_TYPE = "com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"
-
-/**
- * Play services version from which Credential Manager uses the Identity Credentials API, which GmsCore doesn't
- * implement (androidx.credentials' PRE_U_MIN_GMS_APK_VERSION).
- */
-private const val GMS_CORE_MAX_APK_VERSION = 252400000
-
-/** Google Play services availability checks, which verify the signature of the Play services package. */
-private const val PLAY_SERVICES_UTIL = "Lcom/google/android/gms/common/GooglePlayServicesUtilLight;"
-
-/** Picks the Credential Manager provider: the system one on Android 14+, Play services' own below. */
-private const val CREDENTIAL_PROVIDER_FACTORY = "Landroidx/credentials/CredentialProviderFactory;"
 
 @Suppress("unused")
 val gmsCoreSupportPatch = bytecodePatch(
@@ -84,7 +73,7 @@ val gmsCoreSupportPatch = bytecodePatch(
             (PERMISSIONS + ACTIONS + AUTHORITIES).forEach { put(it, it.replace("com.google", vendor)) }
             // GmsCore's credential chooser only answers the Google ID token type under its own vendor name
             // ("Unsupported type" otherwise); the app's library compares against the same constant.
-            put(GOOGLE_ID_TOKEN_TYPE, GOOGLE_ID_TOKEN_TYPE.replace("com.google", vendor))
+            put(GOOGLE_ID_TOKEN_CREDENTIAL_TYPE, googleIdTokenCredentialTypeForVendor(vendor))
         }
         fun replacement(string: String): String? = replacements[string]
             ?: AUTHORITIES.firstOrNull { string.startsWith("content://$it") }?.let {
@@ -95,83 +84,10 @@ val gmsCoreSupportPatch = bytecodePatch(
             AUTHORITIES.flatMap { classDefByStrings("content://$it", StringComparisonType.STARTS_WITH) })
             .distinctBy { it.type }, ::replacement) == 0) throw PatchException("No Google Play services strings found")
 
-        // GmsCore is signed with its own key, so the signature checks of the availability calls would fail. It
-        // reports as too old for the APIs that need Play services 25.24 or newer (Credential Manager's Identity
-        // Credentials API, which GmsCore lacks), so the Google sign-in falls back to the one GmsCore implements.
-        mutableClass(PLAY_SERVICES_UTIL).methods.forEach { method ->
-            when (method.name) {
-                "isGooglePlayServicesAvailable" -> method.addInstructions(
-                    0,
-                    """
-                        const v0, $GMS_CORE_MAX_APK_VERSION
-                        if-ge p1, v0, :too_old
-                        const/4 v0, 0x0
-                        return v0
-                        :too_old
-                        const/4 v0, 0x2
-                        return v0
-                    """
-                )
-                "ensurePlayServicesAvailable" -> method.addInstructions(0, "return-void")
-            }
-        }
-
-        // The system Credential Manager asks the real Play services, which reject the patched app's signature.
-        // Play services' own provider in the app goes through GmsCore instead.
-        mutableClass(CREDENTIAL_PROVIDER_FACTORY).methods.first { it.name == "getBestAvailableProvider\$default" }
-            .addInstructions(
-                0,
-                """
-                    invoke-virtual { p0 }, $CREDENTIAL_PROVIDER_FACTORY->tryCreateClosedSourceProviderFromManifest()Landroidx/credentials/CredentialProvider;
-                    move-result-object v0
-                    return-object v0
-                """
-            )
-        readPlayServicesCredentialResponse()
+        patchGooglePlayServicesUtilLightForGmsCore()
+        applyGmsCoreCredentialManagerRouting()
 
         markIncluded("isGmsCoreSupportIncluded")
-    }
-}
-
-/** The class with type [type]. */
-private fun BytecodePatchContext.mutableClass(type: String): MutableClass =
-    mutableClassDefByOrNull(type) ?: throw PatchException("$type not found")
-
-/**
- * The library reads the provider's answer by Android version: on 14+ it expects the framework's GetCredentialResponse,
- * but GmsCore answers the way its Play services path does on Android 13 and older (a Bundle), so the ID token Google
- * issued was dropped with a ClassCastException. `PendingIntentHandler.Companion`'s readers of that answer now always
- * take the Android 13 branch (its Api23Impl), which is what the Play services path is written against.
- */
-private fun BytecodePatchContext.readPlayServicesCredentialResponse() {
-    val companion = mutableClassDefByOrNull("Landroidx/credentials/provider/PendingIntentHandler\$Companion;") ?: return
-    companion.methods.filter {
-        it.name in setOf("retrieveGetCredentialResponse", "retrieveGetCredentialException") &&
-            it.parameterTypes.map { p -> p.toString() } == listOf("Landroid/content/Intent;") && it.implementation != null
-    }.forEach { method ->
-        val implementation = method.implementation!!
-        if (implementation.registerCount - 2 < 1) return@forEach
-        val instructions = implementation.instructions.toList()
-        val call = instructions.indexOfFirst {
-            val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
-            ref != null && ref.definingClass.contains("PendingIntentHandler\$Api23Impl") && ref.name.startsWith("extract")
-        }
-        if (call < 0) return@forEach
-        val legacy = (instructions[call] as ReferenceInstruction).reference as MethodReference
-        val holder = instructions.subList(0, call).lastOrNull {
-            it.opcode == Opcode.SGET_OBJECT &&
-                ((it as ReferenceInstruction).reference as FieldReference).type == legacy.definingClass
-        }?.let { (it as ReferenceInstruction).reference as FieldReference } ?: return@forEach
-        val params = legacy.parameterTypes.joinToString("")
-        method.addInstructions(
-            0,
-            """
-                sget-object v0, ${holder.definingClass}->${holder.name}:${holder.type}
-                invoke-virtual {v0, p1}, ${legacy.definingClass}->${legacy.name}($params)${legacy.returnType}
-                move-result-object v0
-                return-object v0
-            """,
-        )
     }
 }
 

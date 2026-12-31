@@ -85,6 +85,7 @@ public final class ExpressiveProgressiveBlurOverlayView extends View {
     private ExpressiveProgressiveBlurOverlayView(
             Context context, ViewGroup root, View coordinator, View appScaffold) {
         super(context);
+        MaterialYouColorEngine.requestHighFrameRate(this);
         this.density = context.getResources().getDisplayMetrics().density;
         this.rootRef = new WeakReference<>(root);
         this.coordinatorRef = new WeakReference<>(coordinator);
@@ -168,6 +169,14 @@ public final class ExpressiveProgressiveBlurOverlayView extends View {
         ExpressiveProgressiveBlurOverlayView active = activeOverlayRef.get();
         if (active != null) {
             active.refreshRendererPalette();
+            active.syncGeometryAndVisibility();
+            active.scheduleBackdropRefresh();
+        }
+    }
+
+    static void updateForCompactDock() {
+        ExpressiveProgressiveBlurOverlayView active = activeOverlayRef.get();
+        if (active != null) {
             active.syncGeometryAndVisibility();
             active.scheduleBackdropRefresh();
         }
@@ -271,7 +280,10 @@ public final class ExpressiveProgressiveBlurOverlayView extends View {
         }
 
         int bleedTopPx = Math.round(34f * density);
-        int targetH = Math.min(rootH, scaffoldH + bleedTopPx);
+        int baseTargetH = Math.min(rootH, scaffoldH + bleedTopPx);
+        int shrinkPx = Math.round(CompactDockController.getBlurShrinkPx(70f * density));
+        int minCompactH = Math.min(baseTargetH, Math.round(74f * density) + bleedTopPx);
+        int targetH = shrinkPx > 0 ? Math.max(minCompactH, baseTargetH - shrinkPx) : baseTargetH;
         ViewGroup.LayoutParams lp = getLayoutParams();
         if (lp != null && lp.height != targetH) {
             lp.height = targetH;

@@ -46,11 +46,11 @@ internal class GboardContributionWiringUnit(
 
 internal object GboardContributionWiring {
     private val unitsByFeature = mapOf(
-        "disable_gifs_stickers" to listOf(
-            unit("disable_gifs_stickers.flag") {
+        "emojis_stickers_gifs_tab_order" to listOf(
+            unit("emojis_stickers_gifs_tab_order.flag") {
                 arrayOf(gboardDisableGifsStickersFlagValuePatch)
             },
-            unit("disable_gifs_stickers.runtime") {
+            unit("emojis_stickers_gifs_tab_order.bytecode") {
                 arrayOf(
                     gboardAccessPointContributionsPatch,
                     gboardSymbolFooterOrderBytecodePatch,

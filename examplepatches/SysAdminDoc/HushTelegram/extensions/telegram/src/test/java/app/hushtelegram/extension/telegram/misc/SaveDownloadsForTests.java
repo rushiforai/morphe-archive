@@ -6,6 +6,7 @@ package app.hushtelegram.extension.telegram.misc;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +39,8 @@ public final class SaveDownloadsForTests {
         final Document photo;
         /** Whether it's view-once or self-destructing media, which Telegram counts as neither of the above. */
         final boolean timed;
+        /** Each quality Telegram has of its video, the document among them, as the qualities stub lists them. */
+        final List<Document> qualities;
 
         Message(Document document, boolean fileOrSong, boolean forbidden) {
             this(document, fileOrSong, forbidden, false);
@@ -49,6 +52,11 @@ public final class SaveDownloadsForTests {
 
         private Message(Document document, boolean fileOrSong, boolean forbidden, boolean secret, boolean photoOrVideo,
                 Document photo, boolean timed) {
+            this(document, fileOrSong, forbidden, secret, photoOrVideo, photo, timed, new ArrayList<>());
+        }
+
+        private Message(Document document, boolean fileOrSong, boolean forbidden, boolean secret, boolean photoOrVideo,
+                Document photo, boolean timed, List<Document> qualities) {
             this.document = document;
             this.fileOrSong = fileOrSong;
             this.forbidden = forbidden;
@@ -56,6 +64,18 @@ public final class SaveDownloadsForTests {
             this.photoOrVideo = photoOrVideo;
             this.photo = photo;
             this.timed = timed;
+            this.qualities = qualities;
+        }
+
+        /**
+         * A video Telegram has in other qualities too. getDocument names it by [best], while its
+         * own document, uploaded first, can be any of them, so [own] leads the list, then [others].
+         */
+        static Message videoInQualities(Document best, boolean forbidden, Document own, Document... others) {
+            List<Document> qualities = new ArrayList<>();
+            qualities.add(own);
+            qualities.addAll(Arrays.asList(others));
+            return new Message(best, false, forbidden, false, true, null, false, qualities);
         }
 
         /** A photo message, its biggest size named [size]. */
@@ -135,6 +155,11 @@ public final class SaveDownloadsForTests {
         @Override
         public boolean timedMedia(Object message) {
             return ((Message) message).timed;
+        }
+
+        @Override
+        public List<?> qualities(Object message) {
+            return message instanceof Message ? ((Message) message).qualities : null;
         }
     };
 

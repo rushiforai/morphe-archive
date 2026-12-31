@@ -3,6 +3,7 @@
 controls	功能控制
 app	應用程式
 inbox	收件匣
+stories_notes	限時動態與便利貼
 search	搜尋
 chat_menu	聊天室選單
 chat_previews	聊天室預覽
@@ -40,6 +41,9 @@ quick_access	快速存取
 access_help	長按主畫面上的 Messenger 圖示，即可選擇「Patch controls（修補功能控制）」或「Restart Messenger（重新啟動 Messenger）」。你也可以從應用程式抽屜開啟 HushMessenger 設定。
 hide_drawer_icon	隱藏應用程式抽屜圖示
 hide_drawer_icon_help	仍可透過 Messenger 的選單或主畫面圖示捷徑開啟設定。
+second_icon_title	關於第二個圖示
+second_icon_text	你可能會在應用程式抽屜看到第二個 Messenger 圖示。它會開啟 HushMessenger 設定，而不是另一個 Messenger。如要移除，請開啟「隱藏應用程式抽屜圖示」。
+second_icon_open	前往設定
 settings_in_recents	設定留在最近使用
 settings_in_recents_help	用主畫面鍵或最近使用的應用程式鍵離開設定，它的卡片會留在最近使用的應用程式裡，讓你回到原本的位置。用返回鍵關閉就不會留下卡片。關閉這個選項時，你一離開，卡片就會消失。
 hide_menu_row	隱藏選單中的設定項目
@@ -187,6 +191,21 @@ call_recording_saved_channel	已存的通話錄音
 call_recording_saved_title	通話錄音已存好
 call_recording_share	分享
 call_recording_send	傳到聊天室
+call_recording_lists	在通話和聊天室中找到錄音
+call_recording_lists_help	在通話清單中點一通你錄過的通話，它的面板會出現播放錄音按鈕。有錄音的聊天室，在詳細資料頁面和在聊天清單中按住它時出現的選單裡，會出現通話錄音檔。每通電話是和誰通話的，只記在這支手機上的清單裡。開啟這個選項前錄的錄音，會依檔名比對。
+call_recording_see_all	查看錄音
+call_recording_play	播放錄音
+call_recording_list_row	通話錄音檔
+call_recording_list_count	通話錄音檔（%d）
+call_recording_list_for	與%s的通話，最新的在前。
+call_recording_list_all	這支手機錄下的所有通話，最新的在前。
+call_recording_list_empty	沒有可顯示的錄音。
+call_recording_list_play	播放
+call_recording_list_delete	刪除
+call_recording_list_deleted	錄音已刪除
+call_recording_list_gone	那段錄音已經不在了
+call_recording_list_cant_open	無法開啟那段錄音
+call_recording_list_cant_delete	無法刪除那段錄音
 call_captions_unsupported	此功能需要 Android 13 或更新版本。你的選擇已儲存。
 call_captions_speak	朗讀字幕
 call_captions_speak_help	每句字幕說完後，以手機的語音朗讀出來。請戴耳機，以免對方也聽到。
@@ -232,6 +251,9 @@ pinned_chats_by_activity	依最新訊息排序置頂聊天室
 pinned_chats_by_activity_help	依最新訊息排列你的置頂聊天室，最新的在最前面，包括 Messenger 保存的置頂和只在這支手機上的置頂。其他聊天室維持原位。關閉置頂更多聊天室時也能用，這時只排列 Messenger 保存的置頂。
 exact_time_full	一律顯示日期和時間
 exact_time_full_help	清單中每個聊天都會顯示最後一則訊息的日期（含年份）和時間，依手機的日期順序呈現，而不是今天只顯示時間、本週只顯示星期幾。這樣會佔用較多空間，最後一則訊息能顯示的內容會變少。
+instant_gallery_button	快門旁的相簿按鈕
+instant_gallery_button_help	快門恢復拍照，旁邊的相簿按鈕會開啟你的相簿。你選取的相片會作為 Instant 傳出。返回則不會傳送任何內容。
+instant_gallery_button_label	從相簿傳送 Instant
 hidden_chats_hide	從聊天清單隱藏
 hidden_chats_show	在聊天清單顯示
 hidden_chats_hidden	已從聊天清單隱藏
@@ -403,6 +425,9 @@ chat_folders_name_taken	已經有同名的資料夾
 chat_folders_full	資料夾數量已達上限
 # context: chat_folders_failed, the toast when a folder change couldn't be saved, mostly because HushMessenger doesn't know yet which account is signed in. Opening the chat list once tells it.
 chat_folders_failed	無法儲存，請先開啟聊天清單。
+# context: chat_folder_chips, chat_folder_chips_help, a switch under Chat folders and its help. It adds a tab for each folder to Messenger's own All / Unread / Groups row above the chat list. Hide inbox tabs is the subtabs switch, so use its translated name.
+chat_folder_chips	在收件匣分頁顯示資料夾
+chat_folder_chips_help	每個資料夾都會在聊天清單上方 Messenger 的「全部」、「未讀」與「群組」分頁後面有自己的分頁，點一下就能顯示。點 Messenger 自己的分頁會再次顯示所有聊天室。開啟「隱藏收件匣分頁」時就沒有分頁，請改為長按標誌。
 # context: chat_folders, the Chat menu switch that adds Add to folder to the menu you get when you press and hold a chat, and lets a long press on the Messenger logo at the top of the chat list show one folder. Use the same words for Add to folder, All chats, Family and Work as the rows above.
 chat_folders.title	聊天室資料夾
 chat_folders.description	在長按聊天室所顯示的選單中加入「加入資料夾」，讓你把聊天室分到自己的資料夾，例如「家人」或「工作」。長按聊天清單頂端的 Messenger 標誌即可只顯示一個資料夾，資料夾名稱會取代標誌，直到你選擇「所有聊天室」。資料夾只保存在這支手機上，搜尋和通知仍涵蓋所有聊天室。可在下方建立、重新命名和刪除資料夾。
@@ -477,6 +502,14 @@ see_through_tab_bar_picked	Messenger 重新啟動後會顯示%1$s
 see_through_tab_bar_help	霧面會在 Android 12 以上把列後方的聊天模糊化，最透明則透出最多。
 story_row_size_picked	限時動態列現在以 %1$s 顯示
 story_row_size_help	%1$s 最接近 Messenger 原本的大小，%2$s 最小。
+message_effect_none	無
+message_effect_love	愛心
+message_effect_celebration	慶祝
+message_effect_fire	火焰
+message_effect_gift	禮物
+message_effect_picked	訊息會加上「%1$s」效果傳送
+message_effect_picked_none	訊息會不加效果傳送
+message_effect_help	這些是 Messenger 本身效果列提供的效果。選擇「無」時，訊息會照原樣傳送。
 thin_story_rings_picked	限時動態外框現在以 %1$s 顯示
 thin_story_rings_help	%1$s 最接近 Messenger 原本的外框，%2$s 最細。
 hidden_words_words	要隱藏的字詞
@@ -561,7 +594,7 @@ tab_icons_tab_mesetting	你的個人檔案
 tab_icons_size	圖示大小
 tab_icons_size_help	你的圖片和線條圖示都會以這個大小繪製。%1$s 會填滿 Messenger 留給圖示的整個空間，%2$s 大約和 Messenger 原本的圖示一樣大。重新啟動 Messenger 後生效。
 tab_icons_size_picked	Messenger 重新啟動後圖示為 %1$s
-own_chat_sounds_help	「傳送中」在你的訊息送出時播放，「已傳送」在訊息送達時播放，「應用程式內訊息」則在 Messenger 開著時收到訊息時播放。「已讀」在對方看到你的訊息時播放，「輸入中」在對方開始輸入時播放，兩者都只在你開著的聊天室裡、而且只在 Messenger 本來會播放自己的音效時播放。「已送達」在你的訊息於你開著的聊天室裡送達時播放。Messenger 沒有這個音效，所以在你選擇檔案之前不會出聲。可為任何一個選擇最大 %1$d MB 的 .ogg、.mp3、.m4a 或 .wav 檔案，或選「無音效」讓它保持安靜。新訊息通知會在訊息通知送達時，以通知音量從 Android 通知設定中它自己的頻道響起。其他音效都以上方選擇的音量播放，沒有更改時就是手機的系統音量，Messenger 自己的音效也一樣。
+own_chat_sounds_help	「傳送中」在你的訊息送出時播放，「已傳送」在訊息送達時播放，「應用程式內訊息」則在 Messenger 開著時收到訊息時播放。「已讀」在對方看到你的訊息時播放，「輸入中」在對方開始輸入時播放，兩者都只在你開著的聊天室裡、而且只在 Messenger 本來會播放自己的音效時播放。「已送達」在你的訊息於你開著的聊天室裡送達時播放。Messenger 沒有這個音效，所以在你選擇檔案之前不會出聲。「鍵盤」在你點一下訊息欄、鍵盤打開時播放。可為任何一個選擇最大 %1$d MB 的 .ogg、.mp3、.m4a 或 .wav 檔案，或選「無音效」讓它保持安靜。新訊息通知會在訊息通知送達時，以通知音量從 Android 通知設定中它自己的頻道響起。其他音效都以上方選擇的音量播放，沒有更改時就是手機的系統音量，Messenger 自己的音效也一樣。「播放的大小聲」會從那裡再調低到四分之三、一半或四分之一。
 own_chat_sounds_sound_send	傳送中
 own_chat_sounds_sound_sent	已傳送
 own_chat_sounds_sound_in_app	應用程式內訊息
@@ -570,11 +603,18 @@ own_chat_sounds_sound_typing	輸入中
 own_chat_sounds_sound_new_message	新訊息通知
 own_chat_sounds_channel	%1$s（你的音效）
 own_chat_sounds_sound_delivered	已送達
+own_chat_sounds_sound_keyboard	鍵盤
 own_chat_sounds_volume_title	播放音量
 own_chat_sounds_volume_system	系統音量
 own_chat_sounds_volume_notification	通知音量
 own_chat_sounds_volume_media	媒體音量
 own_chat_sounds_volume_picked	聊天音效：%1$s
+own_chat_sounds_level_title	播放的大小聲
+own_chat_sounds_level_100	全音量
+own_chat_sounds_level_75	四分之三
+own_chat_sounds_level_50	一半
+own_chat_sounds_level_25	四分之一
+own_chat_sounds_level_picked	聊天音效大小：%1$s
 own_chat_sounds_choose	選擇
 own_chat_sounds_remove	移除
 own_chat_sounds_silent	無音效
@@ -633,6 +673,8 @@ choice_off	「%s」已停用
 appearance	外觀
 material_you_black	純黑深色模式
 material_you_black_help	在 Messenger 中搭配 Material You 使用純黑背景。淺色模式不受影響。
+material_you_black_surfaces	純黑選單與列
+material_you_black_surfaces_help	開啟純黑深色模式時，Messenger 灰色的選單、面板、個人檔案頁面和搜尋列也會變成黑色。
 material_you_light	淺色模式強調色
 material_you_light_help	淺色模式中 Messenger 的藍色也會改用你的強調色。灰色和白色保持不變。
 material_you_light_grays	淺色模式灰色
@@ -808,6 +850,8 @@ tab_instants_show_pending_on	重新啟動 Messenger 後顯示 Instants 分頁
 tab_instants_show_pending_off	重新啟動 Messenger 後移除 Instants 分頁
 tab_menu_show_pending_on	重新啟動 Messenger 後顯示「選單」分頁
 tab_menu_show_pending_off	重新啟動 Messenger 後移除「選單」分頁
+tab_search_show_pending_on	重新啟動 Messenger 後顯示「搜尋」分頁
+tab_search_show_pending_off	重新啟動 Messenger 後移除「搜尋」分頁
 tab_notifications_pending_on	重新啟動 Messenger 後隱藏「通知」分頁
 tab_notifications_pending_off	重新啟動 Messenger 後恢復顯示「通知」分頁
 tab_stories_pending_on	重新啟動 Messenger 後隱藏「限時動態」分頁
@@ -881,6 +925,15 @@ message_log_now	剛剛
 message_log_ago	%s前
 message_log_quiet_chats	記錄不會通知的聊天室
 message_log_quiet_chats_help	也會記錄已關閉通知和你已限制的聊天室訊息，但不會通知你。如果在 Android 設定中關閉了 Messenger 的通知，會告訴 Facebook 通知是開著的，讓訊息繼續傳到手機供記錄，而 Android 仍然不會顯示任何通知。你已限制的加密聊天室不會傳送任何內容到手機，所以只能搜尋對方名字來查看。
+message_log_own	記錄你傳送的訊息
+message_log_own_help	也會記錄你從這支手機傳送的訊息，標示為「你」，讓聊天室的記錄看得到雙方。相片、影片和其他附件只記錄類型，不保留檔案。你自己收回的訊息不會被標示。
+message_log_you	你
+message_log_you_to	你（%s）
+message_log_sent_voice	語音訊息
+message_log_sent_sticker	貼圖
+message_log_sent_file	檔案
+message_log_sent_gif	GIF
+message_log_sent_other	附件
 message_log_save_expiring	在訊息被移除前先儲存
 message_log_save_expiring_help	記錄移除訊息之前，會先把訊息加入 Download/Messenger 裡的文字檔，每個月一個檔案。這個檔案沒有加密，能讀取你檔案的應用程式都能看到它。
 message_log_search	搜尋訊息和名稱
@@ -1050,6 +1103,19 @@ hide_read_receipts_chats_unlisted	這個版本無法讀取你的聊天室清單�
 mark_read	標示為已讀
 mark_read_done	已標示為已讀
 mark_read_nothing	沒有可標示為已讀的新訊息
+mark_all_read_row	全部標示為已讀
+mark_all_read_row_seen	傳送者會看到已讀，和單一聊天室相同
+mark_all_read_row_here	只在這支手機，沒有人會看到已讀
+mark_all_read_clear_row	清除未讀數字
+mark_all_read_clear_row_detail	從「聊天室」和圖示移除目前的數字，新訊息仍會計算。
+mark_all_read_done_one	已將 %d 個聊天室標示為已讀，對方會看到已讀。
+mark_all_read_done_many	已將 %d 個聊天室標示為已讀，對方會看到已讀。
+mark_all_read_here_one	已將 %d 個聊天室只在這支手機標示為已讀。
+mark_all_read_here_many	已將 %d 個聊天室只在這支手機標示為已讀。
+mark_all_read_none	沒有未讀的聊天室
+mark_all_read_failed	無法標示聊天室
+mark_all_read_cleared	已清除未讀數字
+mark_all_read_nothing_counted	沒有可清除的數字
 save_view_once	一次性內容的儲存按鈕
 save_view_once_help	在允許截圖開啟時，於一次性照片和 Quicksnap 上加入儲存按鈕。點一下就把照片本身存到你的圖片中的 Pictures/Messenger，不含 Messenger 的按鈕和訊息框，照片關閉或被收回也不會不見。影片會存下你正在看的那一格。
 save_view_once_button	儲存
@@ -1122,6 +1188,8 @@ stories.title	隱藏限時動態與便利貼
 stories.description	隱藏聊天清單上方的限時動態與便利貼列，以及大頭貼周圍的限時動態圓圈。
 story_create_tile.title	隱藏建立限時動態
 story_create_tile.description	移除聊天清單上方限時動態與便利貼列開頭的「建立限時動態」方塊。你自己的限時動態和便利貼也在那個方塊上，所以會一起隱藏。
+story_others.title	只顯示自己的限時動態與便利貼
+story_others.description	聊天清單上方的限時動態與便利貼列只保留你自己的方塊（有你的限時動態和便利貼），移除其他所有人的方塊。
 instants_button.title	隱藏 Instants 按鈕
 instants_button.description	隱藏從聊天清單右側邊緣滑入的 + 按鈕，以及聊天大頭貼下方的按鈕。兩者都會開啟 Instants。
 subtabs.title	隱藏收件匣分頁
@@ -1130,6 +1198,8 @@ inbox_typing.title	聊天清單顯示正在輸入
 inbox_typing.description	對方正在輸入時，在你清單中該聊天的最後一則訊息上寫出正在輸入，而不是只有進入聊天後才看得到。Messenger 本來就帶著這個功能，是 Meta 的伺服器把它關著。重新啟動 Messenger 就會開始。
 inbox_search_bar.title	保留搜尋列
 inbox_search_bar.description	當 Messenger 把聊天清單頂端的搜尋列換成搜尋圖示時，把搜尋列找回來。重新啟動 Messenger 後生效。若你尚未取得搜尋圖示，則不會有任何變更。
+tab_search_show.title	顯示搜尋分頁
+tab_search_show.description	把搜尋放進底部導覽列，也就是 Messenger 在部分帳號上放的位置，並拿掉聊天清單頂端的搜尋列或搜尋圖示。同時開啟「保留搜尋列」，就能兩者都保留。重新啟動 Messenger 後即可看到變更。
 search_suggested.title	在搜尋中隱藏建議
 search_suggested.description	在你輸入任何內容前，隱藏搜尋頂端的建議人選。你搜尋他們時，他們仍會出現。
 search_reels.title	在搜尋中隱藏最近的 Reels
@@ -1227,6 +1297,8 @@ emoji_drawer.title	還原舊版表情符號面板
 emoji_drawer.description	停用 Meta 的新版設計，恢復先前的表情符號鍵盤配置。重新啟動 Messenger 後生效。若你尚未取得新版設計，則不會有任何變更。
 emoji_search.title	保持搜尋表情符號
 emoji_search.description	開啟表情符號鍵盤時輸入文字，不再跳至貼圖搜尋。鍵盤會停留在表情符號頁面。
+message_effect.title	每則訊息都加上效果傳送
+message_effect.description	你在聊天室輸入的文字訊息會加上你在下方選擇的效果傳送，例如愛心或火焰，就像你從 Messenger 本身的效果列選擇一樣。你自己加上效果的訊息會保留你的效果，相片、貼圖和讚則照原樣傳送。
 chat_promotions.title	隱藏聊天室宣傳內容
 chat_promotions.description	隱藏對話中的宣傳橫幅。
 ad_context_banner.title	隱藏商家聊天室廣告橫幅
@@ -1338,6 +1410,8 @@ external_browser.title	在外部開啟網頁連結
 external_browser.description	使用預設瀏覽器開啟網頁連結（http 與 https）。其他類型的連結維持原本的行為。
 link_player.title	在聊天室中播放影片連結
 link_player.description	別人分享的 YouTube、TikTok、Instagram 或 Facebook 影片會在聊天室上方的視窗播放，不會把你帶到應用程式或瀏覽器。影片來自網站本身的播放器，視窗也不會保留 Cookie。縮網址（youtu.be 除外）、Facebook 限時動態，以及任何不是影片頁面的連結都維持原本的行為。
+facebook_links_app.title	在 Facebook 應用程式中開啟 Facebook 連結
+facebook_links_app.description	在 Facebook 應用程式中開啟 Facebook 連結（facebook.com、fb.com 與 fb.watch），而不是用 Messenger 內建的瀏覽器。修補過的 Messenger 無法得知 Facebook 已登入你的帳號，所以不開啟這個選項時，每個 Facebook 連結都會在它的瀏覽器中開啟。沒有 Facebook 應用程式時，連結會照原本的方式開啟。
 bubbles.title	允許聊天泡泡通知
 bubbles.description	在下方選擇「原始設定」、「聊天大頭貼」或「Android 泡泡通知」。Android 泡泡通知需要 Android 11 以上版本、支援的帳號及通知權限。變更後請重新啟動 Messenger。
 analytics_uploads.title	停止上傳分析資料
@@ -1429,6 +1503,10 @@ hide_status_bar.title	隱藏狀態列
 hide_status_bar.description	在 Messenger 的畫面上隱藏 Android 的狀態列（時鐘和電池），包括聊天、通話和這些設定。從螢幕頂端向下滑動，就能暫時看到它。畫面底部的 Android 系統導覽列維持不變。
 enter_sends.title	用鍵盤的 Enter 鍵傳送
 enter_sends.description	在聊天中，按下已連接或配對的鍵盤上的 Enter 鍵會傳送訊息，按 Shift+Enter 則會換行。螢幕鍵盤的 Enter 鍵維持不變。
+hide_keyboard_on_send.title	傳送後隱藏鍵盤
+hide_keyboard_on_send.description	你從聊天室的訊息框傳送訊息後，立即關閉螢幕鍵盤，讓你看到更多聊天內容。點選訊息框即可再叫出鍵盤。
+thick_cursor.title	訊息框中的游標更粗
+thick_cursor.description	讓聊天室訊息框中閃爍的游標畫得更粗，並使用 Messenger 的藍色，或在開啟 Material You 時使用你的 Material You 顏色，讓游標更容易看到。需要 Android 10 以上版本。
 keep_old_icons.title	保留舊圖示
 keep_old_icons.description	當 Meta 在你的帳號上試用重新設計的圖示時，在分頁列、聊天和選單中保留你熟悉的圖示。如果 Messenger 從未對你顯示新圖示，就不會有任何變化。變更後請重新啟動 Messenger。
 # context: group_content, a small-caps label over a group of settings pages on the main page (chats, notifications, calls, links). Keep it short.
@@ -1545,6 +1623,8 @@ chats_background.description	把你在這裡選的圖片放在聊天列表後面
 # context: exact_time, a switch for the chat list. The example time follows the language's own clock style.
 exact_time.title	聊天清單顯示確切時間
 exact_time.description	在聊天清單中顯示每個聊天最後一則訊息送達的時間，例如下午3:42，而不是多久以前。最近一週的聊天會加上星期，更早的聊天會加上日期。
+mark_all_read.title	全部標示為已讀
+mark_all_read.description	在底部導覽列按住「聊天室」即可開啟選單。「全部標示為已讀」會把清單中每個未讀聊天室標示為已讀，方式和在單一聊天室使用「標示為已讀」相同，因此除非開啟「「標示為已讀」只留在這支手機」，否則傳送者會看到已讀。「清除未讀數字」會把卡住的數字從「聊天室」和應用程式圖示上移除，新訊息會從那時起重新計算。開啟後請重新啟動 Messenger。
 # context: chat_lock, a switch that adds Lock this chat to Messenger's chat long-press menu; Pause all changes and Lock these settings are HushMessenger's own rows
 chat_lock.title	鎖定選定的聊天室
 chat_lock.description	在長按聊天室時出現的選單中加入「鎖定這個聊天室」。鎖定的聊天室會保持空白，直到你的指紋、臉部或螢幕鎖定將它打開，離開 Messenger 時會再次鎖定。它的通知只會顯示「新訊息」，不含內容，也不顯示是誰傳的。需要 Android 11 以上版本和螢幕鎖定。「暫停所有變更」也會關閉這項功能，所以請一併鎖定 HushMessenger 的設定。
@@ -1576,3 +1656,54 @@ forward_several_stopped	已停在第 %1$d/%2$d 則
 risk_short	Meta 看得到帶有紅色 ! 的開關，如果擔心就讓它們維持關閉。
 # context: see_them, a button on that card, before Got it, that searches the settings for the switches marked with a red !
 see_them	查看
+# context: chat_tags_row, the row Chat tags adds to the menu you get when you press and hold a chat in the chat list. It opens a sheet where you pick that chat's tags. Keep the trailing three dots.
+chat_tags_row	標籤…
+# context: chat_tags_title, the title of that sheet
+chat_tags_title	標籤
+# context: chat_tags_for, the line under that sheet's title. %1$s is the chat's name.
+chat_tags_for	%1$s 的標籤
+# context: chat_tags_none, shown in settings under the Chat tags switch while there are no tags. Tags is the menu row's name.
+chat_tags_none	還沒有標籤。在這裡建立一個，或在聊天清單中長按聊天室，然後點選「標籤」。
+# context: chat_tags_none_yet, shown in the Tags sheet while there are no tags yet
+chat_tags_none_yet	還沒有標籤。在下方為標籤命名，這個聊天室就會加上它。
+# context: chat_tags_new_hint, the placeholder in the field where you type a tag's name. Work and Family are only examples: use common ones.
+chat_tags_new_hint	標籤名稱，例如工作或家人
+# context: chat_tags_new, the button next to that field that makes a new tag with the name typed
+chat_tags_new	新增標籤
+# context: chat_tags_made, the toast after a new tag was made
+chat_tags_made	已建立標籤
+# context: chat_tags_count_one, the line under a tag in settings: how many chats have it, when %d is 1
+chat_tags_count_one	%d 個聊天室
+# context: chat_tags_count_many, the same line for any other number (%d)
+chat_tags_count_many	%d 個聊天室
+# context: chat_tags_color, a button under a tag in settings that gives the tag the next of a few colors. It shares a row with two other buttons: keep it short.
+chat_tags_color	顏色
+# context: chat_tags_recolored, the toast after that button. %1$s is the tag's name.
+chat_tags_recolored	已為「%1$s」換顏色
+# context: chat_tags_rename, a button under a tag in settings that opens the Rename tag sheet. Keep it short.
+chat_tags_rename	重新命名
+# context: chat_tags_rename_title, the title of the sheet that renames a tag
+chat_tags_rename_title	重新命名標籤
+# context: chat_tags_delete, a button under a tag in settings that deletes the tag at once and takes it off every chat. Keep it short.
+chat_tags_delete	刪除
+# context: chat_tags_deleted, the toast after a tag was deleted. %1$s is the tag's name.
+chat_tags_deleted	已刪除「%1$s」
+# context: chat_tags_name_blank, a toast when New tag or Save is tapped with no name typed
+chat_tags_name_blank	請輸入標籤名稱
+# context: chat_tags_name_taken, a toast when the name typed is another tag's already
+chat_tags_name_taken	已經有同名的標籤
+# context: chat_tags_full, a toast when there are as many tags as there can be
+chat_tags_full	標籤數量已達上限
+# context: chat_tags_failed, a toast when a tag couldn't be saved because Messenger hasn't shown which account is signed in yet
+chat_tags_failed	無法儲存，請先開啟聊天清單。
+# context: chat_tags_in_place, a switch under Chat tags. The preview is the last message's text a chat shows under its name in the chat list.
+chat_tags_in_place	以標籤取代預覽
+# context: chat_tags_in_place_help, the line under that switch
+chat_tags_in_place_help	有標籤的聊天室在名稱下方那一行只顯示標籤，不顯示最後一則訊息。沒有標籤的聊天室照樣顯示最後一則訊息。
+# context: chat_tags_folders, a switch under Chat tags that lists the tags next to the folders Chat folders makes
+chat_tags_folders	把標籤當成資料夾
+# context: chat_tags_folders_help, the line under that switch. Chat folders is the name of that other switch: use its translated name.
+chat_tags_folders_help	長按 Messenger 標誌時，你的標籤會顯示在資料夾旁邊，點一下就只顯示有該標籤的聊天室。需要開啟「聊天室資料夾」。
+# context: chat_tags, the switch that lets you put your own colored labels on chats in the chat list
+chat_tags.title	聊天室標籤
+chat_tags.description	在長按聊天室所顯示的選單中加入「標籤」，讓你用自己的方式標記聊天室，例如「工作」或「家人」，每個標籤各有顏色。聊天室的標籤會以彩色小標示顯示在聊天清單中最後一則訊息的前面。標籤只保存在這支手機上。可在下方建立、重新命名、換顏色和刪除標籤。

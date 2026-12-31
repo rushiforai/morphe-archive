@@ -84,11 +84,11 @@ private fun hookVideoGetter(method: MutableMethod, fieldName: String, nullWhenHi
     impl.removeInstruction(impl.instructions.size - 1)
 }
 
-/** Hides thumbnails and synopses for unwatched episodes. Default OFF. */
+/** Hides thumbnails and synopses for unwatched episodes (in-app toggle defaults OFF). */
 val hideSpoilersPatch = bytecodePatch(
     name = "Hide spoilers",
     description = "Hides thumbnails and synopses for unwatched episodes in Stremio.\n\nHide spoilers v$SPOILER_VERSION\nRepository: $SPOILER_REPO",
-    default = false,
+    default = true,
 ) {
     compatibleWith(Constants.STREMIO_COMPATIBILITY)
     extendWith("extensions/extension.mpe")

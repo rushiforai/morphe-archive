@@ -1,0 +1,26 @@
+--- e/e/a/VideoTabInlineController248.smali
++++ e/e/a/VideoTabInlineController248.smali
+@@ -4495,6 +4495,14 @@
+ 
+     if-nez v3, :cond_2f
+ 
++    const-string v3, "com.sauzask.nicoid.NicoidCacheManagerActivity"
++
++    invoke-virtual {v3, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v3
++
++    if-nez v3, :cond_2f
++
+     const-string v3, "com.sauzask.nicoid.NicoidUserVideoListActivity"
+ 
+     invoke-virtual {v3, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+@@ -6280,6 +6288,8 @@
+     invoke-static {v0, v4, v5, v7}, Le/e/a/PlaylistTabD5;->bind(Le/e/a/SavedTabs227$Tab;Ljava/lang/Object;Ljava/lang/String;I)V
+ 
+     invoke-static {v0, v4, v5, v7}, Le/e/a/TabNativeD7;->bind(Le/e/a/SavedTabs227$Tab;Ljava/lang/Object;Ljava/lang/String;I)V
++    iget-object v0, p0, Le/e/a/VideoTabInlineController248;->host:Le/e/a/MultiTabs227$Host;
++    invoke-static {v0,v4}, Le/e/a/BookPlayback268;->mounted(Le/e/a/MultiTabs227$Host;Ljava/lang/Object;)V
+ 
+     .line 1800
+     invoke-direct {p0}, Le/e/a/VideoTabInlineController248;->registerBack248()V

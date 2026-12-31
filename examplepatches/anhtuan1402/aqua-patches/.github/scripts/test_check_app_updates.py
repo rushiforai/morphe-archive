@@ -217,6 +217,47 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(pruned, 2)
         self.assertEqual(deleted_ids, [1, 2])
 
+    def test_revision_suffix_detection(self):
+        self.assertEqual(tracker.VERSION_TOKEN_RE.search("Zalo 26.12.02.r1 by Zalo Group").group(1), "26.12.02.r1")
+        self.assertEqual(tracker.revision_number("26.12.02.r1"), 1)
+        self.assertEqual(tracker.revision_number("26.12.02.r10-arm64-v8a"), 10)
+        self.assertEqual(tracker.revision_number("26.12.02"), 0)
+        self.assertTrue(tracker.is_newer("26.12.02.r1", "26.12.02"))
+        self.assertTrue(tracker.is_newer("26.12.02.r2", "26.12.02.r1"))
+        self.assertTrue(tracker.is_newer("26.12.02.r10", "26.12.02.r2"))
+        self.assertFalse(tracker.is_newer("26.12.02.r1", "26.12.02.r1"))
+        self.assertFalse(tracker.is_newer("26.12.02", "26.12.02.r1"))
+        self.assertTrue(tracker.is_newer("26.12.03", "26.12.02.r1"))
+        rss = (
+            b"<rss><channel>"
+            b"<item><title>Zalo 26.12.02 by Zalo Group</title><link>https://example.com/1</link></item>"
+            b"<item><title>Zalo 26.12.02.r1 by Zalo Group</title><link>https://example.com/2</link></item>"
+            b"</channel></rss>"
+        )
+        with patch.object(tracker, "http_get", return_value=rss):
+            ver, link = tracker.fetch_from_apkmirror_rss("com.zing.zalo")
+        self.assertEqual(ver, "26.12.02.r1")
+        self.assertEqual(link, "https://example.com/2")
+
+    def test_archive_supports_arm64(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            armv7 = root / "v7.xapk"
+            with zipfile.ZipFile(armv7, "w") as zf:
+                zf.writestr("com.zing.zalo.apk", b"x")
+                zf.writestr("config.armeabi_v7a.apk", b"x")
+            arm64 = root / "v8.xapk"
+            with zipfile.ZipFile(arm64, "w") as zf:
+                zf.writestr("com.zing.zalo.apk", b"x")
+                zf.writestr("config.arm64_v8a.apk", b"x")
+            universal = root / "univ.apk"
+            with zipfile.ZipFile(universal, "w") as zf:
+                zf.writestr("classes.dex", b"x")
+            self.assertFalse(tracker._archive_supports_arm64(armv7))
+            self.assertTrue(tracker._archive_supports_arm64(arm64))
+            self.assertTrue(tracker._archive_supports_arm64(universal))
+
 
 if __name__ == "__main__":
     unittest.main()

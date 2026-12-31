@@ -30,7 +30,8 @@ public final class CallStyleCrashGuard {
         }
         Bundle extras = notification.extras;
         String template = extras != null ? extras.getString(Notification.EXTRA_TEMPLATE) : null;
-        return template != null && (CALL_STYLE_TEMPLATE.equals(template) || template.contains("CallStyle"));
+        return (template != null && (CALL_STYLE_TEMPLATE.equals(template) || template.contains("CallStyle")))
+                || Notification.CATEGORY_CALL.equals(notification.category);
     }
 
     private static boolean isCallStyleError(Throwable t) {
@@ -44,9 +45,12 @@ public final class CallStyleCrashGuard {
         return false;
     }
 
-    private static void recordFgsNotification(Service service, Notification notification) {
+    private static void recordFgsNotification(Service service, int id, Notification notification) {
         if (service == null) return;
         boolean unsafe = isDetachUnsafeCallStyle(notification);
+        if (unsafe) {
+            Log.w(TAG, "Tracking detach-unsafe CallStyle FGS id=" + id + " on " + service.getClass().getSimpleName());
+        }
         synchronized (DETACH_UNSAFE_CALL_STYLE) {
             DETACH_UNSAFE_CALL_STYLE.put(service, unsafe);
         }
@@ -61,7 +65,7 @@ public final class CallStyleCrashGuard {
 
     public static void startForeground(Service service, int id, Notification notification) {
         service.startForeground(id, notification);
-        recordFgsNotification(service, notification);
+        recordFgsNotification(service, id, notification);
     }
 
     public static void startForeground(
@@ -75,7 +79,7 @@ public final class CallStyleCrashGuard {
         } else {
             service.startForeground(id, notification);
         }
-        recordFgsNotification(service, notification);
+        recordFgsNotification(service, id, notification);
     }
 
     public static void stopForeground(Service service, int flags) {

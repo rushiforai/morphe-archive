@@ -7,10 +7,14 @@ import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.text.InputType;
-import android.util.Base64;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.Spinner;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -22,9 +26,13 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import static app.bensonheimer.backup.SyncSettings.OFF;
+import static app.bensonheimer.backup.SyncSettings.RECEIVER;
+import static app.bensonheimer.backup.SyncSettings.SENDER;
 
 public final class PlannerBackup {
     // Implemented by the patched activity and Realm class, respectively.
@@ -56,7 +64,7 @@ public final class PlannerBackup {
     // theme attributes, ripple drawables and translated action labels.
     private static final int BACKUP_LAYOUT = 0x7f0d001f, BACKUP_PANEL = 0x7f0a04f5;
     private static final int TOP_ROW = 0x7f0a010e, BOTTOM_ROW = 0x7f0a0106;
-    private static final int THIS_DEVICE = 0x7f140323, EXPORT_LABEL = 0x7f1401a3, UPLOAD_LABEL = 0x7f1401e0;
+    private static final int THIS_DEVICE = 0x7f140323, EXPORT_LABEL = 0x7f1401a3, STATUS = 0x7f0a073a;
     private static final int RESTORE_LABEL = 0x7f14005c, RESTORE_ACTION = 0x7f140062;
     private static final int RESTORE_WARNING = 0x7f14005d, BACKUP_COMPLETE = 0x7f140052;
     private static final int INPUT_LAYOUT = 0x7f0d017a, TEXT_FIELD = 0x7f0a0673, INPUT = 0x7f0a0231;
@@ -68,16 +76,17 @@ public final class PlannerBackup {
         // alongside them so the file actions remain available when signed out.
         ViewGroup parent = (ViewGroup) loginPanel.getParent();
         PlannerBackup ui = new PlannerBackup(activity);
-        ui.section(parent, 0, activity.getString(THIS_DEVICE), EXPORT_LABEL,
-                () -> ui.pick(true), () -> ui.pick(false));
-        ui.section(parent, 1, "WebDAV", UPLOAD_LABEL,
-                () -> ui.webDav(true), () -> ui.webDav(false));
+        ui.section(parent, 0, activity.getString(THIS_DEVICE), activity.getString(EXPORT_LABEL),
+                activity.getString(RESTORE_LABEL), () -> ui.pick(true), () -> ui.pick(false));
+        ui.section(parent, 1, "WebDAV sync", "Sync settings", "Sync now",
+                ui::webDav, PlannerSync::syncNow);
     }
 
-    private void section(ViewGroup parent, int index, String title, int action, Runnable save, Runnable restore) {
+    private void section(ViewGroup parent, int index, String title, String action, String second, Runnable save, Runnable restore) {
         // Inflate a fresh copy. The activity's bound controls and listeners stay intact.
         View template = View.inflate(activity, BACKUP_LAYOUT, null);
         ViewGroup panel = (ViewGroup) template.findViewById(BACKUP_PANEL);
+        TextView status = (TextView) panel.findViewById(STATUS);
         TextView heading = (TextView) panel.getChildAt(0);
         ViewGroup top = (ViewGroup) panel.findViewById(TOP_ROW);
         ViewGroup bottom = (ViewGroup) panel.findViewById(BOTTOM_ROW);
@@ -88,12 +97,17 @@ public final class PlannerBackup {
         panel.setSaveFromParentEnabled(false);
         heading.setText(title);
         panel.addView(heading);
+        if (index == 1) {
+            status.setId(View.NO_ID);
+            panel.addView(status);
+            PlannerSync.attach(status);
+        }
         row(panel, title, top, action, save);
-        row(panel, title, bottom, RESTORE_LABEL, restore);
+        row(panel, title, bottom, second, restore);
         parent.addView(panel, index);
     }
 
-    private void row(ViewGroup panel, String title, ViewGroup row, int label, Runnable action) {
+    private void row(ViewGroup panel, String title, ViewGroup row, String label, Runnable action) {
         row.setId(View.NO_ID);
         TextView text = (TextView) row.getChildAt(0);
         text.setId(View.NO_ID);
@@ -106,6 +120,10 @@ public final class PlannerBackup {
     }
 
     private void pick(boolean export) {
+        if (!export && PlannerSync.receiving()) {
+            message("Turn off Receiver before importing a local file.");
+            return;
+        }
         Intent intent = new Intent(export ? "android.intent.action.CREATE_DOCUMENT" : "android.intent.action.OPEN_DOCUMENT");
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(export ? "application/octet-stream" : "*/*");
@@ -132,6 +150,8 @@ public final class PlannerBackup {
                     BackupFiles.copy(in, out);
                 }
             });
+        } else if (PlannerSync.receiving()) {
+            ui.message("Turn off Receiver before importing a local file.");
         } else {
             ui.restore(file -> {
                 try (InputStream in = activity.getContentResolver().openInputStream(uri);
@@ -191,57 +211,126 @@ public final class PlannerBackup {
         form.addOnLayoutChangeListener(resize);
     }
 
-    private void webDav(boolean upload) {
-        SharedPreferences prefs = activity.getSharedPreferences("planner-webdav", 0);
+    private static final int[] INTERVALS = {0, 15, 30, 60, 180, 360, 720, 1440};
+
+    private Spinner choice(LinearLayout form, String label, String... options) {
+        int pad = (int) (activity.getResources().getDisplayMetrics().density * 20);
+        TextView title = new TextView(activity);
+        title.setPadding(pad, pad / 2, pad, 0);
+        title.setText(label);
+        form.addView(title);
+        Spinner spinner = new Spinner(activity);
+        spinner.setContentDescription(label);
+        spinner.setGravity(Gravity.CENTER_VERTICAL);
+        spinner.setMinimumHeight((int) (48 * activity.getResources().getDisplayMetrics().density));
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(activity, android.R.layout.simple_spinner_item, options);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(pad / 2, 0, pad / 2, 0);
+        form.addView(spinner, params);
+        return spinner;
+    }
+
+    private void webDav() {
+        SyncSettings current = PlannerSync.settings();
+        // Before v1.5 only the address and username were saved.
+        SharedPreferences legacy = activity.getSharedPreferences("planner-webdav", 0);
         LinearLayout form = new LinearLayout(activity);
         form.setOrientation(LinearLayout.VERTICAL);
-        Field url = new Field(form, "WebDAV URL", InputType.TYPE_TEXT_VARIATION_URI,
-                "https://cloud.example.org/Planner/backup-db.realm");
-        Field user = new Field(form, "Username", InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, null);
-        Field password = new Field(form, "App password", InputType.TYPE_TEXT_VARIATION_PASSWORD,
-                "Used for this transfer only");
-        url.input.setText(prefs.getString("url", ""));
-        user.input.setText(prefs.getString("user", ""));
-        String title = upload ? "Upload to WebDAV" : "Restore from WebDAV";
-        Dialog dialog = host.backupSheet(title, null, form, activity.getString(CONTINUE));
+        Spinner role = choice(form, "This device", OFF, SENDER, RECEIVER);
+        LinearLayout options = new LinearLayout(activity);
+        options.setOrientation(LinearLayout.VERTICAL);
+        form.addView(options);
+        Field url = new Field(options, "WebDAV URL", InputType.TYPE_TEXT_VARIATION_URI,
+                "https://cloud.example.org/Planner/sync.realm");
+        Field user = new Field(options, "Username", InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, null);
+        Field password = new Field(options, "App password", InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                OFF.equals(current.role()) ? "Saved securely on this device" : "Leave blank to keep the saved password");
+        url.input.setText(legacy.getString("url", current.url()));
+        user.input.setText(legacy.getString("user", current.user()));
+        Spinner interval = choice(options, "Background sync", "Off", "Every 15 minutes", "Every 30 minutes",
+                "Every hour", "Every 3 hours", "Every 6 hours", "Every 12 hours", "Every day");
+        for (int i = 0; i < INTERVALS.length; i++) {
+            if (INTERVALS[i] == current.minutes()) interval.setSelection(i);
+        }
+        CheckBox edits = new CheckBox(activity);
+        edits.setText("Sync after edits");
+        edits.setChecked(current.edits());
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        int pad = (int) (activity.getResources().getDisplayMetrics().density * 16);
+        params.setMargins(pad, 0, pad, pad);
+        options.addView(edits, params);
+        TextView help = new TextView(activity);
+        help.setPadding(pad, 0, pad, pad);
+        help.setText("Sync also runs when the app opens. Android may delay background sync.");
+        options.addView(help);
+        role.setSelection(SENDER.equals(current.role()) ? 1 : RECEIVER.equals(current.role()) ? 2 : 0);
+        Runnable update = () -> {
+            options.setVisibility(role.getSelectedItemPosition() == 0 ? View.GONE : View.VISIBLE);
+            edits.setVisibility(role.getSelectedItemPosition() == 1 ? View.VISIBLE : View.GONE);
+        };
+        role.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(AdapterView<?> view, View item, int position, long id) { update.run(); }
+            public void onNothingSelected(AdapterView<?> view) {}
+        });
+        update.run();
+        Dialog dialog = host.backupSheet("WebDAV sync", null, form, "Save");
         show(dialog);
         keepFieldVisible(dialog, form, url, user, password);
         dialog.findViewById(POSITIVE).setOnClickListener(v -> {
+            String mode = (String) role.getSelectedItem();
+            if (OFF.equals(mode)) {
+                dialog.dismiss();
+                if (!OFF.equals(current.role())) PlannerSync.configure(OFF, "", "", "", 0, false, null);
+                return;
+            }
             String address = url.input.getText().toString().trim();
             String name = user.input.getText().toString().trim();
+            String secret = password.input.getText().toString();
             url.error(null);
             user.error(null);
             password.error(null);
-            if (name.isEmpty() || name.contains(":")) {
-                user.error("Enter a username without a colon.");
-                return;
-            }
-            if (password.input.length() == 0) {
-                password.error("Enter an app password.");
-                return;
-            }
-            WebDav dav;
             try {
-                byte[] credentials = (name + ":" + password.input.getText()).getBytes(StandardCharsets.UTF_8);
-                dav = new WebDav(address, "Basic " + Base64.encodeToString(credentials, Base64.NO_WRAP));
+                new WebDav(address, "");
             } catch (IllegalArgumentException e) {
                 url.error("Enter a direct HTTPS file URL without credentials, query or fragment.");
                 return;
             }
+            if (name.isEmpty() || name.contains(":")) {
+                user.error("Enter a username without a colon.");
+                return;
+            }
+            if (secret.isEmpty() && !current.sameAccount(address, name)) {
+                password.error("Enter an app password for this account.");
+                return;
+            }
+            int minutes = INTERVALS[interval.getSelectedItemPosition()];
+            boolean afterEdit = edits.isChecked();
             password.input.setText("");
             dialog.dismiss();
-            prefs.edit().putString("url", address).putString("user", name).apply();
-            if (upload) {
-                message("Checking server…");
-                run(null, () -> {
-                    String version = dav.currentVersion();
-                    return () -> confirm(version == null ? "Create server backup?" : "Replace server backup?",
-                            "Upload your full planner to " + address + "? The file is not encrypted at rest by this patch.",
-                            UPLOAD_LABEL, () -> export(file -> dav.upload(file, version)));
-                });
-            } else {
-                restore(dav::download);
+            boolean same = current.sameAccount(address, name) && mode.equals(current.role());
+            if (current.timingOnly(mode, address, name, secret, minutes, afterEdit)) {
+                // Changing the timer or turning off edit uploads must also work offline.
+                PlannerSync.configure(mode, address, name, "", minutes, afterEdit, current.tag());
+                return;
             }
+            message("Checking server…");
+            run(null, () -> {
+                String tag = PlannerSync.client(address, name, secret).currentVersion();
+                boolean sender = SENDER.equals(mode);
+                if (!sender && tag == null) throw new IOException("Sync the sender first.");
+                Runnable save = () -> PlannerSync.configure(mode, address, name, secret, minutes, afterEdit, tag);
+                if (same && (!sender || Objects.equals(tag, current.tag()))) return save;
+                String title = sender ? (tag == null ? "Start sending?" : "Replace the server file?")
+                        : "Replace this device’s planner?";
+                String detail = sender
+                        ? "Automatically upload your full planner to " + address
+                            + ". Use only one sender. The server file is not encrypted by this patch."
+                        : "This device will be read-only. Each sync replaces all local planner data with the file at "
+                            + address + ". Export anything you want to keep first. Only use a trusted server.";
+                return () -> confirm(title, detail, CONTINUE, save);
+            });
         });
     }
 

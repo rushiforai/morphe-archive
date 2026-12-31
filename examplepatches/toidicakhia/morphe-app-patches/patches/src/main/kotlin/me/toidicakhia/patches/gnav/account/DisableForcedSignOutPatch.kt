@@ -3,15 +3,19 @@ package me.toidicakhia.patches.gnav.account
 import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
 import me.toidicakhia.patches.gnav.premium.ForcedSignOutWipeFingerprint
+import me.toidicakhia.patches.gnav.referencesString
 import me.toidicakhia.patches.gnav.setRegisterConstAfter
 import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
 
@@ -30,6 +34,50 @@ internal object ForcedSignOutUiHandlerFingerprint : Fingerprint(
 internal object MainActivityOnResumeForcedSignOutFingerprint : Fingerprint(
     definingClass = "Lcom/gnavigation/mobile/MainActivity;", name = "onResume", returnType = "V",
     parameters = emptyList(), strings = listOf("signed_out_elsewhere"))
+
+internal object RouteSignedInElsewhereErrorMapperFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "Ljava/lang/String;",
+    parameters = listOf("I", "Ljava/lang/String;"),
+    strings = listOf(
+        "PREMIUM_REQUIRED",
+        "UNAUTHORIZED",
+        "SIGNED_IN_ELSEWHERE",
+        "ROUTE_DAILY_LIMIT",
+        "ROUTING_SIGNED_IN_ELSEWHERE",
+    ),
+    custom = { method, _ ->
+        method.referencesString("ROUTING_PREMIUM_REQUIRED") &&
+            method.referencesString("ROUTING_SIGN_IN_REQUIRED") &&
+            method.referencesString("ROUTING_ACCOUNT_DAILY_LIMIT")
+    },
+)
+
+/**
+ * Replaces the route-layer `ROUTING_SIGNED_IN_ELSEWHERE` code emitted when the routing
+ * server rejects a request with HTTP 401 / `SIGNED_IN_ELSEWHERE` with the generic
+ * `ROUTING_HTTP_401` code. This keeps forced sign-out handling out of route refreshes
+ * (including the Recalculate route action) and allows the regular route-provider
+ * fallback chain to run instead of aborting with a sign-out error.
+ */
+internal fun rewriteRouteSignedInElsewhereErrorCode(method: MutableMethod): Int {
+    val insns = method.implementation?.instructions
+        ?: throw PatchException("Missing implementation in ${method.definingClass}->${method.name}")
+    var replaced = 0
+    for (index in insns.size - 1 downTo 0) {
+        val insn = insns[index]
+        if (insn.opcode != Opcode.CONST_STRING && insn.opcode != Opcode.CONST_STRING_JUMBO) continue
+        val literal = ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ?: continue
+        if (literal != "ROUTING_SIGNED_IN_ELSEWHERE") continue
+        val register = (insn as? OneRegisterInstruction)?.registerA
+            ?: throw PatchException(
+                "Unexpected ${insn.opcode} without destination register in ${method.definingClass}->${method.name}",
+            )
+        method.replaceInstruction(index, "const-string v$register, \"ROUTING_HTTP_401\"")
+        replaced++
+    }
+    return replaced
+}
 
 @Suppress("unused")
 val gnavDisableForcedSignOutPatch = patch(
@@ -111,5 +159,17 @@ val gnavDisableForcedSignOutPatch = patch(
             )
         }
         onResumeMethod.setRegisterConstAfter(moveResultIndex, 0)
+
+        // Make route requests that the server rejects with SIGNED_IN_ELSEWHERE behave like a
+        // generic HTTP 401 instead of a forced sign-out. This covers both the initial route
+        // calculation and the Recalculate route button, and lets route-provider fallback run.
+        val routeErrorMapper = RouteSignedInElsewhereErrorMapperFingerprint.method
+        val rewritten = rewriteRouteSignedInElsewhereErrorCode(routeErrorMapper)
+        if (rewritten != 1) {
+            throw PatchException(
+                "Expected exactly 1 ROUTING_SIGNED_IN_ELSEWHERE mapping in " +
+                    "${routeErrorMapper.definingClass}->${routeErrorMapper.name}, found $rewritten",
+            )
+        }
     }
 }

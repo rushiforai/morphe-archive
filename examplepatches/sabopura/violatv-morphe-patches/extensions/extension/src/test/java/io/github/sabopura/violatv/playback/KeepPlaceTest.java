@@ -8,6 +8,7 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 
+import android.os.SystemClock;
 import android.view.View;
 
 import org.junit.After;
@@ -24,6 +25,8 @@ public class KeepPlaceTest {
     private static final long HOUR = 60 * 60_000L;
     private static final long MINUTE = 60_000L;
     private PlayerFixture fixture;
+    private MockedStatic<SystemClock> clock;
+    private long elapsed = 120_000L;
     private MockedStatic<KeepPlace> bridges;
     private final Object presenter = new Object();
     private final Object media = new Object();
@@ -38,6 +41,8 @@ public class KeepPlaceTest {
     @Before
     public void start() {
         fixture = new PlayerFixture();
+        clock = mockStatic(SystemClock.class);
+        clock.when(SystemClock::elapsedRealtime).thenAnswer(call -> elapsed);
         bridges = mockStatic(KeepPlace.class, CALLS_REAL_METHODS);
         view = fixture.theatreView();
         wrapper = fixture.onScreen(presenter, view, media, HOUR);
@@ -60,6 +65,7 @@ public class KeepPlaceTest {
     public void stop() {
         bridges.close();
         fixture.close();
+        clock.close();
     }
 
     private void tick() {
@@ -73,8 +79,8 @@ public class KeepPlaceTest {
     }
 
     /** The place was kept [minutes] ago, and no tick kept it since. */
-    private static void keptAgo(long minutes) {
-        PlayerFixture.write(KeepPlace.class, "keptAt", System.currentTimeMillis() - minutes * MINUTE);
+    private void keptAgo(long minutes) {
+        elapsed += minutes * MINUTE;
     }
 
     private void neverSought() {
@@ -198,9 +204,9 @@ public class KeepPlaceTest {
         length = HOUR + 2_000;
         position += 2_000;
         tick();
-        brokenLoad();
-        // Five minutes later the load plays at the end of a video grown by four.
+        // Five minutes without ticks, then a fresh load at the end of a video grown by four.
         keptAgo(5);
+        brokenLoad();
         state = "PLAYING";
         length = HOUR + 4 * MINUTE;
         position = length - 5_000;
@@ -230,7 +236,7 @@ public class KeepPlaceTest {
         position = 63 * MINUTE;
         tick();
         brokenLoad();
-        PlayerFixture.write(KeepPlace.class, "reloaded", System.currentTimeMillis() - KeepPlace.WAIT_MILLIS - 1);
+        elapsed += KeepPlace.WAIT_MILLIS + 1;
         state = "PLAYING";
         position = 0;
         tick();

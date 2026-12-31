@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.livecard.nowplaying;
 
+import static app.mapsvoice.words.Words.t;
+
 import app.mapsvoice.extension.livecard.Spring;
 
 import android.content.Context;
@@ -46,7 +48,7 @@ final class MorphButton extends ImageView {
     /** Playing: pause icon on a rounded square. Paused: play icon on a pill. */
     void setPlaying(boolean playing) {
         icon.setKind(playing ? Icon.PAUSE : Icon.PLAY);
-        setContentDescription(playing ? "Pause" : "Play");
+        setContentDescription(t(playing ? "Pause" : "Play"));
         if (round == !playing && sized) return;
         round = !playing;
         morph();

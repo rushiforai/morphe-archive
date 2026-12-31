@@ -180,8 +180,8 @@ public final class GboardLiquidGlassSettingsFeature
                                     Log.w(TAG, "Failed to persist liquid glass state");
                                 }
                                 GboardPatchesSettingsContract.refresh(host);
-                                requestRestart(host);
                             });
+            enableRow.setRestartRequired(GboardLiquidGlassSettings.PREF_KEY_ENABLED);
             if (GboardNewSettingsHighlight.isItemHighlighted(
                     context, GboardNewSettingsHighlight.ITEM_LIQUID_GLASS)) {
                 enableRow.setDecoration(new GboardPatchesSettingsContract.RowDecoration().highlightDot(true));
@@ -282,6 +282,8 @@ public final class GboardLiquidGlassSettingsFeature
             rows.add(new GboardPatchesSettingsContract.ActionRow(
                     resetTitle, resetSummary, true, false, () -> {
                         GboardLiquidGlassSettings.resetToDefaults(context);
+                        dev.jason.gboardpatches.extension.settings
+                                .GboardRestartPendingChanges.markPending("liquid_glass_reset");
                         GboardPatchesSettingsContract.refresh(host);
                         GboardPatchesSettingsContract.showMessage(host, resetDoneMessage);
                     }));
@@ -313,15 +315,5 @@ public final class GboardLiquidGlassSettingsFeature
                         errorSummary,
                         GboardPatchesSettingsContract.StatusTone.WARNING)),
                 Collections.emptyList());
-    }
-
-    private static void requestRestart(GboardPatchesSettingsContract.FeatureHost host) {
-        if (host instanceof GboardPatchesSettingsContract.Host) {
-            try {
-                ((GboardPatchesSettingsContract.Host) host).requestTargetRestart();
-            } catch (Throwable ignored) {
-                // The next keyboard lifecycle still picks up the persisted value.
-            }
-        }
     }
 }

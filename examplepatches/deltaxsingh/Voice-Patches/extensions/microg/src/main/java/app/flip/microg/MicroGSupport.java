@@ -150,8 +150,6 @@ public class MicroGSupport extends ContentProvider {
                 String name = activity.getClass().getName();
                 return name.equals("app.flip.emergency.PatchSettingsActivity")
                         || name.equals("app.flip.emergency.EmergencyDialActivity")
-                        || name.equals("app.flip.emergency.RelayIncomingCallActivity")
-                        || name.equals("app.flip.emergency.RelayAnswerActivity")
                         || name.equals("app.flip.voicedialer.extension.DialActivity")
                         || name.equals("app.flip.voicedialer.extension.InCallActivity");
             }

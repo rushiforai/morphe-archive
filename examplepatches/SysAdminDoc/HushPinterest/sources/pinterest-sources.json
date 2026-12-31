@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "note": "Public sources reviewed for com.pinterest, with pinned commits, licenses and dispositions. scripts/pinterest-sources.ps1 validates schema version 1, scripts/audit-pinterest-sources.ps1 reports changes, and a local release needs a census from the last 14 days. docs/sources.md is the readable version. The 2026-10-12 audit settled every change it found since 2026-10-05 and restamped the census: browzomje's 14.39.0 work, Oyasumi removing its Pinterest target, D-moniak's refactor, a new SouBryan fork, the new sabopura bundle, and Jman's index moving to Jman-Github/Patch-Bundle-Registry. GitLab code search was skipped because no GitLab token was available, and the census records the skip. On 2026-10-03, GitHub repository search for pinterest org:Xposed-Modules-Repo returned 0. Indexed code searches for \"com.pinterest\" IXposedHookLoadPackage and \"com.pinterest\" XposedHelpers returned 1 and 4 files respectively, all from this project's audit or ktlint build catalogs. All three responses reported incomplete_results=false. No Pinterest hook implementation was identified in those results. These query results do not establish global absence of Xposed or LSPosed modules. On 2026-10-13 read-only compares moved the browzomje (5fa5c61), D-moniak (1.52.0, f7b506a) and sabopura (1.14.1, a45010d) pins to their current heads. None of those commits touched a watched Pinterest path or a LICENSE, and sabopura's 1.14.1 is a Reddit fix. The 2026-10-18 audit, the first since Jman's index moved to its own API, added archivesteak/Quest and WaggBR/Wagg13Patch_Morphe, moved browzomje's dev pin past its new Keep Home feed patch and moved sabopura's pin past its 14.40.0 declaration, then restamped the census. The 2026-11-14 audit moved the browzomje (v1.17.0, 32329ee), D-moniak (8b67ac1), sabopura (v1.18.2, ce73637) and Wagg13 (v1.6.0, 9f4b51f) pins to their current heads, recorded koi as archived and D-moniakPatches-dev as a copy of D-moniak's Pinterest folder, and added Proteus-Patches, Alloy, RJ-reseam-patches and Reseam/patches. Jman's index answered again after a 503. It lists Reseam v0.69.0 by an api.reseam.app download address that names no repository, and that bundle is Reseam/patches, whose GitHub v0.69.0 release file has the same hash. Target versions are what each source declares. None has been run on a device here. No code from any outside Pinterest source has been adopted.",
+  "note": "Public sources reviewed for com.pinterest, with pinned commits, licenses and dispositions. scripts/pinterest-sources.ps1 validates schema version 1, scripts/audit-pinterest-sources.ps1 reports changes, and a local release needs a census from the last 14 days. docs/sources.md is the readable version. The 2026-10-12 audit settled every change it found since 2026-10-05 and restamped the census: browzomje's 14.39.0 work, Oyasumi removing its Pinterest target, D-moniak's refactor, a new SouBryan fork, the new sabopura bundle, and Jman's index moving to Jman-Github/Patch-Bundle-Registry. GitLab code search was skipped because no GitLab token was available, and the census records the skip. On 2026-10-03, GitHub repository search for pinterest org:Xposed-Modules-Repo returned 0. Indexed code searches for \"com.pinterest\" IXposedHookLoadPackage and \"com.pinterest\" XposedHelpers returned 1 and 4 files respectively, all from this project's audit or ktlint build catalogs. All three responses reported incomplete_results=false. No Pinterest hook implementation was identified in those results. These query results do not establish global absence of Xposed or LSPosed modules. On 2026-10-13 read-only compares moved the browzomje (5fa5c61), D-moniak (1.52.0, f7b506a) and sabopura (1.14.1, a45010d) pins to their current heads. None of those commits touched a watched Pinterest path or a LICENSE, and sabopura's 1.14.1 is a Reddit fix. The 2026-10-18 audit, the first since Jman's index moved to its own API, added archivesteak/Quest and WaggBR/Wagg13Patch_Morphe, moved browzomje's dev pin past its new Keep Home feed patch and moved sabopura's pin past its 14.40.0 declaration, then restamped the census. The 2026-11-14 audit moved the browzomje (v1.17.0, 32329ee), D-moniak (8b67ac1), sabopura (v1.18.2, ce73637) and Wagg13 (v1.6.0, 9f4b51f) pins to their current heads, recorded koi as archived and D-moniakPatches-dev as a copy of D-moniak's Pinterest folder, and added Proteus-Patches, Alloy, RJ-reseam-patches and Reseam/patches. Jman's index answered again after a 503. It lists Reseam v0.69.0 by an api.reseam.app download address that names no repository, and that bundle is Reseam/patches, whose GitHub v0.69.0 release file has the same hash. The 2026-12-30 audit, the first since Awesome Morphe moved its catalog from data/hashes.json to data/bundles.json, moved the browzomje (v1.23.0, 1f8e480), D-moniak dev (0a5dbe6), sabopura (v1.20.0, 40decdb), Wagg13 (v1.4.1, a553a44), Proteus (v2.5.0, 14bc5b0) and Reseam (fd4bd1d) pins to their current heads. WaggBR made its repository again on 2026-12-06 with a new history and the plain GPL-3.0 text, and Proteus rewrote its main without changing a Pinterest file. It added Pinterest Shuffle, southstar21's bundle and the PinHideAds LSPosed module, recorded Nexa-OpenClaw/cubix-hero-showcase as a copy of Wagg13's Pinterest files and Pruuingoo/browzomje-patched, which answers 404, as a copy of browzomje, and put Jonas8274/HushPinterest, a copy of HushPinterest whose account is gone, out of scope. Target versions are what each source declares. None has been run on a device here. No code from any outside Pinterest source has been adopted.",
   "census": {
-    "checkedAt": "2026-11-14",
+    "checkedAt": "2026-12-31",
     "skipped": [
       "gitlab-code-search"
     ]
@@ -24,7 +24,7 @@
       "hushpinterest": {
         "status": "listed",
         "url": "https://morphe-patches.software/data/bundles.json",
-        "checked": "2026-11-14"
+        "checked": "2026-12-31"
       }
     },
     {
@@ -33,8 +33,8 @@
       "url": "https://github.com/nvbangg/awesome-morphe",
       "hushpinterest": {
         "status": "listed",
-        "url": "https://github.com/nvbangg/awesome-morphe/blob/main/data/hashes.json",
-        "checked": "2026-11-14"
+        "url": "https://github.com/nvbangg/awesome-morphe/blob/main/data/bundles.json",
+        "checked": "2026-12-31"
       }
     },
     {
@@ -44,7 +44,7 @@
       "hushpinterest": {
         "status": "listed",
         "url": "https://raw.githubusercontent.com/drnx64/morphe-track-patches/main/data/bundles.json",
-        "checked": "2026-11-14"
+        "checked": "2026-12-31"
       }
     },
     {
@@ -54,7 +54,7 @@
       "hushpinterest": {
         "status": "listed",
         "url": "https://github.com/Jman-Github/Patch-Bundle-Registry/blob/bundles/config/sources.json",
-        "checked": "2026-11-14"
+        "checked": "2026-12-31"
       }
     },
     {
@@ -64,7 +64,7 @@
       "hushpinterest": {
         "status": "listed",
         "url": "https://github.com/rushiforai/morphe-archive/blob/main/examplepatches/SysAdminDoc/HushPinterest/patches-list.json",
-        "checked": "2026-11-14"
+        "checked": "2026-12-31"
       }
     }
   ],
@@ -80,17 +80,16 @@
       ],
       "targetVersions": {
         "com.pinterest": [
-          "14.23.0",
-          "14.28.0",
-          "14.32.0",
-          "14.34.0",
           "14.39.0",
           "14.43.0",
-          "14.44.0"
+          "14.44.0",
+          "14.45.0",
+          "14.46.0",
+          "14.47.0"
         ]
       },
       "patchCounts": {
-        "com.pinterest": 36
+        "com.pinterest": 41
       },
       "features": [
         "Disable ads (Disable sponsored pins)",
@@ -117,6 +116,11 @@
         "Disable email confirmation dialog",
         "Keep Home feed",
         "Choose startup tab",
+        "Quick save to profile",
+        "Hide repeat Save in saved pin menus",
+        "Show Create in the bottom bar",
+        "Show Messages in the bottom bar",
+        "Show image download button",
         "Hide save for later tooltip",
         "Repair Firebase registration",
         "GmsCore support for Pinterest",
@@ -126,15 +130,11 @@
       "branches": [
         {
           "name": "main",
-          "commit": "32329eeff68575d5bb368f4ec15bdc90cc9cc9fe"
+          "commit": "1f8e4800ef8ec1cad896795ae61159dda62a192b"
         },
         {
           "name": "dev",
-          "commit": "32329eeff68575d5bb368f4ec15bdc90cc9cc9fe"
-        },
-        {
-          "name": "codex/pinterest-14-39",
-          "commit": "2254b420f99e960d823aef8b3962c2a6bb6d6f82"
+          "commit": "1f8e4800ef8ec1cad896795ae61159dda62a192b"
         }
       ],
       "watchPaths": [
@@ -148,12 +148,20 @@
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "The most complete Pinterest source found. Release v1.17.0 on 2026-11-14 has 36 Pinterest patches in a 41-patch bundle and declares 14.23.0 through 14.44.0. Those are its own declarations. None of its builds has been run here. On 2026-10-11 its v1.12.0 had 31 Pinterest patches in a 36-patch bundle and stopped at 14.39.0. The 14.39.0 port (166c974, 432b535) landed on the codex/pinterest-14-39 branch and is merged into main. 81ca494 labels its settings and shares verified image metadata across high-quality downloads (7f2ff26). The dev branch then added a file size read from cached download headers (v1.13.0-dev.2, 1808c6f), and b09c8e8 (2026-10-14) added a 32nd Pinterest patch, Keep Home feed, which keeps pull-to-refresh on the Home feed, with its settings. ad66991 added settings search across languages and a restart snackbar. Keep Home feed is the behavior reference for HushPinterest's own roadmap item of that name, and nothing was ported. The 38 commits from v1.13.0 to v1.17.0 added four more Pinterest patches. They choose the startup tab, hide the save for later tooltip, repair Firebase registration and add GmsCore support (8720ee5), which signs in with Google through microG. Image history, muted words, a direct video downloader, opt-in video filtering, carousel slide download and a native account switcher (2c0a751) landed inside existing patches. a89cb60 declared 14.43.0 and 7835b07 declared 14.44.0. Main and dev are both pinned at the v1.17.0 release commit 32329ee, one commit past 7835b07 with no change under the watched Pinterest paths. The codex/pinterest-14-39 branch is pinned at 2254b42, a docs-only commit past 432b535. It filters sponsored pins by Gson field name through reflection instead of naming obfuscated classes, which is why its anchors survived the five builds it declared through v1.12.0. The license is GPL-3.0 with Morphe's section 7 name restriction. HushPinterest hasn't ported anything from it. Its verified image facts (issue 42 and the resolver on dev) were the behavior reference for HushPinterest's own Media details and Check the file, which have shipped and were written independently. Link rewriting, GmsCore support and the download patches are candidates only after review. The Morphe settings row it reports as untappable on Android 15 (issue 41) is a warning for our own settings patch.",
+      "reason": "The most complete Pinterest source found. Release v1.23.0 on 2026-12-09 has 41 Pinterest patches in a 46-patch bundle and declares 14.39.0 and 14.43.0 through 14.47.0. Those are its own declarations. None of its builds has been run here. On 2026-10-11 its v1.12.0 had 31 Pinterest patches in a 36-patch bundle and stopped at 14.39.0. The 14.39.0 port (166c974, 432b535) landed on the codex/pinterest-14-39 branch and is merged into main. 81ca494 labels its settings and shares verified image metadata across high-quality downloads (7f2ff26). The dev branch then added a file size read from cached download headers (v1.13.0-dev.2, 1808c6f), and b09c8e8 (2026-10-14) added a 32nd Pinterest patch, Keep Home feed, which keeps pull-to-refresh on the Home feed, with its settings. ad66991 added settings search across languages and a restart snackbar. Keep Home feed is the behavior reference for HushPinterest's own roadmap item of that name, and nothing was ported. The 38 commits from v1.13.0 to v1.17.0 added four more Pinterest patches. They choose the startup tab, hide the save for later tooltip, repair Firebase registration and add GmsCore support (8720ee5), which signs in with Google through microG. Image history, muted words, a direct video downloader, opt-in video filtering, carousel slide download and a native account switcher (2c0a751) landed inside existing patches. a89cb60 declared 14.43.0 and 7835b07 declared 14.44.0. v1.17.0 (32329ee) was pinned on 2026-11-14. The 59 commits from there to v1.23.0 (1f8e480, 2026-12-09) added five Pinterest patches. Show Messages in the bottom bar and Show Create in the bottom bar (f8cb5ef) move those two buttons from the Home header to the bottom bar. Quick save to profile (e155909) saves or unsaves a pin to the profile with one tap and keeps the board picker on a long press. Hide repeat Save in saved pin menus (19022a0) drops Save from the long-press menu of pins already on your boards, and Show image download button puts a download action before Save. Inside existing patches came a download folder picker for Download, Pictures and DCIM (4effa10, 194b412), a filter for the seasonal search suggestions marked slp_rec_seasonal (2f5ce92), grouped settings, and account removal and switching reworked (655cb4f). 3fe40a3 retired 14.23.0 through 14.34.0, d2af34c declared 14.46.0 after Pinterest flattened its obfuscated names, and 655cb4f declared 14.47.0. Main and dev are both pinned at 1f8e480, and the two Dependabot branches carry no Pinterest change past 655cb4f. The codex/pinterest-14-39 branch, already merged into main, was deleted by 2026-12-30, so its pin is gone. Pruuingoo/browzomje-patches, forked on 2026-12-22, is two commits ahead of main (6e63267, v1.24.0) with a PIN lock for accounts, a liquid glass bottom bar and a bottom bar inspector, and wasn't reviewed as a source of its own. It filters sponsored pins by Gson field name through reflection instead of naming obfuscated classes, which is why its anchors survived the five builds it declared through v1.12.0. The license is GPL-3.0 with Morphe's section 7 name restriction. HushPinterest hasn't ported anything from it. Its verified image facts (issue 42 and the resolver on dev) were the behavior reference for HushPinterest's own Media details and Check the file, which have shipped and were written independently. Link rewriting, GmsCore support and the download patches are candidates only after review. The Morphe settings row it reports as untappable on Android 15 (issue 41) is a warning for our own settings patch.",
       "archived": false,
-      "forks": [],
+      "forks": [
+        "Pruuingoo/browzomje-patches"
+      ],
       "contentHashes": [],
-      "mirrors": [],
-      "lastChecked": "2026-11-14"
+      "mirrors": [
+        {
+          "repository": "https://github.com/Pruuingoo/browzomje-patched",
+          "reason": "A copy of this bundle described as Morphe patches with an Account lock, not a GitHub fork. The Morphe Patch Tracker recorded it on 2026-12-22 at its own v1.30.1, with browzomje's Pinterest patch names plus Account lock, Liquid glass navigation and a bottom bar inspector. By 2026-12-30 it answered 404. The same owner's GitHub fork, Pruuingoo/browzomje-patches, made later on 2026-12-22, carries those three additions.",
+          "blobs": []
+        }
+      ],
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "soubryan",
@@ -240,7 +248,7 @@
           "blobs": []
         }
       ],
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "oyasumi",
@@ -296,7 +304,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "mubelotix",
@@ -345,7 +353,7 @@
         "b0c3db70d418aa83bb88a7907b7ff5dcf53c0c76"
       ],
       "mirrors": [],
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "insane96",
@@ -385,7 +393,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "koi",
@@ -423,7 +431,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "binarymend",
@@ -470,7 +478,7 @@
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "satanmerde",
@@ -496,7 +504,7 @@
         },
         {
           "name": "dev",
-          "commit": "8b67ac15b020d785275f26c689672d73426168c5"
+          "commit": "0a5dbe6dcd962ac55393d6ee49f7fe52b098077b"
         }
       ],
       "watchPaths": [
@@ -509,7 +517,7 @@
       },
       "contaminatedBy": null,
       "disposition": "rejected",
-      "reason": "A large multi-app bundle, release v1.73.1 on 2026-11-11, GPL-3.0. Its three Pinterest patches are marked experimental and untested in its own README, and they scan every class for unobfuscated method names that don't exist in a minified Pinterest build (isCreatorToolsEnabled, canDownloadOriginalImage) or for generic SDK names like show and loadAd. They'd hook nothing or the wrong thing. No versions are declared. Its Unlock Creator & Pro Tools patch is also one HushPinterest wouldn't ship. Two forks (imsahilansarii and tikkamasalla) were recorded on 2026-10-05 as part of this lineage. Neither was reviewed as a source of its own. On 2026-10-10 f662c82 moved every patch to a shared replaceMethod helper, and a dev branch now matches main. The three Pinterest patches still match unobfuscated method names such as isMediaDownloadAllowed, which a minified build doesn't have, so the rejection stands. v1.52.0 at f7b506a changed nothing under the Pinterest patch path or the LICENSE since f662c82. On 2026-10-28 64ce3d6 rewrote the three French patch descriptions in English, marked [Experimental / Untested], and changed nothing else under the Pinterest path. Main and dev are pinned at 8b67ac1 (2026-11-11), past the v1.73.1 release, and the commits after 64ce3d6 touch other apps. The five Dependabot branches carry no Pinterest change past 64ce3d6. By 2026-11-14 the imsahilansarii fork answered 404 and was no longer listed, so only tikkamasalla is recorded.",
+      "reason": "A large multi-app bundle, release v1.73.1 on 2026-11-11, GPL-3.0. Its three Pinterest patches are marked experimental and untested in its own README, and they scan every class for unobfuscated method names that don't exist in a minified Pinterest build (isCreatorToolsEnabled, canDownloadOriginalImage) or for generic SDK names like show and loadAd. They'd hook nothing or the wrong thing. No versions are declared. Its Unlock Creator & Pro Tools patch is also one HushPinterest wouldn't ship. Two forks (imsahilansarii and tikkamasalla) were recorded on 2026-10-05 as part of this lineage. Neither was reviewed as a source of its own. On 2026-10-10 f662c82 moved every patch to a shared replaceMethod helper, and a dev branch now matches main. The three Pinterest patches still match unobfuscated method names such as isMediaDownloadAllowed, which a minified build doesn't have, so the rejection stands. v1.52.0 at f7b506a changed nothing under the Pinterest patch path or the LICENSE since f662c82. On 2026-10-28 64ce3d6 rewrote the three French patch descriptions in English, marked [Experimental / Untested], and changed nothing else under the Pinterest path. Main and dev are pinned at 8b67ac1 (2026-11-11), past the v1.73.1 release, and the commits after 64ce3d6 touch other apps. The five Dependabot branches carry no Pinterest change past 64ce3d6. By 2026-11-14 the imsahilansarii fork answered 404 and was no longer listed, so only tikkamasalla is recorded. On 2026-12-22 the dev branch merged the history of D-moniakPatches-dev (972417d), whose root commit 936c834 carries the same three Pinterest files, and dev is pinned at its v1.74.0-dev.2 release commit 0a5dbe6. Nothing under the Pinterest path differs from 8b67ac1.",
       "archived": false,
       "forks": [
         "tikkamasalla/D-moniakPatches"
@@ -526,7 +534,7 @@
           ]
         }
       ],
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "sabopura",
@@ -539,8 +547,8 @@
       ],
       "targetVersions": {
         "com.pinterest": [
-          "14.41.0",
-          "14.42.0"
+          "14.43.0",
+          "14.44.0"
         ]
       },
       "patchCounts": {
@@ -554,7 +562,7 @@
       "branches": [
         {
           "name": "main",
-          "commit": "ce73637e4070caf2807ca3729f1ff004bf97f2f9"
+          "commit": "40decdb1f0c66c1938d490651e6d606b4290e9df"
         }
       ],
       "watchPaths": [
@@ -567,12 +575,12 @@
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "A multi-app Morphe bundle created 2026-10-11, release v1.18.2 on 2026-11-02, GPL-3.0. Its three Pinterest patches say they're a rewrite of Binarymend Patches 1.3.1 (GPL-3.0). The originals pin obfuscated 14.11.0 names, and this version finds the pin model and telemetry tasks by annotations and SDK strings instead. It first declared 14.11.0, 14.38.0 and 14.39.0. All three overlap what Hide ads and Disable analytics already do, Bugsnag transport included, so it is a reference for anchoring rather than for features. Its v1.14.1 (a45010d) changed only the Reddit auto-translate patch. On 2026-10-16 b274b97 added 14.40.0 (version code 14408010), saying it was checked on an API 36 emulator with the feed itself not checked. Since then only its Pinterest constants file has changed. b0a533f (v1.16.1, 2026-10-23) added 14.41.0, dd8ab92 (v1.17.0, 2026-10-26) dropped 14.11.0, 14.38.0 and 14.39.0, and 48aeec0 (2026-10-28) replaced 14.40.0 with 14.42.0. It now declares 14.41.0 and 14.42.0. Each is described as patched and launched to the sign-in screen on an API 36 emulator, with the is_promoted getter, the Bugsnag check and the 14 skipped startup tasks checked in the output DEX and the feed not checked, so each is a declaration, not proof that the ads anchors hold. Main is pinned at its v1.18.2 release commit ce73637 (2026-11-02), and the commits after 48aeec0 touch nothing Pinterest. The three patches and the LICENSE are otherwise as reviewed at 1946e54. Nothing ported.",
+      "reason": "A multi-app Morphe bundle created 2026-10-11, release v1.20.0 on 2026-11-28, GPL-3.0. Its three Pinterest patches say they're a rewrite of Binarymend Patches 1.3.1 (GPL-3.0). The originals pin obfuscated 14.11.0 names, and this version finds the pin model and telemetry tasks by annotations and SDK strings instead. It first declared 14.11.0, 14.38.0 and 14.39.0. All three overlap what Hide ads and Disable analytics already do, Bugsnag transport included, so it is a reference for anchoring rather than for features. Its v1.14.1 (a45010d) changed only the Reddit auto-translate patch. On 2026-10-16 b274b97 added 14.40.0 (version code 14408010), saying it was checked on an API 36 emulator with the feed itself not checked. Since then only its Pinterest constants file has changed. b0a533f (v1.16.1, 2026-10-23) added 14.41.0, dd8ab92 (v1.17.0, 2026-10-26) dropped 14.11.0, 14.38.0 and 14.39.0, and 48aeec0 (2026-10-28) replaced 14.40.0 with 14.42.0. 9edb729 (v1.18.3, 2026-11-15) swapped those for 14.43.0 (version code 14438020) and 14.44.0 (14448030), so it now declares 14.43.0 and 14.44.0. Each is described as patched and launched to the sign-in screen on an API 36 emulator, with the is_promoted getter, the Bugsnag check and the 14 skipped startup tasks checked in the output DEX and the feed not checked, so each is a declaration, not proof that the ads anchors hold. Main is pinned at 40decdb (2026-12-13), a README note past its v1.20.0 release, and v1.19.0 and v1.20.0 touch nothing Pinterest. The three patches and the LICENSE are otherwise as reviewed at 1946e54. Nothing ported.",
       "archived": false,
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "quest",
@@ -625,7 +633,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "wagg13patch",
@@ -640,23 +648,30 @@
         "com.pinterest": [
           "14.39.0",
           "14.40.0",
-          "14.41.0"
+          "14.41.0",
+          "14.44.0",
+          "14.45.0",
+          "14.46.0",
+          "14.47.0"
         ]
       },
       "patchCounts": {
-        "com.pinterest": 1
+        "com.pinterest": 4
       },
       "features": [
-        "Delete button in pin menu"
+        "Delete button in pin menu",
+        "Glass navigation bar",
+        "Remove promoted pins",
+        "Block usage tracking"
       ],
       "branches": [
         {
           "name": "main",
-          "commit": "9f4b51f538ec6bd7e02bf0aa38a9f26d6ac6b6bc"
+          "commit": "a553a44431e8b1d793d1cde714ada2e7dc248cd3"
         },
         {
           "name": "dev",
-          "commit": "9f4b51f538ec6bd7e02bf0aa38a9f26d6ac6b6bc"
+          "commit": "a553a44431e8b1d793d1cde714ada2e7dc248cd3"
         }
       ],
       "watchPaths": [
@@ -665,19 +680,40 @@
       ],
       "license": {
         "spdx": "GPL-3.0",
-        "url": "https://github.com/WaggBR/Wagg13Patch_Morphe/blob/99062638dc4dde907b93f428daf18a43cf4a1634/LICENSE",
-        "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809"
+        "url": "https://github.com/WaggBR/Wagg13Patch_Morphe/blob/a553a44431e8b1d793d1cde714ada2e7dc248cd3/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "A multi-app Morphe bundle created 2026-09-21, release v1.6.0 on 2026-11-08, GPL-3.0. Its one Pinterest patch, renamed Delete button in pin menu in v1.4.0 (0d004fe), swaps the WhatsApp bubble in a saved pin's long-press menu for a delete action that calls Pinterest's pin service. It declares 14.39.0, 14.40.0 and 14.41.0 and names obfuscated classes per version, throwing on any other build, so each new Pinterest release needs its names found again. 0d004fe added the 14.41.0 names, and c8481e9 (v1.5.0) moved the targets into a Compatibility object without changing them. Main and dev are pinned at the v1.6.0 release commit 9f4b51f, and the three Dependabot branches carry no Pinterest change past 0d004fe. The declarations are its own and haven't been run here. Deleting a saved pin from the long press is an idea worth knowing, and the code isn't worth porting. Its other apps (Instagram, Tinder and five more) aren't recorded. A fork by 0v3rfl00w, made on 2026-10-28, sits at the v1.4.0 release commit with no commits of its own and was recorded on 2026-11-14 as part of this lineage. Nothing ported.",
+      "reason": "A multi-app Morphe bundle, GPL-3.0. WaggBR deleted the repository and made it again on 2026-12-06, so its history starts over at v1.0.0 (2026-12-07) and the commits reviewed before, 9f4b51f included, are gone. The old repository's last release, v1.6.0 on 2026-11-08, had one Pinterest patch for 14.39.0 through 14.41.0 that named obfuscated classes per version. The new history added the Pinterest patches and extensions again on 2026-12-07 (4b11cd0), two more on 2026-12-10 (85ca4e4), Glass navigation bar on 2026-12-18 (58c3800) and a shared compatibility list on 2026-12-24 (3e1014f). Release v1.4.1 on 2026-12-28 has four Pinterest patches. Delete button in pin menu adds a delete action to the long-press menu of a saved pin, in place of the WhatsApp button on older builds. Remove promoted pins and Block usage tracking (Firebase and AppsFlyer) overlap Hide ads and Disable analytics. Glass navigation bar gives the bottom bar's buttons, and the round long-press menu, a frosted glass look, as separate buttons or one pill, found through FloatingBottomNavBar and ContextMenuView without obfuscated names. Its comments say it was tried on a phone with 14.47.0 and only checked in the DEX for 14.44.0 through 14.46.0. The bundle declares 14.39.0, 14.40.0, 14.41.0 and 14.44.0 through 14.47.0. The declarations are its own and haven't been run here. The new repository's LICENSE is the plain GPL-3.0 text (hash 3972dc97), where the old one carried the CRLF copy sabopura has. Main and dev are pinned at the v1.4.1 release commit a553a44, and the test/checkpoint-2026-12 branch is merged into it with no Pinterest change past 3e1014f. Its other apps aren't recorded. The fork by 0v3rfl00w, made from the old repository, stopped being a GitHub fork when the repository was made again and is recorded as a copy. himudx0-prog's fork, made on 2026-12-26, sits behind main with no commits of its own and was recorded on 2026-12-30 as part of this lineage. Nothing ported.",
       "archived": false,
       "forks": [
-        "0v3rfl00w/Wagg13Patch_Morphe"
+        "himudx0-prog/Wagg13Patch_Morphe"
       ],
       "contentHashes": [],
-      "mirrors": [],
-      "lastChecked": "2026-11-14"
+      "mirrors": [
+        {
+          "repository": "https://github.com/0v3rfl00w/Wagg13Patch_Morphe",
+          "reason": "Recorded on 2026-11-14 as a fork made on 2026-10-28 at the old repository's v1.4.0 release commit, with no commits of its own. Since WaggBR made the repository again on 2026-12-06 GitHub no longer counts it as a fork. Its Pinterest folder holds the old Delete button patch and its extension.",
+          "blobs": [
+            "63a7d20c5edef8d01273a61d822cd1ba38642f9d",
+            "4c1c7557552bbba3728d96980ce075c85a7188c3"
+          ]
+        },
+        {
+          "repository": "https://github.com/Nexa-OpenClaw/cubix-hero-showcase",
+          "reason": "A GPL-3.0 repository, not a GitHub fork, whose history is one commit (4347e5a, 2026-12-16) holding a copy of this bundle, then an Instants Mod build and a release. Its five Pinterest files have the same blob ids as Wagg13's at 85ca4e4 (2026-12-10), before Glass navigation bar, and the patch list code search found is its own copy's. The Morphe Patch Tracker and Awesome Morphe list it as a Pinterest bundle.",
+          "blobs": [
+            "19486bccedc3f7ee6acc36074bbe581911988a8e",
+            "6a4d20480d513d731eff96bec8172ed538553e70",
+            "fc298fc083b45d252b44637e2c4cf0141df8c278",
+            "4389a127a4682d58e23f7f5e8831d5bd00029cd5",
+            "c7817c55e59d7be4ee5edb7df2fe009f4cf327bd",
+            "6a52d7531845cc240c93db784c08e2d67255e065"
+          ]
+        }
+      ],
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "proteus",
@@ -705,7 +741,7 @@
       "branches": [
         {
           "name": "main",
-          "commit": "5788cad7fe5912497a14a5332c7a76de63369e7a"
+          "commit": "14bc5b0bd46a6e6add23be0de50660efcdd99563"
         }
       ],
       "watchPaths": [
@@ -714,12 +750,12 @@
       ],
       "license": {
         "spdx": "GPL-3.0",
-        "url": "https://github.com/ineednotitle/Proteus-Patches/blob/5788cad7fe5912497a14a5332c7a76de63369e7a/LICENSE",
+        "url": "https://github.com/ineednotitle/Proteus-Patches/blob/14bc5b0bd46a6e6add23be0de50660efcdd99563/LICENSE",
         "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "A multi-app Morphe bundle created 2026-10-21, with 169 patches across about 34 apps and release v2.3.1 on 2026-11-14, GPL-3.0. Its four Pinterest patches declare 14.41.0 only (version code 14418020). The ad patch empties PinDeserializer.a, the method every pin list passes through, and writes the whole body again so that a pin whose is_promoted getter (pe.Z5()) returns true is never added. That's the choke point Insane96 uses, with different code. The other three block analytics and turn on media and video downloads. Its comments say an earlier version that injected a filter loop crashed on a device when the first feed loaded. Its Pinterest code runs from dafa3ca (2026-10-25) to c75dcaf (2026-11-06), and main is pinned at 5788cad, past c75dcaf with no change under the watched Pinterest paths. None of its files match a blob from another source in the ledger. The declarations are its own and haven't been run here. Five forks (debug-cli, Zatker, hobojoe551, Tkampower and PRinceBhai) were recorded on 2026-11-14 as part of this lineage. hobojoe551 is ahead only with Amazon commits, and PRinceBhai rewrote its history, with its Pinterest path last changed at 3a56e08. None was reviewed as a source of its own. A candidate, nothing ported.",
+      "reason": "A multi-app Morphe bundle created 2026-10-21, with 169 patches across about 34 apps and release v2.3.1 on 2026-11-14, GPL-3.0. Its four Pinterest patches declare 14.41.0 only (version code 14418020). The ad patch empties PinDeserializer.a, the method every pin list passes through, and writes the whole body again so that a pin whose is_promoted getter (pe.Z5()) returns true is never added. That's the choke point Insane96 uses, with different code. The other three block analytics and turn on media and video downloads. Its comments say an earlier version that injected a filter loop crashed on a device when the first feed loaded. Its Pinterest code runs from dafa3ca (2026-10-25) to c75dcaf (2026-11-06), and main was pinned at 5788cad, past c75dcaf with no change under the watched Pinterest paths. None of its files match a blob from another source in the ledger. The declarations are its own and haven't been run here. Five forks (debug-cli, Zatker, hobojoe551, Tkampower and PRinceBhai) were recorded on 2026-11-14 as part of this lineage. hobojoe551 is ahead only with Amazon commits, and PRinceBhai rewrote its history, with its Pinterest path last changed at 3a56e08. None was reviewed as a source of its own. By 2026-12-30 main had been rewritten, so 5788cad is no longer on it, and the rewritten history's newest Pinterest commit is 66bf9fb (2026-11-06). Every Pinterest file at the new head, the v2.5.0 release commit 14bc5b0 (2026-12-16, 199 patches), has the same blob id as at 5788cad, so main is pinned there. Its three arena/ branches carry no Pinterest change past 66bf9fb. A candidate, nothing ported.",
       "archived": false,
       "forks": [
         "debug-cli/Proteus-Patches",
@@ -730,7 +766,7 @@
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "alloy",
@@ -773,7 +809,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "rj-reseam",
@@ -823,7 +859,7 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "id": "reseam",
@@ -840,7 +876,7 @@
         ]
       },
       "patchCounts": {
-        "com.pinterest": 12
+        "com.pinterest": 13
       },
       "features": [
         "Hide ads",
@@ -854,12 +890,13 @@
         "Hide survey prompts",
         "Hide screenshot share menu",
         "Disable update prompts",
+        "AMOLED black",
         "Reseam settings entry"
       ],
       "branches": [
         {
           "name": "main",
-          "commit": "c5c49c8ebfe2b39a1e781a272ed12941ef34a87d"
+          "commit": "fd4bd1da47fd3ae729d172735c5dd9d32b8d48e0"
         }
       ],
       "watchPaths": [
@@ -872,48 +909,193 @@
       },
       "contaminatedBy": null,
       "disposition": "behavior-only",
-      "reason": "Reseam's own bundle, AGPL-3.0, with 334 patches across 12 apps. Its home is git.reseam.app/reseam/patches, and it has published releases on GitHub since v0.66.0 (2026-11-11). Jman's index lists v0.69.0 by an api.reseam.app download address, and the GitHub v0.69.0 release file has the same hash Jman records, so it's the same bundle. The ledger has no kind for Reseam bundles, so it's filed with the ReVanced-API ones. Its twelve Pinterest patches declare 14.42.0. They hide ads, shopping pins, survey prompts and the screenshot share menu, download pins and boards, show the posted date, load original-quality images, add GmsCore support and a Reseam settings entry, fix push notifications and turn off update prompts. Its Pinterest path has 26 commits, from 7939006 (2026-10-29, v0.52.0) through 9f13db6. Main is pinned at c5c49c8, and its other eleven branches carry no Pinterest work past it. None of its files match a blob from another source in the ledger. The declarations are its own and haven't been run here. AGPL-3.0 isn't on the ledger's list of licenses that combine with HushPinterest's GPL-3.0, so it's behavior-only. Three forks (BenjaminHalko, realAmanShah and KaliRootSuperUser) were recorded on 2026-11-14 as part of this lineage, all behind it with nothing of their own. Nothing ported.",
+      "reason": "Reseam's own bundle, AGPL-3.0, with 334 patches across 12 apps. Its home is git.reseam.app/reseam/patches, and it has published releases on GitHub since v0.66.0 (2026-11-11). Jman's index lists v0.69.0 by an api.reseam.app download address, and the GitHub v0.69.0 release file has the same hash Jman records, so it's the same bundle. The ledger has no kind for Reseam bundles, so it's filed with the ReVanced-API ones. Its twelve Pinterest patches declare 14.42.0. They hide ads, shopping pins, survey prompts and the screenshot share menu, download pins and boards, show the posted date, load original-quality images, add GmsCore support and a Reseam settings entry, fix push notifications and turn off update prompts. Its Pinterest path has 26 commits, from 7939006 (2026-10-29, v0.52.0) through 9f13db6. Main was pinned at c5c49c8 on 2026-11-14, and its other eleven branches carried no Pinterest work past it. None of its files match a blob from another source in the ledger. The declarations are its own and haven't been run here. AGPL-3.0 isn't on the ledger's list of licenses that combine with HushPinterest's GPL-3.0, so it's behavior-only. Three forks (BenjaminHalko, realAmanShah and KaliRootSuperUser) were recorded on 2026-11-14 as part of this lineage, all behind it with nothing of their own. Since c5c49c8 its Pinterest path has eight more commits, through ce6f572 (2026-12-29). That one adds a thirteenth Pinterest patch, AMOLED black, and a download button in the header of an Inbox update's page of pins, inside Download board. 59ec452 (2026-12-11) answers Pinterest's Google sign-in from the phone's own Google accounts when Play services refuse the renamed app, so sign-in works without GmsCore, and 021ec4c moves pin and board downloads onto a background saver that reports failures. It still declares 14.42.0. Main is pinned at fd4bd1d, and its feat/anydesk-patches, feat/permission-spoofing, feat/ph and feat/tiktok-stuff branches carry no Pinterest change past ce6f572. Six more forks (1mad3, VVispy, edengilbertus, PrathxmOp, richardfrk and asmodeus-oos) were recorded on 2026-12-30, all behind it with nothing of their own. Nothing ported.",
       "archived": false,
       "forks": [
         "BenjaminHalko/patches",
         "realAmanShah/Reseam",
-        "KaliRootSuperUser/ReseamPatches"
+        "KaliRootSuperUser/ReseamPatches",
+        "1mad3/patches",
+        "VVispy/reseam-fork",
+        "edengilbertus/patches",
+        "PrathxmOp/patches",
+        "richardfrk/patches",
+        "asmodeus-oos/patches"
       ],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
+    },
+    {
+      "id": "pinterest-shuffle",
+      "repository": "https://github.com/brdao59/pinterest-shuffle",
+      "lineage": "pinterest-shuffle",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.pinterest"
+      ],
+      "targetVersions": {
+        "com.pinterest": [
+          "14.47.0"
+        ]
+      },
+      "patchCounts": {
+        "com.pinterest": 1
+      },
+      "features": [
+        "Shuffle board pins",
+        "Load all button on boards",
+        "Top button on boards"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "e3ad9910c0921d4d83f5327596d3bbe197c321f1"
+        }
+      ],
+      "watchPaths": [
+        "patches/src/main/kotlin/app/pinshuffle/patches",
+        "extensions/extension/src/main/java/app/pinshuffle/extension"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/brdao59/pinterest-shuffle/blob/e3ad9910c0921d4d83f5327596d3bbe197c321f1/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "A one-patch Morphe bundle created 2026-12-16, GPL-3.0, whose numbered builds declare 14.47.0, its own declaration. Shuffle board pins adds a Shuffle button to a board. A tap puts the pins loaded so far in a new random order, which then applies to every board, and a long press puts them back. Two more buttons load the whole board by scrolling to its end and jump back to the top. Its patch credits HushPinterest (GPL-3.0) for finding Pinterest's list classes by the text their toString prints, and HushPinterest already ships Shuffle boards and loads a board to its end in Download board, so what's new is a Load all button that doesn't download and a Top button. Main is pinned at e3ad991 (2026-12-23). The Morphe Patch Tracker and Jman's index list it. Nothing ported.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-31"
+    },
+    {
+      "id": "southstar21",
+      "repository": "https://github.com/southstar21dev/southstar21-patches",
+      "lineage": "southstar21",
+      "upstream": null,
+      "kind": "morphe-patches",
+      "packages": [
+        "com.pinterest"
+      ],
+      "targetVersions": {
+        "com.pinterest": [
+          "14.47.0"
+        ]
+      },
+      "patchCounts": {
+        "com.pinterest": 2
+      },
+      "features": [
+        "Liquid Glass navigation bar (floating bar in Liquid Glass, Solid or Material 3 Expressive style)",
+        "Community (shared bar themes and bug reports through its own server)"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "fdd541370df57540aaf672a1574bed41b1fd2743"
+        },
+        {
+          "name": "dev",
+          "commit": "da48b17e4494d2820bfa8294271429bb8f342e29"
+        }
+      ],
+      "watchPaths": [
+        "patches/src/main/kotlin/app/southstar21/patches/pinterest",
+        "extensions/pinterest/src/main/java/app/southstar21/extension/pinterest"
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/southstar21dev/southstar21-patches/blob/fdd541370df57540aaf672a1574bed41b1fd2743/LICENSE",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      "contaminatedBy": null,
+      "disposition": "candidate",
+      "reason": "A multi-app Morphe bundle created 2026-10-29, GPL-3.0, for Instagram, YouTube and YouTube Music, Reddit, X and, since 2026-12-28 (e4628ab), Pinterest. Release v1.9.1 on main and 1.10.0-dev.1 on dev have two Pinterest patches, both for 14.47.0, its own declaration. Liquid Glass navigation bar turns the bottom bar into a floating bar in a Liquid Glass, Solid or Material 3 Expressive style, picked by holding Home or from its row in Pinterest's settings. f61b17f stopped a board's title showing behind the clock and c0115c7 keeps buttons other patches hide hidden. Community adds shared bar themes and bug reports that go to the project's own server once you open one and agree, which HushPinterest wouldn't ship. Main is pinned at fdd5413 and dev at da48b17, and its feat/compat-versions-styles and fix/release-android-code branches sit behind dev. Six forks (Alfiefe10, iAmGodKiller, georgearn/instanavbar_patch, DrakeRamorayJr, modismariom and mintysquinty) were recorded on 2026-12-30 as part of this lineage, and none was reviewed as a source of its own. The Morphe directory, Awesome Morphe, Jman's index and the Morphe Archive list it. Nothing ported.",
+      "archived": false,
+      "forks": [
+        "Alfiefe10/southstar21-patches",
+        "iAmGodKiller/southstar21-patches",
+        "georgearn/instanavbar_patch",
+        "DrakeRamorayJr/southstar21-patches",
+        "modismariom/southstar21-patches",
+        "mintysquinty/southstar21-patches"
+      ],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-31"
+    },
+    {
+      "id": "pinhideads",
+      "repository": "https://github.com/zenzer0s/pin-hide-ads",
+      "lineage": "pinhideads",
+      "upstream": null,
+      "kind": "xposed-module",
+      "packages": [
+        "com.pinterest"
+      ],
+      "targetVersions": {
+        "com.pinterest": []
+      },
+      "features": [
+        "Block third-party ad and attribution hosts inside Pinterest",
+        "Drop promoted and third-party ad models in the feed deserializers",
+        "Collapse leftover ad views to zero size",
+        "Skip full-screen interstitials"
+      ],
+      "branches": [
+        {
+          "name": "main",
+          "commit": "f57e8e7026896c1c6727875b8af214188e3a3d15"
+        }
+      ],
+      "watchPaths": [
+        "src/com/local/pinhideads"
+      ],
+      "license": null,
+      "contaminatedBy": null,
+      "disposition": "behavior-only",
+      "reason": "An LSPosed and Vector module created 2026-12-08 in one commit (f57e8e7) with no licence, so it's behavior-only and its code wasn't read. Its README says it blocks third-party ad and attribution hosts inside Pinterest, drops promoted and third-party ad models in the feed deserializers by their serialized field names, collapses leftover ad views to zero size so the grid has no gaps, and skips full-screen interstitials. It needs root and names no Pinterest version. Hide ads and Disable analytics already cover that ground, interstitials included. GitHub code search found it through its hook class. Nothing ported.",
+      "archived": false,
+      "forks": [],
+      "contentHashes": [],
+      "mirrors": [],
+      "lastChecked": "2026-12-31"
     }
   ],
   "outOfScope": [
     {
       "repository": "https://github.com/ReVanced/revanced-patches",
       "reason": "ReVanced's official bundle. GitHub blocked the repository (HTTP 451, a DMCA notice filed 2026-03-12), so its tree and history couldn't be read. Indirect evidence says it has no Pinterest patch: none of the 367 bundle patch lists tracked by Jman-Github/ReVanced-Patch-Bundles names com.pinterest apart from the five Morphe sources, and code search of its forks returns nothing. That's a gap in what we could verify, not a finding.",
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "repository": "https://github.com/anddea/revanced-patches",
       "reason": "A ReVanced fork. A git tree scan finds no path containing pinterest, and code search finds nothing (checked 2026-10-02).",
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "repository": "https://github.com/inotia00/revanced-patches",
       "reason": "A ReVanced fork, branch revanced-extended. A git tree scan finds no path containing pinterest, and code search finds nothing (checked 2026-10-02).",
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "repository": "https://github.com/crimera/piko",
       "reason": "A ReVanced fork for other apps. A git tree scan finds no path containing pinterest, and code search finds nothing (checked 2026-10-02).",
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "repository": "https://github.com/yashrajrocxx/Mophe-AutoBuilds",
       "reason": "Build automation that publishes ready-made patched APKs, including an arm64 build of browzomje's bundle at 14.34.0. It holds no patch code of its own. Its config is the evidence that anyone is distributing a patched Pinterest. Read at dda8c7d, not downloaded.",
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "repository": "https://github.com/netwxxt/block_pin_ads",
       "reason": "A mitmproxy script (GPL-3.0) that deletes any JSON object carrying an ad indicator key. Aimed at iOS but the API is shared, so it's evidence of the server's field names. It needs a trusted user certificate or a pinning bypass on Android, which a Morphe patch can't use.",
-      "lastChecked": "2026-11-14",
+      "lastChecked": "2026-12-31",
       "reference": {
         "kind": "historical",
         "branch": "main",
@@ -926,7 +1108,7 @@
     {
       "repository": "https://github.com/authorisation/xterest",
       "reason": "An iOS Theos tweak (GPL-3.0), last touched 2024-10-02. It hooks PINPinNode and returns nil when the pin type is 2, which shows that Pinterest's own display type 2 means promoted on iOS. Not applicable to Android.",
-      "lastChecked": "2026-11-14",
+      "lastChecked": "2026-12-31",
       "reference": {
         "kind": "historical",
         "branch": "main",
@@ -939,32 +1121,37 @@
     {
       "repository": "https://github.com/Angel2mp3/Pinterest-Power-Menu",
       "reason": "A web userscript (MIT). Its only use for the Android app is the set of labels Pinterest's web client puts on ads: Sponsored, Sponsored Content, Partner Content, Promoted. It has no hook for the app.",
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "repository": "https://github.com/goosetea04/pinterest-sponsor-blocker",
       "reason": "A web browser extension (MIT) that blocks sponsored pins on pinterest.com. Web only, nothing to take for the app beyond the same ad labels.",
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "repository": "https://github.com/x7007x/PinterestDownloader",
       "reason": "A Python library (MIT) that calls Pinterest's web resource endpoints without a key. A reference for media fields only: image sizes 236x, 474x, 736x and orig, and the video_list keys V_720P, V_HLSV4 and V_HLSV3_MOBILE, the same ones the app's model uses.",
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "repository": "https://github.com/motebaya/pindl-app",
       "reason": "A Flutter downloader app (MIT) built on the same web endpoints as x7007x/PinterestDownloader. A reference for media fields, not a patch source.",
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "repository": "https://github.com/AuraFrameFxDev/AeGenesis",
       "reason": "A repository that matched the code search for com.pinterest only because ktlint's Gradle group is com.pinterest in its version catalog. It has no Pinterest patch, hook or app code, so there's nothing to review (checked 2026-10-05).",
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
     },
     {
       "repository": "https://github.com/AuraFrameFxDev/AuraOS-",
       "reason": "A repository that matched the code search for com.pinterest only because ktlint's Gradle group is com.pinterest in its version catalog. It has no Pinterest patch, hook or app code, so there's nothing to review (checked 2026-10-05).",
-      "lastChecked": "2026-11-14"
+      "lastChecked": "2026-12-31"
+    },
+    {
+      "repository": "https://github.com/Jonas8274/HushPinterest",
+      "reason": "A copy of HushPinterest itself, described as a mirror of opencommit.eu/Jonas8272/HushPinterest. The Morphe Patch Tracker recorded it on 2026-11-27 as HushPinterest v0.0.15 with HushPinterest's 59 patch names for 14.45.0. By 2026-12-30 the repository and the Jonas8274 account answered 404, and HushPinterest never took anything from it.",
+      "lastChecked": "2026-12-31"
     }
   ]
 }

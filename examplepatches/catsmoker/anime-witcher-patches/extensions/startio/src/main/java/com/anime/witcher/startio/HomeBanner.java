@@ -34,7 +34,8 @@ public final class HomeBanner implements Application.ActivityLifecycleCallbacks 
     private static final String APP_ID = "211563172";
     private static final int WIDTH_DP = 320;
     private static final int HEIGHT_DP = 50;
-    private static final String HOME_ACTIVITY = "com.anime.witcher.HomeActivity";
+    // Rebranding changes the package to app.catsmoker.anime.witcher; match by simple name.
+    private static final String HOME_ACTIVITY_SIMPLE = "HomeActivity";
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ConnectivityManager connectivity;
@@ -64,7 +65,7 @@ public final class HomeBanner implements Application.ActivityLifecycleCallbacks 
 
     @Override
     public void onActivityResumed(Activity activity) {
-        if (!HOME_ACTIVITY.equals(activity.getClass().getName()) || home == activity) {
+        if (!HOME_ACTIVITY_SIMPLE.equals(activity.getClass().getSimpleName()) || home == activity) {
             return;
         }
         home = activity;
@@ -175,11 +176,15 @@ public final class HomeBanner implements Application.ActivityLifecycleCallbacks 
     private FrameLayout getSlot(Activity activity) {
         if (slot != null) return slot;
         ViewGroup host = activity.findViewById(android.R.id.content);
-        if (host.getChildCount() != 1 || host.getWidth() < dp(activity, WIDTH_DP)) return null;
-        View content = host.getChildAt(0);
+        if (host == null) return null;
+        View content = host.getChildCount() > 0 ? host.getChildAt(0) : null;
+        if (content == null) return null;
+
         if (content instanceof LinearLayout && "witcher_banner_host".equals(content.getTag())) {
-            slot = (FrameLayout) ((LinearLayout) content).getChildAt(1);
-            return slot;
+            if (((LinearLayout) content).getChildCount() >= 2) {
+                slot = (FrameLayout) ((LinearLayout) content).getChildAt(1);
+                return slot;
+            }
         }
 
         LinearLayout column = new LinearLayout(activity);
@@ -187,7 +192,7 @@ public final class HomeBanner implements Application.ActivityLifecycleCallbacks 
         column.setOrientation(LinearLayout.VERTICAL);
         host.removeView(content);
         host.addView(column, new ViewGroup.LayoutParams(-1, -1));
-        column.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+        column.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
         slot = new FrameLayout(activity);
         TypedValue background = new TypedValue();
         if (activity.getTheme().resolveAttribute(android.R.attr.windowBackground, background, true)) {

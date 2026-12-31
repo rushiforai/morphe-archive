@@ -93,6 +93,8 @@ val hideTextTypingPatch = patch(
     description = "Hides your typing indicator in direct and group chats.",
     default = true,
 ) {
+    category("Privacy & security")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

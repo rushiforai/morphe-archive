@@ -81,12 +81,17 @@ public final class MaterialYouConfig {
     public static final int WIDGET_CORNER_PILL = 0;
     public static final int WIDGET_CORNER_ROUNDED = 1;
 
+    public static final int COMPACT_DOCK_SENS_RESPONSIVE = 0;
+    public static final int COMPACT_DOCK_SENS_BALANCED = 1;
+    public static final int COMPACT_DOCK_SENS_CALM = 2;
+
     public static final int FONT_TIDAL_DEFAULT = 0;
     public static final int FONT_SYSTEM = 1;
     public static final int FONT_SANS_SERIF = 2;
     public static final int FONT_SERIF = 3;
     public static final int FONT_MONOSPACE = 4;
     public static final int FONT_CUSTOM_FILE = 5;
+    public static final int FONT_GOOGLE_SANS_ROUNDED = 6;
 
     private MaterialYouConfig() {
     }
@@ -106,6 +111,10 @@ public final class MaterialYouConfig {
     }
 
     public static boolean isExpressiveNavbarPatchInstalled() {
+        return false;
+    }
+
+    public static boolean isCompactDockPatchInstalled() {
         return false;
     }
 
@@ -331,6 +340,35 @@ public final class MaterialYouConfig {
 
     public static boolean isNavbarProgressiveBlurEnabled() {
         return PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_NAVBAR_PROGRESSIVE_BLUR, defaultNavbarProgressiveBlurEnabled());
+    }
+
+    // ---- Compact Scrolling Dock (Apple Music style) ----
+
+    public static boolean defaultCompactDockEnabled() {
+        return false;
+    }
+
+    public static boolean isCompactDockEnabled() {
+        return isCompactDockPatchInstalled()
+                && PatchSettingsPrefs.getBoolean(PatchSettingsPrefs.OPT_COMPACT_DOCK_ENABLED, defaultCompactDockEnabled());
+    }
+
+    public static boolean defaultCompactDockHapticsEnabled() {
+        return true;
+    }
+
+    public static boolean isCompactDockHapticsEnabled() {
+        return PatchSettingsPrefs.getBoolean(
+                PatchSettingsPrefs.OPT_COMPACT_DOCK_HAPTICS, defaultCompactDockHapticsEnabled());
+    }
+
+    public static int defaultCompactDockSensitivity() {
+        return COMPACT_DOCK_SENS_BALANCED;
+    }
+
+    public static int getCompactDockSensitivity() {
+        return PatchSettingsPrefs.getInt(
+                PatchSettingsPrefs.OPT_COMPACT_DOCK_SENSITIVITY, defaultCompactDockSensitivity());
     }
 
     // ---- Full Player ----

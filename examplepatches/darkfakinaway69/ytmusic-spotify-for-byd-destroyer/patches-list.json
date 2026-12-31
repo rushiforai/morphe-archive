@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "patches": [
     {
       "name": "Assistant autoplay",
@@ -21,6 +21,13 @@
           "targets": [
             {
               "version": "9.2.14.22",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "8.9.76.538",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -64,7 +71,7 @@
     },
     {
       "name": "Live card: Now playing support",
-      "description": "Lets Google Maps Automotive show the song and lyrics of Spotify or YouTube Music on its \"Live card: Now playing\" (google-maps-automotive-for-byd-destroyer). Nothing else changes in the music app.",
+      "description": "Spotify: its lyrics on the \"Live card: Now playing\" of Google Maps Automotive (google-maps-automotive-for-byd-destroyer). YouTube Music: optional, for the lyrics of Morphe's Third-party lyrics. Also shows the song in a Maps that can't see other apps' players. Nothing else changes in the music app.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -81,6 +88,13 @@
           "targets": [
             {
               "version": "9.2.14.22",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "8.9.76.538",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -135,6 +149,13 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": null
+            },
+            {
+              "version": "8.9.76.538",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
             }
           ]
         },
@@ -181,6 +202,13 @@
           "targets": [
             {
               "version": "9.2.14.22",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "8.9.76.538",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -246,6 +274,13 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": null
+            },
+            {
+              "version": "8.9.76.538",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
             }
           ]
         }
@@ -260,10 +295,46 @@
           "default": "left",
           "values": {
             "Left (default, for left-hand-drive cars)": "left",
-            "Right (Spotify's own)": "right"
+            "Right": "right"
           }
         }
       ]
+    },
+    {
+      "name": "Resume playback after restart",
+      "description": "Plays on in Spotify when the car is started again, if a song was playing when it was switched off. Uses the head unit's own setting for resuming music.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1DB954",
+          "signatures": [
+            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.2.14.22",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "8.9.76.538",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Sign-in on head units",
@@ -284,6 +355,13 @@
           "targets": [
             {
               "version": "9.2.14.22",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "8.9.76.538",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
@@ -332,6 +410,13 @@
           "targets": [
             {
               "version": "9.2.14.22",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "8.9.76.538",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,

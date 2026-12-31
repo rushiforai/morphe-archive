@@ -109,6 +109,19 @@ final class GlassVideoBlur {
     }
 
     /**
+     * A light blur, in px, over the stretched strip of a copy of the whole screen. Stretched eight
+     * or sixteen times, the straight runs between the strip's pixels showed as a faint grid of
+     * squares over a plain sky or wall behind Share (#784). A radius as wide as the stretch cleared
+     * smooth areas but left a row of blobs under small bright detail such as the For You header,
+     * so the radius is 1.75 stretches: RenderEffect's sigma is about 0.58 of the radius, which
+     * makes it about one stretch, enough to round off each stretched pixel's tent. 0 for every
+     * other blur, which keeps its stretched strip without a layer of its own (#797).
+     */
+    static float softenPx(int by, boolean screenCopy) {
+        return screenCopy && by >= 4 ? by * 1.75f : 0f;
+    }
+
+    /**
      * The blur's size in dp for Blur strength: half of {@link #BLUR_DP} for "light" and five
      * thirds of it for "strong", the steps of HushGram's glass tab bar.
      */
@@ -201,13 +214,46 @@ final class GlassVideoBlur {
     private final boolean forBar;
     private boolean banner;
 
+    /** Share sheet blur's copy of the screen (#784): its size in dp, 0 for every other blur. */
+    private float screenDp;
+
     GlassVideoBlur withBackdropViews() {
         banner = true;
         return this;
     }
 
+    /**
+     * Makes this the copy of the screen under a sheet in its own window, for a phone that can't
+     * blur across windows (#784): TikTok's views and the video under them, blurred by {@code dp}
+     * over the whole view it draws in. It runs while its window has no focus, since the sheet over
+     * it has that, and only as long as its owner keeps it on the screen.
+     */
+    GlassVideoBlur screenCopy(float dp) {
+        banner = true;
+        screenDp = Math.max(0.5f, dp);
+        return this;
+    }
+
+    /** The copy of the screen's blur in dp, for the tests; 0 for any other blur. */
+    float screenBlurDp() {
+        return screenDp;
+    }
+
     private boolean commentSheet() {
         return !banner && toggle == Settings.GLASS_SHEETS;
+    }
+
+    /** True for a blur that draws the video only where it is under the pill, never stretched over the rest. */
+    private boolean exact() {
+        return commentSheet() || screenDp > 0f;
+    }
+
+    /** Where the video read last sits in the pill, from its corner, for a blur that draws it only there. */
+    private final Rect videoInPill = new Rect();
+
+    /** That place, for the tests. */
+    Rect videoInPill() {
+        return new Rect(videoInPill);
     }
     private final Rect pillInWindow = new Rect();
     private final Rect inSight = new Rect();
@@ -260,7 +306,7 @@ final class GlassVideoBlur {
      * comment sheet's also runs for Comment sheet blur alone (#792).
      */
     boolean on() {
-        return supported() && (toggle.get() || commentSheet() && GlassSheets.commentBlur() > 0);
+        return supported() && (screenDp > 0f || toggle.get() || commentSheet() && GlassSheets.commentBlur() > 0);
     }
 
     /** True where this build can draw the blur: RenderEffect starts with Android 12. */
@@ -299,6 +345,7 @@ final class GlassVideoBlur {
     }
 
     static Rect sourceRect(Rect pill, Rect video, int bufferWidth, int bufferHeight, boolean comments) {
+        if (comments) return exactSource(pill, video, bufferWidth, bufferHeight, new Rect());
         if (pill == null || video == null || pill.isEmpty() || video.isEmpty()
                 || bufferWidth <= 0 || bufferHeight <= 0) {
             return null;
@@ -307,9 +354,7 @@ final class GlassVideoBlur {
         Rect over = new Rect(pill);
         if (!over.intersect(video)
                 || (long) over.width() * over.height() * 4 < (long) pill.width() * pill.height() * 3) {
-            // Comments can shrink a square or landscape post above the sheet entirely. Use
-            // the same frame as a backdrop there. The bar must still skip black bands.
-            return comments ? centerCrop(pill, bufferWidth, bufferHeight) : null;
+            return null;
         }
         float scaleX = bufferWidth / (float) video.width();
         float scaleY = bufferHeight / (float) video.height();
@@ -340,12 +385,35 @@ final class GlassVideoBlur {
         return new Rect(Math.round(box.left), Math.round(box.top), Math.round(box.right), Math.round(box.bottom));
     }
 
-    private static Rect centerCrop(Rect area, int width, int height) {
-        float scale = Math.min(width / (float) area.width(), height / (float) area.height());
-        int w = Math.max(1, Math.min(width, Math.round(area.width() * scale)));
-        int h = Math.max(1, Math.min(height, Math.round(area.height() * scale)));
-        int x = (width - w) / 2, y = (height - h) / 2;
-        return new Rect(x, y, x + w, y + h);
+    /**
+     * The part of the video under {@code pill}, both in the window's coordinates, for a blur that
+     * draws the video only where it really is (the comment sheet, and the copy of the screen under
+     * a sheet in its own window): that part in the buffer's pixels, with {@code at} set to where it
+     * sits in the pill, from the pill's corner. Null, with {@code at} empty, when no picture is
+     * under the pill. The comment panel beside the video on a wide screen had a copy of the video
+     * stretched over all of it, where the video doesn't reach (#854), and a sheet only partly over
+     * the picture had that part stretched over the rest.
+     */
+    static Rect exactSource(Rect pill, Rect video, int bufferWidth, int bufferHeight, Rect at) {
+        at.setEmpty();
+        if (pill == null || video == null || pill.isEmpty() || video.isEmpty()
+                || bufferWidth <= 0 || bufferHeight <= 0) {
+            return null;
+        }
+        video = picture(video, bufferWidth, bufferHeight);
+        Rect over = new Rect(pill);
+        if (!over.intersect(video)) return null;
+        float scaleX = bufferWidth / (float) video.width();
+        float scaleY = bufferHeight / (float) video.height();
+        Rect from = new Rect(
+                Math.max(0, Math.round((over.left - video.left) * scaleX)),
+                Math.max(0, Math.round((over.top - video.top) * scaleY)),
+                Math.min(bufferWidth, Math.round((over.right - video.left) * scaleX)),
+                Math.min(bufferHeight, Math.round((over.bottom - video.top) * scaleY)));
+        if (from.isEmpty()) return null;
+        at.set(over);
+        at.offset(-pill.left, -pill.top);
+        return from;
     }
 
     /** The sample's width and height for a pill of this size: an eighth each way, at least a pixel. */
@@ -422,16 +490,16 @@ final class GlassVideoBlur {
         // A closed comment sheet can still draw, below the screen, with nothing to read for.
         if (!commentSheet() || inSight(view)) begin(view);
         if (!canvas.isHardwareAccelerated() || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        Bitmap frame = hasFrame ? sample : null;
+        Bitmap frame = hasFrame && (!exact() || !videoInPill.isEmpty()) ? sample : null;
         if (frame == null && !forBar && !banner) return;
         List<View> behind = (forBar || banner) && !capturing && windowToPill(view, pill, toPill, pillWindow)
                 ? viewsBehind(view, pillWindow) : null;
         if (frame == null && (behind == null || behind.isEmpty())) return;
         if (painter == null) painter = new Painter();
-        float blur = forBar ? blurDp(Settings.GLASS_BLUR_STRENGTH.get())
+        float blur = screenDp > 0f ? screenDp : forBar ? blurDp(Settings.GLASS_BLUR_STRENGTH.get())
                 : commentSheet() ? GlassSheets.commentBlurDp() : BLUR_DP;
         painter.draw(canvas, frame, pill, radius, blur * density, forBar && GlassRefraction.wanted(), density,
-                behind, toPill);
+                behind, toPill, exact() ? videoInPill : null, screenDp > 0f);
         drawn = painter.node;
     }
 
@@ -451,7 +519,7 @@ final class GlassVideoBlur {
             if (on() && canvas.isHardwareAccelerated()) {
                 if (painter == null) painter = new Painter();
                 painter.draw(canvas, null, pill, radius, GlassSheets.commentBlurDp() * density, false, density,
-                        photos, toPill);
+                        photos, toPill, null, false);
                 drawn = painter.node;
             } else {
                 canvas.translate(pill.left, pill.top);
@@ -716,7 +784,7 @@ final class GlassVideoBlur {
     }
 
     private boolean goOn(View view) {
-        return view != null && on() && view.isShown() && view.hasWindowFocus()
+        return view != null && on() && view.isShown() && (screenDp > 0f || view.hasWindowFocus())
                 && view.getBackground() != null && view.getBackground() == ownerDrawable.get();
     }
 
@@ -800,7 +868,8 @@ final class GlassVideoBlur {
     private Rect under(View view, Rect pill, Source video) {
         view.getLocationInWindow(spot);
         pillInWindow.set(spot[0] + pill.left, spot[1] + pill.top, spot[0] + pill.right, spot[1] + pill.bottom);
-        return sourceRect(pillInWindow, video.bounds(), video.bufferWidth(), video.bufferHeight(), commentSheet());
+        if (exact()) return exactSource(pillInWindow, video.bounds(), video.bufferWidth(), video.bufferHeight(), videoInPill);
+        return sourceRect(pillInWindow, video.bounds(), video.bufferWidth(), video.bufferHeight());
     }
 
     /**
@@ -1172,7 +1241,10 @@ final class GlassVideoBlur {
      */
     @android.annotation.TargetApi(31)
     private static final class Painter {
-        /** The strip at the pill's own size: {@link #small} stretched, with no layer of its own. */
+        /**
+         * The strip at the pill's own size: {@link #small} stretched, with no layer of its own
+         * except for a copy of the whole screen, which gets {@link #softenPx}'s blur.
+         */
         private final RenderNode node = new RenderNode("glass-video-blur");
         /**
          * The small strip, blurred and, when that's on, bent at the rim. Android draws all of it
@@ -1185,13 +1257,19 @@ final class GlassVideoBlur {
         private final RectF box = new RectF();
         private final GlassRefraction refraction = new GlassRefraction();
         private float effect = -1f;
+        private float softened;
         private boolean bent;
         private int bentWidth, bentHeight;
         private float bentRadius;
 
-        /** {@code behind}, when not null, are the views over the video under the pill, blurred with it (#573). */
+        /**
+         * {@code behind}, when not null, are the views over the video under the pill, blurred with
+         * it (#573). {@code videoAt}, when not null, is the part of the pill the sample covers, from
+         * its corner; without it the sample covers the whole pill. {@code screenCopy} is true for a
+         * copy of the whole screen.
+         */
         void draw(Canvas canvas, Bitmap sample, Rect pill, float radius, float blur, boolean bend, float density,
-                List<View> behind, Matrix windowToPill) {
+                List<View> behind, Matrix windowToPill, Rect videoAt, boolean screenCopy) {
             int width = pill.width(), height = pill.height();
             int by = shrink(blur);
             // Rounded up, so the stretched strip never ends short of the pill, which clips the rest.
@@ -1199,7 +1277,9 @@ final class GlassVideoBlur {
             small.setPosition(0, 0, smallWidth, smallHeight);
             RecordingCanvas recording = small.beginRecording(smallWidth, smallHeight);
             try {
-                box.set(0, 0, width / (float) by, height / (float) by);
+                if (videoAt == null) box.set(0, 0, width / (float) by, height / (float) by);
+                else box.set(videoAt.left / (float) by, videoAt.top / (float) by,
+                        videoAt.right / (float) by, videoAt.bottom / (float) by);
                 drawStrip(recording, sample, box, paint, behind, windowToPill, by);
             } finally {
                 small.endRecording();
@@ -1223,6 +1303,12 @@ final class GlassVideoBlur {
                 recording.drawRenderNode(small);
             } finally {
                 node.endRecording();
+            }
+            float soften = softenPx(by, screenCopy);
+            if (soften != softened) {
+                node.setRenderEffect(soften > 0f
+                        ? RenderEffect.createBlurEffect(soften, soften, Shader.TileMode.CLAMP) : null);
+                softened = soften;
             }
             box.set(pill);
             clip.rewind();

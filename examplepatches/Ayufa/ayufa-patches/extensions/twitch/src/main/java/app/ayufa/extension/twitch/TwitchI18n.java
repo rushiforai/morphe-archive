@@ -93,10 +93,20 @@ public final class TwitchI18n {
     public static final String OPT_AUTO_CLAIM_DROPS_DESC = "opt_auto_claim_drops_desc";
     public static final String OPT_SHOW_DELETED = "opt_show_deleted";
     public static final String OPT_SHOW_DELETED_DESC = "opt_show_deleted_desc";
+    public static final String OPT_HIGHLIGHT_DELETED = "opt_highlight_deleted";
+    public static final String OPT_HIGHLIGHT_DELETED_DESC = "opt_highlight_deleted_desc";
+    public static final String OPT_REVEAL_CENSORED = "opt_reveal_censored";
+    public static final String OPT_REVEAL_CENSORED_DESC = "opt_reveal_censored_desc";
+    public static final String OPT_HIDE_EMPTY_BAND = "opt_hide_empty_band";
+    public static final String OPT_HIDE_EMPTY_BAND_DESC = "opt_hide_empty_band_desc";
+    public static final String OPT_HIDE_CREATE_BUTTON = "opt_hide_create_button";
+    public static final String OPT_HIDE_CREATE_BUTTON_DESC = "opt_hide_create_button_desc";
     public static final String OPT_IGNORE_CLEARS = "opt_ignore_clears";
     public static final String OPT_IGNORE_CLEARS_DESC = "opt_ignore_clears_desc";
     public static final String OPT_CHAT_TIMESTAMPS = "opt_chat_timestamps";
     public static final String OPT_CHAT_TIMESTAMPS_DESC = "opt_chat_timestamps_desc";
+    public static final String OPT_SEVEN_TV = "opt_seven_tv";
+    public static final String OPT_SEVEN_TV_DESC = "opt_seven_tv_desc";
 
     // Playback & Navigation
     public static final String OPT_BG_AUDIO = "opt_bg_audio";
@@ -152,6 +162,10 @@ public final class TwitchI18n {
     public static final String DIALOG_BTN_CANCEL = "dialog_btn_cancel";
     public static final String DIALOG_BTN_RESET = "dialog_btn_reset";
     public static final String DIALOG_LANG_TITLE = "dialog_lang_title";
+    public static final String DIALOG_RESTART_TITLE = "dialog_restart_title";
+    public static final String DIALOG_RESTART_MESSAGE = "dialog_restart_message";
+    public static final String DIALOG_RESTART_NOW = "dialog_restart_now";
+    public static final String DIALOG_RESTART_LATER = "dialog_restart_later";
     public static final String FOOTER_NOTE = "footer_note";
 
     private static final Map<String, Map<String, String>> TABLES = new HashMap<>();
@@ -252,7 +266,7 @@ public final class TwitchI18n {
         m.put(OPT_SERVER_URL, "Turbo Proxy Server URL (optional)");
         m.put(OPT_SERVER_URL_DESC, "Empty by default = on-device ad swap, no external server. Tap to set your own VideoAdBlockForTwitch v6.1+ / Turbo sharing server.");
         m.put(DIALOG_SERVER_TITLE, "Turbo Proxy Server URL (optional)");
-        m.put(DIALOG_SERVER_HINT, "Leave empty for on-device ad swap, or enter https://your-server.example");
+        m.put(DIALOG_SERVER_HINT, "Leave empty for on-device ad swap, or enter https://example-server.example");
         m.put(DIALOG_SERVER_INVALID, "Enter a valid https:// server address (without path), or leave empty for on-device ad swap.");
         m.put(FOOTER_NOTE, "By default no server is used; ads are swapped on-device. If you set your own server, only the channel name is sent to it ・ your login token and cookies are never forwarded.");
         m.put(MENU_TITLE, "Ayufa Settings");
@@ -307,10 +321,16 @@ public final class TwitchI18n {
         m.put(OPT_AUTO_CLAIM_DROPS_DESC, "Automatically claim eligible Drops from channel notifications.");
         m.put(OPT_SHOW_DELETED, "Show Deleted Messages");
         m.put(OPT_SHOW_DELETED_DESC, "Keep moderated chat messages struck through instead of hiding them.");
+        m.put(OPT_HIGHLIGHT_DELETED, "Highlight Deleted Messages");
+        m.put(OPT_HIGHLIGHT_DELETED_DESC, "Adds a subtle red background to deleted chat messages kept by Show Deleted Messages.");
+        m.put(OPT_REVEAL_CENSORED, "Reveal Censored Messages");
+        m.put(OPT_REVEAL_CENSORED_DESC, "Show the original text of messages masked by Twitch chat filters instead of asterisks.");
         m.put(OPT_IGNORE_CLEARS, "Ignore Chat Clears");
         m.put(OPT_IGNORE_CLEARS_DESC, "Keep chat history when a moderator clears the chat.");
         m.put(OPT_CHAT_TIMESTAMPS, "Chat Timestamps");
         m.put(OPT_CHAT_TIMESTAMPS_DESC, "Show the time in front of every live chat message.");
+        m.put(OPT_SEVEN_TV, "7TV Emotes");
+        m.put(OPT_SEVEN_TV_DESC, "Show 7TV global and channel emotes as images in live chat.");
         m.put(OPT_BG_AUDIO, "Background Audio Default");
         m.put(OPT_BG_AUDIO_DESC, "Default setting when leaving a stream.");
         m.put(BG_AUDIO_NEVER, "Never (Stock)");
@@ -346,20 +366,28 @@ public final class TwitchI18n {
         m.put(OPT_HIDE_BITS_DESC, "Hide 'Get Bits' buttons in the chat header and input bar.");
         m.put(OPT_HIDE_LEADERBOARDS, "Hide Gift & Cheer Leaderboards");
         m.put(OPT_HIDE_LEADERBOARDS_DESC, "Hide the gift sub, Bits cheer, and clip leaderboard bar above chat.");
+        m.put(OPT_HIDE_EMPTY_BAND, "Hide Empty Chat Header Band");
+        m.put(OPT_HIDE_EMPTY_BAND_DESC, "Hide the empty gray band above chat when the leaderboards header has no visible content.");
         m.put(OPT_EXACT_COUNTS, "Show Exact Counts");
         m.put(OPT_EXACT_COUNTS_DESC, "Show full viewer and follower numbers (e.g. 24,213 instead of 24.2K).");
         m.put(OPT_BLOCK_UPDATES, "Block Update Prompts");
         m.put(OPT_BLOCK_UPDATES_DESC, "Hide optional and forced app update dialogs.");
+        m.put(OPT_HIDE_CREATE_BUTTON, "Hide Home Create Button");
+        m.put(OPT_HIDE_CREATE_BUTTON_DESC, "Hide the center '+' create button in the bottom navigation bar on Home.");
         m.put(OPT_LANGUAGE, "Display Language");
         m.put(OPT_LANGUAGE_DESC, "Automatically follows system language by default.");
         m.put(LANG_SYSTEM_LABEL, "System Default");
         m.put(DIALOG_SERVER_TITLE, "Proxy Server URL");
-        m.put(DIALOG_SERVER_HINT, "https://as.luminous.dev");
+        m.put(DIALOG_SERVER_HINT, "https://example-server.example");
         m.put(DIALOG_SERVER_INVALID, "Enter a valid https:// server address (without path).");
         m.put(DIALOG_BTN_SAVE, "Save");
         m.put(DIALOG_BTN_CANCEL, "Cancel");
         m.put(DIALOG_BTN_RESET, "Reset Default");
         m.put(DIALOG_LANG_TITLE, "Select Language");
+        m.put(DIALOG_RESTART_TITLE, "Restart required");
+        m.put(DIALOG_RESTART_MESSAGE, "This setting takes effect after Twitch is restarted.");
+        m.put(DIALOG_RESTART_NOW, "Restart now");
+        m.put(DIALOG_RESTART_LATER, "Later");
         m.put(FOOTER_NOTE, "Only the channel name is sent to the playlist server — your login token and cookies are never forwarded.");
     }
 
@@ -376,7 +404,7 @@ public final class TwitchI18n {
         m.put(OPT_SERVER_URL, "Turbo プロキシサーバー URL（任意）");
         m.put(OPT_SERVER_URL_DESC, "既定は空 = オンデバイス広告スワップ（外部サーバーなし）。自前の VideoAdBlockForTwitch v6.1 以降 / Turbo 共有サーバーを使う場合のみ設定します。");
         m.put(DIALOG_SERVER_TITLE, "Turbo プロキシサーバー URL（任意）");
-        m.put(DIALOG_SERVER_HINT, "空欄でオンデバイス広告スワップ / 自前サーバーは https://example.com の形式");
+        m.put(DIALOG_SERVER_HINT, "空欄でオンデバイス広告スワップ / 自前サーバーは https://example-server.example の形式");
         m.put(DIALOG_SERVER_INVALID, "有効な https:// サーバー URL（パスなし）を入力するか、オンデバイス広告スワップを使う場合は空欄にしてください。");
         m.put(FOOTER_NOTE, "既定ではサーバーを使わず端末内で広告をスワップします。自前サーバーを設定した場合も送信するのはチャンネル名のみで、ログイントークンや Cookie は転送しません。");
         m.put(MENU_TITLE, "Ayufa設定");
@@ -431,10 +459,16 @@ public final class TwitchI18n {
         m.put(OPT_AUTO_CLAIM_DROPS_DESC, "チャンネル通知に受け取り可能な Drops が表示されたら自動で受け取ります。");
         m.put(OPT_SHOW_DELETED, "削除されたメッセージを表示");
         m.put(OPT_SHOW_DELETED_DESC, "削除されたコメントに取り消し線を付けて残します。");
+        m.put(OPT_HIGHLIGHT_DELETED, "削除されたメッセージをハイライト");
+        m.put(OPT_HIGHLIGHT_DELETED_DESC, "削除されたコメントに薄い赤の背景を付けて目立たせます。");
+        m.put(OPT_REVEAL_CENSORED, "伏字になった文字を表示");
+        m.put(OPT_REVEAL_CENSORED_DESC, "Twitch のチャットフィルターで伏字にされたメッセージの元の文字を表示します。");
         m.put(OPT_IGNORE_CLEARS, "チャット一括消去を無視");
         m.put(OPT_IGNORE_CLEARS_DESC, "モデレーターによるチャット消去（CLEARCHAT）後も履歴を保持します。");
         m.put(OPT_CHAT_TIMESTAMPS, "チャットにタイムスタンプを表示");
         m.put(OPT_CHAT_TIMESTAMPS_DESC, "ライブチャットの各コメントに送信時刻を表示します。");
+        m.put(OPT_SEVEN_TV, "7TV エモート");
+        m.put(OPT_SEVEN_TV_DESC, "7TV のグローバル・チャンネルエモートをライブチャットに画像で表示します。");
         m.put(OPT_BG_AUDIO, "バックグラウンド音声再生の既定値");
         m.put(OPT_BG_AUDIO_DESC, "アプリを離れた際の音声再生の初期設定を選びます。");
         m.put(BG_AUDIO_NEVER, "オフ（標準）");
@@ -470,20 +504,28 @@ public final class TwitchI18n {
         m.put(OPT_HIDE_BITS_DESC, "チャット上部や入力欄の「ビッツを購入」ボタンを非表示にし、余分な帯を消します。");
         m.put(OPT_HIDE_LEADERBOARDS, "ギフト・チアーランキングを非表示");
         m.put(OPT_HIDE_LEADERBOARDS_DESC, "チャット上部のギフトサブ・ビッツ・クリップのランキング欄を非表示にします。");
+        m.put(OPT_HIDE_EMPTY_BAND, "空のチャットヘッダーの帯を非表示");
+        m.put(OPT_HIDE_EMPTY_BAND_DESC, "ランキング欄などに表示内容がないとき、チャット上部に出る空のグレーの帯を非表示にします。");
         m.put(OPT_EXACT_COUNTS, "正確な視聴者数・フォロワー数");
         m.put(OPT_EXACT_COUNTS_DESC, "24.2K のような省略ではなく 24,213 のように正確に数値表示します。");
         m.put(OPT_BLOCK_UPDATES, "アプリ更新ポップアップをブロック");
         m.put(OPT_BLOCK_UPDATES_DESC, "任意および必須のアップデート案内を非表示にします。");
+        m.put(OPT_HIDE_CREATE_BUTTON, "ホームのプラスボタンを非表示");
+        m.put(OPT_HIDE_CREATE_BUTTON_DESC, "ホーム画面の下部ナビゲーション中央にある「＋」作成ボタンを非表示にします。");
         m.put(OPT_LANGUAGE, "表示言語");
         m.put(OPT_LANGUAGE_DESC, "既定では端末のシステム言語に自動で合わせます。");
         m.put(LANG_SYSTEM_LABEL, "システム設定に従う");
         m.put(DIALOG_SERVER_TITLE, "プロキシサーバー URL");
-        m.put(DIALOG_SERVER_HINT, "https://as.luminous.dev");
+        m.put(DIALOG_SERVER_HINT, "https://example-server.example");
         m.put(DIALOG_SERVER_INVALID, "有効な https:// サーバーURL（パスなし）を入力してください。");
         m.put(DIALOG_BTN_SAVE, "保存");
         m.put(DIALOG_BTN_CANCEL, "キャンセル");
         m.put(DIALOG_BTN_RESET, "初期値に戻す");
         m.put(DIALOG_LANG_TITLE, "言語を選択");
+        m.put(DIALOG_RESTART_TITLE, "再起動が必要です");
+        m.put(DIALOG_RESTART_MESSAGE, "この設定を反映するには Twitch の再起動が必要です。");
+        m.put(DIALOG_RESTART_NOW, "再起動");
+        m.put(DIALOG_RESTART_LATER, "後で");
         m.put(FOOTER_NOTE, "プロキシへ送信されるのはチャンネル名のみで、ログイン情報や再生トークンは一切送信されません。");
     }
 
@@ -536,6 +578,8 @@ public final class TwitchI18n {
         m.put(OPT_SHOW_DELETED, "삭제된 메시지 표시");
         m.put(OPT_IGNORE_CLEARS, "채팅 전체 삭제 무시");
         m.put(OPT_CHAT_TIMESTAMPS, "채팅 타임스탬프");
+        m.put(OPT_SEVEN_TV, "7TV 이모트");
+        m.put(OPT_SEVEN_TV_DESC, "라이브 채팅에서 7TV 글로벌 및 채널 이모트를 이미지로 표시합니다.");
         m.put(OPT_BG_AUDIO, "백그라운드 오디오 기본값");
         m.put(BG_AUDIO_NEVER, "사용 안 함(기본)");
         m.put(BG_AUDIO_ALWAYS, "항상");
@@ -555,6 +599,10 @@ public final class TwitchI18n {
         m.put(DIALOG_BTN_CANCEL, "취소");
         m.put(DIALOG_BTN_RESET, "기본값");
         m.put(DIALOG_LANG_TITLE, "언어 선택");
+        m.put(DIALOG_RESTART_TITLE, "재시작 필요");
+        m.put(DIALOG_RESTART_MESSAGE, "이 설정은 Twitch를 다시 시작한 후 적용됩니다.");
+        m.put(DIALOG_RESTART_NOW, "지금 재시작");
+        m.put(DIALOG_RESTART_LATER, "나중에");
         m.put(SEC_STREAM_BUTTONS, "방송 화면 버튼 · 표시 설정");
         m.put(OPT_NATIVE_PLAYER, "라이브 방송에 네이티브 플레이어 사용");
         m.put(OPT_NATIVE_PLAYER_DESC, "라이브 채널을 Twitch 네이티브 플레이어로 열어 플레이어 버튼 및 채팅 패치를 라이브 방송에도 적용합니다.");
@@ -578,6 +626,14 @@ public final class TwitchI18n {
         m.put(OPT_HIDE_BITS_DESC, "채팅 헤더와 입력창의 \'비트 구매\' 버튼을 숨깁니다.");
         m.put(OPT_HIDE_LEADERBOARDS, "선물 · 치어 랭킹 숨기기");
         m.put(OPT_HIDE_LEADERBOARDS_DESC, "채팅 위의 선물 구독, 비트 치어, 클립 리더보드 표시줄을 숨깁니다.");
+        m.put(OPT_HIGHLIGHT_DELETED, "삭제된 메시지 강조");
+        m.put(OPT_HIGHLIGHT_DELETED_DESC, "삭제된 메시지 표시로 남긴 채팅 메시지에 은은한 빨간 배경을 추가합니다.");
+        m.put(OPT_REVEAL_CENSORED, "가려진 메시지 표시");
+        m.put(OPT_REVEAL_CENSORED_DESC, "Twitch 채팅 필터로 별표 처리된 메시지의 원래 텍스트를 표시합니다.");
+        m.put(OPT_HIDE_EMPTY_BAND, "빈 채팅 헤더 띠 숨기기");
+        m.put(OPT_HIDE_EMPTY_BAND_DESC, "채팅 상단의 리더보드 헤더에 표시할 내용이 없을 때 나타나는 빈 회색 띠를 숨깁니다.");
+        m.put(OPT_HIDE_CREATE_BUTTON, "홈 만들기 버튼 숨기기");
+        m.put(OPT_HIDE_CREATE_BUTTON_DESC, "홈 화면 하단 탐색 바 중앙의 «+» 만들기 버튼을 숨깁니다.");
     }
 
     private static void initZhCn() {
@@ -629,6 +685,8 @@ public final class TwitchI18n {
         m.put(OPT_SHOW_DELETED, "显示已删除消息");
         m.put(OPT_IGNORE_CLEARS, "忽略清屏事件");
         m.put(OPT_CHAT_TIMESTAMPS, "聊天时间戳");
+        m.put(OPT_SEVEN_TV, "7TV 表情");
+        m.put(OPT_SEVEN_TV_DESC, "在直播聊天中以图片显示 7TV 全局和频道表情。");
         m.put(OPT_BG_AUDIO, "后台音频默认设置");
         m.put(BG_AUDIO_NEVER, "从不（默认）");
         m.put(BG_AUDIO_ALWAYS, "始终播放");
@@ -648,6 +706,10 @@ public final class TwitchI18n {
         m.put(DIALOG_BTN_CANCEL, "取消");
         m.put(DIALOG_BTN_RESET, "恢复默认");
         m.put(DIALOG_LANG_TITLE, "选择语言");
+        m.put(DIALOG_RESTART_TITLE, "需要重启");
+        m.put(DIALOG_RESTART_MESSAGE, "此设置将在重启 Twitch 后生效。");
+        m.put(DIALOG_RESTART_NOW, "立即重启");
+        m.put(DIALOG_RESTART_LATER, "稍后");
         m.put(SEC_STREAM_BUTTONS, "直播画面按钮与显示设置");
         m.put(OPT_NATIVE_PLAYER, "在直播中使用原生播放器");
         m.put(OPT_NATIVE_PLAYER_DESC, "使用 Twitch 原生播放器打开直播频道，让所有播放器按钮和聊天补丁也适用于直播。");
@@ -671,6 +733,14 @@ public final class TwitchI18n {
         m.put(OPT_HIDE_BITS_DESC, "隐藏聊天顶部和输入栏中的“购买 Bits”按钮。");
         m.put(OPT_HIDE_LEADERBOARDS, "隐藏礼物与 Cheer 排行榜");
         m.put(OPT_HIDE_LEADERBOARDS_DESC, "隐藏聊天上方的礼物订阅、Bits Cheer 和剪辑排行榜栏。");
+        m.put(OPT_HIGHLIGHT_DELETED, "高亮已删除消息");
+        m.put(OPT_HIGHLIGHT_DELETED_DESC, "为“显示已删除消息”保留的已删除聊天消息添加柔和的红色背景。");
+        m.put(OPT_REVEAL_CENSORED, "显示被屏蔽的消息");
+        m.put(OPT_REVEAL_CENSORED_DESC, "显示被 Twitch 聊天过滤器替换为星号的消息原文。");
+        m.put(OPT_HIDE_EMPTY_BAND, "隐藏空的聊天标题带");
+        m.put(OPT_HIDE_EMPTY_BAND_DESC, "当排行榜栏没有可见内容时，隐藏聊天上方的空白灰色带。");
+        m.put(OPT_HIDE_CREATE_BUTTON, "隐藏主页创建按钮");
+        m.put(OPT_HIDE_CREATE_BUTTON_DESC, "隐藏主页底部导航栏中央的“+”创建按钮。");
     }
 
     private static void initZhTw() {
@@ -722,6 +792,8 @@ public final class TwitchI18n {
         m.put(OPT_SHOW_DELETED, "顯示已刪除訊息");
         m.put(OPT_IGNORE_CLEARS, "忽略清除聊天室");
         m.put(OPT_CHAT_TIMESTAMPS, "聊天時間戳記");
+        m.put(OPT_SEVEN_TV, "7TV 表情");
+        m.put(OPT_SEVEN_TV_DESC, "在直播聊天中以圖片顯示 7TV 全域與頻道表情。");
         m.put(OPT_BG_AUDIO, "背景音訊預設值");
         m.put(BG_AUDIO_NEVER, "永不（預設）");
         m.put(BG_AUDIO_ALWAYS, "一律播放");
@@ -741,6 +813,10 @@ public final class TwitchI18n {
         m.put(DIALOG_BTN_CANCEL, "取消");
         m.put(DIALOG_BTN_RESET, "重設預設值");
         m.put(DIALOG_LANG_TITLE, "選擇語言");
+        m.put(DIALOG_RESTART_TITLE, "需要重新啟動");
+        m.put(DIALOG_RESTART_MESSAGE, "此設定將在重新啟動 Twitch 後生效。");
+        m.put(DIALOG_RESTART_NOW, "立即重新啟動");
+        m.put(DIALOG_RESTART_LATER, "稍後");
         m.put(SEC_STREAM_BUTTONS, "直播畫面按鈕與顯示設定");
         m.put(OPT_NATIVE_PLAYER, "在直播中使用原生播放器");
         m.put(OPT_NATIVE_PLAYER_DESC, "使用 Twitch 原生播放器開啟直播頻道，讓所有播放器按鈕與聊天補丁也適用於直播。");
@@ -764,6 +840,14 @@ public final class TwitchI18n {
         m.put(OPT_HIDE_BITS_DESC, "隱藏聊天頂端與輸入列中的「購買 Bits」按鈕。");
         m.put(OPT_HIDE_LEADERBOARDS, "隱藏禮物與 Cheer 排行榜");
         m.put(OPT_HIDE_LEADERBOARDS_DESC, "隱藏聊天上方的禮物訂閱、Bits Cheer 與剪輯排行榜列。");
+        m.put(OPT_HIGHLIGHT_DELETED, "標示已刪除訊息");
+        m.put(OPT_HIGHLIGHT_DELETED_DESC, "為「顯示已刪除訊息」保留的已刪除聊天訊息加上柔和的紅色背景。");
+        m.put(OPT_REVEAL_CENSORED, "顯示被遮蔽的訊息");
+        m.put(OPT_REVEAL_CENSORED_DESC, "顯示被 Twitch 聊天篩選器替換為星號的訊息原文。");
+        m.put(OPT_HIDE_EMPTY_BAND, "隱藏空的聊天標題帶");
+        m.put(OPT_HIDE_EMPTY_BAND_DESC, "當排行榜列沒有可見內容時，隱藏聊天上方的空白灰色帶。");
+        m.put(OPT_HIDE_CREATE_BUTTON, "隱藏首頁建立按鈕");
+        m.put(OPT_HIDE_CREATE_BUTTON_DESC, "隱藏首頁底部導覽列中央的「＋」建立按鈕。");
     }
 
     private static void initEs() {
@@ -814,6 +898,8 @@ public final class TwitchI18n {
         m.put(OPT_SHOW_DELETED, "Mostrar mensajes eliminados");
         m.put(OPT_IGNORE_CLEARS, "Ignorar borrados de chat");
         m.put(OPT_CHAT_TIMESTAMPS, "Marcas de tiempo en chat");
+        m.put(OPT_SEVEN_TV, "Emotes de 7TV");
+        m.put(OPT_SEVEN_TV_DESC, "Muestra los emotes globales y del canal de 7TV como imágenes en el chat en vivo.");
         m.put(OPT_BG_AUDIO, "Audio en segundo plano");
         m.put(BG_AUDIO_NEVER, "Nunca");
         m.put(BG_AUDIO_ALWAYS, "Siempre");
@@ -833,6 +919,10 @@ public final class TwitchI18n {
         m.put(DIALOG_BTN_CANCEL, "Cancelar");
         m.put(DIALOG_BTN_RESET, "Restablecer");
         m.put(DIALOG_LANG_TITLE, "Seleccionar idioma");
+        m.put(DIALOG_RESTART_TITLE, "Se requiere reiniciar");
+        m.put(DIALOG_RESTART_MESSAGE, "Este ajuste se aplicará después de reiniciar Twitch.");
+        m.put(DIALOG_RESTART_NOW, "Reiniciar ahora");
+        m.put(DIALOG_RESTART_LATER, "Más tarde");
         m.put(SEC_STREAM_BUTTONS, "BOTONES Y SUPERPOSICIONES DEL DIRECTO");
         m.put(OPT_NATIVE_PLAYER, "Usar reproductor nativo en directos");
         m.put(OPT_NATIVE_PLAYER_DESC, "Abre los canales en directo con el reproductor nativo de Twitch para que todos los parches de botones y chat se apliquen también a los directos.");
@@ -856,6 +946,14 @@ public final class TwitchI18n {
         m.put(OPT_HIDE_BITS_DESC, "Oculta los botones «Comprar Bits» en la cabecera y la barra de entrada del chat.");
         m.put(OPT_HIDE_LEADERBOARDS, "Ocultar clasificaciones de regalos y Cheer");
         m.put(OPT_HIDE_LEADERBOARDS_DESC, "Oculta la barra de clasificación de suscripciones regaladas, Cheer con Bits y clips sobre el chat.");
+        m.put(OPT_HIGHLIGHT_DELETED, "Resaltar mensajes eliminados");
+        m.put(OPT_HIGHLIGHT_DELETED_DESC, "Añade un sutil fondo rojo a los mensajes eliminados que se conservan con Mostrar mensajes eliminados.");
+        m.put(OPT_REVEAL_CENSORED, "Mostrar mensajes censurados");
+        m.put(OPT_REVEAL_CENSORED_DESC, "Muestra el texto original de los mensajes ocultos por los filtros de chat de Twitch en lugar de asteriscos.");
+        m.put(OPT_HIDE_EMPTY_BAND, "Ocultar banda vacía del encabezado del chat");
+        m.put(OPT_HIDE_EMPTY_BAND_DESC, "Oculta la banda gris vacía sobre el chat cuando el encabezado de clasificaciones no tiene contenido visible.");
+        m.put(OPT_HIDE_CREATE_BUTTON, "Ocultar botón Crear de Inicio");
+        m.put(OPT_HIDE_CREATE_BUTTON_DESC, "Oculta el botón «+» de creación en el centro de la barra de navegación inferior de Inicio.");
     }
 
     private static void initFr() {
@@ -906,6 +1004,8 @@ public final class TwitchI18n {
         m.put(OPT_SHOW_DELETED, "Afficher les messages supprimés");
         m.put(OPT_IGNORE_CLEARS, "Ignorer les effacements du chat");
         m.put(OPT_CHAT_TIMESTAMPS, "Horodatage du chat");
+        m.put(OPT_SEVEN_TV, "Émotes 7TV");
+        m.put(OPT_SEVEN_TV_DESC, "Affiche les émotes globales et de chaîne 7TV sous forme d'images dans le chat en direct.");
         m.put(OPT_BG_AUDIO, "Audio en arrière-plan");
         m.put(BG_AUDIO_NEVER, "Jamais");
         m.put(BG_AUDIO_ALWAYS, "Toujours");
@@ -925,6 +1025,10 @@ public final class TwitchI18n {
         m.put(DIALOG_BTN_CANCEL, "Annuler");
         m.put(DIALOG_BTN_RESET, "Réinitialiser");
         m.put(DIALOG_LANG_TITLE, "Choisir la langue");
+        m.put(DIALOG_RESTART_TITLE, "Redémarrage requis");
+        m.put(DIALOG_RESTART_MESSAGE, "Ce paramètre prendra effet après le redémarrage de Twitch.");
+        m.put(DIALOG_RESTART_NOW, "Redémarrer");
+        m.put(DIALOG_RESTART_LATER, "Plus tard");
         m.put(SEC_STREAM_BUTTONS, "BOUTONS ET SUPERPOSITIONS DU DIRECT");
         m.put(OPT_NATIVE_PLAYER, "Utiliser le lecteur natif pour les directs");
         m.put(OPT_NATIVE_PLAYER_DESC, "Ouvre les chaînes en direct avec le lecteur natif de Twitch afin que tous les correctifs de boutons et de chat s'appliquent aussi aux directs.");
@@ -948,6 +1052,14 @@ public final class TwitchI18n {
         m.put(OPT_HIDE_BITS_DESC, "Masque les boutons « Obtenir des Bits » dans l'en-tête et la barre de saisie du chat.");
         m.put(OPT_HIDE_LEADERBOARDS, "Masquer les classements cadeaux et Cheer");
         m.put(OPT_HIDE_LEADERBOARDS_DESC, "Masque la barre de classement des abonnements offerts, Cheer en Bits et clips au-dessus du chat.");
+        m.put(OPT_HIGHLIGHT_DELETED, "Mettre en surbrillance les messages supprimés");
+        m.put(OPT_HIGHLIGHT_DELETED_DESC, "Ajoute un léger fond rouge aux messages supprimés conservés par Afficher les messages supprimés.");
+        m.put(OPT_REVEAL_CENSORED, "Afficher les messages censurés");
+        m.put(OPT_REVEAL_CENSORED_DESC, "Affiche le texte d'origine des messages masqués par les filtres de chat Twitch au lieu d'astérisques.");
+        m.put(OPT_HIDE_EMPTY_BAND, "Masquer la bande vide de l'en-tête du chat");
+        m.put(OPT_HIDE_EMPTY_BAND_DESC, "Masque la bande grise vide au-dessus du chat lorsque l'en-tête des classements n'a aucun contenu visible.");
+        m.put(OPT_HIDE_CREATE_BUTTON, "Masquer le bouton Créer d'accueil");
+        m.put(OPT_HIDE_CREATE_BUTTON_DESC, "Masque le bouton « + » de création au centre de la barre de navigation inférieure de l'accueil.");
     }
 
     private static void initDe() {
@@ -998,6 +1110,8 @@ public final class TwitchI18n {
         m.put(OPT_SHOW_DELETED, "Gelöschte Nachrichten anzeigen");
         m.put(OPT_IGNORE_CLEARS, "Chat-Löschungen ignorieren");
         m.put(OPT_CHAT_TIMESTAMPS, "Chat-Zeitstempel");
+        m.put(OPT_SEVEN_TV, "7TV-Emotes");
+        m.put(OPT_SEVEN_TV_DESC, "Zeigt globale 7TV-Emotes und Kanal-Emotes als Bilder im Live-Chat an.");
         m.put(OPT_BG_AUDIO, "Hintergrund-Audio");
         m.put(BG_AUDIO_NEVER, "Nie");
         m.put(BG_AUDIO_ALWAYS, "Immer");
@@ -1017,6 +1131,10 @@ public final class TwitchI18n {
         m.put(DIALOG_BTN_CANCEL, "Abbrechen");
         m.put(DIALOG_BTN_RESET, "Zurücksetzen");
         m.put(DIALOG_LANG_TITLE, "Sprache wählen");
+        m.put(DIALOG_RESTART_TITLE, "Neustart erforderlich");
+        m.put(DIALOG_RESTART_MESSAGE, "Diese Einstellung wird nach einem Neustart von Twitch wirksam.");
+        m.put(DIALOG_RESTART_NOW, "Jetzt neu starten");
+        m.put(DIALOG_RESTART_LATER, "Später");
         m.put(SEC_STREAM_BUTTONS, "STREAM-BUTTONS & OVERLAYS");
         m.put(OPT_NATIVE_PLAYER, "Nativen Player für Livestreams verwenden");
         m.put(OPT_NATIVE_PLAYER_DESC, "Öffnet Live-Kanäle im nativen Twitch-Player, damit alle Player-Button- und Chat-Patches auch für Livestreams gelten.");
@@ -1040,6 +1158,14 @@ public final class TwitchI18n {
         m.put(OPT_HIDE_BITS_DESC, "Blendet die „Bits kaufen“-Buttons in Chat-Kopfzeile und Eingabeleiste aus.");
         m.put(OPT_HIDE_LEADERBOARDS, "Geschenk- & Cheer-Ranglisten ausblenden");
         m.put(OPT_HIDE_LEADERBOARDS_DESC, "Blendet die Ranglistenleiste für Geschenk-Subs, Bits-Cheer und Clips über dem Chat aus.");
+        m.put(OPT_HIGHLIGHT_DELETED, "Gelöschte Nachrichten hervorheben");
+        m.put(OPT_HIGHLIGHT_DELETED_DESC, "Hebt gelöschte Chat-Nachrichten, die durch Gelöschte Nachrichten anzeigen sichtbar bleiben, mit einem dezenten roten Hintergrund hervor.");
+        m.put(OPT_REVEAL_CENSORED, "Zensierte Nachrichten anzeigen");
+        m.put(OPT_REVEAL_CENSORED_DESC, "Zeigt den Originaltext von Nachrichten, die Twitch-Chatfilter durch Sternchen ersetzen.");
+        m.put(OPT_HIDE_EMPTY_BAND, "Leere Chat-Kopfzeilenleiste ausblenden");
+        m.put(OPT_HIDE_EMPTY_BAND_DESC, "Blendet die leere graue Leiste über dem Chat aus, wenn die Ranglisten-Kopfzeile keinen sichtbaren Inhalt hat.");
+        m.put(OPT_HIDE_CREATE_BUTTON, "Startseiten-Erstellen-Button ausblenden");
+        m.put(OPT_HIDE_CREATE_BUTTON_DESC, "Blendet die mittlere „+“-Erstellen-Schaltfläche in der unteren Navigationsleiste der Startseite aus.");
     }
 
     private static void initPt() {
@@ -1090,6 +1216,8 @@ public final class TwitchI18n {
         m.put(OPT_SHOW_DELETED, "Mostrar mensagens excluídas");
         m.put(OPT_IGNORE_CLEARS, "Ignorar limpeza do chat");
         m.put(OPT_CHAT_TIMESTAMPS, "Horário no chat");
+        m.put(OPT_SEVEN_TV, "Emotes do 7TV");
+        m.put(OPT_SEVEN_TV_DESC, "Mostra os emotes globais e do canal do 7TV como imagens no chat ao vivo.");
         m.put(OPT_BG_AUDIO, "Áudio em segundo plano");
         m.put(BG_AUDIO_NEVER, "Nunca");
         m.put(BG_AUDIO_ALWAYS, "Sempre");
@@ -1109,6 +1237,10 @@ public final class TwitchI18n {
         m.put(DIALOG_BTN_CANCEL, "Cancelar");
         m.put(DIALOG_BTN_RESET, "Restaurar");
         m.put(DIALOG_LANG_TITLE, "Selecionar idioma");
+        m.put(DIALOG_RESTART_TITLE, "Reinicialização necessária");
+        m.put(DIALOG_RESTART_MESSAGE, "Esta configuração entra em vigor após reiniciar o Twitch.");
+        m.put(DIALOG_RESTART_NOW, "Reiniciar agora");
+        m.put(DIALOG_RESTART_LATER, "Mais tarde");
         m.put(SEC_STREAM_BUTTONS, "BOTÕES E SOBREPOSIÇÕES DA TRANSMISSÃO");
         m.put(OPT_NATIVE_PLAYER, "Usar player nativo em transmissões ao vivo");
         m.put(OPT_NATIVE_PLAYER_DESC, "Abre canais ao vivo no player nativo do Twitch para que todos os patches de botões e chat também se apliquem às transmissões ao vivo.");
@@ -1132,6 +1264,14 @@ public final class TwitchI18n {
         m.put(OPT_HIDE_BITS_DESC, "Oculta os botões \"Comprar Bits\" no cabeçalho e na barra de entrada do chat.");
         m.put(OPT_HIDE_LEADERBOARDS, "Ocultar classificações de presentes e Cheer");
         m.put(OPT_HIDE_LEADERBOARDS_DESC, "Oculta a barra de classificação de subs presenteados, Cheer com Bits e clipes acima do chat.");
+        m.put(OPT_HIGHLIGHT_DELETED, "Destacar mensagens excluídas");
+        m.put(OPT_HIGHLIGHT_DELETED_DESC, "Adiciona um fundo vermelho suave às mensagens excluídas mantidas por Mostrar mensagens excluídas.");
+        m.put(OPT_REVEAL_CENSORED, "Revelar mensagens censuradas");
+        m.put(OPT_REVEAL_CENSORED_DESC, "Mostra o texto original das mensagens mascaradas pelos filtros de chat da Twitch em vez de asteriscos.");
+        m.put(OPT_HIDE_EMPTY_BAND, "Ocultar faixa vazia do cabeçalho do chat");
+        m.put(OPT_HIDE_EMPTY_BAND_DESC, "Oculta a faixa cinza vazia acima do chat quando o cabeçalho de classificações não tem conteúdo visível.");
+        m.put(OPT_HIDE_CREATE_BUTTON, "Ocultar botão Criar da Tela Inicial");
+        m.put(OPT_HIDE_CREATE_BUTTON_DESC, "Oculta o botão «+» de criação no centro da barra de navegação inferior da Tela Inicial.");
     }
 
     private static void initRu() {
@@ -1182,6 +1322,8 @@ public final class TwitchI18n {
         m.put(OPT_SHOW_DELETED, "Показывать удалённые сообщения");
         m.put(OPT_IGNORE_CLEARS, "Игнорировать очистку чата");
         m.put(OPT_CHAT_TIMESTAMPS, "Время сообщений в чате");
+        m.put(OPT_SEVEN_TV, "Эмодзи 7TV");
+        m.put(OPT_SEVEN_TV_DESC, "Показывает глобальные и канальные эмодзи 7TV в виде изображений в живом чате.");
         m.put(OPT_BG_AUDIO, "Фоновый звук");
         m.put(BG_AUDIO_NEVER, "Никогда");
         m.put(BG_AUDIO_ALWAYS, "Всегда");
@@ -1201,6 +1343,10 @@ public final class TwitchI18n {
         m.put(DIALOG_BTN_CANCEL, "Отмена");
         m.put(DIALOG_BTN_RESET, "Сбросить");
         m.put(DIALOG_LANG_TITLE, "Выберите язык");
+        m.put(DIALOG_RESTART_TITLE, "Требуется перезапуск");
+        m.put(DIALOG_RESTART_MESSAGE, "Эта настройка вступит в силу после перезапуска Twitch.");
+        m.put(DIALOG_RESTART_NOW, "Перезапустить");
+        m.put(DIALOG_RESTART_LATER, "Позже");
         m.put(SEC_STREAM_BUTTONS, "КНОПКИ И ОВЕРЛЕИ СТРИМА");
         m.put(OPT_NATIVE_PLAYER, "Использовать нативный плеер для стримов");
         m.put(OPT_NATIVE_PLAYER_DESC, "Открывает прямые эфиры в нативном плеере Twitch, чтобы все патчи кнопок и чата применялись и к стримам.");
@@ -1224,5 +1370,13 @@ public final class TwitchI18n {
         m.put(OPT_HIDE_BITS_DESC, "Скрывает кнопки «Купить Bits» в заголовке чата и строке ввода.");
         m.put(OPT_HIDE_LEADERBOARDS, "Скрыть рейтинги подарков и Cheer");
         m.put(OPT_HIDE_LEADERBOARDS_DESC, "Скрывает панель рейтинга подарочных подписок, Cheer за Bits и клипов над чатом.");
+        m.put(OPT_HIGHLIGHT_DELETED, "Подсвечивать удалённые сообщения");
+        m.put(OPT_HIGHLIGHT_DELETED_DESC, "Добавляет лёгкий красный фон удалённым сообщениям чата, оставленным функцией «Показывать удалённые сообщения».");
+        m.put(OPT_REVEAL_CENSORED, "Показывать скрытые сообщения");
+        m.put(OPT_REVEAL_CENSORED_DESC, "Показывает исходный текст сообщений, заменённых звёздочками фильтрами чата Twitch.");
+        m.put(OPT_HIDE_EMPTY_BAND, "Скрывать пустую полосу заголовка чата");
+        m.put(OPT_HIDE_EMPTY_BAND_DESC, "Скрывает пустую серую полосу над чатом, когда в заголовке рейтингов нет видимого содержимого.");
+        m.put(OPT_HIDE_CREATE_BUTTON, "Скрывать кнопку создания на главной");
+        m.put(OPT_HIDE_CREATE_BUTTON_DESC, "Скрывает центральную кнопку «+» создания на нижней панели навигации главного экрана.");
     }
 }

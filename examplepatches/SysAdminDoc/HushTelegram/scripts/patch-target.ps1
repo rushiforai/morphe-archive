@@ -11,7 +11,12 @@
 
 function Get-PatchTargets {
     [CmdletBinding()]
-    param([Parameter(Mandatory = $true)][object]$PatchList)
+    param(
+        [Parameter(Mandatory = $true)][object]$PatchList,
+        # The packages only some patches declare (Plus Messenger) instead, in the same shape. They're
+        # held to the same rules, but no release script takes one for a target unless it asks.
+        [switch]$Partial
+    )
 
     $patches = @($PatchList.patches)
     if ($patches.Count -eq 0) { throw 'patches-list.json contains no patches.' }
@@ -97,9 +102,11 @@ function Get-PatchTargets {
         throw ("Every patch has to declare the same packages, but no package is declared by all " +
             "$($patches.Count) patches: $(@($targets.Keys | Sort-Object) -join ', ').")
     }
-    foreach ($partial in @($targets.Keys | Where-Object { $declareCount[$_] -lt $patches.Count } | Sort-Object)) {
-        Write-Verbose "$partial is declared by $($declareCount[$partial]) of $($patches.Count) patches, so it isn't a release target."
+    $partialPackages = @($targets.Keys | Where-Object { $declareCount[$_] -lt $patches.Count } | Sort-Object)
+    foreach ($partialPackage in $partialPackages) {
+        Write-Verbose "$partialPackage is declared by $($declareCount[$partialPackage]) of $($patches.Count) patches, so it isn't a release target."
     }
+    if ($Partial) { $packages = $partialPackages }
     foreach ($packageName in @($packages | Sort-Object @{ Expression = { $_ -cne 'org.telegram.messenger.web' } }, { $_ })) {
     # Every version the catalog declares, newest first. Telegram moves a release a week, so the
     # bundle declares the build it was last proved on and can keep the one before it; the newest is
@@ -142,8 +149,21 @@ function Get-PatchTarget {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)][object]$PatchList,
-        [string]$PackageName
+        [string]$PackageName,
+        # The one package only some patches declare, Plus Messenger, with the patches that declare it.
+        # The shared Hush release driver asks for it by this name (TikTok Lite in Hushfeed): it applies
+        # those patches to it at release and doesn't walk it.
+        [switch]$Lite
     )
+    if ($Lite) {
+        $partials = @(Get-PatchTargets -PatchList $PatchList -Partial)
+        if ($partials.Count -ne 1) {
+            throw "Expected one package only some patches declare, found $(if ($partials.Count) { $partials.PackageName -join ', ' } else { 'none' })."
+        }
+        $partialTarget = $partials[0]
+        $partialTarget | Add-Member -NotePropertyName PatchNames -NotePropertyValue ([string[]]@(Get-PackagePatchNames -PatchList $PatchList -PackageName $partialTarget.PackageName))
+        return $partialTarget
+    }
     $targets = @(Get-PatchTargets -PatchList $PatchList)
     if ([string]::IsNullOrWhiteSpace($PackageName)) {
         # Adding the Play build must not switch existing device and release commands to a different app.
@@ -160,6 +180,39 @@ function Get-PatchTarget {
         throw "The catalog does not declare package $PackageName. It declares $($targets.PackageName -join ', ')."
     }
     return $selected[0]
+}
+
+function Get-PackagePatchNames {
+    <# The names of the patches that declare -PackageName, in catalog order. #>
+    param([Parameter(Mandatory = $true)][object]$PatchList, [Parameter(Mandatory = $true)][string]$PackageName)
+
+    return @($PatchList.patches | Where-Object {
+        $_.compatiblePackages -and $null -ne $_.compatiblePackages.PSObject.Properties[$PackageName]
+    } | ForEach-Object { [string]$_.name })
+}
+
+function Get-DeclaredPatchTargets {
+    <#
+    .SYNOPSIS
+        Every Telegram build the release patches and walks, telegram.org's first, each with the
+        patches that declare it.
+    .DESCRIPTION
+        The shared Hush release driver reads its targets this way in every repo: Get-PatchTargets'
+        answer plus PatchNames. Plus Messenger isn't one of them; Get-PatchTarget -Lite gives it.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)][object]$PatchList)
+
+    foreach ($target in @(Get-PatchTargets -PatchList $PatchList)) {
+        [pscustomobject]@{
+            PackageName = $target.PackageName
+            PackageVersion = $target.PackageVersion
+            PackageVersions = [string[]]@($target.PackageVersions)
+            PackageVersionCodes = $target.PackageVersionCodes
+            PackageSignatures = $target.PackageSignatures
+            PatchNames = [string[]]@(Get-PackagePatchNames -PatchList $PatchList -PackageName $target.PackageName)
+        }
+    }
 }
 
 function Get-UpdatePatchNames {
@@ -188,6 +241,7 @@ function Get-VendorFixtureName {
     $prefix = switch -CaseSensitive ($Target.PackageName) {
         'org.telegram.messenger.web' { 'telegram-web' }
         'org.telegram.messenger' { 'telegram-play' }
+        'org.telegram.plus' { 'plus' }
         default { throw "Patch verification has no retained fixture naming rule for $($Target.PackageName)." }
     }
     if (-not (Test-DeclaredBuild -Target $Target -VersionName $VersionName -VersionCode $VersionCode)) {

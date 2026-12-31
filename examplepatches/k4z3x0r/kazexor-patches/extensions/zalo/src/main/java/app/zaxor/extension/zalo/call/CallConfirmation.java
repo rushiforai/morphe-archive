@@ -126,6 +126,11 @@ public final class CallConfirmation {
             View origin = ChatCallWindow.root(chatView);
             Context context = origin != null ? origin.getContext() : extractContext(chatView);
             if (context == null || !isEnabled(context)) return false;
+            // Already confirmed by the touch guard a moment ago: do not ask twice for one tap.
+            if (bypassContactViewRef != null && now - bypassContactAtMs >= 0 && now - bypassContactAtMs <= BYPASS_WINDOW_MS) {
+                bypassContactViewRef = null;
+                return false;
+            }
 
             boolean dark = ZaloUi.isDarkMode(context);
             boolean vietnamese = ZaloEnv.isVietnamese(Patch.CONFIRM_BEFORE_CALL, context);

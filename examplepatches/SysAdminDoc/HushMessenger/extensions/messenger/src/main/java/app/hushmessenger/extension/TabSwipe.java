@@ -5,6 +5,8 @@ import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
 import android.graphics.Picture;
+import android.os.SystemClock;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -41,8 +43,9 @@ public final class TabSwipe {
 
     /**
      * The patched view builder calls this with the view it was about to hand back and the fragment that built it. The
-     * frame goes on only while the switch is on, or Your own Chats background is (#326), whose picture it carries, so
-     * with both off Messenger keeps the view hierarchy it always had.
+     * frame goes on only while the switch is on, or Your own Chats background is (#326), whose picture it carries, or
+     * Mark all as read is (#433), whose long press on Chats it watches for, so with all of them off Messenger keeps the
+     * view hierarchy it always had.
      */
     public static View wrap(View root, Object home) {
         return wrap(root, home, HostScreens.tabSwipeRoute());
@@ -52,7 +55,7 @@ public final class TabSwipe {
     static View wrap(View root, Object home, String route) {
         try {
             if (root == null || home == null || root.getParent() != null
-                || !(Settings.tabSwipe() || TabSlide.on() || ChatsBackground.on())) return root;
+                || !(Settings.tabSwipe() || TabSlide.on() || ChatsBackground.on() || MarkAllRead.on())) return root;
             // The extension alone, or a patch that didn't prove the route, leaves the home screen stock.
             if (route == null || route.isEmpty()) return root;
             Route target = Route.of(route, home.getClass());
@@ -105,12 +108,83 @@ public final class TabSwipe {
         private final float[] point = new float[2];
         /** Your own Chats background's keeper, or null when it's off or has no picture. */
         ChatsBackground.Keeper background;
+        /** Mark all as read's long press on Chats: waiting while a finger rests on Chats, and held once it fired. */
+        private final Runnable chatsHeld = this::chatsHeld;
+        private boolean holdWaiting;
+        private boolean held;
+        private float holdX;
+        private float holdY;
 
         SwipeFrame(Context context, Route route, Object home) {
             super(context);
             this.route = route;
             this.home = home;
             this.slop = ViewConfiguration.get(context).getScaledTouchSlop();
+        }
+
+        /**
+         * Watches every touch for Mark all as read's long press, ahead of the swipe and the slide, which only see what
+         * reaches the intercept. Once the press fired, the rest of that touch goes nowhere.
+         */
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent event) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                held = false;
+                waitForHold(event);
+            } else if (held) {
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) held = false;
+                return true;
+            } else if (holdWaiting && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+                    || action == MotionEvent.ACTION_POINTER_DOWN
+                    || (action == MotionEvent.ACTION_MOVE && Math.hypot(event.getRawX() - holdX, event.getRawY() - holdY) > slop))) {
+                stopWaiting();
+            }
+            return super.dispatchTouchEvent(event);
+        }
+
+        /** A finger going down on Chats in the bar starts the long press's wait, with Mark all as read on. */
+        private void waitForHold(MotionEvent event) {
+            stopWaiting();
+            if (!MarkAllRead.on()) return;
+            try {
+                TabSlide.Bar under = barAt(Math.round(event.getRawX()), Math.round(event.getRawY()));
+                if (under == null) return;
+                int index = under.indexUnder(event.getRawX(), event.getRawY());
+                if (index < 0 || !MarkAllRead.isChats(under.tabs.get(index))) return;
+                holdX = event.getRawX();
+                holdY = event.getRawY();
+                holdWaiting = true;
+                postDelayed(chatsHeld, ViewConfiguration.getLongPressTimeout());
+            } catch (Throwable error) {
+                Settings.hookFailedPrivately(MarkAllRead.KEY, "Can't watch Chats for a long press", error);
+            }
+        }
+
+        private void stopWaiting() {
+            if (holdWaiting) removeCallbacks(chatsHeld);
+            holdWaiting = false;
+        }
+
+        /**
+         * The finger stayed on Chats: whatever the press started underneath, the tab button's own press included, is
+         * called off the way a long press calls it off, and Mark all as read's menu opens over the finger.
+         */
+        private void chatsHeld() {
+            holdWaiting = false;
+            if (!MarkAllRead.on()) return;
+            held = true;
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            long now = SystemClock.uptimeMillis();
+            MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0, 0, 0);
+            try {
+                super.dispatchTouchEvent(cancel);
+                MarkAllRead.showMenu(this, Math.round(holdX), Math.round(holdY), home);
+            } catch (Throwable error) {
+                Settings.hookFailedPrivately(MarkAllRead.KEY, "Can't open Mark all as read", error);
+            } finally {
+                cancel.recycle();
+            }
         }
 
         @Override
@@ -395,7 +469,8 @@ public final class TabSwipe {
         private void openUnder(float x) throws Throwable {
             Object tab = bar.tabs.get(bar.indexAt(x));
             Object open = route.current(home);
-            if (open == tab) return;
+            // Search's button opens the search screen, which a finger sliding past it doesn't mean to do.
+            if (open == tab || Settings.opensSearch(tab)) return;
             if (slidFrom == null) slidFrom = open;
             route.select(home, tab);
         }
@@ -435,8 +510,11 @@ public final class TabSwipe {
                 shown = new ArrayList<Object>(all);
                 at = at(shown, open);
             }
+            if (at < 0) return null;
             int next = at + direction;
-            if (at < 0 || next < 0 || next >= shown.size()) return null;
+            // Search has no page to swipe to: its button opens the search screen, so the swipe goes on to the tab past it.
+            while (next >= 0 && next < shown.size() && Settings.opensSearch(shown.get(next))) next += direction;
+            if (next < 0 || next >= shown.size()) return null;
             return shown.get(next);
         }
 

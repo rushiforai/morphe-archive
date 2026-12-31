@@ -9,23 +9,44 @@ The switch lives on the shared settings screen under "답변 확인". It is disa
 - The app does not include the `ai` plugin (`AI 플러그인이 없는 앱이라 쓸 수 없습니다.`).
 - No decision connection with an API key is available (`API 키가 있는 판단 모델 연결이 없습니다. 아래 판단 모델에서 고르면 켤 수 있습니다.`).
 
-## Candidate pairing
+## Finding the memories to check
 
-On the device, Hyperthymesia splits each finished reply into sentences and pairs each sentence with entries that can still be contradicted (`rule`, `state`, open `promise`, `entity`):
+Hyperthymesia looks for memories the reply may contradict with these texts:
 
-- **With semantic search off:** each sentence is paired with entries that hold two of its words, and with the states and open promises one link from those.
-- **With semantic search on:** every sentence is paired by semantic search instead using the shared encoder model (on the device or in the cloud), with no fallback to word matching. Each sentence pairs with the nearest entry above the model's cutoff among those that have a vector, plus the states and open promises one link from it. A reply that cannot be encoded, or a paused model, gets no pairs. A cloud model is therefore sent the reply's sentences, and the switch's note says so (see [Data sent to cloud models](data-sent.md)).
-- Messages not learned from yet leave no entry out, so a reply can be flagged against a memory that an earlier, still unlearned message changed. "무시" dismisses it.
-- A reply that already holds an entry's statement as written agrees with it and is skipped.
-- At most three pairs are sent, one per entry, chosen by kind (`rule`, `state`, `promise`, `entity`) then score. A reply with no pairs asks nothing.
+1. each sentence of the finished reply
+2. the player's message it answers, as Crack stores it, also after a reroll or a restart
+3. with ["AI 답변으로도 기억 찾기"](recall.md#recalling-by-the-ais-last-replies) on, the two replies before the finished one, which are those recall searched for that message; replies a reroll replaced do not count
+
+These texts bring what [automatic recall](recall.md#automatic-recall) brings, by its rules and with no limit on how many:
+
+- **With semantic search off:** each sentence and the message recall by their words as a draft does, and the earlier replies as they do for a draft.
+- **With semantic search on:** every entry above the model's cutoff among those that have a vector, with the shared encoder model (on the device or in the cloud) and no fallback to word matching. When the texts cannot be encoded, or the model is paused, nothing is checked. A cloud model is therefore sent all of these texts, and the switch's note says so (see [Data sent to cloud models](data-sent.md)).
+- **Links:** what a sentence or the message recalls also brings [what the graph links to it](recall.md#graph-links). Earlier replies bring nothing linked.
+
+Three things differ from recall:
+
+- **Recent messages leave no entry out:** the check keeps entries that the last messages already hold or that were learned from them, since the reply can contradict those too. An entry that an earlier, still unlearned message changed can therefore be flagged. "무시" dismisses it.
+- How one character speaks to another is never checked, since it is about every line they say.
+- A reply that already holds an entry's statement as written agrees with it, so that entry is skipped.
+
+A reply for which nothing is found asks nothing.
+
+When the chat's messages cannot be read, or do not hold the reply, the message as the player sent it is used, and no earlier replies.
 
 ## Decision request and flag
 
-The best three pairs go in one request (15 s timeout) to the shared decision connection ("판단 모델 연결", or the learning connection when left as "AI 학습 연결과 같음"), using the chosen "판단 모델" or the connection's default decision model. Each pair becomes one yes-or-no question accompanied by the player's last message and the surrounding sentences (two before, one after). The player may change its criteria ([Prompts](settings.md#prompts)).
+All of these memories go in one request (15 s timeout) to the shared decision connection ("판단 모델 연결", or the learning connection when left as "AI 학습 연결과 같음"), using the chosen "판단 모델" or the connection's default decision model. Each becomes one yes-or-no question, and the player's message goes with them:
+
+- An entry a sentence found is checked against that sentence, or the closest of several, sent with the ones around it (two before, one after).
+- An entry only the message or an earlier reply found is checked against the whole reply, which the request then holds once. Earlier replies are not sent to the decision model.
+
+Nothing limits how many one request asks, so in a chat with many memories one can run into the connection's rate limit.
+
+The player may change the criteria ([Prompts](settings.md#prompts)).
 
 The surest answer of at least **0.9** places a **"연속성 확인 · 1"** pill under the reply (or under its bubble in the bubble layout).
 
-- Tapping the pill opens a dialog showing the flagged sentence, the memory it contradicts, and **"무시"**.
+- Tapping the pill opens a dialog showing the flagged sentence, unless the whole reply was checked, the memory it contradicts, and **"무시"**.
 - In a chat that allowed reminders ("메시지에 기억 붙여 보내기"), the dialog also offers **"기억 붙여 다시 생성"**. This triggers Crack's own reroll with the flagged memory attached as an automatic reminder ahead of what the reroll recalls. The message's pill then reads "자동" and its dialog notes that the continuity check's repair attached it; a later reroll recalls afresh. Past Crack's five replies per message, it shows Crack's toast (`리롤 횟수를 초과했습니다`) instead.
 
 ## Lifecycle

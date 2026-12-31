@@ -106,6 +106,23 @@ public final class GboardRestartPendingChangesTest {
     }
 
     @Test
+    public void markPendingIncrementsCountAndClearsOnRestart() {
+        List<Integer> counts = new ArrayList<>();
+        GboardRestartPendingChanges.Listener listener = counts::add;
+        GboardRestartPendingChanges.addListener(listener);
+
+        GboardRestartPendingChanges.markPending("frosted_glass_reset");
+        GboardRestartPendingChanges.markPending("frosted_glass_reset");
+        Assert.assertEquals(1, GboardRestartPendingChanges.pendingCount());
+        Assert.assertEquals(Arrays.asList("frosted_glass_reset"),
+                GboardRestartPendingChanges.pendingKeys());
+
+        GboardRestartPendingChanges.onTargetRestarted();
+        Assert.assertEquals(0, GboardRestartPendingChanges.pendingCount());
+        Assert.assertEquals(Arrays.asList(1, 0), counts);
+    }
+
+    @Test
     public void shellWiresDeclarationTrackerAndBadge() throws Exception {
         String contract = read("settings/GboardPatchesSettingsContract.java");
         String activity = read("settings/GboardPatchesSettingsActivity.java");
@@ -121,6 +138,10 @@ public final class GboardRestartPendingChangesTest {
                 "GboardRestartPendingChanges.addListener(restartPendingListener)"));
         Assert.assertTrue(activity.contains("palette.restartPending"));
         Assert.assertTrue(activity.contains("R.plurals.gboard_patches_restart_action_pending"));
+        Assert.assertTrue(activity.contains("buildRestartBanner()"));
+        Assert.assertTrue(activity.contains("R.string.gboard_patches_restart_banner_message"));
+        Assert.assertTrue(activity.contains("R.string.gboard_patches_restart_banner_action"));
+        Assert.assertTrue(activity.contains("setExtraBottomOffset("));
         Assert.assertTrue(flagFeature.contains(".setRestartRequired(restartKey)"));
     }
 

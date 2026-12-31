@@ -506,7 +506,7 @@ public final class LocketHistoryBridge {
         }
     }
 
-    private static LocketHistoryMoment extractMomentFromFeedItem(Object item) {
+    static LocketHistoryMoment extractMomentFromFeedItem(Object item) {
         try {
             Pi7Accessor acc = PI7_CACHE.computeIfAbsent(item.getClass(), Pi7Accessor::create);
             if (acc.photoField == null) {

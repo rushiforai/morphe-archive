@@ -1,32 +1,39 @@
-// Which of a finished reply's sentences are worth asking a decision model about, and against which
-// of the room's entries. It runs on the room's prepared view, in memory, and decides nothing: sharing
-// words with an entry says a sentence speaks of the same thing, never that it contradicts it.
+// Which of the room's entries a finished reply is checked against with a decision model. It runs on
+// the room's prepared view, in memory, and decides nothing: that recall brings an entry says a text
+// speaks of the same thing, never that the reply contradicts it.
 //
-// A sentence is paired with an entry that holds two of its words, as automatic recall asks of a
-// draft, and with what holds now, a state or an open promise, one link away from such an entry. Only
-// what can still be contradicted is an entry to check against: a rule, a state, an open promise, or
-// what an entity is. A scene happened and a report was said, whatever the story does next. A reply
-// that holds an entry's statement as it stands agrees with it.
+// They are what recall brings (compose/recall.ts), by its rules and as many as it finds: for each of
+// the reply's sentences as for a draft, and for the player's message the reply answers with the
+// replies before it, as when that message was sent. An entry a sentence recalled is checked against
+// that sentence, and one only the message or an earlier reply recalled against the whole reply, since no
+// sentence is known to speak of it.
 //
-// Words miss a sentence that says the same thing otherwise. In a room that finds by semantic search
-// (embed/semantic.ts), every sentence is paired by semantic search instead: with the entry nearest to
-// it and what holds now one link from that entry, and with nothing for its words. Being semantically
-// near decides as little as sharing words does.
+// Three things differ from recall. What the recent chat already says is checked too: recall leaves it
+// out because the story's model reads it anyway, but the reply can contradict it all the same. A reply
+// that holds an entry's statement as it stands agrees with it. And how one character speaks to another
+// is left out, since it is about every line they say.
 import { fold } from '../store/search.ts';
 import type { Entry, RoomView } from '../store/view.ts';
-import { claim, WORDS_NEEDED } from '../compose/recall.ts';
+import { claim, recall } from '../compose/recall.ts';
 
-/** A sentence of a reply with an entry it may contradict. */
-export interface Pair {
-  /** The sentence, as the reply has it. */
-  passage: string;
-  /** The sentence with the ones around it, to tell who speaks and when. */
-  around: string;
-  entry: Entry;
+/** A finished reply with what came before it. */
+export interface Exchange {
+  reply: string;
+  /** The player's message it answers, or '' when it is not known. */
+  message: string;
+  /** The replies before it that recall searches too, newest first. */
+  earlier: ReadonlyArray<string>;
 }
 
-/** The most pairs one reply is checked for. */
-const PAIRS = 3;
+/** An entry a reply may contradict. */
+export interface Pair {
+  entry: Entry;
+  /** The sentence that may contradict it, as the reply has it. Absent when no sentence found the entry. */
+  passage?: string;
+  /** The sentence with the ones around it, to tell who speaks and when. */
+  around?: string;
+}
+
 /** How many sentences before a sentence go with it, and how many after. */
 const BEFORE = 2;
 const AFTER = 1;
@@ -38,65 +45,67 @@ export function sentences(reply: string): Array<string> {
   return (reply.match(SENTENCES) || []).map((sentence) => sentence.trim()).filter(Boolean);
 }
 
-/** What holds whatever happens next comes first: a rule, then a state, a promise, and what an entity is. */
-const RANK: Partial<Record<string, number>> = { rule: 0, state: 1, promise: 2, entity: 3 };
+/** An entry semantically close to a text, and how close. */
+export interface Close {
+  revision: number;
+  score: number;
+}
+
+/** What is semantically close to each of the texts, nearest first. A text that could not be encoded has nothing. */
+export interface CloseTo {
+  /** By the sentence's place in `sentences(reply)`. */
+  sentences: ReadonlyArray<ReadonlyArray<Close>>;
+  message: ReadonlyArray<Close>;
+  /** By the reply's place in `earlier`. */
+  earlier: ReadonlyArray<ReadonlyArray<Close>>;
+}
+
+const isAddress = (entry: Entry) => entry.address === true;
 
 /**
- * The pairs to ask about, best first, at most `PAIRS`: each entry once, with the sentence that
- * shares most with it. `near`, given in a room that finds by semantic search, holds the
- * entries semantically close to each sentence, nearest first, by the sentence's place in
- * `sentences(reply)`, and no sentence is paired by its words: the nearest entry ranks by how near it
- * is and brings what is linked to it. A sentence `near` lacks is paired with nothing.
+ * What to ask about, each statement once: with the sentence that shares most with it of those that
+ * recalled it, or without one. `close` is given in a room that finds by semantic search, where nothing
+ * is recalled by words.
  */
-export function candidates(
-  view: RoomView,
-  reply: string,
-  near?: ReadonlyMap<number, ReadonlyArray<{ revision: number; score: number }>>,
-): Array<Pair> {
+export function candidates(view: RoomView, exchange: Exchange, close?: CloseTo): Array<Pair> {
+  const { reply, message, earlier } = exchange;
   const said = fold(reply);
-  const checkable = (entry: Entry) =>
-    RANK[entry.kind] !== undefined && !said.includes(claim(entry));
   const all = sentences(reply);
-  const best = new Map<Entry, { index: number; score: number }>();
-  const offer = (entry: Entry, index: number, score: number) => {
-    const held = best.get(entry);
-    if (checkable(entry) && (!held || score > held.score)) {
-      best.set(entry, { index, score });
-    }
-  };
-  // What is linked ranks under every entry the sentence's own words, or its meaning, found.
-  const withLinked = (entry: Entry, index: number, score: number) => {
-    offer(entry, index, score);
-    for (const linked of view.linked(entry)) {
-      if (linked.mutable && linked.kind !== 'entity') {
-        offer(linked, index, 0);
+  const found = new Map<string, { entry: Entry; index?: number; score: number }>();
+  all.forEach((sentence, index) => {
+    const near = close && (close.sentences[index] ?? []);
+    const scores = new Map(
+      near
+        ? near.map(({ revision, score }) => [revision, score])
+        : view.matches(sentence).map(({ entry, score }) => [entry.revision, score]),
+    );
+    const semantic = near && { near, replies: [] };
+    for (const { entry } of recall(view, sentence, null, isAddress, [], semantic)) {
+      const score = scores.get(entry.revision) ?? 0;
+      const held = found.get(claim(entry));
+      if (!held || score > held.score) {
+        found.set(claim(entry), { entry, index, score });
       }
-    }
-  };
-  if (!near) {
-    all.forEach((sentence, index) => {
-      for (const match of view.matches(sentence)) {
-        if (match.terms.length >= WORDS_NEEDED) {
-          withLinked(match.entry, index, match.score);
-        }
-      }
-    });
-  }
-  near?.forEach((found, index) => {
-    const nearest =
-      found.length && index < all.length
-        ? view.entries.find((entry) => entry.revision === found[0].revision)
-        : undefined;
-    if (nearest) {
-      withLinked(nearest, index, found[0].score);
     }
   });
-  return [...best]
-    .sort(([a, x], [b, y]) => (RANK[a.kind] ?? 0) - (RANK[b.kind] ?? 0) || y.score - x.score)
-    .slice(0, PAIRS)
-    .map(([entry, { index }]) => ({
-      passage: all[index],
-      around: all.slice(Math.max(0, index - BEFORE), index + AFTER + 1).join(' '),
-      entry,
-    }));
+  const semantic = close && { near: close.message, replies: close.earlier };
+  for (const { entry } of recall(view, message, null, isAddress, earlier, semantic)) {
+    if (!found.has(claim(entry))) {
+      found.set(claim(entry), { entry, score: 0 });
+    }
+  }
+  return [...found].flatMap(([statement, { entry, index }]): Array<Pair> => {
+    if (said.includes(statement)) {
+      return [];
+    }
+    return index === undefined
+      ? [{ entry }]
+      : [
+          {
+            entry,
+            passage: all[index],
+            around: all.slice(Math.max(0, index - BEFORE), index + AFTER + 1).join(' '),
+          },
+        ];
+  });
 }

@@ -1,0 +1,40 @@
+package e.e.a;
+import org.junit.*;import org.junit.runner.RunWith;import org.robolectric.*;import org.robolectric.annotation.*;
+import android.app.*;import android.graphics.*;import android.widget.*;import android.view.*;import android.content.*;import android.os.*;import android.graphics.drawable.*;import java.util.*;import java.io.*;
+@RunWith(RobolectricTestRunner.class) @Config(sdk=34,manifest=Config.NONE,qualifiers="ja-w411dp-h890dp-mdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class RenderTest{
+ static int lang;static boolean dark;static float scale=1f;
+ static void expect(boolean ok,String why){if(!ok)throw new AssertionError(why);}
+ static void layout(View v,int w,int h){v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));v.layout(0,0,w,h);}
+ static <T> T find(View v,Class<T> clazz){if(clazz.isInstance(v))return clazz.cast(v);if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){T found=find(((ViewGroup)v).getChildAt(i),clazz);if(found!=null)return found;}return null;}
+ static void capture(View v,String id)throws Exception{Bitmap b=Bitmap.createBitmap(v.getWidth(),v.getHeight(),Bitmap.Config.ARGB_8888);v.draw(new Canvas(b));try(FileOutputStream out=new FileOutputStream(new File(System.getProperty("stats.output","."),id+".png"))){b.compress(Bitmap.CompressFormat.PNG,100,out);}b.recycle();}
+ @Test public void drawAndInteract() throws Exception {
+ Activity a=Robolectric.buildActivity(Activity.class).setup().get();int screens=0;
+ for(int config=0;config<4;config++){int w=config==0?411:config==1?280:config==2?720:320,h=config==2?380:780;dark=config==1||config==3;scale=config==1?2f:config==3?1.3f:1f;lang=config==2?1:config==3?2:0;
+ a.getResources().getDisplayMetrics().scaledDensity=scale;a.getResources().getConfiguration().fontScale=scale;Locale.setDefault(lang==1?Locale.US:lang==2?Locale.TAIWAN:Locale.JAPAN);
+ LocalNgStore268.prefs(a).edit().clear().commit();WatchStatsUi268.Page p=(WatchStatsUi268.Page)WatchStatsUi268.page(a);p.setBackgroundColor(UiDialogs.surface(a));a.setContentView(p);layout(p,w,h);
+ for(int i=0;i<5;i++){if(i>0)p.pager.tap(i);layout(p,w,h);expect(p.section==i&&p.pager.index==i,"tab selection "+i);expect(p.pager.current!=null&&p.pager.current.getWidth()>0,"body");
+ NgWidgets269.Strip strip=(NgWidgets269.Strip)p.tabs.getTag();HorizontalScrollView vh=(HorizontalScrollView)strip.getParent();View chosen=strip.cells[i];expect(chosen.getLeft()>=vh.getScrollX()&&chosen.getRight()<=vh.getScrollX()+vh.getWidth(),"selected tab hidden "+config+"/"+i);for(TextView text:strip.cells){expect(text.getMeasuredWidth()>=48,"hit target");if(text.getLayout()!=null)expect(text.getLayout().getLineCount()<=1,"label wrapped");}
+ if(i==2){WatchStatsUi268.Chart c=find(p.pager.current,WatchStatsUi268.Chart.class);expect(c!=null&&c.donut,"donut missing");expect(Math.abs(c.getMeasuredHeight()-Math.min(c.getMeasuredWidth(),360))<=3,"responsive circle "+c.getMeasuredWidth()+" / "+c.getMeasuredHeight());c.select(0);expect(c.selected==0&&c.legend.get(0).isSelected(),"legend sync");}
+ if(i==1){WatchStatsUi268.Heat grid=find(p.pager.current,WatchStatsUi268.Heat.class);expect(grid!=null,"heatmap missing");grid.choose(10,false);expect(grid.selected==10,"heatmap detail");}
+ capture(p,config+"-tab-"+i);screens++;}
+ // A scrollable filter strip owns this gesture even at the last page; the outer pager and page swipe must not steal it.
+ if(w==280){HorizontalScrollView hc=find(p.pager.current,HorizontalScrollView.class);expect(hc!=null&&hc.canScrollHorizontally(1),"ranking filter must overflow");
+ int[] at=new int[2], base=new int[2];p.getLocationOnScreen(base);hc.getLocationOnScreen(at);float ax=at[0]+Math.min(170,hc.getWidth()*.7f),ay=at[1]+hc.getHeight()*.5f;long t=5000;
+ for(int n=0;n<5;n++){float x=ax-(n==0?0:n*24);int act=n==0?0:n==4?1:2;MotionEvent event=MotionEvent.obtain(t,t+24*n,act,x,ay,0);boolean blocked=WatchStatsPager270.childOwns(a,event);if(n>0)expect(blocked,"outer stole horizontal filter "+n+" "+at[0]+","+at[1]);event.offsetLocation(-base[0],-base[1]);p.dispatchTouchEvent(event);event.recycle();}
+ expect(hc.getScrollX()>0&&p.pager.index==4,"hidden rank choices accessible x="+hc.getScrollX()+" idx="+p.pager.index+" base="+Arrays.toString(base)+" at="+Arrays.toString(at));}
+ // Both boundaries use unmodified outer pager; internal swipe is owned once even after reversal.
+ p.pager.tap(0);layout(p,w,h);if(w>=411){long t=100;int[] xy=new int[2];p.pager.getLocationOnScreen(xy);float x=w*.5f,y=xy[1]+70;
+ MotionEvent d=MotionEvent.obtain(t,t,0,x,y,0),in=MotionEvent.obtain(t,t+20,2,x-65,y,0),back=MotionEvent.obtain(t,t+40,2,x+50,y,0),up=MotionEvent.obtain(t,t+55,1,x-50,y,0);
+ expect(!WatchStatsPager270.childOwns(a,d),"down must reach outer");expect(WatchStatsPager270.childOwns(a,in),"inward belongs to child");expect(WatchStatsPager270.childOwns(a,back),"one owner on reversal");expect(WatchStatsPager270.childOwns(a,up),"inner up");
+ expect(!WatchStatsPager270.childOwns(a,d)&&!WatchStatsPager270.childOwns(a,back),"outside left returns to parent");
+ // Drive the real inner dispatch, including cancel, and ensure it cannot wrap or skip two pages.
+ float mid=w*.5f;int[] seq={0,2,2,3};float[] xs={mid,mid-40,mid-80,mid-80};
+ for(int j=0;j<seq.length;j++){MotionEvent e=MotionEvent.obtain(t,t+j*18,seq[j],xs[j],100,0);p.pager.dispatchTouchEvent(e);e.recycle();}expect(p.pager.index==0&&p.pager.current.getTranslationX()==0,"cancel restoration");
+ for(int j=0;j<4;j++){int action=j==0?0:j==3?1:2;float px=j==0?mid:j==1?mid-32:mid-w*.45f;MotionEvent e=MotionEvent.obtain(t,t+j*25,action,px,100,0);p.pager.dispatchTouchEvent(e);e.recycle();}expect(p.pager.index==1,"drag commits one page");
+ MotionEvent vert=MotionEvent.obtain(t,t+40,2,x+3,y+85,0);expect(!WatchStatsPager270.childOwns(a,d)&&!WatchStatsPager270.childOwns(a,vert),"vertical priority");vert.recycle();p.pager.tap(4);expect(!WatchStatsPager270.childOwns(a,d)&&!WatchStatsPager270.childOwns(a,in),"right outward returns to parent");
+ android.os.Parcelable saved=p.onSaveInstanceState();p.pager.tap(0);p.onRestoreInstanceState(saved);expect(p.section==4,"saved subsection");WatchStatsUi268.Page rebuilt=(WatchStatsUi268.Page)WatchStatsUi268.page(a);a.setContentView(rebuilt);layout(rebuilt,w,h);NgWidgets269.Strip header=(NgWidgets269.Strip)rebuilt.tabs.getTag();HorizontalScrollView viewport=(HorizontalScrollView)header.getParent();expect(rebuilt.section==4&&header.cells[4].getRight()<=viewport.getScrollX()+viewport.getWidth(),"restored header visibility");
+ d.recycle();in.recycle();back.recycle();up.recycle();}
+ }System.out.println("PASS native API34 "+screens+" actual page renders, 4 configurations, five tabs, hit bounds, legend/heat detail and swipe owner");
+ }
+}

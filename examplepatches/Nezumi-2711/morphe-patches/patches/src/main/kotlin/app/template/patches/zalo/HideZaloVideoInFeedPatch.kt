@@ -11,6 +11,8 @@ val hideZaloVideoInFeedPatch = patch(
     description = "Hides the Zalo Video tray shown between posts in the Newsfeed.",
     default = true,
 ) {
+    category("Ads & clutter")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

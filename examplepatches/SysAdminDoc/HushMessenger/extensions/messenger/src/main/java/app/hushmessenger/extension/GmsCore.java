@@ -3,12 +3,13 @@ package app.hushmessenger.extension;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.PermissionInfo;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * GmsCore support's answers to Play services' availability check and to androidx Credential
- * Manager's framework provider. The patch points every Play services name at microG-RE, so the
+ * GmsCore support's answers to Play services' availability check, to androidx Credential
+ * Manager's framework provider and to Messenger's push receiver. The patch points every Play services name at microG-RE, so the
  * check passes only while microG-RE is installed. Without it Messenger carries on the way it does on
  * a phone with no Play services at all, instead of going on to ask the package manager for
  * microG-RE's version.
@@ -28,6 +29,8 @@ public final class GmsCore {
     static final String MICROG_RECEIVE = "app.revanced.android.c2dm.permission.RECEIVE";
     /** The same permission when the patch was pointed at Morphe MicroG. */
     static final String MORPHE_MICROG_RECEIVE = "app.morphe.android.c2dm.permission.RECEIVE";
+    /** Cloud Messaging's send permission after the vendor, the one a push sender has to hold. */
+    static final String SEND_PERMISSION = ".android.c2dm.permission.SEND";
     /** Stands in for the patch's MicroG choice in tests. */
     static String vendorForTests;
     /** Google Play services' package, which the patch leaves alone in HushMessenger's own classes. */
@@ -182,6 +185,26 @@ public final class GmsCore {
     public static boolean signsInThroughMicroG() {
         Context context = Settings.appContext;
         return context != null && availability(context) == SUCCESS;
+    }
+
+    /**
+     * Runs in Messenger's push receiver right before it compares the certificate of the app that owns Cloud Messaging's
+     * send permission with Google's own two. The patch renames that permission to this build's MicroG's, so the owner
+     * is MicroG, its certificate is never Google's, and every push MicroG delivered was dropped. True when that
+     * permission belongs to this build's MicroG package and only apps signed like it can hold it: Android then lets the
+     * push in only from MicroG, and it goes on to the Firebase receiver the way Play services' does. False otherwise,
+     * and Messenger's own check decides as before.
+     */
+    public static boolean trustsPush(Context context) {
+        if (context == null) return false;
+        try {
+            PermissionInfo send = context.getPackageManager().getPermissionInfo(chosenVendor() + SEND_PERMISSION, 0);
+            return microG().equals(send.packageName)
+                    && (send.protectionLevel & PermissionInfo.PROTECTION_MASK_BASE) == PermissionInfo.PROTECTION_SIGNATURE;
+        } catch (PackageManager.NameNotFoundException | RuntimeException missing) {
+            // No such permission, or a package manager that stopped answering: Messenger's own check decides.
+            return false;
+        }
     }
 
     /**

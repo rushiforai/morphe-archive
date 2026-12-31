@@ -53,12 +53,28 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Instagram's buttons. The window plays video reels only, so they go between those, unless
  * {@link ReelsPipStills} lets photos and carousels in too, whose pages they turn first.
  *
+ * <p>A tap on a window button reaches Instagram as a broadcast, and Android hands an app its
+ * broadcasts one at a time. As Instagram goes behind, which the window counts as, it starts keep-warm
+ * rounds: it broadcasts to its KeepWarmReceiver, which holds the broadcast open for about a second
+ * on a thread of its own and sends the next as it lets go, only so Android keeps the process running.
+ * Nothing in a round leaves the phone. So a tap waited for the round in hand to end. The window keeps
+ * Instagram running anyway, so the patch has the receiver ask {@link #skipsWarmRound} first, and a
+ * round that comes while the reels or the stories window is up returns at once. Each round sends the
+ * next, so Instagram's rounds stop there until it next goes behind.
+ *
  * <p>Every hook runs on the main thread, and none of them ever throws into Instagram.
  */
 public final class ReelsPipButtons {
     static final String ACTION_PAUSE = "app.hushgram.extension.instagram.REELS_PIP_PAUSE";
     static final String ACTION_PLAY = "app.hushgram.extension.instagram.REELS_PIP_PLAY";
     static final String HOOK = "reels window buttons";
+
+    /** The extra each keep-warm round carries, how long the receiver holds it. Only rounds have it. */
+    static final String KEEP_WARM_TIME = "EXTRA_KEEP_WARM_TIME_MS";
+    /** Instagram's warm heartbeat alarm, which lands in the same receiver and holds nothing. */
+    static final String WARM_HEARTBEAT = "com.instagram.warm_heartbeat";
+    /** The Diagnostics count of rounds skipped. */
+    static final String WARM_SKIPPED = "keep-warm rounds skipped while a window was up";
 
     private static final int PAUSE_REQUEST = 873;
     private static final int PLAY_REQUEST = 874;
@@ -90,6 +106,8 @@ public final class ReelsPipButtons {
     private static final List<WeakReference<Object>> PAUSED = new ArrayList<>();
     @Nullable
     private static Context listeningOn;
+    /** Whether a skipped keep-warm round was logged for the window up now. */
+    private static boolean warmSkipLogged;
 
     private ReelsPipButtons() {
     }
@@ -159,7 +177,10 @@ public final class ReelsPipButtons {
             synchronized (LOCK) {
                 theirs = kept;
                 // Set up outside the window, it's for a new one, where the reel plays.
-                if (!inWindow) forgetPausedLocked();
+                if (!inWindow) {
+                    forgetPausedLocked();
+                    warmSkipLogged = false;
+                }
             }
             listen(activity);
             return buttons(activity);
@@ -167,6 +188,43 @@ public final class ReelsPipButtons {
             HookStatus.threw(FamilyNames.BACKGROUND_PLAY, HOOK, t);
             return keepTheirs ? stock : new ArrayList<RemoteAction>();
         }
+    }
+
+    /**
+     * At the top of Instagram's KeepWarmReceiver.onReceive, with the broadcast. True, and Instagram's
+     * code doesn't run, for a keep-warm round while the reels or the stories window is up and Pause
+     * button in the reels window is on. Counted each time, logged once a window.
+     */
+    public static boolean skipsWarmRound(Intent broadcast) {
+        try {
+            HookStatus.invoked(FamilyNames.BACKGROUND_PLAY);
+            if (broadcast == null || WARM_HEARTBEAT.equals(broadcast.getAction())) return false;
+            if (broadcast.getLongExtra(KEEP_WARM_TIME, 0) <= 0 || !playButtonOn() || !windowUp()) return false;
+            HookStatus.counted(FamilyNames.BACKGROUND_PLAY, WARM_SKIPPED);
+            boolean first;
+            synchronized (LOCK) {
+                first = !warmSkipLogged;
+                warmSkipLogged = true;
+            }
+            if (first) {
+                Logger.printInfo(() -> "ReelsPipButtons: skipping Instagram's keep-warm rounds while the window is up, "
+                        + "so its buttons answer at once");
+            }
+            return true;
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.BACKGROUND_PLAY, HOOK, t);
+            return false;
+        }
+    }
+
+    /** Whether the reels window shows, or a story plays in a window of its own. */
+    private static boolean windowUp() {
+        if (StoriesPip.active()) return true;
+        Activity activity;
+        synchronized (LOCK) {
+            activity = screen != null ? screen.get() : null;
+        }
+        return activity != null && showing(activity);
     }
 
     /** From {@link BackgroundPlay#started}: a video starting turns a Play button back into Pause. */
@@ -201,7 +259,8 @@ public final class ReelsPipButtons {
 
     /**
      * Play in the window: plays what its Pause paused, or the newest video, and the button turns into
-     * Pause. While the window shows a photo it plays nothing, as every player is another reel's (#1006).
+     * Pause. While the window shows a photo it plays only the photo's own song (#1129), as every other
+     * player is another reel's (#1006).
      */
     static void playTapped() {
         List<Object> again = new ArrayList<>();
@@ -213,8 +272,10 @@ public final class ReelsPipButtons {
             forgetPausedLocked();
         }
         if (ReelsPipStills.showsPicture()) {
-            // A photo shows: any player is the reel before's, and its sound doesn't go with the photo (#1006).
+            // A photo shows: only its own song plays (#1129), any other player is the reel before's (#1006).
+            Object song = ReelsPipStills.songPlayer();
             again.clear();
+            if (song != null) again.add(song);
         } else if (again.isEmpty()) {
             List<Object> recent = BackgroundPlay.recentPlayers();
             if (!recent.isEmpty()) again.add(recent.get(0));
@@ -233,6 +294,8 @@ public final class ReelsPipButtons {
                 activity = screen != null ? screen.get() : null;
             }
             if (activity == null || !playButtonOn() || !showing(activity)) return;
+            // A story in the window, where the reels window's buttons do nothing (#1129).
+            if (StoriesPip.holdsWindow(activity)) return;
             List<RemoteAction> buttons = buttons(activity);
             Window window = windowForTests;
             if (window != null) window.setActions(activity, buttons);
@@ -264,7 +327,10 @@ public final class ReelsPipButtons {
 
     private static RemoteAction button(Activity activity, boolean play) {
         Context context = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
-        Intent intent = new Intent(play ? ACTION_PLAY : ACTION_PAUSE).setPackage(context.getPackageName());
+        // Foreground, or the tap waits seconds behind Instagram's own app-warming broadcasts,
+        // which arrive about once a second while the window shows.
+        Intent intent = new Intent(play ? ACTION_PLAY : ACTION_PAUSE).setPackage(context.getPackageName())
+                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
         PendingIntent tap = PendingIntent.getBroadcast(context, play ? PLAY_REQUEST : PAUSE_REQUEST, intent, INTENT_FLAGS);
         Icon icon = Icon.createWithResource(context, play ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause);
         String title = L10n.t(context, play ? "Play" : "Pause");
@@ -295,6 +361,13 @@ public final class ReelsPipButtons {
             } catch (Throwable t) {
                 HookStatus.threw(FamilyNames.BACKGROUND_PLAY, HOOK, t);
             }
+        }
+    }
+
+    /** From {@link StoriesPip}: a story went to a window of its own, which logs its first skipped round. */
+    static void windowOpened() {
+        synchronized (LOCK) {
+            warmSkipLogged = false;
         }
     }
 
@@ -337,6 +410,7 @@ public final class ReelsPipButtons {
             instagramButtons = false;
             theirs = new ArrayList<>();
             listeningOn = null;
+            warmSkipLogged = false;
             forgetPausedLocked();
         }
         windowForTests = null;

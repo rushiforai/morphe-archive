@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-29T15:29:47",
-  "description": "## [1.48.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.47.0...v1.48.0) (2026-12-29)\n\n### ✨ New Features\n\n* **trainheroic:** add Athlete Pro unlock and CodePush OTA disable for 9.9.0 ([6a7cc4d](https://github.com/callMeBeyonder/morphe-patches/commit/6a7cc4d53a8baa02ae0e83897b5e9f3c0b45094c))",
-  "download_url": "https://github.com/callMeBeyonder/morphe-patches/releases/download/v1.48.0/patches-1.48.0.mpp",
+  "created_at": "2026-12-30T10:12:47",
+  "description": "## [1.51.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.50.0...v1.51.0) (2026-12-30)\n\n### ✨ New Features\n\n* **dayone:** unlock premium ([eca9f48](https://github.com/callMeBeyonder/morphe-patches/commit/eca9f48a1af15df01c364a22a406ff0a63c36fcd))",
+  "download_url": "https://github.com/callMeBeyonder/morphe-patches/releases/download/v1.51.0/patches-1.51.0.mpp",
   "signature_download_url": "",
-  "version": "1.48.0"
+  "version": "1.51.0"
 }

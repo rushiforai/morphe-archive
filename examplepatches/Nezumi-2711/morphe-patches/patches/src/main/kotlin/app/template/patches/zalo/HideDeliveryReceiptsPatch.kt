@@ -31,6 +31,8 @@ val hideDeliveryReceiptsPatch = patch(
     description = "Stops sending delivery receipts for received messages.",
     default = true,
 ) {
+    category("Privacy & security")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

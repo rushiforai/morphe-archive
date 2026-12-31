@@ -298,7 +298,9 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
      * Whether a greyed row above [position] in its card already says what to turn on first, the
      * same switch, so the line shows once, on the first (HushGram's ScreenColors.sameReasonAsAbove):
      * "Turn on Ghost mode first." under six rows in a row was a wall of it. Rows greyed for another
-     * reason in between don't make it say it again. Only the rows shown count.
+     * reason in between don't make it say it again, but a live row does: past one the line would
+     * sit away from the grey row (Share actions in view under the opacity and blur sliders). Only
+     * the rows shown count.
      */
     private boolean sameReasonAsAbove(int position) {
         Object item = getItem(position);
@@ -308,7 +310,8 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
         String reason = RowMarks.reason(line);
         for (int at = position; at > 0 && joinsAbove(at); at--) {
             Object above = getItem(at - 1);
-            if (!(above instanceof Preference) || ((Preference) above).isEnabled()) continue;
+            if (!(above instanceof Preference)) continue;
+            if (((Preference) above).isEnabled()) return false;
             String aboveLine = RowMarks.waiting((Preference) above);
             if (aboveLine != null && RowMarks.reason(aboveLine).equals(reason)) return true;
         }
@@ -383,6 +386,11 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
         NewSettingDots.paint(row, preference, SettingsUi.accent());
         RowMarks.paint(row, preference, colors, section, !first && sameReasonAsAbove(position));
         if (preference instanceof SwitchPreference) SettingsUi.reflowSwitchRow(row, rowWidth(parent));
+        // The categories beside a page (#856) never break a name inside a word.
+        if (preference instanceof SettingsMenuPreference && !((SettingsMenuPreference) preference).isHero()
+                && TikTokPreferenceFragment.LIST_PANE_TAG.equals(parent.getTag())) {
+            SettingsUi.keepWordsWhole(row, row.findViewById(android.R.id.title), rowWidth(parent));
+        }
         // Both lines start on the icon's side. Hush has no right-to-left translation, so an
         // Arabic or Hebrew phone shows English in a mirrored row, and English left to its own
         // direction starts on the left: a switch row's summary began across the row from its
@@ -407,7 +415,7 @@ final class SettingsListAdapter extends BaseAdapter implements WrapperListAdapte
         TextView summary = row.findViewById(android.R.id.summary);
         // Last, once the marks have settled what the summary holds: a short value moves to the end
         // of the title's line, in the summary's grey like the redesign draws it.
-        if (summary != null && ScreenColors.valueAtEnd(row, preference)) {
+        if (summary != null && ScreenColors.valueAtEnd(row, preference, rowWidth(parent))) {
             summary.setTextColor(ScreenColors.readableWhenDisabled(colors.summary));
         } else if (summary != null && preference instanceof ListPreference && preference.isEnabled()) {
             // The chosen value is the accent; a note or a restart line under it reads as any

@@ -1,3 +1,40 @@
+## [1.6.0](https://github.com/CrispyToken/crispytoken-morphe-patches/compare/v1.5.1...v1.6.0) (2026-12-30)
+
+### ✨ New Features
+
+* Expand equipment unlock patch to include Kranz Cannon ([0bdd1e1](https://github.com/CrispyToken/crispytoken-morphe-patches/commit/0bdd1e1540e035d5be7d1ed96b869fb02f0bb9a2))
+* preliminary support for version 2.3.2 ([ba83d43](https://github.com/CrispyToken/crispytoken-morphe-patches/commit/ba83d434a765f45a068684f211c0830f8997b37b))
+* release 2.3.2 support ([bc95947](https://github.com/CrispyToken/crispytoken-morphe-patches/commit/bc95947b387186b5348bb0467147739e278be2e0))
+
+### 🐛 Bug Fixes
+
+* incorrect declaration ([db8b563](https://github.com/CrispyToken/crispytoken-morphe-patches/commit/db8b563550a18b8d59ae627a29b51614e1451f5c))
+* update scene-item constants ([bae3903](https://github.com/CrispyToken/crispytoken-morphe-patches/commit/bae390367292173f83c28b12535d8e1c6139c0fa))
+
+## [1.6.0-dev.4](https://github.com/CrispyToken/crispytoken-morphe-patches/compare/v1.6.0-dev.3...v1.6.0-dev.4) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* incorrect declaration ([db8b563](https://github.com/CrispyToken/crispytoken-morphe-patches/commit/db8b563550a18b8d59ae627a29b51614e1451f5c))
+
+## [1.6.0-dev.3](https://github.com/CrispyToken/crispytoken-morphe-patches/compare/v1.6.0-dev.2...v1.6.0-dev.3) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* update scene-item constants ([bae3903](https://github.com/CrispyToken/crispytoken-morphe-patches/commit/bae390367292173f83c28b12535d8e1c6139c0fa))
+
+## [1.6.0-dev.2](https://github.com/CrispyToken/crispytoken-morphe-patches/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-30)
+
+### ✨ New Features
+
+* preliminary support for version 2.3.2 ([ba83d43](https://github.com/CrispyToken/crispytoken-morphe-patches/commit/ba83d434a765f45a068684f211c0830f8997b37b))
+
+## [1.6.0-dev.1](https://github.com/CrispyToken/crispytoken-morphe-patches/compare/v1.5.1...v1.6.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* Expand equipment unlock patch to include Kranz Cannon ([0bdd1e1](https://github.com/CrispyToken/crispytoken-morphe-patches/commit/0bdd1e1540e035d5be7d1ed96b869fb02f0bb9a2))
+
 ## [1.5.1](https://github.com/CrispyToken/crispytoken-morphe-patches/compare/v1.5.0...v1.5.1) (2026-12-21)
 
 ### 🐛 Bug Fixes

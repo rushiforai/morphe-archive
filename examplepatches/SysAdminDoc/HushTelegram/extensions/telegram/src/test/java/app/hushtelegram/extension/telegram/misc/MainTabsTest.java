@@ -60,32 +60,49 @@ public class MainTabsTest {
 
     @Test public void offByDefaultEverySwipeGoesAsTelegramDecides() {
         assertFalse(Settings.HIDE_CONTACTS_TAB.get());
-        assertFalse(MainTabs.blocksSwipe(0, true));
-        assertFalse(MainTabs.blocksSwipe(2, false));
+        assertEquals(1, MainTabs.skipsContacts(0, 1));
+        assertEquals(1, MainTabs.skipsContacts(2, 1));
+        assertEquals(1.5f, MainTabs.barPosition(new Object(), 1.5f), 0f);
         MainTabs.tabsShown(new Object(), false);
         assertTrue(report().contains(FamilyNames.HIDE_CONTACTS_TAB));
         assertFalse(report().contains("Contacts tab hidden"));
+        assertFalse(report().contains(MainTabs.SWIPE_PAST));
     }
 
-    @Test public void onOnlyASwipeThatLandsOnContactsIsStopped() {
+    @Test public void onASwipeThatWouldLandOnContactsGoesPastIt() {
         Settings.HIDE_CONTACTS_TAB.save(true);
-        // From Chats on, and from the page after Contacts back.
-        assertTrue(MainTabs.blocksSwipe(0, true));
-        assertTrue(MainTabs.blocksSwipe(2, false));
-        assertTrue(report().contains("swipe to Contacts stopped"));
-        // Every other swipe, including off the Contacts page itself, goes on.
-        assertFalse(MainTabs.blocksSwipe(1, true));
-        assertFalse(MainTabs.blocksSwipe(1, false));
-        assertFalse(MainTabs.blocksSwipe(0, false));
-        assertFalse(MainTabs.blocksSwipe(2, true));
-        assertFalse(MainTabs.blocksSwipe(3, false));
+        // From Chats on to the page after Contacts, and from there back to Chats (#12).
+        assertEquals(2, MainTabs.skipsContacts(0, 1));
+        assertEquals(0, MainTabs.skipsContacts(2, 1));
+        assertTrue(report().contains(MainTabs.SWIPE_PAST));
+        // Every other swipe, including off the Contacts page itself, goes where Telegram sends it.
+        assertEquals(2, MainTabs.skipsContacts(1, 2));
+        assertEquals(0, MainTabs.skipsContacts(1, 0));
+        assertEquals(3, MainTabs.skipsContacts(2, 3));
+        assertEquals(2, MainTabs.skipsContacts(3, 2));
+        assertEquals(1, MainTabs.skipsContacts(-1, 1));
+        assertEquals(1, MainTabs.skipsContacts(1, 1));
+    }
+
+    @Test public void theBarsLightGoesFromChatsToThePagePastContactsWithoutLightingContacts() {
+        // The pager's position on a swipe from Chats to the page past Contacts runs from 0 to 2.
+        for (float position = 0.05f; position < 2f; position += 0.05f) {
+            float lit = MainTabs.pastContacts(position);
+            assertNotEquals("at " + position, 1, Math.round(lit));
+            assertEquals("at " + position, position < 1f ? 0 : 2, Math.round(lit));
+        }
+        assertEquals(0.25f, MainTabs.pastContacts(0.5f), 0f);
+        assertEquals(1.75f, MainTabs.pastContacts(1.5f), 0f);
+        // Off the main screen (the unpatched stub finds none), at rest and past the page after Contacts, it's Telegram's.
+        Settings.HIDE_CONTACTS_TAB.save(true);
+        assertEquals(1.5f, MainTabs.barPosition(new Object(), 1.5f), 0f);
+        assertEquals(0f, MainTabs.barPosition(new Object(), 0f), 0f);
+        assertEquals(2f, MainTabs.barPosition(new Object(), 2f), 0f);
+        assertEquals(2.5f, MainTabs.barPosition(new Object(), 2.5f), 0f);
     }
 
     @Test public void theScreenLeavesContactsOnlyWhenItShowsThatPage() {
         assertEquals(1, MainTabs.CONTACTS);
-        assertTrue(MainTabs.landsOnContacts(0, true));
-        assertTrue(MainTabs.landsOnContacts(2, false));
-        assertFalse(MainTabs.landsOnContacts(1, true));
         assertTrue(MainTabs.leavesContacts(1));
         assertTrue(report().contains("moved from Contacts to Chats"));
         assertFalse(MainTabs.leavesContacts(0));
@@ -109,9 +126,10 @@ public class MainTabsTest {
         // The unpatched stubs find no main screen behind the pager and no Contacts page on it.
         assertNull(MainTabs.pagerScreen(new Object()));
         assertFalse(MainTabs.contactsShown(new Object()));
-        assertFalse(MainTabs.swipeBlocked(new Object(), true));
-        assertFalse(MainTabs.swipeBlocked(null, false));
-        assertFalse(report().contains("swipe to Contacts stopped"));
+        assertEquals(1, MainTabs.swipeTarget(new Object(), 1));
+        assertEquals(1, MainTabs.swipeTarget(null, 1));
+        assertEquals(3, MainTabs.swipeTarget(new Object(), 3));
+        assertFalse(report().contains(MainTabs.SWIPE_PAST));
     }
 
     @Test public void pausingAnEarlyStartOrAnUnreadableSwitchKeepsTheTab() {
@@ -120,13 +138,13 @@ public class MainTabsTest {
             if (reason == HushTelegramPause.Reason.NONE) continue;
             PauseForTests.pause(reason);
             assertFalse(reason.name(), MainTabs.on());
-            assertFalse(reason.name(), MainTabs.blocksSwipe(0, true));
+            assertEquals(reason.name(), 1, MainTabs.skipsContacts(0, 1));
             PauseForTests.resume();
         }
-        SettingsContextRule.withoutContext(() -> assertFalse(MainTabs.blocksSwipe(0, true)));
+        SettingsContextRule.withoutContext(() -> assertEquals(1, MainTabs.skipsContacts(0, 1)));
         SettingReadsForTests.breakReads(Settings.HIDE_CONTACTS_TAB);
         assertFalse(MainTabs.on());
-        assertFalse(MainTabs.blocksSwipe(0, true));
+        assertEquals(1, MainTabs.skipsContacts(0, 1));
         assertFalse(HookStatus.missing(FamilyNames.HIDE_CONTACTS_TAB).isEmpty());
     }
 
@@ -190,12 +208,12 @@ public class MainTabsTest {
     @Test public void theTwoSwitchesWorkApart() {
         Settings.COMPACT_TAB_BAR.save(true);
         assertFalse(MainTabs.on());
-        assertFalse(MainTabs.blocksSwipe(0, true));
+        assertEquals(1, MainTabs.skipsContacts(0, 1));
         assertEquals(64, MainTabs.barHeight(72));
 
         Settings.COMPACT_TAB_BAR.save(false);
         Settings.HIDE_CONTACTS_TAB.save(true);
-        assertTrue(MainTabs.blocksSwipe(0, true));
+        assertEquals(2, MainTabs.skipsContacts(0, 1));
         assertStockBar("Contacts hidden, bar not compact");
     }
 

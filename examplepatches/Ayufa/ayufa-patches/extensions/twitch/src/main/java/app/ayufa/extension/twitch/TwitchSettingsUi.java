@@ -27,32 +27,33 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 /**
- * Custom original settings screen for Ayufa Twitch patches.
- * Features a dark obsidian/neon-violet card UI, live /health status & latency telemetry,
- * server URL editor, choice pickers, and instant multi-language switching.
+ * Settings screen for Ayufa Twitch patches, styled after Twitch's native dark settings UI.
+ * Uses Twitch's dark palette (background #0E0E10/#18181B, cards #1F1F23, purple accents),
+ * native toolbar/row typography, grouped cards and Twitch-style dialogs.
  */
 @SuppressWarnings("unused")
 public final class TwitchSettingsUi {
 
-    private static final int BG_CANVAS = 0xFF0A0C12;
-    private static final int BG_CARD = 0xFF141826;
-    private static final int BG_CARD_ELEVATED = 0xFF1B2033;
-    private static final int BG_HERO_START = 0xFF281456;
-    private static final int BG_HERO_END = 0xFF131729;
-    private static final int BORDER_SUBTLE = 0xFF262C44;
-    private static final int BORDER_ACCENT = 0xFF5B32B4;
-    private static final int ACCENT_VIOLET = 0xFF9146FF;
-    private static final int ACCENT_VIOLET_SOFT = 0x339146FF;
-    private static final int TEXT_PRIMARY = 0xFFF4F6FB;
-    private static final int TEXT_SECONDARY = 0xFF9AA3BC;
-    private static final int TEXT_MUTED = 0xFF6B738C;
-    private static final int DIVIDER = 0xFF21263B;
+    // Twitch native dark theme tokens.
+    private static final int BG_TOOLBAR = 0xFF0E0E10;
+    private static final int BG_CANVAS = 0xFF18181B;
+    private static final int BG_CARD = 0xFF1F1F23;
+    private static final int BG_CARD_ELEVATED = 0xFF26262C;
+    private static final int BORDER_SUBTLE = 0xFF3B3B44;
+    private static final int ACCENT_VIOLET = 0xFF9147FF;
+    private static final int ACCENT_VIOLET_SOFT = 0x339147FF;
+    private static final int ACCENT_LINK = 0xFFBF94FF;
+    private static final int ACCENT_SWITCH = 0xFFBF94FF;
+    private static final int TEXT_PRIMARY = 0xFFEFEFF1;
+    private static final int TEXT_SECONDARY = 0xFFADADB8;
+    private static final int TEXT_MUTED = 0xFF848494;
+    private static final int DIVIDER = 0xFF0E0E10;
 
-    private static final int COLOR_ACTIVE = 0xFF22D3A6;
-    private static final int COLOR_CHECKING = 0xFFA78BFA;
-    private static final int COLOR_WARN = 0xFFF59E0B;
-    private static final int COLOR_ERROR = 0xFFF43F5E;
-    private static final int COLOR_PAUSED = 0xFF64748B;
+    private static final int COLOR_ACTIVE = 0xFF00F593;
+    private static final int COLOR_CHECKING = 0xFFBF94FF;
+    private static final int COLOR_WARN = 0xFFFFB31A;
+    private static final int COLOR_ERROR = 0xFFFF8280;
+    private static final int COLOR_PAUSED = 0xFF848494;
 
     private TwitchSettingsUi() {
     }
@@ -78,8 +79,8 @@ public final class TwitchSettingsUi {
                         );
                         window.setBackgroundDrawable(new ColorDrawable(BG_CANVAS));
                         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-                        window.setStatusBarColor(BG_CANVAS);
-                        window.setNavigationBarColor(BG_CANVAS);
+                        window.setStatusBarColor(BG_TOOLBAR);
+                        window.setNavigationBarColor(BG_TOOLBAR);
                     }
 
                     renderInto(activity, dialog, container);
@@ -108,19 +109,20 @@ public final class TwitchSettingsUi {
             });
         }
 
-        // Top Bar
+        // Top toolbar (matches Twitch's native settings Toolbar: 56dp, flat dark bar, 18sp semibold title)
         LinearLayout topBar = new LinearLayout(ctx);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 12));
+        topBar.setBackgroundColor(BG_TOOLBAR);
+        topBar.setPadding(dp(ctx, 4), 0, dp(ctx, 16), 0);
+        topBar.setMinimumHeight(dp(ctx, 56));
 
         TextView backBtn = new TextView(ctx);
         backBtn.setText("←");
-        backBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        backBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
         backBtn.setTextColor(TEXT_PRIMARY);
         backBtn.setGravity(Gravity.CENTER);
-        backBtn.setBackground(pillDrawable(ctx, BG_CARD_ELEVATED, BORDER_SUBTLE, 20));
-        backBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(ctx, 40), dp(ctx, 40)));
+        backBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(ctx, 48), dp(ctx, 48)));
         backBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -129,42 +131,17 @@ public final class TwitchSettingsUi {
         });
         topBar.addView(backBtn);
 
-        LinearLayout titleBox = new LinearLayout(ctx);
-        titleBox.setOrientation(LinearLayout.VERTICAL);
-        titleBox.setPadding(dp(ctx, 12), 0, dp(ctx, 8), 0);
-
-        LinearLayout titleRow = new LinearLayout(ctx);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-
         TextView titleView = new TextView(ctx);
         titleView.setText(TwitchI18n.t(TwitchI18n.HEADER_TITLE));
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        titleView.setTypeface(medium());
         titleView.setTextColor(TEXT_PRIMARY);
-        titleView.setLetterSpacing(0.06f);
-        titleRow.addView(titleView);
-
-        TextView badge = new TextView(ctx);
-        badge.setText("v2.0");
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-        badge.setTypeface(Typeface.DEFAULT_BOLD);
-        badge.setTextColor(0xFFE9D5FF);
-        badge.setBackground(pillDrawable(ctx, ACCENT_VIOLET_SOFT, ACCENT_VIOLET, 8));
-        badge.setPadding(dp(ctx, 7), dp(ctx, 2), dp(ctx, 7), dp(ctx, 2));
-        LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        badgeLp.leftMargin = dp(ctx, 8);
-        titleRow.addView(badge, badgeLp);
-        titleBox.addView(titleRow);
-
-        TextView subtitleView = new TextView(ctx);
-        subtitleView.setText(TwitchI18n.t(TwitchI18n.HEADER_SUBTITLE));
-        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        subtitleView.setTextColor(TEXT_SECONDARY);
-        titleBox.addView(subtitleView);
-
-        topBar.addView(titleBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        titleLp.leftMargin = dp(ctx, 4);
+        topBar.addView(titleView, titleLp);
         root.addView(topBar);
 
         // Scrollable Body
@@ -257,11 +234,11 @@ public final class TwitchSettingsUi {
         LinearLayout extraCard = cardContainer(ctx);
         extraCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_DISPLAY_ADS),
                 TwitchI18n.t(TwitchI18n.OPT_DISPLAY_ADS_DESC), TwitchSettings.isBlockDisplayAdsEnabled(),
-                prefToggle(TwitchSettings.KEY_BLOCK_DISPLAY_ADS)));
+                prefToggle(TwitchSettings.KEY_BLOCK_DISPLAY_ADS, activity)));
         extraCard.addView(cardDivider(ctx));
         extraCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_CLIENT_ADS),
                 TwitchI18n.t(TwitchI18n.OPT_CLIENT_ADS_DESC), TwitchSettings.isBlockClientAdsEnabled(),
-                prefToggle(TwitchSettings.KEY_BLOCK_CLIENT_ADS)));
+                prefToggle(TwitchSettings.KEY_BLOCK_CLIENT_ADS, activity)));
         body.addView(extraCard);
 
         // 4. Chat & Rewards
@@ -269,23 +246,35 @@ public final class TwitchSettingsUi {
         LinearLayout chatCard = cardContainer(ctx);
         chatCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_AUTO_CLAIM),
                 TwitchI18n.t(TwitchI18n.OPT_AUTO_CLAIM_DESC), TwitchSettings.isAutoClaimPointsEnabled(),
-                prefToggle(TwitchSettings.KEY_AUTO_CLAIM_POINTS)));
+                prefToggle(TwitchSettings.KEY_AUTO_CLAIM_POINTS, activity)));
         chatCard.addView(cardDivider(ctx));
         chatCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_AUTO_CLAIM_DROPS),
                 TwitchI18n.t(TwitchI18n.OPT_AUTO_CLAIM_DROPS_DESC), TwitchSettings.isAutoClaimDropsEnabled(),
-                prefToggle(TwitchSettings.KEY_AUTO_CLAIM_DROPS)));
+                prefToggle(TwitchSettings.KEY_AUTO_CLAIM_DROPS, activity)));
         chatCard.addView(cardDivider(ctx));
         chatCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_SHOW_DELETED),
                 TwitchI18n.t(TwitchI18n.OPT_SHOW_DELETED_DESC), TwitchSettings.isShowDeletedMessagesEnabled(),
-                prefToggle(TwitchSettings.KEY_SHOW_DELETED_MESSAGES)));
+                prefToggle(TwitchSettings.KEY_SHOW_DELETED_MESSAGES, activity)));
+        chatCard.addView(cardDivider(ctx));
+        chatCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIGHLIGHT_DELETED),
+                TwitchI18n.t(TwitchI18n.OPT_HIGHLIGHT_DELETED_DESC), TwitchSettings.isHighlightDeletedMessagesEnabled(),
+                prefToggle(TwitchSettings.KEY_HIGHLIGHT_DELETED_MESSAGES, activity)));
+        chatCard.addView(cardDivider(ctx));
+        chatCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_REVEAL_CENSORED),
+                TwitchI18n.t(TwitchI18n.OPT_REVEAL_CENSORED_DESC), TwitchSettings.isRevealCensoredMessagesEnabled(),
+                prefToggle(TwitchSettings.KEY_REVEAL_CENSORED_MESSAGES, activity)));
         chatCard.addView(cardDivider(ctx));
         chatCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_IGNORE_CLEARS),
                 TwitchI18n.t(TwitchI18n.OPT_IGNORE_CLEARS_DESC), TwitchSettings.isIgnoreChatClearsEnabled(),
-                prefToggle(TwitchSettings.KEY_IGNORE_CHAT_CLEARS)));
+                prefToggle(TwitchSettings.KEY_IGNORE_CHAT_CLEARS, activity)));
         chatCard.addView(cardDivider(ctx));
         chatCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_CHAT_TIMESTAMPS),
                 TwitchI18n.t(TwitchI18n.OPT_CHAT_TIMESTAMPS_DESC), TwitchSettings.isChatTimestampsEnabled(),
-                prefToggle(TwitchSettings.KEY_CHAT_TIMESTAMPS)));
+                prefToggle(TwitchSettings.KEY_CHAT_TIMESTAMPS, activity)));
+        chatCard.addView(cardDivider(ctx));
+        chatCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_SEVEN_TV),
+                TwitchI18n.t(TwitchI18n.OPT_SEVEN_TV_DESC), TwitchSettings.isSevenTvEmotesEnabled(),
+                prefToggle(TwitchSettings.KEY_SEVEN_TV_EMOTES, activity)));
         body.addView(chatCard);
 
         // 5. Playback & Navigation
@@ -335,8 +324,12 @@ public final class TwitchSettingsUi {
                                 new ChoiceListener() {
                                     @Override
                                     public void onSelected(String value, String label) {
+                                        String previous = TwitchSettings.getStartupTabMode();
                                         TwitchSettings.setString(TwitchSettings.KEY_STARTUP_TAB, value);
                                         if (tabValueHolder[0] != null) tabValueHolder[0].setText(label);
+                                        if (!value.equals(previous)) {
+                                            showRestartRequiredDialog(activity);
+                                        }
                                     }
                                 });
                     }
@@ -344,11 +337,11 @@ public final class TwitchSettingsUi {
         navCard.addView(cardDivider(ctx));
         navCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_NATIVE_PLAYER),
                 TwitchI18n.t(TwitchI18n.OPT_NATIVE_PLAYER_DESC), TwitchSettings.isNativePlayerEnabled(),
-                prefToggle(TwitchSettings.KEY_NATIVE_PLAYER)));
+                prefToggle(TwitchSettings.KEY_NATIVE_PLAYER, activity)));
         navCard.addView(cardDivider(ctx));
         navCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HOLD_2X_SPEED),
                 TwitchI18n.t(TwitchI18n.OPT_HOLD_2X_SPEED_DESC), TwitchSettings.isHold2xSpeedEnabled(),
-                prefToggle(TwitchSettings.KEY_HOLD_2X_SPEED)));
+                prefToggle(TwitchSettings.KEY_HOLD_2X_SPEED, activity)));
         body.addView(navCard);
 
         // 6. Stream Buttons & Overlays (per-button visibility controls)
@@ -356,35 +349,39 @@ public final class TwitchSettingsUi {
         LinearLayout btnCard = cardContainer(ctx);
         btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_RELOAD_BUTTON),
                 TwitchI18n.t(TwitchI18n.OPT_RELOAD_BUTTON_DESC), TwitchSettings.isReloadButtonEnabled(),
-                prefToggle(TwitchSettings.KEY_RELOAD_BUTTON)));
+                prefToggle(TwitchSettings.KEY_RELOAD_BUTTON, activity)));
         btnCard.addView(cardDivider(ctx));
         btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_SHARE),
                 TwitchI18n.t(TwitchI18n.OPT_HIDE_SHARE_DESC), TwitchSettings.isHideShareButtonEnabled(),
-                prefToggle(TwitchSettings.KEY_HIDE_SHARE_BUTTON)));
+                prefToggle(TwitchSettings.KEY_HIDE_SHARE_BUTTON, activity)));
         btnCard.addView(cardDivider(ctx));
         btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_CLIP),
                 TwitchI18n.t(TwitchI18n.OPT_HIDE_CLIP_DESC), TwitchSettings.isHideClipButtonEnabled(),
-                prefToggle(TwitchSettings.KEY_HIDE_CLIP_BUTTON)));
+                prefToggle(TwitchSettings.KEY_HIDE_CLIP_BUTTON, activity)));
         btnCard.addView(cardDivider(ctx));
         btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_CAST),
                 TwitchI18n.t(TwitchI18n.OPT_HIDE_CAST_DESC), TwitchSettings.isHideCastButtonEnabled(),
-                prefToggle(TwitchSettings.KEY_HIDE_CAST_BUTTON)));
+                prefToggle(TwitchSettings.KEY_HIDE_CAST_BUTTON, activity)));
         btnCard.addView(cardDivider(ctx));
         btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_CONTENT_LABEL),
                 TwitchI18n.t(TwitchI18n.OPT_HIDE_CONTENT_LABEL_DESC), TwitchSettings.isHideContentLabelEnabled(),
-                prefToggle(TwitchSettings.KEY_HIDE_CONTENT_LABEL)));
+                prefToggle(TwitchSettings.KEY_HIDE_CONTENT_LABEL, activity)));
         btnCard.addView(cardDivider(ctx));
         btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_PROMOTIONS),
                 TwitchI18n.t(TwitchI18n.OPT_HIDE_PROMOTIONS_DESC), TwitchSettings.isHidePromotionsEnabled(),
-                prefToggle(TwitchSettings.KEY_HIDE_PROMOTIONS)));
+                prefToggle(TwitchSettings.KEY_HIDE_PROMOTIONS, activity)));
         btnCard.addView(cardDivider(ctx));
         btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_BITS),
                 TwitchI18n.t(TwitchI18n.OPT_HIDE_BITS_DESC), TwitchSettings.isHideBitsEnabled(),
-                prefToggle(TwitchSettings.KEY_HIDE_BITS)));
+                prefToggle(TwitchSettings.KEY_HIDE_BITS, activity)));
         btnCard.addView(cardDivider(ctx));
         btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_LEADERBOARDS),
                 TwitchI18n.t(TwitchI18n.OPT_HIDE_LEADERBOARDS_DESC), TwitchSettings.isHideLeaderboardsEnabled(),
-                prefToggle(TwitchSettings.KEY_HIDE_LEADERBOARDS)));
+                prefToggle(TwitchSettings.KEY_HIDE_LEADERBOARDS, activity)));
+        btnCard.addView(cardDivider(ctx));
+        btnCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_EMPTY_BAND),
+                TwitchI18n.t(TwitchI18n.OPT_HIDE_EMPTY_BAND_DESC), TwitchSettings.isHideEmptyChatHeaderBandEnabled(),
+                prefToggle(TwitchSettings.KEY_HIDE_EMPTY_CHAT_HEADER_BAND, activity)));
         body.addView(btnCard);
 
         // 7. Interface & Theme
@@ -392,15 +389,19 @@ public final class TwitchSettingsUi {
         LinearLayout uiCard = cardContainer(ctx);
         uiCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_AMOLED),
                 TwitchI18n.t(TwitchI18n.OPT_AMOLED_DESC), TwitchSettings.isAmoledBlackEnabled(),
-                prefToggle(TwitchSettings.KEY_AMOLED_BLACK)));
+                prefToggle(TwitchSettings.KEY_AMOLED_BLACK, activity)));
         uiCard.addView(cardDivider(ctx));
         uiCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_EXACT_COUNTS),
                 TwitchI18n.t(TwitchI18n.OPT_EXACT_COUNTS_DESC), TwitchSettings.isExactCountsEnabled(),
-                prefToggle(TwitchSettings.KEY_EXACT_COUNTS)));
+                prefToggle(TwitchSettings.KEY_EXACT_COUNTS, activity)));
         uiCard.addView(cardDivider(ctx));
         uiCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_BLOCK_UPDATES),
                 TwitchI18n.t(TwitchI18n.OPT_BLOCK_UPDATES_DESC), TwitchSettings.isBlockUpdatesEnabled(),
-                prefToggle(TwitchSettings.KEY_BLOCK_UPDATES)));
+                prefToggle(TwitchSettings.KEY_BLOCK_UPDATES, activity)));
+        uiCard.addView(cardDivider(ctx));
+        uiCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_HIDE_CREATE_BUTTON),
+                TwitchI18n.t(TwitchI18n.OPT_HIDE_CREATE_BUTTON_DESC), TwitchSettings.isHideCreateButtonEnabled(),
+                prefToggle(TwitchSettings.KEY_HIDE_CREATE_BUTTON, activity)));
         body.addView(uiCard);
 
         // 7. Language
@@ -421,18 +422,15 @@ public final class TwitchSettingsUi {
                 }));
         body.addView(langCard);
 
-        // Footer
+        // Footer (Twitch's settings_section_footer style: 13sp secondary text, no card)
         TextView footer = new TextView(ctx);
         footer.setText(TwitchI18n.t(TwitchI18n.FOOTER_NOTE));
-        footer.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        footer.setTextColor(TEXT_MUTED);
-        footer.setLineSpacing(dp(ctx, 3), 1f);
-        footer.setBackground(pillDrawable(ctx, 0xFF101320, BORDER_SUBTLE, 14));
-        footer.setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 12));
-        LinearLayout.LayoutParams footerLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        footerLp.topMargin = dp(ctx, 18);
-        body.addView(footer, footerLp);
+        footer.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        footer.setTextColor(TEXT_SECONDARY);
+        footer.setLineSpacing(dp(ctx, 2), 1f);
+        footer.setPadding(dp(ctx, 2), dp(ctx, 16), dp(ctx, 2), dp(ctx, 8));
+        body.addView(footer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(
@@ -452,13 +450,95 @@ public final class TwitchSettingsUi {
         }
     }
 
-    private static SwitchListener prefToggle(final String key) {
+    private static SwitchListener prefToggle(final String key, final Activity activity) {
         return new SwitchListener() {
             @Override
             public void onChanged(boolean checked) {
                 TwitchSettings.setEnabled(key, checked);
+                if (TwitchSettings.requiresRestart(key)) {
+                    showRestartRequiredDialog(activity);
+                }
             }
         };
+    }
+
+    /** Shows a Twitch-styled "restart required" dialog with a restart action. */
+    private static void showRestartRequiredDialog(final Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        final Dialog modal = new Dialog(activity);
+        modal.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(pillDrawable(activity, BG_CARD, 0, 8));
+        box.setPadding(dp(activity, 20), dp(activity, 18), dp(activity, 20), dp(activity, 16));
+
+        TextView title = new TextView(activity);
+        title.setText(TwitchI18n.t(TwitchI18n.DIALOG_RESTART_TITLE));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        title.setTypeface(medium());
+        title.setTextColor(TEXT_PRIMARY);
+        box.addView(title);
+
+        TextView message = new TextView(activity);
+        message.setText(TwitchI18n.t(TwitchI18n.DIALOG_RESTART_MESSAGE));
+        message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        message.setTextColor(TEXT_SECONDARY);
+        message.setLineSpacing(dp(activity, 2), 1f);
+        LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        msgLp.topMargin = dp(activity, 10);
+        box.addView(message, msgLp);
+
+        LinearLayout buttons = new LinearLayout(activity);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.END);
+        LinearLayout.LayoutParams btnsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        btnsLp.topMargin = dp(activity, 18);
+
+        TextView laterBtn = new TextView(activity);
+        laterBtn.setText(TwitchI18n.t(TwitchI18n.DIALOG_RESTART_LATER));
+        laterBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        laterBtn.setTypeface(medium());
+        laterBtn.setTextColor(ACCENT_LINK);
+        laterBtn.setPadding(dp(activity, 14), dp(activity, 9), dp(activity, 14), dp(activity, 9));
+        laterBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                modal.dismiss();
+            }
+        });
+        buttons.addView(laterBtn);
+
+        TextView restartBtn = new TextView(activity);
+        restartBtn.setText(TwitchI18n.t(TwitchI18n.DIALOG_RESTART_NOW));
+        restartBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        restartBtn.setTypeface(medium());
+        restartBtn.setTextColor(Color.WHITE);
+        restartBtn.setBackground(pillDrawable(activity, ACCENT_VIOLET, 0, 6));
+        restartBtn.setPadding(dp(activity, 18), dp(activity, 9), dp(activity, 18), dp(activity, 9));
+        LinearLayout.LayoutParams restartLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        restartLp.leftMargin = dp(activity, 8);
+        restartBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                modal.dismiss();
+                TwitchSettings.restartApp(activity);
+            }
+        });
+        buttons.addView(restartBtn, restartLp);
+        box.addView(buttons, btnsLp);
+
+        modal.setContentView(box);
+        Window w = modal.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int width = (int) (activity.getResources().getDisplayMetrics().widthPixels * 0.88f);
+            w.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        modal.show();
     }
 
     private static String labelFor(String[] values, String[] labels, String current) {
@@ -481,17 +561,11 @@ public final class TwitchSettingsUi {
     private static View buildHeroStatusCard(final Context ctx, final StatusViews views) {
         LinearLayout hero = new LinearLayout(ctx);
         hero.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{BG_HERO_START, BG_HERO_END}
-        );
-        bg.setCornerRadius(dp(ctx, 20));
-        bg.setStroke(dp(ctx, 1), BORDER_ACCENT);
-        hero.setBackground(bg);
-        hero.setPadding(dp(ctx, 18), dp(ctx, 16), dp(ctx, 18), dp(ctx, 16));
+        hero.setBackground(pillDrawable(ctx, BG_CARD, 0, 6));
+        hero.setPadding(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 14));
         LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        heroLp.topMargin = dp(ctx, 4);
+        heroLp.topMargin = dp(ctx, 8);
         heroLp.bottomMargin = dp(ctx, 8);
         hero.setLayoutParams(heroLp);
 
@@ -508,18 +582,18 @@ public final class TwitchSettingsUi {
 
         TextView statusText = new TextView(ctx);
         statusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        statusText.setTypeface(Typeface.DEFAULT_BOLD);
-        statusText.setLetterSpacing(0.05f);
+        statusText.setTypeface(medium());
+        statusText.setLetterSpacing(0.06f);
         views.statusBadge = statusText;
         statusRow.addView(statusText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView testBtn = new TextView(ctx);
         testBtn.setText(TwitchI18n.t(TwitchI18n.BTN_TEST_CONNECTION));
-        testBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        testBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        testBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        testBtn.setTypeface(medium());
         testBtn.setTextColor(Color.WHITE);
-        testBtn.setBackground(pillDrawable(ctx, ACCENT_VIOLET, 0xFFAC72FF, 16));
-        testBtn.setPadding(dp(ctx, 12), dp(ctx, 6), dp(ctx, 12), dp(ctx, 6));
+        testBtn.setBackground(pillDrawable(ctx, ACCENT_VIOLET, 0, 6));
+        testBtn.setPadding(dp(ctx, 14), dp(ctx, 7), dp(ctx, 14), dp(ctx, 7));
         testBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -536,8 +610,8 @@ public final class TwitchSettingsUi {
         hero.addView(statusRow);
 
         TextView hostView = new TextView(ctx);
-        hostView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        hostView.setTypeface(Typeface.MONOSPACE);
+        hostView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        hostView.setTypeface(medium());
         hostView.setTextColor(TEXT_PRIMARY);
         hostView.setSingleLine(true);
         hostView.setEllipsize(TextUtils.TruncateAt.END);
@@ -546,7 +620,7 @@ public final class TwitchSettingsUi {
         hero.addView(hostView);
 
         TextView routeDetailView = new TextView(ctx);
-        routeDetailView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        routeDetailView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         routeDetailView.setTextColor(TEXT_SECONDARY);
         routeDetailView.setPadding(0, 0, 0, dp(ctx, 12));
         views.routeDetail = routeDetailView;
@@ -581,19 +655,19 @@ public final class TwitchSettingsUi {
     private static View statTile(Context ctx, String label, String initialValue, TextView[] valueOut) {
         LinearLayout tile = new LinearLayout(ctx);
         tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setBackground(pillDrawable(ctx, 0x550A0C12, 0x44FFFFFF, 12));
-        tile.setPadding(dp(ctx, 12), dp(ctx, 8), dp(ctx, 12), dp(ctx, 8));
+        tile.setBackground(pillDrawable(ctx, BG_CARD_ELEVATED, 0, 6));
+        tile.setPadding(dp(ctx, 12), dp(ctx, 9), dp(ctx, 12), dp(ctx, 9));
 
         TextView l = new TextView(ctx);
         l.setText(label);
-        l.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        l.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         l.setTextColor(TEXT_SECONDARY);
         tile.addView(l);
 
         TextView v = new TextView(ctx);
         v.setText(initialValue);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        v.setTypeface(medium());
         v.setTextColor(TEXT_PRIMARY);
         v.setPadding(0, dp(ctx, 2), 0, 0);
         tile.addView(v);
@@ -782,29 +856,25 @@ public final class TwitchSettingsUi {
     private static View sectionHeader(Context ctx, String title) {
         TextView tv = new TextView(ctx);
         tv.setText(title);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        tv.setTypeface(Typeface.DEFAULT_BOLD);
-        tv.setLetterSpacing(0.1f);
-        tv.setTextColor(0xFFA78BFA);
-        tv.setPadding(dp(ctx, 4), dp(ctx, 16), dp(ctx, 4), dp(ctx, 8));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        tv.setTypeface(medium());
+        tv.setTextColor(TEXT_PRIMARY);
+        tv.setPadding(0, dp(ctx, 16), 0, dp(ctx, 8));
         return tv;
     }
 
     private static LinearLayout cardContainer(Context ctx) {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(pillDrawable(ctx, BG_CARD, BORDER_SUBTLE, 18));
+        card.setBackground(pillDrawable(ctx, BG_CARD, 0, 6));
         return card;
     }
 
     private static View cardDivider(Context ctx) {
         View v = new View(ctx);
         v.setBackgroundColor(DIVIDER);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(ctx, 1)));
-        lp.leftMargin = dp(ctx, 16);
-        lp.rightMargin = dp(ctx, 16);
-        v.setLayoutParams(lp);
+        v.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(ctx, 1))));
         return v;
     }
 
@@ -834,16 +904,17 @@ public final class TwitchSettingsUi {
 
         TextView titleView = new TextView(ctx);
         titleView.setText(title);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        titleView.setTypeface(medium());
         titleView.setTextColor(TEXT_PRIMARY);
         texts.addView(titleView);
 
         if (description != null && !description.isEmpty()) {
             TextView descView = new TextView(ctx);
             descView.setText(description);
-            descView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            descView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             descView.setTextColor(TEXT_SECONDARY);
+            descView.setLineSpacing(dp(ctx, 2), 1f);
             descView.setPadding(0, dp(ctx, 3), dp(ctx, 12), 0);
             texts.addView(descView);
         }
@@ -853,6 +924,7 @@ public final class TwitchSettingsUi {
         final Switch toggle = new Switch(ctx);
         toggle.setChecked(initialValue);
         tintSwitch(toggle);
+        toggle.setPadding(0, 0, 0, 0);
         toggle.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
@@ -890,15 +962,16 @@ public final class TwitchSettingsUi {
 
         TextView titleView = new TextView(ctx);
         titleView.setText(title);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        titleView.setTypeface(medium());
         titleView.setTextColor(TEXT_PRIMARY);
         texts.addView(titleView);
 
         TextView valueView = new TextView(ctx);
         valueView.setText(value);
         valueView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        valueView.setTextColor(0xFFC4B5FD);
+        valueView.setTypeface(medium());
+        valueView.setTextColor(ACCENT_LINK);
         valueView.setPadding(0, dp(ctx, 3), 0, 0);
         valueView.setSingleLine(true);
         valueView.setEllipsize(TextUtils.TruncateAt.END);
@@ -908,8 +981,9 @@ public final class TwitchSettingsUi {
         if (description != null && !description.isEmpty()) {
             TextView descView = new TextView(ctx);
             descView.setText(description);
-            descView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            descView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             descView.setTextColor(TEXT_SECONDARY);
+            descView.setLineSpacing(dp(ctx, 2), 1f);
             descView.setPadding(0, dp(ctx, 3), dp(ctx, 10), 0);
             texts.addView(descView);
         }
@@ -919,7 +993,7 @@ public final class TwitchSettingsUi {
         TextView chevron = new TextView(ctx);
         chevron.setText("›");
         chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        chevron.setTextColor(TEXT_MUTED);
+        chevron.setTextColor(TEXT_SECONDARY);
         chevron.setPadding(dp(ctx, 8), 0, 0, 0);
         row.addView(chevron);
         return row;
@@ -938,15 +1012,15 @@ public final class TwitchSettingsUi {
 
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(pillDrawable(activity, BG_CARD, BORDER_ACCENT, 20));
-        box.setPadding(dp(activity, 18), dp(activity, 16), dp(activity, 18), dp(activity, 14));
+        box.setBackground(pillDrawable(activity, BG_CARD, 0, 8));
+        box.setPadding(dp(activity, 20), dp(activity, 18), dp(activity, 20), dp(activity, 14));
 
         TextView title = new TextView(activity);
         title.setText(titleText);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        title.setTypeface(medium());
         title.setTextColor(TEXT_PRIMARY);
-        title.setPadding(dp(activity, 4), 0, 0, dp(activity, 10));
+        title.setPadding(0, 0, 0, dp(activity, 10));
         box.addView(title);
 
         for (int i = 0; i < values.length; i++) {
@@ -957,22 +1031,22 @@ public final class TwitchSettingsUi {
             LinearLayout item = new LinearLayout(activity);
             item.setOrientation(LinearLayout.HORIZONTAL);
             item.setGravity(Gravity.CENTER_VERTICAL);
-            item.setPadding(dp(activity, 12), dp(activity, 11), dp(activity, 12), dp(activity, 11));
-            if (selected) item.setBackground(pillDrawable(activity, ACCENT_VIOLET_SOFT, BORDER_ACCENT, 12));
+            item.setPadding(dp(activity, 12), dp(activity, 12), dp(activity, 12), dp(activity, 12));
+            if (selected) item.setBackground(pillDrawable(activity, BG_CARD_ELEVATED, 0, 6));
 
             TextView label = new TextView(activity);
             label.setText(lbl);
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            label.setTextColor(selected ? Color.WHITE : TEXT_PRIMARY);
-            label.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            label.setTextColor(selected ? ACCENT_LINK : TEXT_PRIMARY);
+            label.setTypeface(selected ? medium() : Typeface.DEFAULT);
             item.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             if (selected) {
                 TextView check = new TextView(activity);
                 check.setText("✓");
-                check.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-                check.setTypeface(Typeface.DEFAULT_BOLD);
-                check.setTextColor(COLOR_ACTIVE);
+                check.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+                check.setTypeface(medium());
+                check.setTextColor(ACCENT_LINK);
                 item.addView(check);
             }
 
@@ -1002,13 +1076,13 @@ public final class TwitchSettingsUi {
 
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(pillDrawable(activity, BG_CARD, BORDER_ACCENT, 20));
+        box.setBackground(pillDrawable(activity, BG_CARD, 0, 8));
         box.setPadding(dp(activity, 20), dp(activity, 18), dp(activity, 20), dp(activity, 16));
 
         TextView title = new TextView(activity);
         title.setText(TwitchI18n.t(TwitchI18n.DIALOG_SERVER_TITLE));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        title.setTypeface(medium());
         title.setTextColor(TEXT_PRIMARY);
         box.addView(title);
 
@@ -1021,7 +1095,7 @@ public final class TwitchSettingsUi {
         input.setTypeface(Typeface.MONOSPACE);
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        input.setBackground(pillDrawable(activity, BG_CANVAS, BORDER_SUBTLE, 12));
+        input.setBackground(pillDrawable(activity, BG_TOOLBAR, BORDER_SUBTLE, 6));
         input.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
         LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1039,9 +1113,9 @@ public final class TwitchSettingsUi {
         String defaultServer = TwitchSettings.getDefaultServerUrl();
         resetChip.setText(TwitchI18n.t(TwitchI18n.DIALOG_BTN_RESET) + ": "
                 + (defaultServer.isEmpty() ? TwitchI18n.t(TwitchI18n.ROUTE_LOCAL) : defaultServer));
-        resetChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        resetChip.setTextColor(0xFFC4B5FD);
-        resetChip.setBackground(pillDrawable(activity, ACCENT_VIOLET_SOFT, BORDER_ACCENT, 10));
+        resetChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        resetChip.setTextColor(ACCENT_LINK);
+        resetChip.setBackground(pillDrawable(activity, BG_CARD_ELEVATED, 0, 6));
         resetChip.setPadding(dp(activity, 10), dp(activity, 6), dp(activity, 10), dp(activity, 6));
         LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1065,8 +1139,9 @@ public final class TwitchSettingsUi {
         TextView cancelBtn = new TextView(activity);
         cancelBtn.setText(TwitchI18n.t(TwitchI18n.DIALOG_BTN_CANCEL));
         cancelBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        cancelBtn.setTextColor(TEXT_SECONDARY);
-        cancelBtn.setPadding(dp(activity, 14), dp(activity, 8), dp(activity, 14), dp(activity, 8));
+        cancelBtn.setTypeface(medium());
+        cancelBtn.setTextColor(ACCENT_LINK);
+        cancelBtn.setPadding(dp(activity, 14), dp(activity, 9), dp(activity, 14), dp(activity, 9));
         cancelBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -1078,10 +1153,10 @@ public final class TwitchSettingsUi {
         TextView saveBtn = new TextView(activity);
         saveBtn.setText(TwitchI18n.t(TwitchI18n.DIALOG_BTN_SAVE));
         saveBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        saveBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        saveBtn.setTypeface(medium());
         saveBtn.setTextColor(Color.WHITE);
-        saveBtn.setBackground(pillDrawable(activity, ACCENT_VIOLET, 0xFFAC72FF, 12));
-        saveBtn.setPadding(dp(activity, 18), dp(activity, 8), dp(activity, 18), dp(activity, 8));
+        saveBtn.setBackground(pillDrawable(activity, ACCENT_VIOLET, 0, 6));
+        saveBtn.setPadding(dp(activity, 18), dp(activity, 9), dp(activity, 18), dp(activity, 9));
         LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         saveLp.leftMargin = dp(activity, 8);
@@ -1118,15 +1193,15 @@ public final class TwitchSettingsUi {
 
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(pillDrawable(activity, BG_CARD, BORDER_ACCENT, 20));
-        box.setPadding(dp(activity, 18), dp(activity, 16), dp(activity, 18), dp(activity, 14));
+        box.setBackground(pillDrawable(activity, BG_CARD, 0, 8));
+        box.setPadding(dp(activity, 20), dp(activity, 18), dp(activity, 20), dp(activity, 14));
 
         TextView title = new TextView(activity);
         title.setText(TwitchI18n.t(TwitchI18n.DIALOG_LANG_TITLE));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        title.setTypeface(medium());
         title.setTextColor(TEXT_PRIMARY);
-        title.setPadding(dp(activity, 4), 0, 0, dp(activity, 10));
+        title.setPadding(0, 0, 0, dp(activity, 10));
         box.addView(title);
 
         ScrollView scroller = new ScrollView(activity);
@@ -1141,22 +1216,22 @@ public final class TwitchSettingsUi {
             LinearLayout item = new LinearLayout(activity);
             item.setOrientation(LinearLayout.HORIZONTAL);
             item.setGravity(Gravity.CENTER_VERTICAL);
-            item.setPadding(dp(activity, 12), dp(activity, 11), dp(activity, 12), dp(activity, 11));
-            if (selected) item.setBackground(pillDrawable(activity, ACCENT_VIOLET_SOFT, BORDER_ACCENT, 12));
+            item.setPadding(dp(activity, 12), dp(activity, 12), dp(activity, 12), dp(activity, 12));
+            if (selected) item.setBackground(pillDrawable(activity, BG_CARD_ELEVATED, 0, 6));
 
             TextView label = new TextView(activity);
             label.setText(TwitchI18n.nativeNameFor(code));
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            label.setTextColor(selected ? Color.WHITE : TEXT_PRIMARY);
-            label.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            label.setTextColor(selected ? ACCENT_LINK : TEXT_PRIMARY);
+            label.setTypeface(selected ? medium() : Typeface.DEFAULT);
             item.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             if (selected) {
                 TextView check = new TextView(activity);
                 check.setText("✓");
-                check.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-                check.setTypeface(Typeface.DEFAULT_BOLD);
-                check.setTextColor(COLOR_ACTIVE);
+                check.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+                check.setTypeface(medium());
+                check.setTextColor(ACCENT_LINK);
                 item.addView(check);
             }
 
@@ -1190,10 +1265,15 @@ public final class TwitchSettingsUi {
                     new int[]{android.R.attr.state_checked},
                     new int[]{}
             };
-            toggle.setThumbTintList(new ColorStateList(states, new int[]{ACCENT_VIOLET, 0xFFCBD5E1}));
-            toggle.setTrackTintList(new ColorStateList(states, new int[]{0x779146FF, 0xFF333B57}));
+            // Twitch's SettingsSwitch: active thumb is purple_11 (#BF94FF), inactive is text_alt_2 (#ADADB8).
+            toggle.setThumbTintList(new ColorStateList(states, new int[]{ACCENT_SWITCH, TEXT_SECONDARY}));
+            toggle.setTrackTintList(new ColorStateList(states, new int[]{0x66BF94FF, 0xFF3B3B44}));
         } catch (Throwable ignored) {
         }
+    }
+
+    private static Typeface medium() {
+        return Typeface.create("sans-serif-medium", Typeface.NORMAL);
     }
 
     private static GradientDrawable pillDrawable(Context ctx, int fillColor, int strokeColor, int radiusDp) {

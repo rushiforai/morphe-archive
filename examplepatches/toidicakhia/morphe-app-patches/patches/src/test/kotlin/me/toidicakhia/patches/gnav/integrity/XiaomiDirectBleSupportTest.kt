@@ -346,11 +346,44 @@ class XiaomiDirectBleSupportTest {
     }
 
     @Test
-    fun `patchXiaomiDirectBleTransport fails fast when no local register below 16 is free`() {
+    fun `patchXiaomiDirectBleTransport reuses a dead local when all locals are touched before broker`() {
         val symbols = testSymbols()
         // registerCount = 13 -> localRegLimit = 12 (v0..v11), all touched before "broker:".
         val method = buildTransportFactoryMethod(registerCount = 13, touchedBeforeBroker = 0..11,
             symbols = symbols, xmsType = "Lx/XmsTr;")
+
+        assertTrue(patchXiaomiDirectBleTransport(method, symbols))
+
+        val insns = method.implementation!!.instructions
+        val addrReg = insertedAddrReg(insns)
+        assertTrue(addrReg in 0 until 12)
+        assertTrue(addrReg !in setOf(0, 1, 3, 5))
+        assertEquals(addrReg, lookupProfileReg(insns, symbols))
+    }
+
+    @Test
+    fun `patchXiaomiDirectBleTransport skips a dead local that the fallback path overwrites before lookup`() {
+        val symbols = testSymbols()
+        // v2 is dead at the insertion point but the MOVE_RESULT overwrites it before the switch arm,
+        // mirroring G Navigation 3.2 where the enum ordinal arrives in the lowest dead register.
+        val method = buildTransportFactoryMethod(registerCount = 13, touchedBeforeBroker = 0..11,
+            symbols = symbols, xmsType = "Lx/XmsTr;", clobberAfterDeviceId = 2)
+
+        assertTrue(patchXiaomiDirectBleTransport(method, symbols))
+
+        val insns = method.implementation!!.instructions
+        val addrReg = insertedAddrReg(insns)
+        assertTrue(addrReg in 0 until 12)
+        assertTrue(addrReg != 2)
+        assertTrue(addrReg !in setOf(0, 1, 3, 5))
+        assertEquals(addrReg, lookupProfileReg(insns, symbols))
+    }
+
+    @Test
+    fun `patchXiaomiDirectBleTransport fails fast when every local is live at the insertion point`() {
+        val symbols = testSymbols()
+        val method = buildTransportFactoryMethod(registerCount = 13, touchedBeforeBroker = 0..11,
+            symbols = symbols, xmsType = "Lx/XmsTr;", readLocalsAfterDeviceId = true)
 
         assertFailsWith<PatchException> {
             patchXiaomiDirectBleTransport(method, symbols)
@@ -1907,7 +1940,8 @@ class XiaomiDirectBleSupportTest {
     }
 
     private fun buildTransportFactoryMethod(registerCount: Int, touchedBeforeBroker: IntRange,
-        symbols: XiaomiDirectBleSymbols, xmsType: String): MutableMethod {
+        symbols: XiaomiDirectBleSymbols, xmsType: String, readLocalsAfterDeviceId: Boolean = false,
+        clobberAfterDeviceId: Int? = null): MutableMethod {
         val insns = mutableListOf<Instruction>()
         val paramReg = registerCount - 1
         insns.add(ImmutableInstruction32x(Opcode.MOVE_OBJECT_16, 0, paramReg))
@@ -1924,6 +1958,14 @@ class XiaomiDirectBleSupportTest {
                 ImmutableFieldReference(symbols.settingsStateType, symbols.settingsDeviceIdFieldName, "Ljava/lang/String;"),
             ),
         )
+        if (clobberAfterDeviceId != null) {
+            insns.add(ImmutableInstruction11x(Opcode.MOVE_RESULT, clobberAfterDeviceId))
+        }
+        if (readLocalsAfterDeviceId) {
+            for (reg in 0 until registerCount - 1) {
+                insns.add(ImmutableInstruction12x(Opcode.MOVE, 0, reg))
+            }
+        }
         val switchIdx = insns.size
         insns.add(ImmutableInstruction31t(Opcode.PACKED_SWITCH, 4, 0)) // patched below once offsets are known
 
@@ -1995,5 +2037,31 @@ class XiaomiDirectBleSupportTest {
                 ImmutableMethodImplementation(registerCount, insns, emptyList(), emptyList()),
             ),
         )
+    }
+
+    private fun insertedAddrReg(insns: List<Instruction>): Int {
+        val didIdx = insns.indexOfFirst { insn ->
+            insn.opcode == Opcode.IGET_OBJECT &&
+                ((insn as ReferenceInstruction).reference as FieldReference).name == "didField"
+        }
+        assertTrue(didIdx >= 1)
+        val addrLoad = insns[didIdx - 1]
+        assertEquals(Opcode.IGET_OBJECT, addrLoad.opcode)
+        val field = (addrLoad as ReferenceInstruction).reference as FieldReference
+        assertEquals("macField", field.name)
+        return (addrLoad as TwoRegisterInstruction).registerA
+    }
+
+    private fun lookupProfileReg(insns: List<Instruction>, symbols: XiaomiDirectBleSymbols): Int {
+        val storeIdx = insns.indexOfFirst { insn ->
+            insn.opcode == Opcode.NEW_INSTANCE &&
+                ((insn as ReferenceInstruction).reference as TypeReference).type == symbols.pairingStoreType
+        }
+        assertTrue(storeIdx >= 0)
+        val lookup = insns[storeIdx + 2] as FiveRegisterInstruction
+        val lookupRef = (lookup as ReferenceInstruction).reference as MethodReference
+        assertEquals(symbols.pairingStoreType, lookupRef.definingClass)
+        assertEquals(symbols.lookupProfileMethodName, lookupRef.name)
+        return lookup.registerD
     }
 }

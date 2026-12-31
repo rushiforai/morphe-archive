@@ -12,8 +12,10 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.PathInterpolator;
 
+import io.github.sabopura.violatv.playback.Tools;
+
 /**
- * One of Clear Stage's buttons, drawn in code: a face with the message box's corners (Nocturne's 14) inset in a touch area
+ * One of Clear Stage's buttons, drawn in code: a face with the message box's corners inset in a touch area
  * of 48dp or more, a line icon, and, for the larger kinds, its name (and in the sheet what it is set to, in up to two
  * lines, and whether it is pinned: on one line "1080p60 (source)" was cut to "1080p60 (s…", Q8-9). A press shrinks the face to 0.97 in 120 ms and answers with a short tick; nothing else moves.
  */
@@ -56,15 +58,15 @@ final class StageButton extends View {
         pin.setCallback(this);
         face.setColor(colors.face);
         name.setColor(colors.text);
-        name.setTypeface(colors.semibold);
+        name.setTypeface(CustomFonts.displayFace(colors.semibold));
         name.setTextAlign(Paint.Align.CENTER);
         // The words grow with Android's font size as Twitch's own labels do, up to 1.2 times so they stay inside the
-        // face, which keeps its size. A name too long for the face at that size is drawn smaller, down to its size at
+        // face. A name too long for the face at that size is drawn smaller, down to its size at
         // 100% ("再読み込み" was cut to "再読み…" at 130%, Q8-9), and only then cut with an ellipsis; TalkBack reads it whole.
         float type = Math.max(density, Math.min(1.2f * density, context.getResources().getDisplayMetrics().scaledDensity));
         name.setTextSize((kind == CARD ? 14 : 11.5f) * type);
         state.setColor(colors.text2);
-        state.setTypeface(colors.regular);
+        state.setTypeface(CustomFonts.displayFace(colors.regular));
         state.setTextAlign(Paint.Align.CENTER);
         state.setTextSize(12.5f * type);
         setClickable(true);
@@ -75,6 +77,7 @@ final class StageButton extends View {
     boolean show(String tool, String title, String detail, boolean active, Boolean pinned) {
         boolean changed = icon.set(tool, active) | !tool.equals(this.tool) | !title.equals(this.title)
                 | !TextUtils.equals(detail, this.detail) | !java.util.Objects.equals(pinned, this.pinned);
+        if (kind == CARD) setSelected(active);
         this.tool = tool;
         this.title = title;
         this.detail = detail;
@@ -88,6 +91,10 @@ final class StageButton extends View {
             invalidate();
         }
         return changed;
+    }
+
+    void refreshDetail(String value) {
+        show(tool, title, value, false, pinned);
     }
 
     String tool() {
@@ -154,9 +161,24 @@ final class StageButton extends View {
         float scale = 1 - 0.03f * press;
         canvas.scale(scale, scale, width / 2, height / 2);
         box.set(inset, inset, width - inset, height - inset);
-        face.setColor(StageColors.mix(StreamTint.face(colors.face), colors.text, 0.08f * press));
-        canvas.drawRoundRect(box, colors.corner, colors.corner, face);
-        float size = 24 * density;
+        int base = StreamTint.face(colors.face);
+        boolean thumb = kind == THUMB && Nocturne.on();
+        float radius = thumb ? height / 2 : colors.corner;
+        if (kind == CARD) {
+            base = isSelected() ? StageColors.mix(colors.sheet, colors.accent, .20f)
+                    : Nocturne.on() ? base : StageColors.mix(base, colors.text, .055f);
+            radius = 16 * density;
+        }
+        face.setColor(StageColors.mix(base, colors.text, 0.08f * press));
+        canvas.drawRoundRect(box, radius, radius, face);
+        if (thumb || (kind == CARD && Nocturne.on())) {
+            face.setStyle(Paint.Style.STROKE);
+            face.setStrokeWidth(density);
+            face.setColor(StageColors.mix(base, colors.text, .16f));
+            canvas.drawRoundRect(box, radius, radius, face);
+            face.setStyle(Paint.Style.FILL);
+        }
+        float size = (thumb ? 21 : 24) * density;
         if (kind == THUMB) {
             place(width / 2, height / 2, size);
         } else if (kind == TILE) {
@@ -167,10 +189,21 @@ final class StageButton extends View {
             float stateSize = state.getTextSize();
             String[] details = detail == null ? new String[0] : fitDetail(detail, state, room(), 12.5f * density);
             float lines = name.getTextSize() * 1.3f + details.length * state.getTextSize() * 1.35f;
-            float top = box.top + (box.height() - size - 8 * density - lines) / 2;
+            float gap = 8 * density;
+            if (name.getTypeface() != colors.semibold) {
+                // User fonts can have taller ascenders than Twitch's. Centre the complete
+                // block using its actual baselines, including two-line quality labels.
+                lines = name.descent() - name.ascent();
+                if (details.length > 0) lines += 2 * density + state.descent() - state.ascent()
+                        + (details.length - 1) * state.getTextSize() * 1.35f;
+                gap = Math.max(2 * density, Math.min(gap, box.height() - size - lines - 9 * density));
+            }
+            float top = box.top + (box.height() - size - gap - lines) / 2;
             place(width / 2, top + size / 2, size);
-            float baseline = top + size + 8 * density - name.ascent();
-            drawName(canvas, title, name, baseline);
+            float baseline = top + size + gap - name.ascent();
+            String label = Tools.RELOAD.equals(tool) && name.measureText(title) > room()
+                    ? colors.text("Reload", "再読込") : title;
+            drawName(canvas, label, name, baseline);
             float line = baseline + name.descent() + 2 * density - state.ascent();
             for (String part : details) {
                 drawName(canvas, part, state, line);
@@ -197,7 +230,9 @@ final class StageButton extends View {
         float smallest = (paint == name ? (kind == CARD ? 14 : 11.5f) : 12.5f) * density;
         float wide = paint.measureText(text);
         if (wide > room() && size > smallest) paint.setTextSize(Math.max(smallest, size * room() / wide));
-        canvas.drawText(TextUtils.ellipsize(text, paint, room(), TextUtils.TruncateAt.END).toString(), getWidth() / 2f, baseline, paint);
+        // Leave room for rounding after the name is scaled to fit, before dropping letters.
+        float limit = room() + (kind == CARD && paint == name ? 4 * density : 0);
+        canvas.drawText(TextUtils.ellipsize(text, paint, limit, TextUtils.TruncateAt.END).toString(), getWidth() / 2f, baseline, paint);
         paint.setTextSize(size);
     }
 

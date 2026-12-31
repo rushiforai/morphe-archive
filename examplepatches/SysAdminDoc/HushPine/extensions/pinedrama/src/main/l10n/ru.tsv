@@ -2239,3 +2239,104 @@ Makes PineDrama's whole interface smaller, text and buttons alike, so more fits 
 TikTok can see the switches with a red !, so leave those off if you'd rather play it safe.	TikTok видит переключатели с красным !, так что, если не хотите рисковать, не включайте их.
 # context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
 See them	Показать
+
+Hide TikTok's sticker sets	Скрыть наборы стикеров TikTok
+TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.	Собственные наборы стикеров TikTok больше не показываются в панели стикеров в комментариях и чатах, как те, что он добавляет вам сам, так и наборы из магазина стикеров. Наборы, которые вы создали, остаются.
+
+Hide the hashtag page button	Скрывать кнопку на странице хештега
+Hide the button at the bottom of a hashtag page that opens the camera to post a video with that hashtag.	Скрывать кнопку внизу страницы хештега, которая открывает камеру, чтобы опубликовать видео с этим хештегом.
+
+Hide search words in captions	Скрывать слова для поиска в подписях
+PineDrama puts a dotted line under some words in a caption, and tapping one opens a search. With this on they're plain text, and a tap on them does what it does on the rest of the caption.	PineDrama ставит под некоторыми словами подписи точечную линию, и нажатие на такое слово открывает поиск. С этой настройкой это обычный текст, и нажатие на него работает так же, как на остальной подписи.
+Hide hashtags in captions	Скрывать хештеги в подписях
+Leave the hashtags out of captions, on videos and photo posts. The rest of the text stays, and a caption with nothing but hashtags takes no room.	Убирать хештеги из подписей к видео и фотопубликациям. Остальной текст остаётся, а подпись из одних хештегов не занимает места.
+Hide See translation under captions	Скрывать «Посмотреть перевод» под подписями
+Hide the See translation link under captions, on videos and photo posts, and the Translating and See original texts that take its place. A caption PineDrama translates by itself still shows translated.	Скрывать ссылку «Посмотреть перевод» под подписями к видео и фотопубликациям, а также надписи «Перевод» и «Показать оригинал», которые её заменяют. Подпись, которую PineDrama переводит сам, по-прежнему показывается в переводе.
+
+Split the Activity page	Разделить страницу активности
+Show your newest comments at the top of the Activity page and likes below, each scrolling on its own. The bar between them swaps the two lists or hides the lower one until you bring it back. Picking another list from Activity still shows just that list. Applies the next time the page opens.	Показывает новые комментарии вверху страницы активности, а лайки под ними, и каждый список прокручивается отдельно. Панель между ними меняет списки местами или скрывает нижний, пока вы не вернёте его. Если выбрать другой список в разделе «Активность», будет показан только он. Применяется при следующем открытии страницы.
+Swap lists	Поменять списки местами
+Likes	Лайки
+Hide comments	Скрыть комментарии
+Hide likes	Скрыть лайки
+Show comments	Показать комментарии
+Show likes	Показать лайки
+
+Smaller text sizes	Уменьшенные размеры текста
+Adds three stops below the smallest size on PineDrama's own Text size slider, in Settings and privacy > Accessibility. Pick one there, then restart PineDrama.	Добавляет три деления ниже самого маленького размера на собственный ползунок PineDrama Размер текста в разделе Настройки и конфиденциальность > Универсальный доступ. Выберите там одно из них и перезапустите PineDrama.
+Some episodes didn't load. Try again.	Некоторые серии не загрузились. Повторите.
+Translate	Перевести
+Show original	Показать оригинал
+Translating…	Перевод…
+Couldn't translate this message. Try again.	Сообщение не переведено. Повторите.
+PineDrama has no translation for this comment.	В PineDrama нет перевода для этого комментария.
+Comment translation languages	Языки перевода комментариев
+Enter codes like es, en. Tap Translate under a comment or reply to see each language. Leave blank to turn it off.	Введите коды языков, например es, en. Нажмите «Перевести» под комментарием или ответом, чтобы увидеть перевод на каждом языке. Оставьте поле пустым для отключения.
+Group likes per comment	Группировать лайки по комментариям
+Show one row for each comment or video people liked, with everyone who liked it counted, instead of a new row for every few likes. Applies the next time the Likes list loads.	Показывает одну строку для каждого комментария или видео, которое понравилось людям, и учитывает всех, кто поставил лайк, вместо новой строки на каждые несколько лайков. Применяется при следующей загрузке списка лайков.
+Show Translate on paused videos	Показывать «Перевести» на видео на паузе
+The picture couldn't be read. Try again.	Не удалось прочитать картинку. Повторите.
+No app here reads pictures. Install the Google app.	Нет приложения для картинок. Установите Google.
+Add a Translate button beside the play icon while a video is paused. The picture opens in Google Translate or Google Lens, so it goes to Google.	Добавляет кнопку «Перевести» рядом со значком воспроизведения, пока видео на паузе. Картинка открывается в Google Переводчике или Google Объективе, то есть попадает в Google.
+Sign in to PineDrama first	Сначала войдите в PineDrama
+A removal is already running	Удаление уже идёт
+Stop	Стоп
+Removing reposts in %1$d	Удаление репостов через %1$d
+Removing notifications in %1$d	Удаление уведомлений через %1$d
+Removing Favorites in %1$d	Удаление из Избранного через %1$d
+Removing all reposts in %1$d	Удаление всех репостов через %1$d
+Removing all notifications in %1$d	Удаление всех уведомлений через %1$d
+Clearing Favorites in %1$d	Очистка Избранного через %1$d
+Reposts removed: %1$d	Удалено репостов: %1$d
+Notifications removed: %1$d	Удалено уведомлений: %1$d
+Favorites removed: %1$d	Убрано из Избранного: %1$d
+Removed: %1$s	Удалено: %1$s
+Skipped %1$s: %2$s	Пропущено %1$s: %2$s
+PineDrama refused it (code %1$d)	PineDrama отказал (код %1$d)
+PineDrama refused it	PineDrama отказал
+Left %1$s: no date	Оставлено %1$s: без даты
+Done. %1$d removed, %2$d skipped.	Готово. Удалено: %1$d, пропущено: %2$d.
+Stopped. %1$d removed, %2$d skipped.	Остановлено. Удалено: %1$d, пропущено: %2$d.
+PineDrama refused. %1$d removed, %2$d skipped.	PineDrama отказал. Удалено: %1$d, пропущено: %2$d.
+Network error. %1$d removed, %2$d skipped.	Ошибка сети. Удалено: %1$d, пропущено: %2$d.
+Not available on this PineDrama version	Недоступно в этой версии PineDrama
+Skipped one with no date	Пропущен один элемент без даты
+Skipped %1$s with no date	Пропущено %1$s элемента без даты
+Skipped %1$s with no date|one	Пропущен %1$s элемент без даты
+Skipped %1$s with no date|few	Пропущено %1$s элемента без даты
+Skipped %1$s with no date|many	Пропущено %1$s элементов без даты
+Nothing to remove	Нечего удалять
+Done. %1$d removed.	Готово. Удалено: %1$d.
+Stopped. %1$d removed.	Остановлено. Удалено: %1$d.
+PineDrama refused. %1$d removed.	PineDrama отказал. Удалено: %1$d.
+Network error. %1$d removed.	Ошибка сети. Удалено: %1$d.
+Cancelled	Отменено
+Paused while PineDrama wasn't on screen	Приостановлено, пока PineDrama не был на экране
+PineDrama's answer: %1$s	Ответ PineDrama: %1$s
+It keeps going if you close this box, and pauses while PineDrama isn't on screen.	Продолжается, если закрыть это окно, и приостанавливается, пока PineDrama не на экране.
+Remove all reposts	Удалить все репосты
+Remove all notifications	Удалить все уведомления
+Clear Favorites	Очистить Избранное
+Checked: %1$d	Проверено: %1$d
+Older than %1$s	Старше %1$s
+Newer than %1$s	Новее %1$s
+From %1$s to %2$s	С %1$s по %2$s
+Everything	Всё
+Only videos posted before %1$s	Только видео, опубликованные до %1$s
+Only ones older than %1$s	Только старше %1$s
+Only videos posted after %1$s	Только видео, опубликованные после %1$s
+Only ones newer than %1$s	Только новее %1$s
+Only videos posted %1$s to %2$s	Только видео, опубликованные с %1$s по %2$s
+Only ones from %1$s to %2$s	Только с %1$s по %2$s
+Removes every repost from your account one after another.	Удаляет все репосты с аккаунта по одному.
+Deletes every notification on your Activity page one after another.	Удаляет все уведомления со страницы «Активность» по очереди.
+Removes every video from Favorites one after another. A date range goes by the video's post date.	Убирает все видео из Избранного по очереди. Период считается по дате публикации видео.
+Older than a date	Старше даты
+Newer than a date	Новее даты
+Between two dates	Между двумя датами
+Date range	Период
+Pick a day	Выберите день
+Pick the first day	Выберите первый день
+Pick the last day	Выберите последний день
+Clean up your account	Очистка аккаунта
+Reposts and notifications go by when they were made. Favorites go by the video's post date, since PineDrama doesn't say when you saved one.	Репосты и уведомления считаются по времени их появления. Избранное считается по дате публикации видео, потому что PineDrama не сообщает, когда вы сохранили видео.

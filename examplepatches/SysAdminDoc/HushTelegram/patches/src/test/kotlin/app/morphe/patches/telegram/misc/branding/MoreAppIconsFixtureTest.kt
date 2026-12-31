@@ -8,7 +8,11 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.InternalApi
+import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.ResourcePatchContext
+import app.morphe.patcher.resource.ResourceMode
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.maps.ANDROID_NAMESPACE
@@ -17,10 +21,13 @@ import app.morphe.util.namedRegisters
 import app.morphe.util.names.TelegramNames
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -89,9 +96,13 @@ class MoreAppIconsFixtureTest {
                     assertEquals(name, APP_ICONS_HOOK, added[2].raw())
                     assertEquals("$name: the list, then the colors", listOf(0, 1), added[2].namedRegisters())
                     val table = TelegramNames.of(context)
+                    val handed = added[1].raw()!!.split(";").map { part -> part.split(":").let { (key, id) -> key to id.toInt() } }
                     assertEquals("$name: every color with Telegram's own name for it",
                         AddedIcon.entries.map { it.color to "Lorg/telegram/messenger/R\$string;->${it.telegramName}:I" },
-                        added[1].raw()!!.split(";").map { part -> part.split(":").let { (color, id) -> color to table.resourceField(id.toInt()) } })
+                        handed.take(AddedIcon.entries.size).map { (color, id) -> color to table.resourceField(id) })
+                    assertEquals("$name: then each plane with the number the extension names it by",
+                        listOf("PlaneNavy" to -1, "PlaneSilver" to -2, "PlaneCrimson" to -3, "PlaneForest" to -4,
+                            "PlaneEmber" to -5, "PlaneMocha" to -6), handed.drop(AddedIcon.entries.size))
                 } else {
                     assertEquals("$name: ${method.name}", before.controlBody().map { it.text() }, after)
                 }
@@ -133,6 +144,116 @@ class MoreAppIconsFixtureTest {
         }
     }
 
+    /**
+     * The plane icons' names (#188): the picker and the note after a pick both read an icon's name
+     * straight into one LocaleController lookup, and that lookup asks the extension first for any
+     * negative number, which no string of Telegram's has.
+     */
+    @Test
+    fun `every place Telegram shows an icon's name asks one lookup, which hands the extension the plane icons`() {
+        val title = ExtensionDex.classes().single { it.type == APP_ICONS }.methods.single { it.name == "title" }
+        assertEquals(APP_ICONS_TITLE, "${title.definingClass}->${title.name}(${title.parameterTypes.joinToString("")})${title.returnType}")
+        assertTrue("the lookup can call it", AccessFlags.STATIC.isSet(title.accessFlags) && AccessFlags.PUBLIC.isSet(title.accessFlags))
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val list = hosts(build)
+            val field = PatchContexts.of(ExtensionDex.classes() + list).resolveIconList().title
+            val locale = checkNotNull(TelegramNames.forVersionCode(build.nameWithoutExtension.substringAfterLast('-'))) { name }
+                .type("Lorg/telegram/messenger/LocaleController;")
+            val readers = FixtureDex.classesWhere(build, { true }) { method ->
+                method.definingClass == locale || method.controlBody().any { it.opcode == Opcode.IGET && it.raw() == field }
+            }.filter { it.type != list.single().type }
+            assertEquals("$name: the picker's rows and the note after a pick", 2, readers.count { it.type != locale })
+            val context = PatchContexts.of(ExtensionDex.classes() + list + readers)
+            val lookup = context.resolveIconTitles(context.resolveIconList())
+            assertEquals("$name: LocaleController's own", locale, lookup.definingClass)
+            assertEquals(name, listOf("I", "Ljava/lang/String;"), lookup.parameterTypes.map { it.toString() })
+            val stock = lookup.controlBody().map { it.text() }
+
+            nameOwnIcons(lookup)
+            val body = lookup.controlBody()
+            assertEquals(name, listOf(Opcode.IF_GEZ, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT, Opcode.NOP),
+                body.take(5).map { it.opcode })
+            val id = lookup.implementation!!.registerCount - 2
+            assertEquals("$name: only a negative number goes to the extension", listOf(id), body[0].namedRegisters())
+            assertEquals("$name: Telegram's own strings go on to its lookup", 4,
+                (body[0] as BuilderOffsetInstruction).target.location.index)
+            assertEquals("$name: the number and the key", listOf(id, id + 1), body[1].namedRegisters())
+            assertEquals(name, APP_ICONS_TITLE, body[1].raw())
+            assertEquals(name, listOf(id + 1), body[2].namedRegisters())
+            assertEquals(name, listOf(id + 1), body[3].namedRegisters())
+            assertEquals("$name: and the lookup is Telegram's after that", stock, body.drop(5).map { it.text() })
+        }
+    }
+
+    /**
+     * The plane is Telegram's own picture (#188): the one Telegram's Nox draws over its dark color, on
+     * Plus Messenger too, where the default icon is Plus's own. The themed shape is Telegram's as well.
+     */
+    @Test
+    fun `the plane icons draw the plane Telegram's own Nox draws, on every declared build`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val start = hosts(build).single().methods.single { it.name == "<clinit>" }.controlBody()
+            // Each icon is made by one call, its parts loaded into the registers it hands the constructor.
+            val made = start.indices.filter { start[it].opcode == Opcode.INVOKE_DIRECT_RANGE }.mapNotNull { at ->
+                val first = (start[at] as RegisterRangeInstruction).startRegister
+                fun loaded(register: Int) = start.subList(0, at).lastOrNull { register in it.namedRegisters() }
+                val entry = ((loaded(first + 3) as? ReferenceInstruction)?.reference as? StringReference)?.string
+                val foreground = (loaded(first + 5) as? NarrowLiteralInstruction)?.narrowLiteral
+                if (entry == null || foreground == null) null else entry to foreground
+            }.toMap()
+            val nox = checkNotNull(made["NoxIcon"]) { "$name: $made" }
+            ApkModule.loadApkFile(build).use { module ->
+                val table = module.tableBlock
+                val plane = telegramPlane(module.androidManifest.packageName)
+                assertEquals("$name: $plane", nox, checkNotNull(table.getResource(table.pickOne(), "mipmap", plane)) { "$name: no $plane" }.resourceId)
+                assertTrue("$name: the themed shape", table.getResource(table.pickOne(), "drawable", THEMED_PLANE) != null)
+            }
+        }
+    }
+
+    /**
+     * The whole resource side on the telegram.org build, whose resource files carry short random
+     * names: the pictures go in, Morphe finds Telegram's plane by name, and the app builds again with
+     * each plane icon drawing Telegram's own picture and themed shape.
+     */
+    @OptIn(InternalApi::class)
+    @Test
+    fun `the telegram org build gets the plane icons and builds again`() {
+        val build = Fixtures.declaredBuilds().first { it.name.startsWith("telegram-web-") }
+        val work = temporary.newFolder()
+        val config = PatcherConfig(apkFile = build, temporaryFilesPath = File(work, "patcher"))
+        val context = ResourcePatchContext::class.java.getConstructor(PatcherConfig::class.java).newInstance(config)
+        fun call(on: Any, name: String, vararg mode: ResourceMode) =
+            on.javaClass.getMethod("$name\$morphe_patcher", *mode.map { it.javaClass }.toTypedArray()).invoke(on, *mode)
+        call(config, "initializeTemporaryFilesDirectories")
+        call(config, "setResourceMode", ResourceMode.FULL)
+        call(context, "decodeResources", ResourceMode.FULL)
+        context.use {
+            moreAppIconsResourcePatch.execute(context)
+            requested = true
+            moreAppIconsResourcePatch.finalize(context)
+            val resources = checkNotNull(context.get()?.resourcesApk) { "no resources came out" }
+            ApkModule.loadApkFile(resources).use { module ->
+                val table = module.tableBlock
+                for (icon in PlaneIcon.entries) {
+                    val adaptive = checkNotNull(table.getResource(table.pickOne(), "drawable", icon.picture)) { "no ${icon.picture}" }
+                        .asSequence().filterNot { it.isNull }.single { it.resConfig.qualifiers.startsWith("-v26") }.resValue.dataAsString
+                    val root = module.xml(adaptive).documentElement
+                    val layers = (0 until root.childNodes.length).map { root.childNodes.item(it) }.filterIsInstance<Element>()
+                        .associate { it.tagName to it.getAttribute("android:drawable").substringAfter('@').substringAfter(':') }
+                    assertEquals(icon.color, mapOf("background" to "drawable/${icon.picture}_background",
+                        "foreground" to "mipmap/icon_foreground_sa", "monochrome" to "drawable/$THEMED_PLANE"), layers)
+                }
+                val xml = StringWriter()
+                module.androidManifest.serialize(XmlPullParserFactory.newInstance().newSerializer().apply { setOutput(xml) })
+                val entries = aliases(document(xml.toString())).map { it.getAttribute("android:name") }
+                assertTrue(entries.toString(), entries.containsAll(LISTED_ICONS.map { it.entry }))
+            }
+        }
+    }
+
     @Test
     fun `every declared build's manifest gains a switched off entry for each icon and nothing else changes`() = withAndroidResourceXmlFactory {
         for (build in Fixtures.declaredBuilds()) {
@@ -141,9 +262,10 @@ class MoreAppIconsFixtureTest {
             val stock = document(xml)
             val result = document(xml).also { it.addIconEntries() }
             val default = resolveLaunchers(stock).second
-            val added = aliases(result).filter { entry -> AddedIcon.entries.any { it.entry == entry.getAttribute("android:name") } }
-            assertEquals(name, AddedIcon.entries.map { it.entry }, added.map { it.getAttribute("android:name") })
-            for ((icon, entry) in AddedIcon.entries.zip(added)) {
+            val added = aliases(result).filter { entry -> LISTED_ICONS.any { it.entry == entry.getAttribute("android:name") } }
+            assertEquals(name, LISTED_ICONS.map { it.entry }, added.map { it.getAttribute("android:name") })
+            assertEquals(name, 16, added.size)
+            for ((icon, entry) in LISTED_ICONS.zip(added)) {
                 assertEquals("$name: off until it's picked", "false", entry.getAttribute("android:enabled"))
                 assertEquals("@drawable/${icon.picture}", entry.getAttribute("android:icon"))
                 assertEquals("@drawable/${icon.picture}", entry.getAttribute("android:roundIcon"))
@@ -162,9 +284,10 @@ class MoreAppIconsFixtureTest {
         showIcon(manifest, "Hush")
         manifest.addIconEntries()
         val entry = aliases(manifest).last()
-        assertEquals(AddedIcon.entries.last().entry, entry.getAttribute("android:name"))
+        assertEquals(PlaneIcon.MOCHA.entry, entry.getAttribute("android:name"))
+        assertEquals("org.telegram.messenger.HushPlaneMochaIcon", entry.getAttribute("android:name"))
         assertFalse(entry.hasAttribute("android:label"))
-        assertEquals("@drawable/hush_icon_black", entry.getAttribute("android:icon"))
+        assertEquals("@drawable/hush_icon_planemocha", entry.getAttribute("android:icon"))
         assertEquals("the default entry stays on", "true", resolveLaunchers(manifest).second.getAttribute("android:enabled"))
     }
 
@@ -174,13 +297,15 @@ class MoreAppIconsFixtureTest {
         val before = state(taken.documentElement)
         refuses("already has ${AddedIcon.GREEN.entry}") { taken.addIconEntries() }
         assertEquals(before, state(taken.documentElement))
+        val plane = document(manifest().replace("org.telegram.messenger.VintageIcon", PlaneIcon.SILVER.entry))
+        refuses("already has ${PlaneIcon.SILVER.entry}") { plane.addIconEntries() }
         refuses("") { document(manifest().replace(DEFAULT_ICON, "a.B")).addIconEntries() }
     }
 
     @Test
     fun `every picture a name stands for is written, for old and new launchers`() {
         val res = temporary.newFolder("res").apply { resolve("drawable").mkdirs(); resolve("drawable/stock.xml").writeText("stock") }
-        writeIconFiles(res)
+        writeIconFiles(res, "icon_foreground_sa")
         assertEquals("stock", res.resolve("drawable/stock.xml").readText())
         for (density in ICON_DENSITIES) {
             assertArrayEquals(density, bundledIconPictures().getValue("mipmap-$density/${ICON}_monochrome.png"),
@@ -208,6 +333,63 @@ class MoreAppIconsFixtureTest {
             for (root in listOf(background, foreground, old, new)) assertEquals(ANDROID_NAMESPACE, root.getAttribute("xmlns:android"))
         }
         assertEquals("no two look alike", AddedIcon.entries.size, AddedIcon.entries.map { it.background }.toSet().size)
+
+        fun Element.gradient() = (getElementsByTagName("gradient").item(0) as Element).let { gradient ->
+            listOf("angle", "startColor", "endColor").map { gradient.getAttribute("android:$it") }
+        }
+        fun Element.layers() = (0 until childNodes.length).map { childNodes.item(it) }.filterIsInstance<Element>()
+            .map { it.tagName to it.getAttribute("android:drawable") }
+        for (icon in PlaneIcon.entries) {
+            val colors = listOf(icon.angle.toString(), icon.start, icon.end)
+            val background = parsed("drawable/${icon.picture}_background.xml")
+            assertEquals(listOf("shape", colors), listOf(background.tagName, background.gradient()))
+            assertEquals("${icon.color}: Telegram's own plane, never a copy", listOf("item" to "@mipmap/icon_foreground_sa"),
+                parsed("drawable/${icon.picture}_foreground.xml").layers())
+            val old = parsed("drawable/${icon.picture}.xml")
+            assertEquals(colors, old.gradient())
+            assertEquals("@mipmap/icon_foreground_sa", old.layers().last().second)
+            assertEquals(listOf("background" to "@drawable/${icon.picture}_background", "foreground" to "@mipmap/icon_foreground_sa",
+                "monochrome" to "@drawable/icon_plane"), parsed("drawable-v26/${icon.picture}.xml").layers())
+        }
+        assertEquals("no two look alike", PlaneIcon.entries.size, PlaneIcon.entries.map { it.start to it.end }.toSet().size)
+        assertEquals("Plus Messenger's plane is its Nox's", "icon_2_foreground_sa", telegramPlane("org.telegram.plus"))
+        assertEquals("icon_foreground_sa", telegramPlane("org.telegram.messenger.web"))
+        assertEquals("icon_foreground_sa", telegramPlane("org.telegram.messenger"))
+    }
+
+    /**
+     * Policy (#188): none of the planes may pass for an icon Telegram sells or gives away. Telegram's
+     * Premium icons are Premium, Turbo and Nox, and the brief rules out anything black, dark, gold or
+     * close to them, so every plane background stays well lit and none is gold or violet.
+     */
+    @Test
+    fun `no plane is dark, gold or violet, so none passes for a Premium icon`() {
+        fun hsl(color: String): Triple<Double, Double, Double> {
+            val (r, g, b) = listOf(3, 5, 7).map { color.substring(it, it + 2).toInt(16) / 255.0 }
+            val max = maxOf(r, g, b)
+            val min = minOf(r, g, b)
+            val lightness = (max + min) / 2
+            val saturation = if (max == min) 0.0 else (max - min) / (1 - kotlin.math.abs(2 * lightness - 1))
+            val hue = when {
+                max == min -> 0.0
+                max == r -> 60 * (((g - b) / (max - min)).mod(6.0))
+                max == g -> 60 * ((b - r) / (max - min) + 2)
+                else -> 60 * ((r - g) / (max - min) + 4)
+            }
+            return Triple(hue, saturation, lightness)
+        }
+        // Nox, Telegram's Premium dark icon, is #142133: lightness 0.14.
+        val nox = hsl("#FF142133").third
+        for (icon in PlaneIcon.entries) {
+            val (startHue, startSaturation, start) = hsl(icon.start)
+            val (endHue, endSaturation, end) = hsl(icon.end)
+            assertTrue("${icon.color} is lit well past Nox", (start + end) / 2 > nox + 0.15)
+            for ((hue, saturation) in listOf(startHue to startSaturation, endHue to endSaturation)) {
+                if (saturation < 0.15) continue
+                assertFalse("${icon.color} isn't gold", hue in 40.0..65.0)
+                assertFalse("${icon.color} isn't violet or pink like Premium and Turbo", hue in 250.0..340.0)
+            }
+        }
     }
 
     @Test
@@ -263,6 +445,15 @@ class MoreAppIconsFixtureTest {
 
     private fun document(xml: String): Document =
         DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.byteInputStream())
+
+    /** A compiled XML file of [this] APK as text, its references named. */
+    private fun ApkModule.xml(path: String): Document {
+        val xml = StringWriter()
+        val document = loadResXmlDocument(path)
+        document.setPackageBlock(tableBlock.pickOne())
+        document.serialize(XmlPullParserFactory.newInstance().newSerializer().apply { setOutput(xml) })
+        return document(xml.toString())
+    }
 
     private fun manifest(alias: String = "") = "<manifest xmlns:android=\"$ANDROID_NAMESPACE\" package=\"org.telegram.messenger.web\">" +
         "<application android:label=\"Telegram\" android:icon=\"@mipmap/ic_launcher\">" +

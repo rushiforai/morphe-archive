@@ -1,3 +1,21 @@
+## [1.51.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.50.0...v1.51.0) (2026-12-30)
+
+### ✨ New Features
+
+* **dayone:** unlock premium ([eca9f48](https://github.com/callMeBeyonder/morphe-patches/commit/eca9f48a1af15df01c364a22a406ff0a63c36fcd))
+
+## [1.50.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.49.0...v1.50.0) (2026-12-30)
+
+### ✨ New Features
+
+* **carbon:** add support for version 2.78.6162 ([887cf92](https://github.com/callMeBeyonder/morphe-patches/commit/887cf9253fc22698a85f70beca6a9b9d3f76c482))
+
+## [1.49.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.48.0...v1.49.0) (2026-12-30)
+
+### ✨ New Features
+
+* **rpdiet:** add premium unlock for 1.58.10 ([397392a](https://github.com/callMeBeyonder/morphe-patches/commit/397392a45e35caa681857c7d76cbc2c75cf780a8))
+
 ## [1.48.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.47.0...v1.48.0) (2026-12-29)
 
 ### ✨ New Features

@@ -125,7 +125,7 @@ final class AssistantEditor {
         key.setSaveEnabled(false);
         EditText model = field(themed, android.R.id.text2, L10n.t("Model"), saved.model,
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        EditText voice = field(themed, VOICE_MODEL, L10n.t("Model for voice messages (optional)"), saved.voiceModel,
+        EditText voice = field(themed, VOICE_MODEL, L10n.t("Model for reading voice messages"), saved.voiceModel,
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         EditText[] fields = {name, address, key, model, voice};
         for (EditText field : new EditText[]{name, address, key, model}) {
@@ -145,6 +145,8 @@ final class AssistantEditor {
         TextView fetch = textButton(themed, FETCH, L10n.t("Fetch models"));
         form.add(fetch);
         form.add(voice, voice.getHint().toString());
+        // Read as text through the service only toasts while this is empty.
+        form.add(L10n.t("Needed to read voice messages with this service."));
         TextView answer = form.answer();
 
         AlertDialog.Builder builder = new AlertDialog.Builder(themed)

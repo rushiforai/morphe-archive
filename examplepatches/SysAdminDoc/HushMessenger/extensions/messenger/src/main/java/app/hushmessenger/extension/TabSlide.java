@@ -237,6 +237,12 @@ final class TabSlide {
             return slots.count() - 1;
         }
 
+        /** The tab whose place holds the point [x], [y] on screen, or -1 between and around them. */
+        int indexUnder(float x, float y) {
+            for (int i = 0; i < slots.count(); i++) if (slots.onScreen(i).contains(Math.round(x), Math.round(y))) return i;
+            return -1;
+        }
+
         /** Moves the highlight to the finger at [x], kept on the bar, and ticks when it reaches another tab. */
         void slideTo(float x) {
             int index = indexAt(x);

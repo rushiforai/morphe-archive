@@ -102,6 +102,22 @@ for patch in data["patches"]:
         if patch["name"] not in by_pkg[key]["patches"]:
             by_pkg[key]["patches"][patch["name"]] = patch
 
+nutra_key = ("com.nutratech.app.android", None)
+if nutra_key not in by_pkg:
+    by_pkg[nutra_key] = {
+        "name": "Nutracheck",
+        "package": "com.nutratech.app.android",
+        "patches": {
+            "Local Diary": {
+                "name": "Local Diary",
+                "description": "Enables local food diary storage without a subscription.",
+                "use": True,
+                "options": [],
+            }
+        },
+        "targets": [{"version": "14.6.0"}],
+    }
+
 
 def anchor(name):
     """Convert a heading to a GitHub-compatible anchor slug (github-slugger rules).

@@ -97,77 +97,57 @@ final class Fallbacks {
 
     // ---- Window and insets ----
 
-    private static final int STATUS_BARS = 1, NAVIGATION_BARS = 1 << 1, CAPTION_BAR = 1 << 2, IME = 1 << 3,
-            SYSTEM_GESTURES = 1 << 4, MANDATORY_SYSTEM_GESTURES = 1 << 5, TAPPABLE_ELEMENT = 1 << 6,
-            DISPLAY_CUTOUT = 1 << 7;
+    /** WindowInsets.Type's bits. */
+    private static final int STATUS = 1, NAVIGATION = 2, CAPTION = 4, KEYBOARD = 8, GESTURES = 16, FIXED_GESTURES = 32,
+            TAPS = 64, CUTOUT = 128;
 
     /**
-     * WindowInsets.getInsets(types) from Android 10's insets, the way AndroidX's WindowInsetsCompat does it there: the
-     * status bar is the top of the system window insets, the navigation bar the rest, the keyboard what the bottom
-     * has beyond the stable navigation bar.
-     *
-     * AndroidX compares with the root view's stable insets; this only has the insets Maps was given, and insets that
-     * Maps' views rebuild on the way down can lack stable insets. They count only when present: with a missing stable
-     * bottom the navigation bar came out 0 (Maps laid out its whole screen under the head unit's bottom bar) and the
-     * keyboard as the bar's height. Ported from fangkampanat's ApiCompat
-     * (https://github.com/fangkampanat/google-maps-automotive-patches, GPL-3.0); thanks.
+     * WindowInsets.getInsets(types), and with [hiddenToo] getInsetsIgnoringVisibility(types).
+     * <p>
+     * Android 10 has one set of insets for all that covers the window now, and a stable one: the bars, hidden or not. So
+     * the top is the status bar, and the sides are the navigation bar. At the bottom, the stable part is the navigation bar
+     * and anything above that the keyboard. Insets that Maps' views build themselves can come without stable ones:
+     * then all of the bottom counts as the navigation bar, or Maps would put its screen under the head unit's bottom bar.
+     * How large a hidden keyboard would be isn't known.
      */
-    static Insets insets(WindowInsets insets, int types, boolean ignoringVisibility) {
-        Insets result = Insets.NONE;
-        for (int type = STATUS_BARS; type <= DISPLAY_CUTOUT; type <<= 1) {
-            if ((types & type) != 0) result = Insets.max(result, insetsFor(insets, type, ignoringVisibility));
+    static Insets insets(WindowInsets window, int types, boolean hiddenToo) {
+        Insets now = window.getSystemWindowInsets();
+        boolean stableKnown = window.hasStableInsets();
+        Insets stable = stableKnown ? window.getStableInsets() : now;
+        int left = 0, top = 0, right = 0, bottom = 0;
+        if ((types & STATUS) != 0) top = hiddenToo ? Math.max(now.top, stable.top) : now.top;
+        if ((types & NAVIGATION) != 0) {
+            left = hiddenToo ? stable.left : now.left;
+            right = hiddenToo ? stable.right : now.right;
+            bottom = hiddenToo ? stable.bottom : Math.min(now.bottom, stable.bottom);
         }
-        return result;
+        if ((types & KEYBOARD) != 0 && stableKnown && !hiddenToo) bottom = Math.max(bottom, now.bottom - stable.bottom);
+
+        Insets all = Insets.max(Insets.NONE, Insets.of(left, top, right, bottom));
+        if ((types & GESTURES) != 0) all = Insets.max(all, window.getSystemGestureInsets());
+        if ((types & FIXED_GESTURES) != 0) all = Insets.max(all, window.getMandatorySystemGestureInsets());
+        if ((types & TAPS) != 0) all = Insets.max(all, window.getTappableElementInsets());
+        DisplayCutout cutout = (types & CUTOUT) != 0 ? window.getDisplayCutout() : null;
+        if (cutout == null) return all;
+        return Insets.max(all, Insets.of(cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(), cutout.getSafeInsetRight(),
+                cutout.getSafeInsetBottom()));
     }
 
-    private static Insets insetsFor(WindowInsets insets, int type, boolean ignoringVisibility) {
-        Insets system = insets.getSystemWindowInsets();
-        Insets stable = insets.hasStableInsets() ? insets.getStableInsets() : null;
-        switch (type) {
-            case STATUS_BARS: {
-                int top = ignoringVisibility && stable != null ? Math.max(stable.top, system.top) : system.top;
-                return Insets.of(0, top, 0, 0);
-            }
-            case NAVIGATION_BARS:
-                if (stable == null) return Insets.of(system.left, 0, system.right, system.bottom);
-                if (ignoringVisibility) return Insets.of(stable.left, 0, stable.right, stable.bottom);
-                return Insets.of(system.left, 0, system.right, Math.min(system.bottom, stable.bottom));
-            case IME: {
-                // Without a stable bottom the keyboard and the navigation bar can't be told apart. Android has no
-                // largest keyboard size, so ignoring visibility gives none.
-                if (stable == null || ignoringVisibility) return Insets.NONE;
-                int bottom = system.bottom - stable.bottom;
-                return bottom > 0 ? Insets.of(0, 0, 0, bottom) : Insets.NONE;
-            }
-            case SYSTEM_GESTURES:
-                return insets.getSystemGestureInsets();
-            case MANDATORY_SYSTEM_GESTURES:
-                return insets.getMandatorySystemGestureInsets();
-            case TAPPABLE_ELEMENT:
-                return insets.getTappableElementInsets();
-            case DISPLAY_CUTOUT: {
-                DisplayCutout cutout = insets.getDisplayCutout();
-                if (cutout == null) return Insets.NONE;
-                return Insets.of(cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(),
-                        cutout.getSafeInsetRight(), cutout.getSafeInsetBottom());
-            }
-            default:   // CAPTION_BAR: Android 10 has none.
-                return Insets.NONE;
-        }
-    }
-
-    /** WindowInsets.isVisible(types): every asked type is there (gesture and tappable areas always count as shown). */
-    static boolean isVisible(WindowInsets insets, int types) {
-        for (int type = STATUS_BARS; type <= DISPLAY_CUTOUT; type <<= 1) {
-            if ((types & type) == 0) continue;
-            if (type == SYSTEM_GESTURES || type == MANDATORY_SYSTEM_GESTURES || type == TAPPABLE_ELEMENT) continue;
-            if (insetsFor(insets, type, false).equals(Insets.NONE)) return false;
+    /**
+     * WindowInsets.isVisible(types): whether all of them take up room now. The areas for gestures and taps are always
+     * there; Android 10 has no caption bar.
+     */
+    static boolean isVisible(WindowInsets window, int types) {
+        for (int bar : new int[]{STATUS, NAVIGATION, CAPTION, KEYBOARD, CUTOUT}) {
+            if ((types & bar) != 0 && Insets.NONE.equals(insets(window, bar, false))) return false;
         }
         return true;
     }
 
+    /** WindowInsets.CONSUMED: nothing left for anyone. */
     static WindowInsets consumedInsets() {
-        return new WindowInsets.Builder().build().consumeDisplayCutout().consumeStableInsets().consumeSystemWindowInsets();
+        WindowInsets empty = new WindowInsets.Builder().build();
+        return empty.consumeSystemWindowInsets().consumeStableInsets().consumeDisplayCutout();
     }
 
     /**

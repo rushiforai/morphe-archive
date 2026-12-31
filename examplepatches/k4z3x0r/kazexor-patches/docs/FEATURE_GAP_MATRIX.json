@@ -4,8 +4,8 @@
   "generated_at": "2026-12-16T17:02:17Z",
   "repositories_probed": 400,
   "active_external_providers": 21,
-  "portfolio_apps_count": 7,
-  "total_live_kazexor_patches": 410,
+  "portfolio_apps_count": 12,
+  "total_live_kazexor_patches": 833,
   "total_unique_external_candidates": 269,
   "global_status_counts": {
     "EXCLUDED": 105,
@@ -219,44 +219,8 @@
       "rationale": "Owner narrowed repository strictly to Zalo and Locket (PR #341)."
     },
     {
-      "app_name": "Facebook Lite",
-      "package_name": "com.facebook.lite",
-      "status": "REMOVED_BY_OWNER",
-      "rationale": "Owner narrowed repository strictly to Zalo and Locket (PR #341)."
-    },
-    {
-      "app_name": "Google Maps",
-      "package_name": "com.google.android.apps.maps",
-      "status": "REMOVED_BY_OWNER",
-      "rationale": "Owner narrowed repository strictly to Zalo and Locket (PR #341)."
-    },
-    {
-      "app_name": "Instagram",
-      "package_name": "com.instagram.android",
-      "status": "REMOVED_BY_OWNER",
-      "rationale": "Owner narrowed repository strictly to Zalo and Locket (PR #341)."
-    },
-    {
-      "app_name": "Messenger",
-      "package_name": "com.facebook.orca",
-      "status": "REMOVED_BY_OWNER",
-      "rationale": "Owner narrowed repository strictly to Zalo and Locket (PR #341)."
-    },
-    {
       "app_name": "Reddit",
       "package_name": "com.reddit.frontpage",
-      "status": "REMOVED_BY_OWNER",
-      "rationale": "Owner narrowed repository strictly to Zalo and Locket (PR #341)."
-    },
-    {
-      "app_name": "SoundCloud",
-      "package_name": "com.soundcloud.android",
-      "status": "REMOVED_BY_OWNER",
-      "rationale": "Owner narrowed repository strictly to Zalo and Locket (PR #341)."
-    },
-    {
-      "app_name": "Spotify",
-      "package_name": "com.spotify.music",
       "status": "REMOVED_BY_OWNER",
       "rationale": "Owner narrowed repository strictly to Zalo and Locket (PR #341)."
     },
@@ -2260,7 +2224,7 @@
       "target_version": "26.12.01",
       "target_version_code": 261201901,
       "apk_sha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
-      "our_patch_count": 88,
+      "our_patch_count": 89,
       "external_providers_count": 6,
       "external_providers": [
         {
@@ -5370,7 +5334,7 @@
       "target_version": "591.1.0.72.94",
       "target_version_code": 348119500,
       "apk_sha256": "c86fbb8f11d259b5236fa6d823a28c922e5f185431f1bb251375fb883155b84f",
-      "our_patch_count": 62,
+      "our_patch_count": 203,
       "external_providers_count": 0,
       "external_providers": [],
       "candidates": []
@@ -5385,6 +5349,66 @@
       "external_providers_count": 0,
       "external_providers": [],
       "candidates": []
+    },
+    "com.instagram.android": {
+      "app_name": "Instagram",
+      "package_name": "com.instagram.android",
+      "target_version": "459.1.0.56.68",
+      "our_patch_count": 116,
+      "external_providers_count": 0,
+      "external_providers": [],
+      "candidates": [],
+      "research_note": "Restored to the catalog by 8353fbf8b. External candidate research has not been run for this app."
+    },
+    "com.facebook.lite": {
+      "app_name": "Facebook Lite",
+      "package_name": "com.facebook.lite",
+      "target_version": "543.0.0.6.108",
+      "our_patch_count": 50,
+      "external_providers_count": 0,
+      "external_providers": [],
+      "candidates": [],
+      "research_note": "Restored to the catalog by 8353fbf8b. External candidate research has not been run for this app."
+    },
+    "com.google.android.apps.maps": {
+      "app_name": "Google Maps",
+      "package_name": "com.google.android.apps.maps",
+      "target_version": "26.50.01.1037654286",
+      "our_patch_count": 50,
+      "external_providers_count": 0,
+      "external_providers": [],
+      "candidates": [],
+      "research_note": "Restored to the catalog by 8353fbf8b. External candidate research has not been run for this app."
+    },
+    "com.spotify.music": {
+      "app_name": "Spotify",
+      "package_name": "com.spotify.music",
+      "target_version": "9.2.8.2987",
+      "our_patch_count": 49,
+      "external_providers_count": 0,
+      "external_providers": [],
+      "candidates": [],
+      "research_note": "Restored to the catalog by 8353fbf8b. External candidate research has not been run for this app."
+    },
+    "com.soundcloud.android": {
+      "app_name": "SoundCloud",
+      "package_name": "com.soundcloud.android",
+      "target_version": "2026.12.04-release",
+      "our_patch_count": 11,
+      "external_providers_count": 0,
+      "external_providers": [],
+      "candidates": [],
+      "research_note": "Restored to the catalog by 8353fbf8b. External candidate research has not been run for this app."
+    },
+    "com.google.android.gm": {
+      "app_name": "Gmail",
+      "package_name": "com.google.android.gm",
+      "target_version": "2026.11.09.1019722178.Release",
+      "our_patch_count": 20,
+      "external_providers_count": 0,
+      "external_providers": [],
+      "candidates": [],
+      "research_note": "Restored to the catalog by c50788fc5. External candidate research has not been run for this app."
     }
   }
 }

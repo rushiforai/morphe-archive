@@ -1,0 +1,148 @@
+package e.e.a;
+
+import android.app.*;
+import android.content.*;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.text.*;
+import android.view.*;
+import android.widget.*;
+import com.sauzask.nicoid.NicoidNGListFragment;
+import com.sauzask.nicoid.NicoidCommentListFragment;
+import com.sauzask.nicoid.NicoidVideoFragment;
+import org.json.*;
+import java.util.*;
+import java.util.concurrent.*;
+
+/** Shared NG manager and editor, used by both settings and playback. */
+public final class LocalNgUi268 {
+    private static final String ACCOUNT="saveNGList", LAST="nicoid_ng_last_scope_268";
+    private static final String URL="https://nvapi.nicovideo.jp/v1/users/me/ng-comments/client";
+    private static final ExecutorService WORK=Executors.newSingleThreadExecutor();
+    private static final String[] KIND={"word","id","command"};
+    static String tr(Context c,String j,String e,String z){return PanelUi.tr(c,j,e,z);}
+    static int dp(Context c,int x){return PanelUi.dp(c,x);}
+    static TextView label(Context c,String value,int size){TextView t=PanelUi.text(c,"",size);t.setText(value);return t;}
+    static Button button(Context c,String value){Button b=PanelUi.button(c,value);b.setMinHeight(dp(c,48));b.setMinimumHeight(dp(c,48));return b;}
+    static void message(Context c,String j,String e,String z){Toast.makeText(c,tr(c,j,e,z),Toast.LENGTH_SHORT).show();}
+    static void applyAccount(Activity a){try{Class<?> k=Class.forName("e.e.a.g0");Object instance=k.getConstructor(Context.class,Boolean.class).newInstance(a,Boolean.FALSE);k.getMethod("a").invoke(instance);}catch(Exception ignored){}}
+    static boolean online(Activity a){return !LocalNgStore268.prefs(a).getBoolean("nologin",false)&&VideoDetails.cookie().contains("user_session=");}
+    static String video(Object owner){if(owner!=null&&"e.e.a.k3".equals(owner.getClass().getName()))owner=QueueSession265.field(owner,"k");return owner instanceof NicoidVideoFragment?((NicoidVideoFragment)owner).b0:null;}
+    static String type(Context c,int i){return i==0?tr(c,"NGワード","Blocked word","封鎖文字"):i==1?tr(c,"NGユーザー","Blocked user","封鎖使用者"):tr(c,"NGコマンド","Blocked command","封鎖指令");}
+    static String mode(Context c,LocalNgRules268.Mode m){return m==LocalNgRules268.Mode.CONTAINS?tr(c,"部分一致","Contains","部分符合"):m==LocalNgRules268.Mode.EXACT?tr(c,"完全一致","Exact","完全符合"):tr(c,"正規表現","Regular expression","正規表示式");}
+    static void settings(Activity a){show(a,null);}
+    static void show(Activity a,String video){
+        if(a==null||a.isFinishing())return;Manager m=new Manager(a,video);UiDialogs.insetContent(m.root);m.list.setLayoutParams(new LinearLayout.LayoutParams(-1,Math.min(dp(a,360),a.getResources().getDisplayMetrics().heightPixels/3)));
+        AlertDialog d=UiDialogs.builder(a).setTitle(tr(a,"NG設定","NG settings","NG 設定")).setView(m.root).setNegativeButton(tr(a,"閉じる","Close","關閉"),null).create();
+        d.setOnDismissListener(x->m.detach());UiDialogs.show(d);m.loadAccount();
+    }
+    private static final Map<NicoidNGListFragment,String> PLAYER_VIDEO=new WeakHashMap<>();
+    public static void bindPlayerOwner(NicoidNGListFragment f,Object owner){PLAYER_VIDEO.put(f,video(owner));}
+    public static View playerPanel(NicoidNGListFragment f){
+        if(f.a0==null)return f.Z;Manager m=new Manager(f.a0,PLAYER_VIDEO.get(f));m.root.setPadding(dp(f.a0,12),dp(f.a0,4),dp(f.a0,12),0);m.loadAccount();return m.root;
+    }
+    static void bindCommentList(NicoidCommentListFragment f){
+        if(f.a0==null||f.f0==null)return;
+        String video=video(f.b0);
+        if(f.Y!=null){View v=f.Y.findViewById(0x7f080055);if(v instanceof Button){Button b=(Button)v;
+            if(!"nicoid-ng-tonal-268".equals(b.getTag())){
+                b.setTag("nicoid-ng-tonal-268");String label=tr(f.a0,"NG設定","NG settings","NG 設定");SpannableString text=new SpannableString("  "+label);android.graphics.drawable.Drawable icon=new NgGlyph(PanelUi.ink(f.a0));icon.setBounds(0,0,dp(f.a0,20),dp(f.a0,20));text.setSpan(new android.text.style.ImageSpan(icon,android.text.style.ImageSpan.ALIGN_BOTTOM),0,1,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);b.setText(text);b.setContentDescription(label);
+                b.setMinHeight(dp(f.a0,48));b.setMinimumHeight(dp(f.a0,48));ViewGroup.LayoutParams lp=b.getLayoutParams();if(lp!=null){lp.width=-1;lp.height=-2;b.setLayoutParams(lp);}
+                int fg=PanelUi.ink(f.a0),accent=UiDialogs.accent(f.a0),surface=UiDialogs.surface(f.a0);
+                int bg=blend(surface,accent,.22f);GradientDrawable capsule=new GradientDrawable();capsule.setColor(bg);capsule.setCornerRadius(dp(f.a0,28));
+                b.setBackground(new RippleDrawable(ColorStateList.valueOf(PressFeedback.neutral(f.a0)),capsule,null));b.setTextColor(fg);b.setAllCaps(false);b.setGravity(Gravity.CENTER);
+            }
+            b.setOnClickListener(x->show(f.a0,video));
+        }}
+        AdapterView.OnItemLongClickListener old=f.f0.getOnItemLongClickListener();
+        if(!(old instanceof LongNg))f.f0.setOnItemLongClickListener(new LongNg(f,old));
+    }
+    private static final class NgGlyph extends android.graphics.drawable.Drawable {final android.graphics.Paint p=new android.graphics.Paint(3);NgGlyph(int color){p.setColor(color);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeCap(android.graphics.Paint.Cap.ROUND);}public void draw(android.graphics.Canvas c){android.graphics.Rect b=getBounds();float r=b.width()*.34f,x=b.exactCenterX(),y=b.exactCenterY();p.setStrokeWidth(Math.max(1,b.width()*.09f));c.drawCircle(x,y,r,p);c.drawLine(x-r*.7f,y+r*.7f,x+r*.7f,y-r*.7f,p);}public void setAlpha(int a){p.setAlpha(a);}public void setColorFilter(android.graphics.ColorFilter f){p.setColorFilter(f);}public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}}
+    private static int blend(int a,int b,float t){return Color.rgb(Math.round(Color.red(a)*(1-t)+Color.red(b)*t),Math.round(Color.green(a)*(1-t)+Color.green(b)*t),Math.round(Color.blue(a)*(1-t)+Color.blue(b)*t));}
+    private static final class LongNg implements AdapterView.OnItemLongClickListener{
+        final NicoidCommentListFragment fragment;final AdapterView.OnItemLongClickListener old;
+        LongNg(NicoidCommentListFragment f,AdapterView.OnItemLongClickListener old){fragment=f;this.old=old;}
+        public boolean onItemLongClick(AdapterView<?> parent,View v,int pos,long id){
+            Object row=parent.getItemAtPosition(pos);String body=LocalNgStore268.body(row),user=LocalNgStore268.user(row),commands=LocalNgStore268.commands(row);
+            if(body==null&&user==null&&commands==null)return old!=null&&old.onItemLongClick(parent,v,pos,id);
+            Manager m=new Manager(fragment.a0,video(fragment.b0));m.edit(null,null,new String[]{body,user,commands});return true;
+        }
+    }
+    private static final class Row {
+        final LocalNgRules268.Rule local;final JSONObject account;final String id,source;final int kind;
+        Row(LocalNgRules268.Rule r){local=r;account=null;id=r.id;source=r.source;kind=r.kind==LocalNgRules268.Kind.WORD?0:r.kind==LocalNgRules268.Kind.USER?1:2;}
+        Row(JSONObject r){local=null;account=r;id=NgCommentData.key(r);source=r.optString("source");String t=r.optString("type");kind="word".equals(t)?0:"id".equals(t)?1:2;}
+    }
+    private static final class Manager {
+        final Activity a;final String video;int activeFilter=0;final SharedPreferences prefs;final LinearLayout root,segments,filters,footer;final EditText search;final TextView status;final ListView list;final Button add,remove,toggle,more;final Switch master;final Rows adapter;
+        final Set<String> selected=new HashSet<>();boolean local,settingMaster,busy,closed;int filter=-1;JSONArray account=new JSONArray();NetworkTask task;
+        Manager(Activity a,String video){
+            this.a=a;this.video=video;this.prefs=LocalNgStore268.prefs(a);VideoDetails.initializeCookies(a);local=!online(a)||prefs.getBoolean(LAST,false);
+            root=PanelUi.column(a);segments=new LinearLayout(a);root.addView(segments);filters=new LinearLayout(a);root.addView(filters);
+            search=new EditText(a);search.setSingleLine(true);search.setHint(tr(a,"NG設定を検索","Search NG rules","搜尋 NG 規則"));search.setTextColor(PanelUi.ink(a));search.setHintTextColor(PanelUi.ink(a));search.setBackgroundTintList(ColorStateList.valueOf(UiDialogs.accent(a)));search.setTag("nicoid-managed-input");root.addView(search,new LinearLayout.LayoutParams(-1,-2));
+            master=new Switch(a);master.setText(tr(a,"ローカルNGを使用","Enable local NG","啟用本機 NG"));master.setMinHeight(dp(a,48));master.setTextColor(PanelUi.ink(a));root.addView(master);master.setOnCheckedChangeListener((v,value)->{if(!settingMaster){LocalNgStore268.Snapshot s=LocalNgStore268.current(prefs);if(!LocalNgStore268.replace(prefs,s,value,s.plan.rules()))failed();render();}});
+            status=label(a,"",13);root.addView(status);list=new ListView(a);adapter=new Rows();list.setAdapter(adapter);list.setDivider(null);PressFeedback.list(list);
+            root.addView(list,new LinearLayout.LayoutParams(-1,0,1));footer=new LinearLayout(a);root.addView(footer);
+            add=button(a,tr(a,"＋ 登録","+ Add","＋ 登錄"));remove=button(a,tr(a,"削除","Delete","刪除"));toggle=button(a,tr(a,"有効/無効","Enable/disable","啟用/停用"));more=button(a,tr(a,"その他","More","更多"));for(Button b:new Button[]{add,remove,toggle,more})footer.addView(b,new LinearLayout.LayoutParams(0,-2,1));
+            add.setOnClickListener(v->edit(null,null,null));remove.setOnClickListener(v->delete());toggle.setOnClickListener(v->bulkToggle());more.setOnClickListener(v->more());
+            list.setOnItemClickListener((p,v,pos,id)->{Row row=adapter.rows.get(pos);if(!selected.isEmpty()){if(!selected.add(row.id))selected.remove(row.id);render();}else edit(row.local,row.account,null);});
+            list.setOnItemLongClickListener((p,v,pos,id)->{Row row=adapter.rows.get(pos);if(!selected.add(row.id))selected.remove(row.id);render();return true;});
+            search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int af){}public void onTextChanged(CharSequence s,int st,int before,int c){render();}public void afterTextChanged(Editable e){}});
+            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){closed=false;render();loadAccount();}public void onViewDetachedFromWindow(View v){detach();}});
+            render();
+        }
+        void detach(){closed=true;if(task!=null)task.cancel();busy=false;task=null;}
+        void failed(){message(a,"保存できませんでした","Could not save","無法儲存");}
+        void saved(){message(a,"NG設定を保存しました","NG rules saved","已儲存 NG 規則");}
+        void segmented(LinearLayout parent,String[] labels,int current,java.util.function.IntConsumer select){parent.removeAllViews();for(int i=0;i<labels.length;i++){final int n=i;TextView t=ExpressiveControl264.choice(a,labels[i],14);t.setText(labels[i]);t.setSelected(i==current);t.setTextColor(PanelUi.ink(a));GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(dp(a,20));bg.setColor(i==current?blend(UiDialogs.surface(a),PanelUi.ink(a),.15f):UiDialogs.surface(a));t.setBackground(new RippleDrawable(ColorStateList.valueOf(PressFeedback.neutral(a)),bg,null));if(i==current)t.setText("✓ "+labels[i]);t.setMinHeight(dp(a,48));t.setGravity(Gravity.CENTER);t.setContentDescription(labels[i]+(i==current?", "+tr(a,"選択中","selected","已選取"):""));parent.addView(t,new LinearLayout.LayoutParams(0,-2,1));t.setOnClickListener(v->select.accept(n));}}
+        void render(){
+            segmented(segments,new String[]{tr(a,"アカウントNG","Account NG","帳號 NG"),tr(a,"ローカルNG","Local NG","本機 NG")},local?1:0,n->{if(busy)return;local=n==1;selected.clear();filter=-1;prefs.edit().putBoolean(LAST,local).apply();render();if(!local)loadAccount();});
+            segmented(filters,new String[]{tr(a,"すべて","All","全部"),tr(a,"ワード","Word","文字"),tr(a,"ユーザー","User","使用者"),tr(a,"コマンド","Command","指令")},filter+1,n->{filter=n-1;selected.clear();render();});
+            LocalNgStore268.Snapshot s=LocalNgStore268.current(prefs);settingMaster=true;master.setChecked(s.enabled);master.setVisibility(local?View.VISIBLE:View.GONE);master.setEnabled(s.valid);settingMaster=false;
+            ArrayList<Row> rows=new ArrayList<>();if(local){for(LocalNgRules268.Rule r:s.plan.rules())rows.add(new Row(r));}else for(int i=0;i<account.length();i++){JSONObject row=account.optJSONObject(i);if(row!=null)rows.add(new Row(row));}
+            String query=search.getText().toString();ArrayList<Row> shown=new ArrayList<>();for(Row r:rows)if((filter<0||r.kind==filter)&&(r.local==null||activeFilter==0||r.local.active(System.currentTimeMillis())==(activeFilter==1))&&(query.isEmpty()||!CommentSearch268.ranges(r.source,query).isEmpty()))shown.add(r);
+            adapter.rows=shown;adapter.notifyDataSetChanged();String n=shown.size()+" / "+rows.size();if(!selected.isEmpty())n+=" · "+selected.size()+" "+tr(a,"選択中","selected","已選取");
+            if(busy)n=tr(a,"処理中…","Working…","處理中…");else if(!local&&!online(a))n=tr(a,"アカウントNGはログインが必要","Sign in for account NG","帳號 NG 需要登入");else if(local&&!s.valid)n=tr(a,"保存データを読み込めませんでした","Unable to read stored rules","無法讀取已儲存規則");status.setText(n);
+            add.setEnabled(!busy&&(local?s.valid:online(a)));remove.setVisibility(selected.isEmpty()?View.GONE:View.VISIBLE);toggle.setVisibility(local&&!selected.isEmpty()?View.VISIBLE:View.GONE);more.setEnabled(!busy);remove.setEnabled(!busy);toggle.setEnabled(!busy);
+        }
+        final class Rows extends BaseAdapter{
+            List<Row> rows=Collections.emptyList();public int getCount(){return rows.size();}public Object getItem(int i){return rows.get(i);}public long getItemId(int i){return i;}
+            public View getView(int i,View convert,ViewGroup parent){Row r=rows.get(i);LinearLayout cell=PanelUi.column(a);cell.setPadding(dp(a,4),0,dp(a,4),0);cell.setMinimumHeight(dp(a,56));TextView name=label(a,(selected.contains(r.id)?"✓  ":"")+r.source,16);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);cell.addView(name);String desc=type(a,r.kind);if(r.local!=null){desc+=" · "+mode(a,r.local.mode)+" · "+(r.local.video.isEmpty()?tr(a,"全動画","All videos","所有影片"):r.local.video);if(!r.local.active(System.currentTimeMillis()))desc+=" · "+tr(a,"無効/期限切れ","Inactive/expired","停用/過期");desc+=" · "+LocalNgStore268.count(r.id,video)+" "+tr(a,"一致","matched","符合");}cell.addView(label(a,desc,12));PanelUi.divider(cell);return cell;}
+        }
+        void loadAccount(){
+            if(local||busy||!online(a)||closed)return;
+            busy=true;render();String cookie=VideoDetails.cookie();NetworkTask n=new NetworkTask();task=n;
+            n.start(WORK,()->{JSONArray data=null;try{if(cookie.equals(VideoDetails.cookie())){JSONObject response=VideoDetails.request(URL,"GET",true,n);data=response.getJSONObject("data").getJSONArray("items");}}catch(Exception ignored){}final JSONArray result=data;a.runOnUiThread(()->{if(n.cancelled()||closed)return;busy=false;if(result!=null&&cookie.equals(VideoDetails.cookie())){account=result;try{if(prefs.edit().putString(ACCOUNT,NgCommentData.stored(result)).commit())applyAccount(a);}catch(Exception ignored){}}else message(a,"アカウントNGを取得できませんでした","Could not load account NG","無法取得帳號 NG");render();});});
+        }
+        void edit(LocalNgRules268.Rule old,JSONObject oldAccount,String[] prefill){
+            if(a.isFinishing())return;LinearLayout form=PanelUi.column(a);UiDialogs.insetContent(form);
+            boolean canAccount=online(a);boolean editing=old!=null||oldAccount!=null;
+            Spinner scope=spinner(form,new String[]{tr(a,"アカウントNG","Account NG","帳號 NG"),tr(a,"ローカルNG","Local NG","本機 NG")},old!=null||(!canAccount||oldAccount==null&&local)?1:0);scope.setEnabled(canAccount&&!editing);
+            Spinner kind=spinner(form,new String[]{type(a,0),type(a,1),type(a,2)},old!=null?(old.kind==LocalNgRules268.Kind.WORD?0:old.kind==LocalNgRules268.Kind.USER?1:2):oldAccount!=null?("word".equals(oldAccount.optString("type"))?0:"id".equals(oldAccount.optString("type"))?1:2):0);
+            EditText value=new EditText(a);value.setHint(tr(a,"NGにする内容","Value to block","封鎖內容"));value.setTextColor(PanelUi.ink(a));value.setTag("nicoid-managed-input");value.setBackgroundTintList(ColorStateList.valueOf(UiDialogs.accent(a)));value.setText(old!=null?old.source:oldAccount!=null?oldAccount.optString("source"):prefill!=null?prefill[0]:"");form.addView(value);
+            LinearLayout advanced=PanelUi.column(a);form.addView(advanced);Spinner match=spinner(advanced,new String[]{mode(a,LocalNgRules268.Mode.CONTAINS),mode(a,LocalNgRules268.Mode.EXACT),mode(a,LocalNgRules268.Mode.REGEX)},old==null?0:old.mode.ordinal());
+            CheckBox specific=ExpressiveControl264.check(a);specific.setText(tr(a,"この動画のみ","This video only","僅限此影片"));specific.setEnabled(video!=null||old!=null&&!old.video.isEmpty());specific.setChecked(old!=null&&!old.video.isEmpty());advanced.addView(specific);
+            Spinner expiry=spinner(advanced,new String[]{tr(a,"無期限","No expiry","永久"),tr(a,"24時間","24 hours","24 小時"),tr(a,"7日間","7 days","7 天"),tr(a,"日時指定","Custom date","指定日期")},old!=null&&old.expiresAt>0?3:0);final long[] date={old==null?0:old.expiresAt};Button pick=button(a,tr(a,"期限を選択","Choose expiry","選擇期限"));advanced.addView(pick);pick.setOnClickListener(v->{Calendar calendar=Calendar.getInstance();if(date[0]>0)calendar.setTimeInMillis(date[0]);new DatePickerDialog(a,(x,y,m,d)->{Calendar chosen=Calendar.getInstance();chosen.set(y,m,d,23,59,59);chosen.set(Calendar.MILLISECOND,999);date[0]=chosen.getTimeInMillis();pick.setText(java.text.DateFormat.getDateInstance().format(new Date(date[0])));},calendar.get(Calendar.YEAR),calendar.get(Calendar.MONTH),calendar.get(Calendar.DAY_OF_MONTH)).show();});
+            CheckBox enabled=ExpressiveControl264.check(a);enabled.setText(tr(a,"有効","Enabled","啟用"));enabled.setChecked(old==null||old.enabled);advanced.addView(enabled);
+            Runnable visibility=()->{advanced.setVisibility(scope.getSelectedItemPosition()==1?View.VISIBLE:View.GONE);match.setEnabled(kind.getSelectedItemPosition()==0);pick.setVisibility(expiry.getSelectedItemPosition()==3?View.VISIBLE:View.GONE);};
+            AdapterView.OnItemSelectedListener change=new AdapterView.OnItemSelectedListener(){public void onNothingSelected(AdapterView<?> p){}public void onItemSelected(AdapterView<?> p,View v,int i,long id){if(p==kind&&prefill!=null){String x=prefill[i];value.setText(x==null?"":x);}visibility.run();}};scope.setOnItemSelectedListener(change);kind.setOnItemSelectedListener(change);expiry.setOnItemSelectedListener(change);visibility.run();
+            ScrollView scroll=new ScrollView(a);scroll.addView(form);AlertDialog dialog=UiDialogs.builder(a).setTitle(tr(a,editing?"NG設定を編集":"NG設定を登録",editing?"Edit NG rule":"Add NG rule",editing?"編輯 NG 規則":"新增 NG 規則")).setView(scroll).setNegativeButton(tr(a,"キャンセル","Cancel","取消"),null).setPositiveButton(tr(a,"保存","Save","儲存"),null).create();PlaybackSession.showForm(dialog);
+            dialog.getButton(-1).setOnClickListener(v->{String text=value.getText().toString();int k=kind.getSelectedItemPosition();boolean isLocal=scope.getSelectedItemPosition()==1;if(text.trim().isEmpty()){value.setError(tr(a,"内容を入力してください","Enter a value","請輸入內容"));return;}
+                try{if(isLocal){LocalNgStore268.Snapshot s=LocalNgStore268.current(prefs);List<LocalNgRules268.Rule> next=new ArrayList<>(s.plan.rules());String id=old==null?UUID.randomUUID().toString():old.id;String target=specific.isChecked()?(old!=null&&!old.video.isEmpty()?old.video:video):"";int ex=expiry.getSelectedItemPosition();long now=System.currentTimeMillis(),until=ex==0?0:ex==1?now+86400000L:ex==2?now+604800000L:date[0];if(ex!=0&&until<=now)throw new IllegalArgumentException();LocalNgRules268.Rule r=new LocalNgRules268.Rule(id,LocalNgRules268.Kind.values()[k],k==0?LocalNgRules268.Mode.values()[match.getSelectedItemPosition()]:LocalNgRules268.Mode.EXACT,text,target,enabled.isChecked(),until);if(old!=null)next.removeIf(x->x.id.equals(old.id));next.add(r);new LocalNgRules268(s.enabled,next);if(!LocalNgStore268.replace(prefs,s,s.enabled,next)){failed();return;}saved();dialog.dismiss();local=true;prefs.edit().putBoolean(LAST,true).apply();render();}
+                else{if(!online(a)){failed();return;}JSONObject item=new JSONObject().put("type",KIND[k]).put("source",text);dialog.dismiss();mutate(item,oldAccount==null?Collections.emptyList():Collections.singletonList(oldAccount));local=false;prefs.edit().putBoolean(LAST,false).apply();render();}}
+                catch(IllegalArgumentException|JSONException err){value.setError(tr(a,"重複または無効な設定","Duplicate or invalid rule","重複或無效規則"));}});
+        }
+        Spinner spinner(LinearLayout parent,String[] labels,int n){Spinner s=new Spinner(a);ArrayAdapter<String> ad=new ArrayAdapter<>(a,android.R.layout.simple_spinner_item,labels);ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(ad);s.setSelection(n);s.setMinimumHeight(dp(a,48));parent.addView(s,new LinearLayout.LayoutParams(-1,-2));return s;}
+        void mutate(JSONObject addition,List<JSONObject> deletion){
+            if(busy||!online(a)){failed();return;}busy=true;render();String cookie=VideoDetails.cookie();NetworkTask n=new NetworkTask();task=n;
+            n.start(WORK,()->{boolean success=false;JSONArray data=null;try{if(!cookie.equals(VideoDetails.cookie()))throw new IllegalStateException();if(addition!=null){boolean same=deletion.size()==1&&NgCommentData.key(deletion.get(0)).equals(NgCommentData.key(addition));if(!same)VideoDetails.request(URL,"POST",true,n,NgCommentData.form(addition.getString("type"),addition.getString("source")));}for(JSONObject r:deletion){if(n.cancelled()||!cookie.equals(VideoDetails.cookie()))throw new IllegalStateException();if(addition==null||!NgCommentData.key(r).equals(NgCommentData.key(addition)))VideoDetails.request(URL,"DELETE",true,n,NgCommentData.form(r.getString("type"),r.getString("source")));}success=true;}catch(Exception ignored){}try{if(!n.cancelled()&&cookie.equals(VideoDetails.cookie()))data=VideoDetails.request(URL,"GET",true,n).getJSONObject("data").getJSONArray("items");}catch(Exception ignored){}final JSONArray result=data;final boolean ok=success;a.runOnUiThread(()->{if(n.cancelled()||closed)return;busy=false;if(result!=null&&cookie.equals(VideoDetails.cookie())){account=result;try{if(prefs.edit().putString(ACCOUNT,NgCommentData.stored(result)).commit())applyAccount(a);}catch(Exception ignored){}}selected.clear();if(ok&&result!=null)saved();else message(a,"変更結果を確認できませんでした。リストを更新してください","Could not confirm changes. Refresh the list","無法確認變更，請重新整理清單");render();});});
+        }
+        void delete(){if(selected.isEmpty())return;UiDialogs.showBuilder(UiDialogs.builder(a).setTitle(tr(a,"選択したNG設定を削除しますか？","Delete selected NG rules?","刪除所選 NG 規則？")).setNegativeButton(tr(a,"キャンセル","Cancel","取消"),null).setPositiveButton(tr(a,"削除","Delete","刪除"),(d,w)->{if(local){LocalNgStore268.Snapshot s=LocalNgStore268.current(prefs);List<LocalNgRules268.Rule> next=new ArrayList<>(s.plan.rules());next.removeIf(r->selected.contains(r.id));if(LocalNgStore268.replace(prefs,s,s.enabled,next))saved();else failed();selected.clear();render();}else{List<JSONObject> targets=new ArrayList<>();for(int i=0;i<account.length();i++){JSONObject r=account.optJSONObject(i);if(r!=null&&selected.contains(NgCommentData.key(r)))targets.add(r);}mutate(null,targets);}}));}
+        void bulkToggle(){if(!local||selected.isEmpty())return;String[] labels={tr(a,"有効にする","Enable","啟用"),tr(a,"無効にする","Disable","停用")};UiDialogs.showBuilder(UiDialogs.builder(a).setItems(labels,(d,i)->{LocalNgStore268.Snapshot s=LocalNgStore268.current(prefs);List<LocalNgRules268.Rule> next=new ArrayList<>();for(LocalNgRules268.Rule r:s.plan.rules())next.add(selected.contains(r.id)?new LocalNgRules268.Rule(r.id,r.kind,r.mode,r.source,r.video,i==0,r.expiresAt):r);if(LocalNgStore268.replace(prefs,s,s.enabled,next))saved();else failed();selected.clear();render();}));}
+        void more(){String[] labels=local?new String[]{tr(a,"ローカルで非表示にしたコメント","Locally hidden comments","本機隱藏的留言"),tr(a,"エクスポート","Export","匯出"),tr(a,"インポート","Import","匯入"),tr(a,"選択解除","Clear selection","取消選取"),tr(a,"有効状態で絞り込む","Filter by status","依狀態篩選")}:new String[]{tr(a,"更新","Refresh","重新整理"),tr(a,"選択解除","Clear selection","取消選取")};UiDialogs.showBuilder(UiDialogs.builder(a).setItems(labels,(d,i)->{if(!local){if(i==0)loadAccount();else{selected.clear();render();}return;}if(i==0){List<String> hidden=LocalNgStore268.hidden(video);String text=hidden.isEmpty()?tr(a,"該当するコメントはありません","No matching comments","沒有符合的留言"):TextUtils.join("\n\n",hidden);UiDialogs.showBuilder(UiDialogs.builder(a).setTitle(labels[0]).setMessage(text).setPositiveButton(tr(a,"閉じる","Close","關閉"),null));}else if(i==1)export();else if(i==2)importRules();else if(i==4){String[] states={tr(a,"すべて","All","全部"),tr(a,"有効","Active","啟用"),tr(a,"無効/期限切れ","Inactive/expired","停用/過期")};UiDialogs.showBuilder(UiDialogs.builder(a).setTitle(labels[4]).setSingleChoiceItems(states,activeFilter,(x,j)->{activeFilter=j;x.dismiss();render();}));}else{selected.clear();render();}}));}
+        void export(){try{LocalNgStore268.Snapshot s=LocalNgStore268.current(prefs);String data=LocalNgStore268.encode(s.enabled,s.plan.rules());Intent intent=new Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_TEXT,data);a.startActivity(Intent.createChooser(intent,tr(a,"ローカルNGをエクスポート","Export local NG","匯出本機 NG")));}catch(Exception e){failed();}}
+        void importRules(){EditText input=new EditText(a);input.setHint(tr(a,"エクスポートしたJSONを貼り付け","Paste exported JSON","貼上匯出的 JSON"));input.setMinLines(4);input.setTextColor(PanelUi.ink(a));input.setTag("nicoid-managed-input");AlertDialog d=UiDialogs.builder(a).setTitle(tr(a,"ローカルNGをインポート（置換）","Import local NG (replace)","匯入本機 NG（取代）")).setView(input).setNegativeButton(tr(a,"キャンセル","Cancel","取消"),null).setPositiveButton(tr(a,"置換","Replace","取代"),null).create();PlaybackSession.showForm(d);d.getButton(-1).setOnClickListener(v->{if(LocalNgStore268.restore(prefs,input.getText().toString())){saved();d.dismiss();render();}else input.setError(tr(a,"無効なデータ","Invalid data","無效資料"));});}
+    }
+}

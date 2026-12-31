@@ -71,10 +71,15 @@ interface PalacePluginDefinition {
   stop?(api: PalacePluginApi): void;
 }
 
-/** Says whether a module is the one looked for. A type guard gives the finder's caller its type. */
-type PalaceFilter<Exports> =
+/**
+ * Says whether a module is the one looked for. A type guard gives the finder's caller its type.
+ * `needs` is a name that everything it matches has: with it, finders ask only about the modules that
+ * have that name, and without it about each of the thousands Crack loads.
+ */
+type PalaceFilter<Exports> = (
   | ((exports: unknown, id: number) => exports is Exports)
-  | ((exports: unknown, id: number) => boolean);
+  | ((exports: unknown, id: number) => boolean)
+) & { needs?: string };
 
 type PalaceArgs<Method> = Method extends (...args: infer Args) => unknown ? Args : never;
 type PalaceResult<Method> = Method extends (...args: never) => infer Result ? Result : never;

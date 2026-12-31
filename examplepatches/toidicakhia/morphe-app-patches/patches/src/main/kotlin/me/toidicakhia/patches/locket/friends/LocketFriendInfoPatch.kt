@@ -4,10 +4,11 @@ import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import me.toidicakhia.patches.locket.*
@@ -26,6 +27,34 @@ private object CachedProfileParserFingerprint : Fingerprint(definingClass = "Lq5
 private const val FRIEND_INFO =
     "Lme/toidicakhia/extension/locket/friends/LocketFriendInfo;"
 
+internal val locketFriendObservationPatch = patch(
+    description = "Records observed Locket user profiles for friend info and local archives.",
+) {
+    compatibleWith(LOCKET_COMPATIBILITY)
+    dependsOn(locketSettingsInitPatch)
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        observeReturnedUsers(UserDeserializerFingerprint.matchSingle().method, "recordUser")
+        observeReturnedUsers(FirestoreProfileParserFingerprint.matchSingle().method, "recordParsedUser")
+        observeReturnedUsers(CachedProfileParserFingerprint.matchSingle().method, "recordUser")
+    }
+}
+
+private fun observeReturnedUsers(method: MutableMethod, callback: String) {
+    val returns = method.instructions.mapIndexedNotNull { index, instruction ->
+        if (instruction.opcode == Opcode.RETURN_OBJECT) index to (instruction as OneRegisterInstruction).registerA
+        else null
+    }
+    if (returns.isEmpty()) throw PatchException("Could not find return-object in ${method.definingClass}->${method.name}.")
+    for ((index, register) in returns.asReversed()) {
+        // Keep the original return location so branches targeting it also run the observer.
+        method.replaceInstruction(index,
+            "invoke-static/range {v$register .. v$register}, $FRIEND_INFO->$callback(Ljava/lang/Object;)V")
+        method.addInstruction(index + 1, "return-object v$register")
+    }
+}
+
 @Suppress("unused")
 val locketFriendInfoPatch = patch(
     name = "Friend list username, UID & user info",
@@ -34,73 +63,10 @@ val locketFriendInfoPatch = patch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.FRIENDS)
-    dependsOn(locketExtraMenuPatch, locketFriendRowPatch)
+    dependsOn(locketExtraMenuPatch, locketFriendRowPatch, locketFriendObservationPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
-        val deser = UserDeserializerFingerprint.matchSingle().method
-        val deserReturns = deser.instructions.toList()
-            .mapIndexedNotNull { index, insn ->
-                if (insn.opcode == Opcode.RETURN_OBJECT) {
-                    index to (insn as OneRegisterInstruction).registerA
-                } else {
-                    null
-                }
-            }
-        if (deserReturns.isEmpty()) {
-            throw PatchException("Could not find return-object in Lyc5;->c.")
-        }
-        for ((index, retReg) in deserReturns.asReversed()) {
-            deser.addInstructions(
-                index,
-                """
-                    invoke-static/range {v$retReg .. v$retReg}, $FRIEND_INFO->recordUser(Ljava/lang/Object;)V
-                """.trimIndent(),
-            )
-        }
-
-        val parser = FirestoreProfileParserFingerprint.matchSingle().method
-        val parserReturns = parser.instructions.toList()
-            .mapIndexedNotNull { index, insn ->
-                if (insn.opcode == Opcode.RETURN_OBJECT) {
-                    index to (insn as OneRegisterInstruction).registerA
-                } else {
-                    null
-                }
-            }
-        if (parserReturns.isEmpty()) {
-            throw PatchException("Could not find return-object in Llz3;->D.")
-        }
-        for ((index, parsedReg) in parserReturns.asReversed()) {
-            parser.addInstructions(
-                index,
-                """
-                    invoke-static/range {v$parsedReg .. v$parsedReg}, $FRIEND_INFO->recordParsedUser(Ljava/lang/Object;)V
-                """.trimIndent(),
-            )
-        }
-
-        val cachedParser = CachedProfileParserFingerprint.matchSingle().method
-        val cachedReturns = cachedParser.instructions.toList()
-            .mapIndexedNotNull { index, insn ->
-                if (insn.opcode == Opcode.RETURN_OBJECT) {
-                    index to (insn as OneRegisterInstruction).registerA
-                } else {
-                    null
-                }
-            }
-        if (cachedReturns.isEmpty()) {
-            throw PatchException("Could not find return-object in Lq5c;->a.")
-        }
-        for ((index, register) in cachedReturns.asReversed()) {
-            cachedParser.addInstructions(
-                index,
-                """
-                    invoke-static/range {v$register .. v$register}, $FRIEND_INFO->recordUser(Ljava/lang/Object;)V
-                """.trimIndent(),
-            )
-        }
-
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(1,
             "invoke-static {}, Lme/toidicakhia/extension/locket/LocketSettings;->markFriendRowInfoPatchApplied()V")
     }

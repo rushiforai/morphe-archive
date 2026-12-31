@@ -241,17 +241,17 @@ public final class OfficialAccounts {
         boolean globalMute = isOAMessagesMuted(context);
         boolean allowMode = isAllowlistModeEnabled(context);
         boolean vnBanks = isAllowlistVnBanksEnabled(context);
-        String account = ZaloEnv.currentAccount(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
-        migrateStaleOaCacheIfNeeded(context, account);
+        String ownerId = ZaloEnv.currentAccount(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
+        migrateStaleOaCacheIfNeeded(context, ownerId);
         SharedPreferences prefs = ZaxorPrefs.of(context);
-        Set<String> allowUids = allowlistedUids(prefs, account);
-        Set<String> blockedUids = blockedUids(prefs, account);
+        Set<String> allowUids = allowlistedUids(prefs, ownerId);
+        Set<String> blockedUids = blockedUids(prefs, ownerId);
         List<String> customKeywords = parseKeywords(prefs.getString(ZaxorPrefs.OA_ALLOWLIST_KEYWORDS, ""));
-        if (!globalMute && blockedUids.isEmpty()) unmuteTrackedOfficialAccounts(context, account);
+        if (!globalMute && blockedUids.isEmpty()) unmuteTrackedOfficialAccounts(context, ownerId);
         boolean activeFilter = globalHide || !blockedUids.isEmpty();
         if (!activeFilter && !globalMute) return items;
         ArrayList filtered = activeFilter ? new ArrayList(items.size()) : null;
-        Set<String> known = knownOfficialAccounts(prefs, account);
+        Set<String> known = knownOfficialAccounts(prefs, ownerId);
         boolean learned = false;
         Class<?> rowClass = ZaloReflectCache.findClass("g74");
         for (Object item : items) {
@@ -272,7 +272,7 @@ public final class OfficialAccounts {
                                 allowUids, blockedUids, customKeywords);
                         boolean muteThis = shouldSuppressOaDecision(globalMute, allowMode, vnBanks, uid, name,
                             allowUids, blockedUids, customKeywords);
-                        if (muteThis) muteOfficialAccount(context, account, conversation);
+                        if (muteThis) muteOfficialAccount(context, ownerId, conversation);
                     }
                 }
             } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
@@ -280,7 +280,7 @@ public final class OfficialAccounts {
             }
             if (activeFilter && !hideThis) filtered.add(item);
         }
-        if (learned) prefs.edit().putStringSet(oaKnownKey(account), known).apply();
+        if (learned) prefs.edit().putStringSet(oaKnownKey(ownerId), known).apply();
         return activeFilter ? filtered : items;
     }
 
@@ -294,20 +294,20 @@ public final class OfficialAccounts {
         }
     }
 
-    private static String oaMutedKey(String account) {
-        return ZaxorPrefs.OA_MUTED_UIDS + account;
+    private static String oaMutedKey(String scopeId) {
+        return ZaxorPrefs.OA_MUTED_UIDS + scopeId;
     }
 
-    private static Set<String> trackedOfficialAccounts(Context context, String account) {
+    private static Set<String> trackedOfficialAccounts(Context context, String scopeId) {
         Set<String> stored = ZaxorPrefs.of(context)
-            .getStringSet(oaMutedKey(account), null);
+            .getStringSet(oaMutedKey(scopeId), null);
         return stored == null ? new HashSet<>() : new HashSet<>(stored);
     }
 
-    private static void storeTrackedOfficialAccounts(Context context, String account, Set<String> uids) {
+    private static void storeTrackedOfficialAccounts(Context context, String scopeId, Set<String> uids) {
         SharedPreferences.Editor editor = ZaxorPrefs.of(context).edit();
-        if (uids.isEmpty()) editor.remove(oaMutedKey(account));
-        else editor.putStringSet(oaMutedKey(account), uids);
+        if (uids.isEmpty()) editor.remove(oaMutedKey(scopeId));
+        else editor.putStringSet(oaMutedKey(scopeId), uids);
         editor.apply();
     }
 

@@ -25,6 +25,7 @@ internal class Media3Player(
     val isPlaying: String,
     /** ExoPlayerImpl.release(). */
     val release: MutableMethod,
+    val playbackStateField: FieldReference,
     val playWhenReadyField: FieldReference,
     val playWhenReadyChangeReasonField: FieldReference,
     /** BasePlayer.getCurrentMediaItem(), as an invoke-virtual target. */
@@ -153,6 +154,7 @@ internal fun resolveMedia3Player(): Media3Player {
         playbackInfoType = playbackInfoType,
         isPlaying = "$playbackInfoType->${isPlayingMethod.name}()Z",
         release = release,
+        playbackStateField = stateField,
         playWhenReadyField = playWhenReadyField,
         playWhenReadyChangeReasonField = reasonField,
         getCurrentMediaItem =

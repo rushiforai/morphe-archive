@@ -26,9 +26,6 @@ private object AppNameLayers
 
 private const val LAUNCHER = "@mipmap/violatv_launcher"
 
-/** Twitch's launcher foreground, as the launch screen's layer names it. */
-private const val SPLASH_ICON = "@drawable/ic_launcher_foreground"
-
 private const val ADAPTIVE ="""<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@drawable/violatv_launcher_background"/>
@@ -44,6 +41,57 @@ internal const val EMPTY_DRAWABLE = """<?xml version="1.0" encoding="utf-8"?>
 """
 
 private const val SPLASH_BACKGROUND = "#FF0C0B11"
+
+internal const val SPLASH = """<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:gravity="fill" android:drawable="@drawable/violatv_launcher_foreground"/>
+</layer-list>"""
+
+// Android's splash without an icon background uses a 288dp square.
+internal const val SPLASH_MARK = """<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="288dp" android:height="288dp" android:gravity="center"
+        android:drawable="@drawable/violatv_launcher_foreground"/>
+</layer-list>"""
+
+private fun Element.elements(tag: String): List<Element> {
+    val nodes = getElementsByTagName(tag)
+    return List(nodes.length) { nodes.item(it) as Element }
+}
+
+// Morphe decodes values files lazily, so a directory listing misses styles.xml.
+internal fun splashStyles(paths: List<String>, patch: (String) -> Boolean): List<String> {
+    val changed = paths.filter { it.startsWith("res/values") && it.endsWith("/styles.xml") && patch(it) }
+    check(changed.isNotEmpty()) { "Missing Theme.Twitch.Splash" }
+    return changed.sorted()
+}
+
+internal fun splashTheme(resources: Element): Boolean {
+    val styles = resources.elements("style").filter { it.getAttribute("name") == "Theme.Twitch.Splash" }
+    for (style in styles) {
+        val items = style.elements("item")
+        fun item(name: String) = checkNotNull(items.singleOrNull { it.getAttribute("name") == name }) {
+            "Expected one $name in Theme.Twitch.Splash"
+        }
+        item("windowSplashScreenAnimatedIcon").textContent = "@drawable/violatv_splash"
+        item("windowSplashScreenBackground").textContent = SPLASH_BACKGROUND
+    }
+    return styles.isNotEmpty()
+}
+
+internal fun splashOverlay(layout: Element) {
+    val overlay = checkNotNull(layout.elements("FrameLayout").singleOrNull {
+        it.getAttribute("android:id").endsWith("/splash_overlay")
+    }) { "Missing splash_overlay in viewer_landing" }
+    val mark = checkNotNull(overlay.elements("ImageView").singleOrNull {
+        it.getAttribute("android:id").endsWith("/splash_glitch")
+    }) { "Missing splash_glitch in splash_overlay" }
+    mark.setAttribute("android:src", "@drawable/violatv_splash_mark")
+    overlay.setAttribute("android:background", SPLASH_BACKGROUND)
+    for (gradient in overlay.elements("tv.twitch.android.feature.viewer.landing.SplashGradientView")) {
+        gradient.setAttribute("android:layout_width", "0dp")
+        gradient.setAttribute("android:layout_height", "0dp")
+        gradient.setAttribute("android:visibility", "gone")
+    }
+}
 
 /**
  * Feature B7. The launcher shows the app by its label (Twitch's `app_name`, "Twitch") and its icon; this
@@ -89,43 +137,24 @@ val appNamePatch = resourcePatch(
                 get("res/drawable").resolve("violatv_launcher_$layer.xml").writeText(iconLayer(layer))
             }
             get("res/mipmap-anydpi-v26").apply { mkdirs() }.resolve("violatv_launcher.xml").writeText(ADAPTIVE)
-            // The launch screen (Theme.Twitch.Splash) draws background_splash, a layer that holds the launcher
-            // icon's foreground; it gets ViolaTV's, so the app doesn't open with Twitch's mark.
-            fun swapSplashIcon(path: String, required: Boolean) {
-                if (!required && !get(path).exists()) return
-                document(path).use { splash ->
-                    val items = splash.getElementsByTagName("item")
-                    val layers = (0 until items.length).map { items.item(it) as Element }.filter { it.getAttribute("android:drawable") == SPLASH_ICON }
-                    val layer = layers.singleOrNull()
-                        ?: if (required) throw IllegalStateException("$path holds ${layers.size} launcher foregrounds") else return@use
-                    layer.setAttribute("android:drawable", "@drawable/violatv_launcher_foreground")
-                    Ledger.record(Injection(Registry.appName.id, "Resource", "${path.removePrefix("res/").removeSuffix(".xml")}: $SPLASH_ICON -> @drawable/violatv_launcher_foreground"))
-                }
+            // Target the theme itself. Android 12+ resolves a different, animated background_splash.
+            fun record(change: String) = Ledger.record(Injection(Registry.appName.id, "Resource", change))
+            for ((drawable, xml) in mapOf("violatv_splash" to SPLASH, "violatv_splash_mark" to SPLASH_MARK)) {
+                get("res/drawable").resolve("$drawable.xml").writeText(xml)
+                record("drawable/$drawable: @drawable/violatv_launcher_foreground")
             }
-            swapSplashIcon("res/drawable/background_splash.xml", required = true)
-            // Right after Android's launch screen, ViewerLandingActivity shows its own splash overlay (Twitch's
-            // blue-teal gradient, Glitch mark, and bottom wordmark) until the landing screen draws; give it ViolaTV's
-            // icon on obsidian and clear Twitch's gradient and wordmark so Twitch's branding never flashes after ViolaTV's.
-            swapSplashIcon("res/drawable/splash_glitch.xml", required = false)
+            splashStyles(listDecodableFiles()) { path ->
+                get(path).readText().contains("Theme.Twitch.Splash") && document(path).use { styles ->
+                    splashTheme(styles.documentElement)
+                }
+            }.forEach { record("$it Theme.Twitch.Splash: @drawable/violatv_splash on $SPLASH_BACKGROUND") }
             if (get("res/drawable/splash_twitch_wordmark.xml").exists()) {
                 get("res/drawable/splash_twitch_wordmark.xml").writeText(EMPTY_DRAWABLE)
                 Ledger.record(Injection(Registry.appName.id, "Resource", "drawable/splash_twitch_wordmark: cleared"))
             }
-            if (get("res/layout/viewer_landing.xml").exists()) {
-                document("res/layout/viewer_landing.xml").use { landing ->
-                    val frames = landing.getElementsByTagName("FrameLayout")
-                    val overlay = (0 until frames.length).map { frames.item(it) as Element }
-                        .singleOrNull { it.getAttribute("android:id").endsWith("/splash_overlay") }
-                    val gradients = landing.getElementsByTagName("tv.twitch.android.feature.viewer.landing.SplashGradientView")
-                    val gradient = (0 until gradients.length).map { gradients.item(it) as Element }.singleOrNull()
-                    if (overlay != null && gradient != null) {
-                        overlay.setAttribute("android:background", SPLASH_BACKGROUND)
-                        gradient.setAttribute("android:layout_width", "0dp")
-                        gradient.setAttribute("android:layout_height", "0dp")
-                        gradient.setAttribute("android:visibility", "gone")
-                        Ledger.record(Injection(Registry.appName.id, "Resource", "layout/viewer_landing: splash_overlay -> $SPLASH_BACKGROUND"))
-                    }
-                }
+            document("res/layout/viewer_landing.xml").use { landing ->
+                splashOverlay(landing.documentElement)
+                record("layout/viewer_landing: splash_glitch -> @drawable/violatv_splash_mark on $SPLASH_BACKGROUND, gradient hidden")
             }
             document("AndroidManifest.xml").use { manifest ->
                 val application = manifest.getElementsByTagName("application").item(0) as Element

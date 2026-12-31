@@ -68,10 +68,12 @@ class RevealSpoilersFixtureTest {
             val timed = context.resolveTimedBlur()
             assertEquals("$name: ${timed.missing}", null, timed.missing)
             assertEquals("$name: four blur checks and the photo check in one method", listOf(5, 1), listOf(timed.sites.size, timed.sites.map { it.method }.distinct().size))
+            assertEquals("$name: ${timed.iconMissing}", null, timed.iconMissing)
+            assertEquals("$name: the fire icon is the bubble's", timed.sites.first().method.definingClass, timed.icon!!.method.definingClass)
             val marks = context.resolveStackedMarks()
-            val changed = (site.media.map { key(it.method) } + timed.sites.map { key(it.method) } + marks.edits.map { key(it.method) } +
+            val changed = (site.media.map { key(it.method) } + timed.all.map { key(it.method) } + marks.edits.map { key(it.method) } +
                 key(site.textCovers)).toSet()
-            val old = (site.media.map { it.method } + timed.sites.map { it.method } + site.textCovers).associate { key(it) to ImmutableMethod.of(it) }
+            val old = (site.media.map { it.method } + timed.all.map { it.method } + site.textCovers).associate { key(it) to ImmutableMethod.of(it) }
             val untouched = hostState(build, context, changed)
             // These hosts leave out the text block class the chat's menu and search hits read, so
             // only those two step aside (ChatRevealFixtureTest covers them).
@@ -99,10 +101,10 @@ class RevealSpoilersFixtureTest {
             assertTrue("$name: nothing jumps into the hook", (6 until b.normal.size).none { from -> b.normal[from].any { it in 1..5 } })
 
             // Media: one instruction each, same registers, same paths.
-            for (method in (site.media + timed.sites).map { it.method }.distinct()) {
+            for (method in (site.media + timed.all).map { it.method }.distinct()) {
                 val stock = old.getValue(key(method))
                 val indices = site.media.filter { it.method === method }.map { it.index }.toSet()
-                val blurChecks = timed.sites.filter { it.method === method }.map { it.index }.toSet()
+                val blurChecks = timed.all.filter { it.method === method }.map { it.index }.toSet()
                 val was = stock.controlBody()
                 val now = method.controlBody()
                 assertEquals("$name: same length", was.size, now.size)
@@ -156,16 +158,40 @@ class RevealSpoilersFixtureTest {
         }
     }
 
-    @Test fun `only the bubble's blur checks change, so a tap still opens the timed viewer`() {
+    @Test fun `only the bubble's blur checks and its fire icon change, so a tap still opens the timed viewer`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
-            val blurMethod = context.resolveTimedBlur().sites.first().method
-            val others = hosts(build).flatMap { context.tgMutableClassDefBy(it.type).methods }.filter { key(it) != key(blurMethod) }
+            val timed = context.resolveTimedBlur()
+            val blurMethod = timed.sites.first().method
+            val icon = timed.icon!!
+            val changed = setOf(key(blurMethod), key(icon.method))
+            val others = hosts(build).flatMap { context.tgMutableClassDefBy(it.type).methods }.filter { key(it) !in changed }
                 .map { m -> key(m) to m.controlBody().count { it.controlRef() == BLUR_CHECK } }.filter { it.second > 0 }
+            val stockIcon = icon.method.controlBody().toList()
             PatchLogCapture.warnings { revealSpoilersPatch.execute(context) }
             assertEquals("${build.name}: every other check still asks Telegram", others,
-                hosts(build).flatMap { context.tgMutableClassDefBy(it.type).methods }.filter { key(it) != key(blurMethod) }
+                hosts(build).flatMap { context.tgMutableClassDefBy(it.type).methods }.filter { key(it) !in changed }
                     .map { m -> key(m) to m.controlBody().count { it.controlRef() == BLUR_CHECK } }.filter { it.second > 0 })
+            val now = icon.method.controlBody()
+            assertEquals("${build.name}: the state icon asks the runtime once", listOf(icon.index), now.indices.filter { now[it].controlRef() == BLURRED_HOOK })
+            assertEquals("${build.name}: and nothing else there asks Telegram", 0, now.count { it.controlRef() == BLUR_CHECK })
+            assertEquals("${build.name}: a yes still answers the fire icon", listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN),
+                (icon.index + 1..icon.index + 3).map { now[it].opcode })
+            assertEquals("${build.name}: same length", stockIcon.size, now.size)
+        }
+    }
+
+    @Test fun `a moved fire icon check costs only the icon`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build)
+            val timed = context.resolveTimedBlur()
+            val icon = timed.icon!!
+            icon.method.replaceInstruction(icon.index + 1, "nop")
+            val warned = PatchLogCapture.warnings { revealSpoilersPatch.execute(context) }
+            assertTrue("${build.name}: $warned", warned.any { it.endsWith("Unblurred view-once and timed media keep the fire icon in the middle.") })
+            assertTrue("${build.name}: $warned", warned.none { it.endsWith("goes on without showing view-once and timed media unblurred.") })
+            assertEquals("${build.name}: the icon still asks Telegram", 1, icon.method.controlBody().count { it.controlRef() == BLUR_CHECK })
+            assertEquals("${build.name}: the blur checks went in", 4, timed.sites.first().method.controlBody().count { it.controlRef() == BLURRED_HOOK })
         }
     }
 

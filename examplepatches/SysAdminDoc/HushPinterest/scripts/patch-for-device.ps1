@@ -395,7 +395,8 @@ $lease = Enter-HushDeviceLease -Adb $adb -Serial $Serial -LeaseToken $LeaseToken
 try {
     Install-HushAndroidApk -Adb $adb -Serial $Serial -Apk $out -PackageName $installedPackage `
         -Aapt2 $Aapt2 -Lease $lease
-    & $adb -s $Serial shell dumpsys package $installedPackage | Select-String 'versionName' | Out-Host
+    & $adb -s (Resolve-HushPinterestAdbTarget -Adb $adb -Serial $Serial) shell dumpsys package $installedPackage |
+        Select-String 'versionName' | Out-Host
 } finally { Exit-HushDeviceLease $lease }
 
 } finally {

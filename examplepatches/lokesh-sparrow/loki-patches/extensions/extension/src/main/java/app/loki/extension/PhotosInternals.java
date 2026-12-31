@@ -59,6 +59,12 @@ public final class PhotosInternals {
 
     /** Photos' AllMedia for each dedup key that has a media row, in the order given. */
     static List<Object> allMedia(Context context, int account, Collection<String> dedupKeys) throws Exception {
+        return media(context, account, dedupKeys, null);
+    }
+
+    /** The same rows as AllMedia, or as the given kind of item: TrashMedia is what Photos' Trash screen holds. */
+    private static List<Object> media(Context context, int account, Collection<String> dedupKeys, Class<?> trash)
+            throws Exception {
         Class<?> media = Class.forName(PhotosNames.get("media"));
         Constructor<?> make = null;
         for (Constructor<?> c : media.getDeclaredConstructors()) {
@@ -82,8 +88,20 @@ public final class PhotosInternals {
                         new String[]{key})) {
                     if (!c.moveToFirst()) continue;
                     Object type = mediaType(p[3], c.isNull(3) ? null : c.getString(3));
-                    out.add(make.newInstance(account, id.newInstance(c.getLong(0)), time.newInstance(c.getLong(1), c.getLong(2)),
-                            type, null, emptyFeatures, null));
+                    Object rowId = id.newInstance(c.getLong(0));
+                    Object taken = time.newInstance(c.getLong(1), c.getLong(2));
+                    if (trash == null) {
+                        out.add(make.newInstance(account, rowId, taken, type, null, emptyFeatures, null));
+                    } else {
+                        // (account, id, time, type, features)
+                        Constructor<?> item = null;
+                        for (Constructor<?> t : trash.getDeclaredConstructors()) {
+                            if (t.getParameterTypes().length == 5 && t.getParameterTypes()[0] == int.class) item = t;
+                        }
+                        if (item == null) throw new IllegalStateException("TrashMedia constructor not found");
+                        item.setAccessible(true);
+                        out.add(item.newInstance(account, rowId, taken, type, emptyFeatures));
+                    }
                 }
             }
         }
@@ -139,7 +157,7 @@ public final class PhotosInternals {
     // ---- tasks ------------------------------------------------------------------------------------------------
 
     /** Runs the task's body (its one (Context) method that returns Photos' TaskResult) and returns true on 200. */
-    private static boolean run(Context context, Object task) throws Exception {
+    static boolean run(Context context, Object task) throws Exception {
         Method body = null;
         for (Class<?> c = task.getClass(); c != null && body == null; c = c.getSuperclass()) {
             for (Method m : c.getDeclaredMethods()) {
@@ -303,6 +321,36 @@ public final class PhotosInternals {
                     + " of " + media.size() + " items");
         }
         return new ArrayList<>((List<?>) loaded);
+    }
+
+    static final String RESTORE_TASK = "com.google.android.apps.photos.trash.restore.RestoreActionTask";
+
+    /** Photos' own "Restore" in Trash: account, the media group, and false for no extra screen behaviour. */
+    static int restoreFromTrash(Context context, int account, Collection<String> dedupKeys) {
+        try {
+            context = context.getApplicationContext();
+            if (!canTrash() || !PhotosNames.has("trash.media")) {
+                throw new IllegalStateException("not available in this Photos version");
+            }
+            List<Object> media = media(context, account, dedupKeys, Class.forName(PhotosNames.get("trash.media")));
+            if (media.isEmpty()) throw new IllegalStateException("Photos has no record of the originals");
+            for (Constructor<?> make : Class.forName(RESTORE_TASK).getDeclaredConstructors()) {
+                Class<?>[] p = make.getParameterTypes();
+                if (p.length != 3 || p[0] != int.class || p[2] != boolean.class) continue;
+                make.setAccessible(true);
+                Constructor<?> group = p[1].getDeclaredConstructor(Collection.class);
+                group.setAccessible(true);
+                boolean ok = run(context, make.newInstance(account, group.newInstance(media), false));
+                LokiLog.debug("photos: restore " + media.size() + " -> " + ok);
+                if (!ok) LokiLog.note("photos restore: " + lastError);
+                return ok ? media.size() : 0;
+            }
+            throw new IllegalStateException("RestoreActionTask changed");
+        } catch (Throwable error) {
+            lastError = "Restore failed: " + root(error);
+            LokiLog.note("photos: " + lastError);
+            return 0;
+        }
     }
 
     static String root(Throwable error) {

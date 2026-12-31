@@ -19,12 +19,14 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.8.14](https://github.com/bensmithgb53/Morphe-patchess/releases/tag/v1.8.14)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**6 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.9.0](https://github.com/bensmithgb53/Morphe-patchess/releases/tag/v1.9.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**12 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Quick IPTV Player**](PATCHES.md#quick-iptv-player-compappurajquickiptvplayer) | 5 | `2.4` | [`com.pappuraj.quickiptvplayer`](https://play.google.com/store/apps/details?id=com.pappuraj.quickiptvplayer) |
-| 2 | [**XYZ app**](PATCHES.md#xyz-app-comexampleapp) | 1 | `2.0.0`, `1.0.2` | [`com.example.app`](https://play.google.com/store/apps/details?id=com.example.app) |
+| 1 | [**Keep Notes**](PATCHES.md#keep-notes-comgoogleandroidkeep) | 2 | `5.26.501.02.90` | [`com.google.android.keep`](https://play.google.com/store/apps/details?id=com.google.android.keep) |
+| 2 | [**Nutracheck**](PATCHES.md#nutracheck-comnutratechappandroid) | 1 | `14.6.0` | [`com.nutratech.app.android`](https://play.google.com/store/apps/details?id=com.nutratech.app.android) |
+| 3 | [**Pixel Camera**](PATCHES.md#pixel-camera-comgoogleandroidgooglecamera) | 4 | `10.4.117.936816638.14` | [`com.google.android.GoogleCamera`](https://play.google.com/store/apps/details?id=com.google.android.GoogleCamera) |
+| 4 | [**Quick IPTV Player**](PATCHES.md#quick-iptv-player-compappurajquickiptvplayer) | 5 | `2.4` | [`com.pappuraj.quickiptvplayer`](https://play.google.com/store/apps/details?id=com.pappuraj.quickiptvplayer) |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally

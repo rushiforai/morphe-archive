@@ -85,7 +85,8 @@ class KeepVideosMutedFixtureTest {
             val beside = (upright.edits + sound.edits).filter { it.signature == turnMethod.toString() }.map { it.index }.toSet()
             val edited = setOf(key(site.dispatch), key(turnMethod)) + upright.edits.map { it.signature } + sound.edits.map { it.signature } +
                 tracks.edits.map { it.signature } + external.edits.map { key(it.method) } + seek.edits.map { it.signature } +
-                files.entries.map { key(it.method) } + files.swaps.map { key(it.method) }
+                files.entries.map { key(it.method) } + files.swaps.map { key(it.method) } +
+                context.resolveVideoDownloads().edits.map { key(it.method) }
             val untouched = hostState(build, context, edited)
             assertEquals(emptyList<String>(), PatchLogCapture.warnings { keepVideosMutedPatch.execute(context) })
 
@@ -142,6 +143,7 @@ class KeepVideosMutedFixtureTest {
             assertEquals(1L, status(context, "videoSeek"))
             assertEquals(1L, status(context, "videoFiles"))
             assertEquals(1L, status(context, "backgroundVideo"))
+            assertEquals(1L, status(context, "stopVideoDownloads"))
             for ((signature, stock) in seekStock) {
                 assertSeekHooked("$name $signature", stock, seekMethod(context, seek, signature), seek.edits.filter { it.signature == signature })
             }
@@ -561,6 +563,9 @@ class KeepVideosMutedFixtureTest {
                     h.accessFlags = h.accessFlags and AccessFlags.PUBLIC.value.inv() or AccessFlags.PRIVATE.value },
                 "private video seek hook" to { c, _ -> val h = c.tgMutableClassDefBy(VIDEO_SEEK).methods.single { it.origName == "seekStep" }
                     h.accessFlags = h.accessFlags and AccessFlags.PUBLIC.value.inv() or AccessFlags.PRIVATE.value },
+                "missing video downloads flag" to { c, _ -> c.tgMutableClassDefBy(SETTINGS_STATUS).methods.removeAll { it.origName == "stopVideoDownloads" } },
+                "private video downloads hook" to { c, _ -> val h = c.tgMutableClassDefBy(VIDEO_DOWNLOADS).methods.single { it.origName == "viewerLeft" }
+                    h.accessFlags = h.accessFlags and AccessFlags.PUBLIC.value.inv() or AccessFlags.PRIVATE.value },
             )
             for ((case, change) in mutations) {
                 val c = context(build)
@@ -575,7 +580,7 @@ class KeepVideosMutedFixtureTest {
     private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + hosts(build))
     private fun status(c: BytecodePatchContext, name: String) =
         (c.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == name }.controlBody().first() as WideLiteralInstruction).wideLiteral
-    private fun completeState(build: File, c: BytecodePatchContext) = (hosts(build).map { it.type } + listOf(VOLUME_KEYS, VIDEO_TURN, VIDEO_UPRIGHT, VIDEO_SOUND, VIDEO_TRACKS, VIDEO_MUTE_BUTTON, EXTERNAL_VIDEO, VIDEO_SEEK, VIDEO_FILES, BACKGROUND_VIDEO, SETTINGS_STATUS))
+    private fun completeState(build: File, c: BytecodePatchContext) = (hosts(build).map { it.type } + listOf(VOLUME_KEYS, VIDEO_TURN, VIDEO_UPRIGHT, VIDEO_SOUND, VIDEO_TRACKS, VIDEO_MUTE_BUTTON, EXTERNAL_VIDEO, VIDEO_SEEK, VIDEO_FILES, BACKGROUND_VIDEO, VIDEO_DOWNLOADS, SETTINGS_STATUS))
         .filter { c.tgClassDefByOrNull(it) != null }.associateWith { type -> c.tgMutableClassDefBy(type).let { cls ->
             listOf(cls.accessFlags, cls.methods.map { key(it) to stateDigest(it.state()) }) } }
     private fun hostState(build: File, c: BytecodePatchContext, except: Set<String>) = hosts(build)

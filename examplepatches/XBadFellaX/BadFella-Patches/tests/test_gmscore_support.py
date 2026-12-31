@@ -12,6 +12,10 @@ class GmsCoreSupportTests(unittest.TestCase):
         src = (ROOT / "patches/src/main/kotlin/app/badfella/patches/util/GmsCoreSupport.kt").read_text(
             encoding="utf-8"
         )
+        credential_src = (ROOT / "patches/src/main/kotlin/app/badfella/patches/util/GmsCoreCredentialManager.kt").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("applyGmsCoreCredentialManagerRouting", credential_src)
         self.assertIn('DEFAULT_GMS_CORE_VENDOR = "app.morphe"', src)
         self.assertIn('LEGACY_GMS_CORE_VENDOR = "app.revanced"', src)
         self.assertIn("validateGmsCoreVendor", src)

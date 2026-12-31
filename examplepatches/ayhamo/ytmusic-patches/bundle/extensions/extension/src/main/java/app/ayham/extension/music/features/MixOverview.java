@@ -422,6 +422,7 @@ final class MixOverview {
         winReset.setOnClickListener(v -> {
             MixOverride o = current();
             if (o == null || !v.isEnabled()) return;
+            lateDone();
             toAuto(o, () -> {
                 MixOverride now = current();
                 if (now == null) return;
@@ -441,8 +442,10 @@ final class MixOverview {
             return false;
         });
         lateField.setOnFocusChangeListener((v, has) -> {
-            if (has) latePair = Automix.overview().pairKey;
-            else if (current(latePair) != null) setLate(number(lateField));
+            if (has) {
+                latePair = Automix.overview().pairKey;
+                lateWas = lateField.getText().toString();
+            } else if (current(latePair) != null) setLate(number(lateField));
         });
         wc.addView(lateField, new LinearLayout.LayoutParams(dp(a, 52), ViewGroup.LayoutParams.WRAP_CONTENT));
         wc.addView(text(a, " s", 13, 0xE6FFFFFF, false));
@@ -465,6 +468,7 @@ final class MixOverview {
         reset = chip(a, "Reset");
         reset.setContentDescription("Reset to Auto");
         reset.setOnClickListener(v -> {
+            if (v.isEnabled()) lateDone();
             Overview s = Automix.overview();
             if (s.pairKey != null && v.isEnabled()) {
                 refusedNote = "";
@@ -587,7 +591,12 @@ final class MixOverview {
             w.getAttributes().y = dp(a, 24);
         }
         d.setOnDismissListener(x -> {
-            if (dialog == d) forget();
+            if (dialog == d) {
+                // closing never takes the focus off the field: what was typed is saved here
+                EditText f = lateField;
+                if (f != null && f.hasFocus() && !TextUtils.equals(lateWas, f.getText()) && current(latePair) != null) setLate(number(f));
+                forget();
+            }
             Log.i(TAG, "overview closed");
         });
         // the play button and the pill are put on the window just before each draw, from the drawing's
@@ -913,6 +922,13 @@ final class MixOverview {
 
     /** The pair whose late entry is being typed. */
     private static String latePair;
+    /** The field's text when typing in it began: closing the sheet saves it only if it was changed. */
+    private static String lateWas;
+
+    /** The late entry being typed saved now: a reset doesn't take the focus off the field, and closing would save it after the reset. */
+    private static void lateDone() {
+        if (lateField != null && lateField.hasFocus()) lateField.clearFocus();
+    }
 
     /** The pair's override to edit (a fresh one when Auto), or null when there is no pair. */
     private static MixOverride current() {
@@ -1089,8 +1105,8 @@ final class MixOverview {
     private static void startDraw(int lane) {
         Overview s = Automix.overview();
         if (s.pairKey == null || s.toId == null || s.why != null) return;
-        if (s.loop != null || s.plan == null) {
-            // on a loop mix: Custom first, and the drawing once the blend is planned for it
+        if (s.loop != null || s.plan == null || s.plan.leadSec > 0) {
+            // on a loop mix or a quiet opening (Custom can't play it): Custom first, and the drawing once that is planned
             pendingDrawPair = s.pairKey;
             pendingDrawLane = lane;
             MixOverride o = current();
@@ -1264,8 +1280,8 @@ final class MixOverview {
         lit(curveChips[DrawEdit.KEYS.length], drawKey == null);
         enable(undoChip, undo.has(String.valueOf(s.pairKey)));
         if (blend && drawKey != null) set(repUnit, "sec".equals(ctxOf(s).unit) ? " s" : " beats");
-        // Draw picked on the loop mix: started once the blend is planned for that pair
-        if (pendingDrawPair != null && blend && s.editable && pendingDrawPair.equals(s.pairKey)) {
+        // Draw picked on a loop mix or a quiet opening: started once the custom mix is planned for that pair
+        if (pendingDrawPair != null && blend && !(s.plan.leadSec > 0) && s.editable && pendingDrawPair.equals(s.pairKey)) {
             pendingDrawPair = null;
             startDraw(pendingDrawLane);
         } else if (pendingDrawPair != null && !pendingDrawPair.equals(s.pairKey)) {
@@ -1547,8 +1563,8 @@ final class MixOverview {
         if (s.pairKey != null) layoutPair = s.pairKey;
         work(s);
         if (s.why != null) {
-            sub.setText(s.why);
-            msg.setText(s.why);
+            set(sub, s.why);
+            set(msg, s.why);
             msg.setVisibility(View.VISIBLE);
             view.setVisibility(View.INVISIBLE);
             // §14 rule 2: the playing song's row and "Nothing queued" when no song comes next; a pair
@@ -1556,7 +1572,7 @@ final class MixOverview {
             String cur = Automix.currentId(), next = Automix.nextId();
             boolean nothingNext = s.toId == null && cur != null && (next == null || next.equals(cur));
             rows(s, s.fromId != null ? s.fromId : nothingNext ? cur : null);
-            clock.setText("");
+            set(clock, "");
             controls(s);
             return;
         }
@@ -1882,6 +1898,10 @@ final class MixOverview {
         private String zoomPair;
         private boolean pinching;
         private final ScaleGestureDetector pinch;
+        /** What the last draw showed besides the layer: a curve's points, and the playhead's pixel (NO_HEAD: none, -2: nothing drawn). */
+        private boolean drewDraw;
+        private int drewHead = -2;
+        private static final int NO_HEAD = -1;
 
         MixView(Context c) {
             super(c);
@@ -1911,7 +1931,32 @@ final class MixOverview {
 
         void show(Overview o) {
             s = o;
-            invalidate();
+            if (!sameAsDrawn(o)) invalidate();
+        }
+
+        /** Whether a draw of [o] would give the picture already on screen (a still sheet is not drawn again). */
+        private boolean sameAsDrawn(Overview o) {
+            if (o.why != null) return false;
+            // (asked for each time as a draw does, so the two songs' waveforms stay among the ones kept)
+            Waves.Wave wa = Waves.get(o.fromId, null), wb = Waves.get(o.toId, null);
+            int w = getWidth(), h = getHeight();
+            // (while a waveform is still made each draw looks for it)
+            if (wa == null || wb == null || layer == null || layer.getWidth() != w || layer.getHeight() != h) return false;
+            if (drag != null || pdrag != null || pinching || drewDraw || drawOn(o)) return false;
+            // (by the signature, not the plan: plans are changed in place)
+            return sigOf(o, w, h, true, true).equals(sig) && headAt(o, w) == drewHead;
+        }
+
+        /** What the layer is drawn from, but for a drag. */
+        private String sigOf(Overview o, int w, int h, boolean a, boolean b) {
+            return o.pairKey + "|" + o.style() + "|" + (o.plan != null ? String.format(Locale.ROOT, "%.2f|%.2f|%s", o.plan.mixOutTrackTime, o.plan.mixInTrackTime, o.plan.preset) : o.loop.out.loopStart)
+                    + "|" + String.format(Locale.ROOT, "%.2f", o.D) + "|" + o.bars() + "|" + w + "x" + h + "|" + a + b + "|" + o.provisional
+                    + "|" + System.identityHashCode(o.curves) + String.format(Locale.ROOT, "|%.4f|%.4f", f0, f1);
+        }
+
+        /** The playhead's pixel, or NO_HEAD while the mix's clock is outside the picture. */
+        private int headAt(Overview o, int w) {
+            return !Double.isNaN(o.at) && o.at >= t0 && o.at <= t1 ? Math.round(X(o.at, w)) : NO_HEAD;
         }
 
         @Override
@@ -2001,7 +2046,10 @@ final class MixOverview {
         protected void onDraw(Canvas c) {
             Overview o = s;
             int w = getWidth(), h = getHeight();
-            if (o == null || o.why != null || w == 0 || h == 0) return;
+            if (o == null || o.why != null || w == 0 || h == 0) {
+                drewHead = -2;
+                return;
+            }
             if (!java.util.Objects.equals(zoomPair, o.pairKey)) {
                 zoomPair = o.pairKey;
                 f0 = 0;
@@ -2010,10 +2058,9 @@ final class MixOverview {
             double[] span = Overview.span(o.D, f0, f1);
             t0 = span[0];
             t1 = span[1];
-            Waves.Wave wa = Waves.get(o.fromId, () -> sig = ""), wb = Waves.get(o.toId, () -> sig = "");
-            String want = o.pairKey + "|" + o.style() + "|" + (o.plan != null ? String.format(Locale.ROOT, "%.2f|%.2f|%s", o.plan.mixOutTrackTime, o.plan.mixInTrackTime, o.plan.preset) : o.loop.out.loopStart)
-                    + "|" + String.format(Locale.ROOT, "%.2f", o.D) + "|" + o.bars() + "|" + w + "x" + h + "|" + (wa != null) + (wb != null) + "|" + o.provisional
-                    + "|" + System.identityHashCode(o.curves) + String.format(Locale.ROOT, "|%.4f|%.4f", f0, f1);
+            // (no callback: one waiting in Waves would hold this view, and the signature sees a waveform come)
+            Waves.Wave wa = Waves.get(o.fromId, null), wb = Waves.get(o.toId, null);
+            String want = sigOf(o, w, h, wa != null, wb != null);
             // the dragged song's waveform slides by what the finger moved it, the other stays; drawn
             // again rather than the picture moved, so its dimmed part still starts at the window's edge
             Drag d = drag;
@@ -2038,6 +2085,8 @@ final class MixOverview {
                 float dd = getResources().getDisplayMetrics().density;
                 c.drawRect(x - 1.25f * dd, 4 * dd, x + 1.25f * dd, h - 4 * dd, paint);
             }
+            drewDraw = drawOn(o);
+            drewHead = headAt(o, w);
         }
 
         /**

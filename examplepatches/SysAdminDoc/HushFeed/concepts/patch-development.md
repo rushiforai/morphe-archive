@@ -1,14 +1,14 @@
 # App and patch development map
 
-This guide maps the TikTok app Hushfeed modifies to the code and release checks that make a patch. Its version and patch counts were last synced with the source on 2026-12-29. The generated [patch catalog](../patches-list.json) is the current source of truth for patch names and compatibility.
+This guide maps the TikTok app Hushfeed modifies to the code and release checks that make a patch. Its version and patch counts were last synced with the source on 2026-12-30. The generated [patch catalog](../patches-list.json) is the current source of truth for patch names and compatibility.
 
 ## What Hushfeed ships
 
 Hushfeed is a Morphe patch bundle, not a TikTok APK. Morphe Manager takes a TikTok APK chosen by the user, applies the selected patches, and signs the result with the user's existing key. The patch definitions and the runtime code they inject live in separate Gradle modules.
 
-Source snapshot: version 0.90.0, 171 patch entries. Those come from gradle.properties and patches-list.json.
+Source snapshot: version 0.91.0, 171 patch entries. Those come from gradle.properties and patches-list.json.
 
-Published bundle: version 0.90.0, 168 patches. Those come from patches-bundle.json and the release it names.
+Published bundle: version 0.91.0, 171 patches. Those come from patches-bundle.json and the release it names.
 
 The source runs ahead of the published bundle until the next release ships. The index moves only after a new bundle is published and verified, which is the release sequence described in CONTRIBUTING.md. Do not hand-edit the index to make the two match.
 
@@ -268,7 +268,7 @@ Run `audit/run-audit.ps1 -ValidateResults -Results <results file> -OutDir <evide
 
 The verification probe sends diagnostic reports in encoded frames with byte counts and a SHA-256 digest. Missing or damaged frames leave the check inconclusive. Rebuild the probe before rerunning these report checks. A missing current video is also inconclusive when the check declares that video as a prerequisite; a probe exception or an observed expectation failure still fails.
 
-A whole-app walk writes a `walk-receipt.json` with the bundle's hash, the installed APK and the result, one per declared app. `scripts/release/release.ps1` won't publish until each app's walk comes back PASS.
+A whole-app walk writes a `walk-receipt.json` with the bundle's hash, the installed APK and the result, one per declared app. A release won't publish until each app's walk comes back PASS.
 
 Unreleased startup checks can read 32 bounded first-frame callback records from `SessionPlaybackHold`. They keep weak controller/model/manager references and `elapsedRealtime` timestamps, with direct source-key validation around the existing native reads. The records stay in memory and produce no logs. Pair them only with the same source's stable keyed prepare timestamp. This measures receipt of the extension callback. Displayed-frame timing requires a separate observation.
 

@@ -1037,6 +1037,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(ui, context, build, PatchFamily.PAUSE_ANIMATED_AVATARS, Settings.PAUSE_ANIMATED_AVATARS,
                     L10n.t("Pause animated avatars"),
                     L10n.t("Shows a still picture for blogs with a moving avatar."), SettingsIcons.INTERFACE);
+            patchToggle(ui, context, build, PatchFamily.SQUARE_AVATARS, Settings.SQUARE_AVATARS,
+                    L10n.t("Square avatars"),
+                    L10n.t("Draws profile pictures as rounded squares instead of circles, the way older Tumblr versions did. "
+                        + "Your blog's own avatar shape stays as you set it."), SettingsIcons.INTERFACE);
             // Read each time a name is drawn (NameBadges), so it needs no restart.
             patchToggle(ui, context, build, PatchFamily.HIDE_NAME_BADGES, Settings.HIDE_NAME_BADGES,
                     L10n.t("Hide badges beside names"),

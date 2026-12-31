@@ -26,7 +26,7 @@ public final class QuietChatsPatch {
             Object title = notification.getClass().getField("title").get(notification);
             Object app = notification.getClass().getField("appLabel").get(notification);
             String shown = title == null ? "" : title.toString().trim();
-            String chat = shown.toLowerCase(Locale.ROOT);
+            String chat = normalize(shown);
             for (String name : names(chats)) {
                 if (matches(chat, name)) {
                     log("quiet chats: no popup for \"" + shown + "\" (" + app + ")");
@@ -54,12 +54,26 @@ public final class QuietChatsPatch {
             parsedFrom = chats;
             java.util.List<String> list = new java.util.ArrayList<>();
             for (String part : chats.split(",")) {
-                String name = part.trim().toLowerCase(Locale.ROOT);
+                String name = normalize(part);
                 if (!name.isEmpty()) list.add(name);
             }
             names = list.toArray(new String[0]);
         }
         return names;
+    }
+
+    /**
+     * Lower case, without invisible formatting characters. WhatsApp puts a left-to-right mark
+     * (U+200E) before a chat's name once it bundles messages: "\u200EARUK (2 berichten)".
+     */
+    private static String normalize(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); ) {
+            int c = text.codePointAt(i);
+            if (Character.getType(c) != Character.FORMAT) out.appendCodePoint(c);
+            i += Character.charCount(c);
+        }
+        return out.toString().trim().toLowerCase(Locale.ROOT);
     }
 
     private static String parsedList() {

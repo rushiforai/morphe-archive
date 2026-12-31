@@ -14,11 +14,15 @@ import re
 import socket
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
-UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+# AppleCanvas.UA, so Apple answers with the page the app gets
+UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
+# seconds before the second and third try of a request
+RETRY_PAUSES = (5, 15)
 AMP = "https://amp-api.music.apple.com/v1/catalog/us/"
 # A song whose album has had motion art for years; if Apple ever drops it, pick another.
 PROBE_TERM = "Taylor Swift Anti-Hero"
@@ -51,14 +55,24 @@ socket.getaddrinfo = _ipv4_first
 
 
 def get(url, bearer=None):
+    """The answer's text. A time-out, a lost connection or a 5xx is tried again; a 4xx is an answer."""
     h = {"User-Agent": UA}
     if bearer:
         h.update({"Authorization": "Bearer " + bearer, "Origin": "https://music.apple.com", "Referer": "https://music.apple.com/"})
     elif url.startswith("https://api.github.com/") and os.environ.get("GITHUB_TOKEN"):
         # Unauthenticated, the API allows 60 calls an hour per IP, shared by all of GitHub's runners.
         h["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
-    with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=20) as r:
-        return r.read().decode("utf-8")
+    for pause in (*RETRY_PAUSES, None):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=20) as r:
+                return r.read().decode("utf-8")
+        except urllib.error.HTTPError as e:  # a URLError too, so it comes first
+            if e.code < 500 or pause is None:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if pause is None:
+                raise
+        time.sleep(pause)
 
 
 def b64(s):

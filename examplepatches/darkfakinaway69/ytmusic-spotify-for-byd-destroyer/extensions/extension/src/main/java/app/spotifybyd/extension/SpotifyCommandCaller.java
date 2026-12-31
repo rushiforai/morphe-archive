@@ -2,6 +2,7 @@ package app.spotifybyd.extension;
 
 import app.mapsvoice.extension.assistant.SpotifyAutoplay;
 import app.spotifybyd.extension.livecard.SpotifySupport;
+import app.spotifybyd.extension.resume.ResumeService;
 import app.spotifybyd.extension.widget.MusicWidgets;
 
 /**
@@ -27,6 +28,7 @@ public final class SpotifyCommandCaller {
             name = SpotifyAutoplay.commandName(name);
             name = SpotifySupport.commandName(name);
             name = MusicWidgets.commandName(name);
+            name = ResumeService.commandName(name);
         } catch (Throwable ignored) {
         }
         return name;
@@ -47,6 +49,7 @@ public final class SpotifyCommandCaller {
             name = SpotifyAutoplay.commandName(name, uid);
             name = SpotifySupport.commandName(name, uid);
             name = MusicWidgets.commandName(name, uid);
+            name = ResumeService.commandName(name, uid);
         } catch (Throwable ignored) {
         }
         return name;

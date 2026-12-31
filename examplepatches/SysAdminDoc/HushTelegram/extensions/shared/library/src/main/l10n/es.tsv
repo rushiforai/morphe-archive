@@ -460,6 +460,12 @@ While your phone is locked, voice and round video messages don't start, resume o
 Unlock your phone to play voice and video messages.	Desbloquea tu teléfono para reproducir mensajes de voz y video.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the locked phone part of Play voice messages one at a time.
 voice playback while locked	reproducción de voz con el teléfono bloqueado
+# context: Title of a switch under Play voice messages one at a time on the Playback page. Telegram profiles can show a song under the person's details; a tap on it normally stops whatever is playing and plays that song
+Keep my music playing when I tap a profile's track	Seguir con mi música al tocar la canción de un perfil
+# context: Summary under the Keep my music playing when I tap a profile's track switch. The player is Telegram's music player screen
+A tap on the music on someone's profile opens the player without stopping what's playing. With nothing playing, their track starts as usual.	Tocar la música del perfil de alguien abre el reproductor sin detener lo que suena. Si no suena nada, su canción empieza como siempre.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Play voice messages one at a time that handles a tap on the song on a profile
+taps on a profile's music	los toques en la música de un perfil
 Stop vibrations on taps	Detener las vibraciones al tocar
 Taps, long presses, swipes and wrong entries no longer vibrate the phone. Incoming calls still vibrate, and notifications follow your own settings.	Los toques, las pulsaciones largas, los deslizamientos y las entradas incorrectas ya no hacen vibrar el teléfono. Las llamadas entrantes siguen vibrando y las notificaciones siguen tus propios ajustes.
 Turn off reaction effects	Desactivar los efectos de las reacciones
@@ -677,6 +683,10 @@ View edits bar under edited messages	la barra de ediciones bajo los mensajes edi
 Keep view-once and timed media	Conservar medios de una sola vista y temporales
 # context: that switch's summary. "The sender doesn't see them opened" means the sender's app never shows the media as opened or played.
 View-once and timed photos, videos and voice messages someone sends you stay in the chat after you open them, with no timer. The sender doesn't see them opened. Secret chats work as usual.	Las fotos, videos y mensajes de voz de una sola vista o temporales que alguien te envía se quedan en el chat después de abrirlos, sin temporizador. Quien los envió no ve que los abriste. Los chats secretos funcionan como siempre.
+# context: a switch right under Keep view-once and timed media, off by default (#82). "It" is the kept view-once or timed media. Turned on, opening it tells the sender it was opened, but only when read receipts go out (Ghost mode isn't holding them back).
+Mark kept media opened with your read receipts	Marcar los medios conservados como abiertos junto con las confirmaciones de lectura
+# context: that switch's summary. "Mark as opened" is the message menu row of that name and "Ghost mode" is HushTelegram's switch of that name; use their translations.
+Opening kept media tells the sender it was opened whenever your read receipts go out, so it's gone for them as usual. Your copy stays. Mark as opened also sends that message's read receipt when Ghost mode holds it back.	Cuando tus confirmaciones de lectura se envían, abrir un medio conservado le dice a quien lo envió que se abrió, y para esa persona desaparece como siempre. Tu copia se queda. Marcar como abierto también envía la confirmación de lectura de ese mensaje cuando el modo fantasma la retiene.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep deleted messages that keeps view-once and timed media.
 view-once and timed media	los medios de una sola vista y temporales
 # context: a fifth switch under Keep deleted messages (#82). Turned on, messages, photos and videos in secret chats stay on this phone when their self-destruct timer runs out. The other person's copy still goes on their own timer. Same secret chat term as Also save from secret chats.
@@ -687,8 +697,20 @@ Messages, photos and videos in secret chats stay on this phone when their self-d
 self-destructing secret chat messages	los mensajes temporales de chats secretos
 # context: added to the summary of Keep self-destructing secret chat messages when the patched app can also hold what the other person deletes in a secret chat (#120). "Marked deleted" means the deleted label next to the time, the same as Keep deleted messages shows.
 With Keep deleted messages on, a message the other person deletes in a secret chat stays too, marked deleted.	Con Conservar los mensajes eliminados activado, un mensaje que la otra persona elimina en un chat secreto también se queda, marcado como eliminado.
+# context: added to the summary of Keep self-destructing secret chat messages (#82). "Timer" is the secret chat's self-destruct timer; "marked deleted" means the deleted label next to the time, the same as Keep deleted messages shows.
+With Keep deleted messages on, a message whose timer ran out is marked deleted.	Con Conservar los mensajes eliminados activado, un mensaje cuyo temporizador terminó se marca como eliminado.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep deleted messages that keeps secret chat messages the other person deletes.
 secret chat messages the other person deletes	los mensajes de chats secretos que la otra persona elimina
+# context: added to the summary of Keep self-destructing secret chat messages when the patched app can also hold a secret chat the other person deletes for both of you (#82). The chat stays ended; a new secret chat they start shows as a separate chat.
+With Keep deleted messages on, a secret chat the other person deletes stays in your chats with its messages.	Con Conservar los mensajes eliminados activado, un chat secreto que la otra persona elimina se queda en tus chats con sus mensajes.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep deleted messages that keeps a whole secret chat the other person deletes for both of you.
+secret chats the other person deletes	los chats secretos que la otra persona elimina
+# context: added to the summary of Keep self-destructing secret chat messages when the patched app can also keep a secret chat's messages after the other person clears its history for both of you (#82). "Clears its history" is Telegram's Clear history; the messages show the deleted label.
+With Keep deleted messages on, a secret chat's messages stay, marked deleted, when the other person clears its history for both of you.	Con Conservar los mensajes eliminados activado, los mensajes de un chat secreto se quedan, marcados como eliminados, cuando la otra persona borra su historial para ambos.
+# context: the summary of Keep self-destructing secret chat messages when the patched app keeps all three: the other person's deletes, secret chats they delete, and history they clear for both of you (#82, #120). It stands for the four "With Keep deleted messages on" sentences above in one, so the page name is said once. "Keep deleted messages" is HushTelegram's page; "clear its history" is Telegram's Clear history.
+With Keep deleted messages on, a message whose timer ran out is marked deleted, and one the other person deletes stays too, marked deleted. A secret chat they delete stays in your chats with its messages, and if they clear its history for both of you, its messages stay, marked deleted.	Con Conservar los mensajes eliminados activado, un mensaje cuyo temporizador terminó se marca como eliminado, y uno que la otra persona elimina también se queda, marcado como eliminado. Un chat secreto que elimine se queda en tus chats con sus mensajes, y si borra su historial para ambos, sus mensajes se quedan, marcados como eliminados.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep deleted messages that keeps a secret chat's messages when the other person clears its history for both of you.
+secret chat history the other person clears	el historial de chats secretos que la otra persona borra
 # context: a sixth switch under Keep deleted messages (#71). Turned on, a group or channel that removes you or bans you stays in the chat list with the messages this phone already saved, and opens read-only. Same removed and banned terms Telegram uses for a member an admin takes out.
 Keep chats you're removed from	Conservar chats de los que te expulsan
 # context: that switch's summary. "Let it go" means deleting the kept chat from the chat list removes it for good, from the list and from this phone.
@@ -1342,10 +1364,14 @@ Gallery folder	Carpeta de la galería
 Pictures/Telegram and Movies/Telegram (Telegram's own)	Pictures/Telegram y Movies/Telegram (las de Telegram)
 # context: Summary under the gallery folder row. %1$s is the picked folder name, like DCIM/Telegram.
 Photos and videos you save to the gallery go to %1$s. Camera photos and automatic saving keep Telegram's folders.	Las fotos y los videos que guardas en la galería van a %1$s. Las fotos de la cámara y el guardado automático siguen usando las carpetas de Telegram.
+# context: Summary under the gallery folder row when the patched app copies camera photos and automatically saved media into a picked folder. %1$s is the picked folder name, like DCIM/Telegram.
+Photos and videos you save to the gallery go to %1$s. A folder you pick also gets a copy of camera photos and automatic saves.	Las fotos y los videos que guardas en la galería van a %1$s. Una carpeta que elijas también recibe una copia de las fotos de la cámara y de lo que se guarda automáticamente.
 # context: Line in the settings import preview when the file changes only the gallery folder.
 The gallery folder will change.	Cambiará la carpeta de la galería.
 # context: Lowercase noun phrase in a status line. It names the part of Save downloaded files that picks the gallery folder.
 gallery folder for saved photos and videos	carpeta de la galería para fotos y videos guardados
+# context: Lowercase noun phrase in a status line. It names the part of Save downloaded files that copies camera photos and automatically saved media into the picked gallery folder.
+camera photos and automatic saves in the gallery folder	fotos de la cámara y guardado automático en la carpeta de la galería
 # context: Conversations page row title under Translation service, and the title of the language list it opens. Tapping it picks the language outside translations are written in.
 Translate into	Traducir a
 # context: Summary under the Translate into row. %1$s is the picked language's name, or Telegram's language.
@@ -1579,6 +1605,19 @@ Set a Telegram passcode first.	Primero pon un código en Telegram.
 Passcode needed	Hace falta el código
 # context: Row summary of Chats to hide while Passcode for hidden chats is on; the names stay out of sight
 Locked with your Telegram passcode.	Bloqueado con tu código de Telegram.
+# context: Switch under Hide picked chats on the Chat list page (#66). Chats locked from the long press menu ask for the Telegram app passcode before they open.
+Lock picked chats	Proteger chats elegidos
+# context: Summary of Lock picked chats. The long press menu is the chat list's menu behind the three dots after long pressing chats. "Unlocks with your fingerprint" is Telegram's Unlock with Fingerprint passcode setting.
+Chats you lock from the chat list's long press menu ask for your Telegram passcode before they open, from the chat list, search, a notification or a link alike. If Telegram unlocks with your fingerprint, so do locked chats. A chat stays unlocked until you leave Telegram. Turning this off asks for the passcode, and so does pausing HushTelegram while it's on. Names and message previews still show in the chat list and in notifications.	Los chats que protejas desde el menú al mantener pulsado en la lista de chats piden tu código de Telegram antes de abrirse, ya sea desde la lista de chats, la búsqueda, una notificación o un enlace. Si Telegram se desbloquea con tu huella, los chats protegidos también. Un chat sigue desbloqueado hasta que sales de Telegram. Desactivar esto pide el código, y también pausar HushTelegram mientras está activado. Los nombres y las vistas previas de los mensajes se siguen viendo en la lista de chats y en las notificaciones.
+# context: Items in the chat list's long press menu (the three dots), shown while Lock picked chats is on. Lock chat locks the selected chats, and Unlock chat shows instead when every selected chat is locked. Unlock chat is also the title of the fingerprint prompt a locked chat shows.
+Lock chat	Proteger chat
+Unlock chat	Desproteger chat
+# context: Toast after Unlock chat took the selected chats off the locked list
+Unlocked.	Desprotegido.
+# context: Button on the fingerprint prompt a locked chat shows. It asks for the Telegram passcode instead.
+Use passcode	Usar código
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Lock picked chats.
+locking picked chats	la protección de chats elegidos
 # context: Hint in the passcode box that asks for the Telegram app passcode
 Telegram passcode	Código de Telegram
 # context: Instruction above the passcode box that asks for the Telegram app passcode
@@ -1793,6 +1832,12 @@ Pause videos when you leave Telegram	Pausar los videos al salir de Telegram
 A round video, or a video playing with sound in a chat, pauses when you switch apps or lock your phone, and stays paused until you tap it. Voice messages and music keep playing.	Un video redondo, o un video que se reproduce con sonido en un chat, se pausa cuando cambias de app o bloqueas el teléfono, y sigue en pausa hasta que lo tocas. Los mensajes de voz y la música siguen sonando.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that pauses a video when you leave the app.
 pausing videos when you leave Telegram	pausar los videos al salir de Telegram
+# context: Title of a switch on the Playback page.
+Stop a video's download when you close it	Detener la descarga de un video al cerrarlo
+# context: Summary of that switch. The arrow is the download button on a video in a chat. "One Telegram started on its own" means a download from Telegram's automatic media download.
+A video you only watched stops downloading when you close it or swipe to the next one. A download you started with its arrow, or one Telegram started on its own, keeps going.	Un video que solo viste deja de descargarse cuando lo cierras o pasas al siguiente. Una descarga que iniciaste con su flecha, o que Telegram inició por su cuenta, sigue adelante.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that stops a video's download when you close it.
+stopping a video's download when you close it	detener la descarga de un video al cerrarlo
 # context: a short toast. The phone has no app that can open the video, so it opens in Telegram's own viewer instead.
 No app can play this video	Ninguna app puede reproducir este vídeo
 # context: a short toast. The video couldn't be sent to the player app while it downloads, so it opens in Telegram's own viewer instead.
@@ -2704,6 +2749,12 @@ Banner picture zoom	Zoom de la imagen del banner
 %1$s. Higher shows the middle of your picture larger.	%1$s. Un valor más alto muestra el centro de tu imagen más grande.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of New Year look all year that paints the chat list's top bar with colors or a picture.
 the chat list banner	el banner de la lista de chats
+# context: Title of a switch on the Look and feel page, under the chat list banner rows. With it on, the title at the top of screens such as Settings sits in the middle of the top bar instead of just past the back arrow.
+Centered titles	Títulos centrados
+# context: Summary under the Centered titles switch. The top bar is the bar at the top of each screen; the back arrow is at its start and the screen's buttons at its end.
+Puts each screen's title in the middle of the top bar, with its subtitle under it. A title too long to sit in the middle without running under the back arrow or the buttons stays where Telegram puts it. Restart Telegram to see the change.	Pone el título de cada pantalla en el centro de la barra superior, con su subtítulo debajo. Un título demasiado largo para quedar en el centro sin meterse bajo la flecha de volver o los botones se queda donde lo pone Telegram. Reinicia Telegram para ver el cambio.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Centered titles part of New Year look all year.
+centered titles	los títulos centrados
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Bookmark in the message menu and the Bookmarks page
 bookmarking messages	guardar marcadores de mensajes
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Remind me in the message menu
@@ -2834,6 +2885,12 @@ Show when forwards were first sent	Mostrar cuándo se envió primero lo reenviad
 A forwarded message's header also shows the date and time it was first sent, after Forwarded from. The date comes with the message, so nothing more is asked of Telegram.	La cabecera de un mensaje reenviado también muestra la fecha y la hora en que se envió por primera vez, después de Reenviado de. La fecha viene con el mensaje, así que no se le pide nada más a Telegram.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that shows when a forwarded message was first sent
 forward dates	fechas de los reenvíos
+# context: Title of a switch under Show user and chat IDs (survey #91). It adds how many times a channel post was forwarded after the post's view count in a chat
+Show how often posts were forwarded	Mostrar cuántas veces se reenviaron las publicaciones
+# context: Summary under the Show how often posts were forwarded switch. The view count is the number Telegram shows beside the eye on a channel post
+A channel post shows how many times it was forwarded, after its view count. The number comes with the post, so nothing more is asked of Telegram.	Una publicación de un canal muestra cuántas veces se reenvió, después de sus visualizaciones. El número viene con la publicación, así que no se le pide nada más a Telegram.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that shows how many times a channel post was forwarded
+forward counts on channel posts	reenvíos de publicaciones de canales
 # context: File sizes on media (#169). Title of a switch under Show user and chat IDs. It prints the file size on photos, videos, GIFs, voice messages, round videos and music in a chat.
 Show file sizes on media	Mostrar el tamaño de archivo en el contenido multimedia
 # context: Summary under that switch. The top corner is the corner of the picture; the length is the time a voice message, round video or song lasts, which Telegram prints next to it. Telegram stays as it is.
@@ -3839,8 +3896,10 @@ Your AI service is reading...	Tu servicio de IA está leyendo...
 Read by your AI service	Leído por tu servicio de IA
 # context: toast when the AI service has no model for voice messages yet. A model here is an AI model. Two lines of 28 characters at most
 Add a voice model to your service in settings	Añade un modelo de voz a tu servicio en ajustes
-# context: name of a field in the editor of an AI service. A model here is an AI model that turns speech into text
-Model for voice messages (optional)	Modelo para mensajes de voz (opcional)
+# context: name of a field in the editor of an AI service. A model here is an AI model that turns speech into text. Read voice messages with your AI service needs it
+Model for reading voice messages	Modelo para leer mensajes de voz
+# context: small gray line under that field in the AI service editor. It says reading voice messages through this service only works with the field filled in
+Needed to read voice messages with this service.	Hace falta para leer mensajes de voz con este servicio.
 # context: under a voice message, or as an answer from the AI service, when the file is bigger than the service takes
 This message is too long for the service.	Este mensaje es demasiado largo para el servicio.
 # context: under a voice message when the AI service turns it down. %1$d is the HTTP status, like 400
@@ -3861,3 +3920,17 @@ asking your own assistant about unread messages	preguntar a tu propio asistente 
 the chat list's long press menu	el menú al mantener pulsado un chat de la lista
 # context: names a part of a patch in the settings status, after a phrase like "not in this build:". The font code in messages is drawn in
 the font for code	la fuente del código
+# context: Switch under Use system font on the Look and feel page, off by default. When on, emoji are drawn with the phone's own emoji font instead of Telegram's built-in emoji pictures
+Use system emoji	Usar emojis del sistema
+# context: Help text of the Use system emoji switch. The message box is the field a message is typed in. Custom emoji are Telegram Premium's custom emoji
+Emoji in chats, the chat list, the message box and the emoji keyboard are drawn in your phone's style instead of Telegram's. Animated and custom emoji stay as they are, and so does any emoji your phone can't draw. Restart Telegram to see the change.	Los emojis de los chats, la lista de chats, el cuadro de mensaje y el teclado de emojis se dibujan con el estilo de tu teléfono en lugar del de Telegram. Los emojis animados y personalizados no cambian, ni tampoco los que tu teléfono no pueda dibujar. Reinicia Telegram para ver el cambio.
+# context: names a part of a patch in the settings status, after a phrase like "not in this build:". Emoji drawn with the phone's own emoji font
+emoji in your phone's style	emojis con el estilo de tu teléfono
+# context: Name of an app icon color in Telegram's App Icon picker: Telegram's paper plane on a deep navy blue.
+Navy	Azul marino
+# context: Name of an app icon color in Telegram's App Icon picker: Telegram's paper plane on a silver gray.
+Silver	Plata
+# context: Name of an app icon color in Telegram's App Icon picker: Telegram's paper plane on a deep red.
+Crimson	Carmesí
+# context: Name of an app icon color in Telegram's App Icon picker: Telegram's paper plane on a coffee brown.
+Mocha	Moca

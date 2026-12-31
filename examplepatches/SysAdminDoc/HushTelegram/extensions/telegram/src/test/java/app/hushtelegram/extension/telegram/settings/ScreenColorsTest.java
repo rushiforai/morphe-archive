@@ -279,6 +279,33 @@ public class ScreenColorsTest {
     }
 
     /**
+     * A painted dialog's panel keeps its corners and fill with no outline, as the settings template
+     * draws every dialog and as HushTelegram's own dialogs already were. The device pass found a
+     * 1dp outline round the add-service and assistant dialogs that no other dialog had.
+     */
+    @Test
+    public void aPaintedDialogsPanelHasNoOutline() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(controller.get())
+                    .setTitle("Add a service").setPositiveButton("Save", null).setNegativeButton("Cancel", null).create();
+            dialog.show();
+            try {
+                ScreenColors.DEFAULT.paint(dialog);
+                android.graphics.drawable.GradientDrawable panel =
+                        (android.graphics.drawable.GradientDrawable) org.robolectric.Shadows.shadowOf(dialog.getWindow())
+                                .getBackgroundDrawable();
+                assertEquals(ScreenColors.DEFAULT.dialog, panel.getColor().getDefaultColor());
+                float density = controller.get().getResources().getDisplayMetrics().density;
+                assertEquals(ScreenColors.CARD_RADIUS * density, panel.getCornerRadius(), 1f);
+                assertEquals("the panel draws an outline", 0,
+                        org.robolectric.Shadows.shadowOf(panel).getStrokeWidth());
+            } finally {
+                dialog.dismiss();
+            }
+        }
+    }
+
+    /**
      * The recovery page's title and message are centred, and so is the space they're centred in.
      * Wrapping its own text, the message sat at the start while the title, wide enough to fill the
      * row, looked centred.

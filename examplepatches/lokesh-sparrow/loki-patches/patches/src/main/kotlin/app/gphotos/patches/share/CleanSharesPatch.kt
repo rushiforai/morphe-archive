@@ -117,7 +117,7 @@ val cleanSharesPatch = bytecodePatch(
     name = "Clean shares (Google Photos)",
     description = "Photos you share go out without location and camera details, like MIUI's share. Your originals " +
         "are not changed.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_GPHOTOS)
     category("Library tools")

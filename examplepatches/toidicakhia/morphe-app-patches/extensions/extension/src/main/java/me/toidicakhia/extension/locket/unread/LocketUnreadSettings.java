@@ -1,6 +1,7 @@
 package me.toidicakhia.extension.locket.unread;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import java.lang.ref.WeakReference;
 import kotlin.jvm.functions.Function1;
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -36,7 +37,13 @@ public final class LocketUnreadSettings {
     /** Called from the native count path only; no conversation/read model or message network is accessed. */
     public static int spoofCount(int stockCount) {
         markApplied();
-        return UnreadCountSpoofer.transform(UNREAD_COUNT_SPOOF.isActive(), UNREAD_COUNT.get(), stockCount);
+        if (!UNREAD_COUNT_SPOOF.isActive()) return stockCount;
+
+        // Bypass the UI setting's clamp so an invalid stored count leaves the native count alone.
+        SharedPreferences prefs = LocketPreferences.get();
+        int configuredCount = prefs == null ? UNREAD_COUNT.defaultValue()
+                : prefs.getInt(UNREAD_COUNT.key(), UNREAD_COUNT.defaultValue());
+        return UnreadCountSpoofer.transform(true, configuredCount, stockCount);
     }
 
     /** A weak patch-owned host, used only by this row's own Function1; no global UI-owner edits. */

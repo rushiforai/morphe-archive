@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get your original videos back | Loki Patches</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--ink:#f0f6fc;--soft:#9da7b3;--teal:#14b8a6;--blue:#2563eb;--cyan:#22d3ee}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 16px}
+main{max-width:760px;margin:0 auto;padding:40px 0 64px}
+.tag{display:inline-block;color:var(--cyan);border:1px solid var(--line);border-radius:99px;padding:4px 14px;font-size:13px;font-weight:600}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:18px 0 14px;background:linear-gradient(90deg,var(--cyan),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--soft);font-size:18px}
+.warn{margin:24px 0;border-left:4px solid var(--teal);background:var(--card);border-radius:10px;padding:14px 18px}
+video{width:100%;border-radius:14px;border:1px solid var(--line);background:#000;display:block}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 36px}
+.btn{display:inline-block;text-decoration:none;font-weight:600;border-radius:99px;padding:10px 20px;border:1px solid var(--line);color:var(--ink)}
+.btn.main{background:var(--blue);border-color:var(--blue)}
+.step{display:flex;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:16px}
+.n{flex:none;width:36px;height:36px;border-radius:50%;background:var(--teal);color:var(--bg);font-weight:800;display:flex;align-items:center;justify-content:center}
+.t{min-width:0;flex:1}
+h2{font-size:20px;margin:4px 0 6px}
+.t p{color:var(--soft)}
+.t b{color:var(--ink)}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.shots img{width:100%;border-radius:12px;border:1px solid var(--line);display:block}
+figcaption{color:var(--soft);font-size:13px;text-align:center;margin-top:6px}
+footer{color:var(--soft);font-size:14px;margin-top:32px}
+a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<main>
+<span class="tag">Loki Patches &middot; Google Photos</span>
+<h1>Get your original videos back</h1>
+<p class="lead">Up to version 3.12.2, &ldquo;Make them free&rdquo; could replace a video that was only in Google Photos
+with a small, blurry copy and move your original to Trash. This was our mistake.</p>
+<div class="warn"><b>Do not empty Trash.</b> Your originals are recoverable while they are still there.</div>
+<video controls playsinline preload="metadata" poster="img/poster.jpg">
+<source src="video.mp4" type="video/mp4">
+<track kind="captions" src="subtitles.vtt" srclang="en" label="English" default>
+</video>
+<div class="row">
+<a class="btn main" href="https://github.com/lokesh-sparrow/loki-patches/releases/latest">Get the latest version</a>
+</div>
+<section class="step"><div class="n">1</div><div class="t"><h2>Do not empty Trash</h2><p>Your original is there. Google Photos deletes backed-up items from Trash after 60 days, so do this soon.</p></div></section><section class="step"><div class="n">2</div><div class="t"><h2>Update and patch again</h2><p>In Morphe Manager, update Loki Patches to a version <b>after 3.12.2</b>. Patch Google Photos with <b>Storage audit</b> and <b>GmsCore support</b> ticked, plus what you used before. Install over your current copy. Do not uninstall first.</p></div></section><section class="step"><div class="n">3</div><div class="t"><h2>Open Find damaged videos</h2><p>Long-press the patched Google Photos icon, tap <b>Loki Patches</b>, then <b>Backup</b> &rsaquo; <b>Backup &amp; storage</b> &rsaquo; <b>Find damaged videos</b>.</p><div class="shots"><figure><img src="img/s3.jpg" alt="Tap Backup" loading="lazy"><figcaption>Tap Backup</figcaption></figure><figure><img src="img/s4.jpg" alt="Find damaged videos" loading="lazy"><figcaption>Find damaged videos</figcaption></figure></div></div></section><section class="step"><div class="n">4</div><div class="t"><h2>Restore the originals</h2><p>Tap <b>Restore original</b> and confirm. It takes the originals out of Trash and deletes nothing.</p><div class="shots"><figure><img src="img/s5.jpg" alt="What was found" loading="lazy"><figcaption>What was found</figcaption></figure><figure><img src="img/s6.jpg" alt="Confirm" loading="lazy"><figcaption>Confirm</figcaption></figure></div></div></section><section class="step"><div class="n">5</div><div class="t"><h2>Keep the sharp one</h2><p>Both videos are now in your library. Swipe up on each to see its size, then delete only the small one. Restored originals count against your Google storage again.</p><div class="shots"><figure><img src="img/d89.jpg" alt="Small copy: 640 &times; 360" loading="lazy"><figcaption>Small copy: 640 &times; 360</figcaption></figure><figure><img src="img/d270.jpg" alt="Original: 1920 &times; 1080" loading="lazy"><figcaption>Original: 1920 &times; 1080</figcaption></figure></div></div></section>
+<section class="step"><div class="n">?</div><div class="t"><h2>Not listed under Restore?</h2>
+<p>The original is no longer in Trash. Some videos were always small. If one should be sharper, look on your other
+phones, computer or SD card and upload it again, or ask Google to
+<a href="https://support.google.com/photos?p=restore_deleted_photos_awf">recover deleted items</a>.</p></div></section>
+<footer>The screenshots and video use a sample clip. Questions or a problem?
+<a href="https://github.com/lokesh-sparrow/loki-patches/issues/new/choose">Open an issue</a>.</footer>
+</main>
+</body>
+</html>

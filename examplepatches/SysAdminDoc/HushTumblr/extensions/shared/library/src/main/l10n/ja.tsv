@@ -876,3 +876,6 @@ Groups the reply, reblog and like buttons together at the right of the footer un
 # context: the Hide asks switch on the Feed page, and its summary. An ask is Tumblr's question feature: a question sent to a blog that the blog answers in a post. Use the word for asks and questions the Tag the asker rows use.
 Hide asks	質問を非表示
 Takes answered asks, and reblogs of them, out of your dashboard. Blogs, tags, search and your inbox still show them.	回答済みの質問とそのリブログをダッシュボードから取り除きます。ブログ、タグ、検索、受信箱には引き続き表示されます.
+# context: the Square avatars switch on the Interface page, and its summary. Tumblr draws profile pictures (avatars) as circles; with this on they're drawn as squares with rounded corners, as older Tumblr versions did. Use the word for avatar the Pause animated avatars row uses.
+Square avatars	プロフィール画像を四角で表示
+Draws profile pictures as rounded squares instead of circles, the way older Tumblr versions did. Your blog's own avatar shape stays as you set it.	プロフィール画像を円ではなく角の丸い四角で表示します。以前のTumblrと同じ形です。自分のブログで設定したプロフィール画像の形はそのまま変わりません.

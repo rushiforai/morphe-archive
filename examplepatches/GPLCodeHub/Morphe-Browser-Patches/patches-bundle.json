@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-30T16:26:41",
+  "description": "## [1.0.2](https://github.com/GPLCodeHub/Morphe-Browser-Patches/compare/v1.0.1...v1.0.2) (2026-12-30)\n\n### 🐛 Bug Fixes\n\n* **brave:** enable Brave Enhanced Video Player by default to remove Expert badge ([f4b4107](https://github.com/GPLCodeHub/Morphe-Browser-Patches/commit/f4b41070c311472908b2337713a8bdb77bc44429))",
+  "download_url": "https://github.com/GPLCodeHub/Morphe-Browser-Patches/releases/download/v1.0.2/patches-1.0.2.mpp",
+  "signature_download_url": "",
+  "version": "1.0.2"
+}

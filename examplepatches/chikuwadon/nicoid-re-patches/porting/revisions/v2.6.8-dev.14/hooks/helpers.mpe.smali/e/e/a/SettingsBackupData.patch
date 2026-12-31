@@ -1,0 +1,67 @@
+--- a/e/e/a/SettingsBackupData.smali
++++ b/e/e/a/SettingsBackupData.smali
+@@ -242,6 +242,16 @@
+     invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ 
+     invoke-static {}, Le/e/a/SettingsBackupData;->registerCommentFps()V
++
++    sget-object v0, Le/e/a/SettingsBackupData;->TYPES:Ljava/util/Map;
++    const-string v1, "nicoid_local_ng_rules_268"
++    const-string v2, "string"
++    invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "nicoid_series_saved_268"
++    invoke-interface {v0,v1,v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++    const-string v1, "nicoid_series_marks_268"
++    invoke-interface {v0,v1,v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ 
+     return-void
+ .end method
+@@ -360,7 +370,7 @@
+ 
+     sget-object v3, Le/e/a/SettingsBackupData;->TYPES:Ljava/util/Map;
+ 
+-    invoke-interface {v3, v2}, Ljava/util/Map;->containsKey(Ljava/lang/Object;)Z
++    invoke-static {v3,v2}, Le/e/a/FeatureBackup272;->known(Ljava/util/Map;Ljava/lang/String;)Z
+ 
+     move-result v3
+ 
+@@ -381,11 +391,8 @@
+ 
+     sget-object v5, Le/e/a/SettingsBackupData;->TYPES:Ljava/util/Map;
+ 
+-    invoke-interface {v5, v2}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
+-
++    invoke-static {v5,v2}, Le/e/a/FeatureBackup272;->type(Ljava/util/Map;Ljava/lang/String;)Ljava/lang/String;
+     move-result-object v5
+-
+-    check-cast v5, Ljava/lang/String;
+ 
+     const-string v6, "value"
+ 
+@@ -749,6 +756,7 @@
+     throw p0
+ 
+     :goto_1b1
++    invoke-static {v2,v7}, Le/e/a/FeatureBackup272;->validate(Ljava/lang/String;Ljava/lang/Object;)V
+     invoke-interface {v0, v2, v7}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ 
+     goto/16 :goto_2c
+@@ -818,6 +826,8 @@
+ 
+     sget-object v0, Le/e/a/SettingsBackupData;->TYPES:Ljava/util/Map;
+ 
++    invoke-static {p0,v0}, Le/e/a/FeatureBackup272;->exportTypes(Ljava/util/Map;Ljava/util/Map;)Ljava/util/Map;
++    move-result-object v0
+     invoke-static {p0, v0}, Le/e/a/PlaybackPreferences;->normalizeExport(Ljava/util/Map;Ljava/util/Map;)Ljava/util/Map;
+ 
+     move-result-object p0
+@@ -909,7 +919,7 @@
+ 
+     sget-object v3, Le/e/a/SettingsBackupData;->TYPES:Ljava/util/Map;
+ 
+-    invoke-interface {v3, v2}, Ljava/util/Map;->containsKey(Ljava/lang/Object;)Z
++    invoke-static {v3,v2}, Le/e/a/FeatureBackup272;->known(Ljava/util/Map;Ljava/lang/String;)Z
+ 
+     move-result v3
+ 

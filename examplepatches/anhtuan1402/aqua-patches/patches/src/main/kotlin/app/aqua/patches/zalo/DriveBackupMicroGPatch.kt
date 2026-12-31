@@ -29,11 +29,6 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 private const val TRANSFER = "Lapp/aqua/extension/zalo/backup/DriveTransfer;"
-private val driveTargets = app.morphe.patcher.patch.Compatibility(
-    name = "Zalo", packageName = "com.zing.zalo", apkFileType = app.morphe.patcher.patch.ApkFileType.APKM,
-    appIconColor = 0x0068FF,
-    targets = listOf(app.morphe.patcher.patch.AppTarget(version = "26.12.02.r1")) + COMPATIBILITY_ZALO.targets,
-)
 
 // Optional bindings for the 26.12.02.r1 layout. Check the call sites, not just obfuscated names.
 private fun wireTransfer(owner: ClassDef, mutable: () -> Iterable<MutableMethod>) {
@@ -185,7 +180,7 @@ private const val STOCK_ZALO_CERT =
         "12702c70524324a611424c69c4d3e43a2756551eec5f4e4de966331194c74484a1"
 
 private val driveMicroGManifest = patch {
-    compatibleWith(driveTargets)
+    compatibleWith(COMPATIBILITY_ZALO)
 
     execute {
         document("AndroidManifest.xml").use { document ->
@@ -268,7 +263,7 @@ val driveBackupMicroGPatch = patch(
     description = "Enable Google Drive photo backup with Morphe MicroG 8 or legacy microG-RE 7.6.",
     default = true,
 ) {
-    compatibleWith(driveTargets)
+    compatibleWith(COMPATIBILITY_ZALO)
     dependsOn(nativeSignaturePatch, driveMicroGManifest, browserQueriesPatch)
     extendWith("extensions/extension.mpe")
 

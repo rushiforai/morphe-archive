@@ -43,6 +43,8 @@ val bypassConversationProtectionPatch = patch(
     description = "Allows screenshots, screen recording, forwarding, copying and saving media in protected conversations.",
     default = true,
 ) {
+    category("Privacy & security")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

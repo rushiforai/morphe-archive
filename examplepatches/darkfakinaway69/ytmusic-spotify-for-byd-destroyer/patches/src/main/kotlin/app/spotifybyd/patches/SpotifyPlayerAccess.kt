@@ -1,6 +1,7 @@
 package app.spotifybyd.patches
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -26,11 +27,14 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 // one, and the caller check onGetRoot calls first accepts it through the extension's trusted(uid, package).
 // Used by "Assistant autoplay" and "Live card: Now playing support" (from the Maps patches, where they were until
 // 1.2.9). Spotify's onGetRoot is OnGetRootFingerprint.
+// Spotify 8.9 has no such caller check of its own in that class: onGetRoot asks another class about the caller
+// (Context, caller) and keeps the answer, which the extension's trustedCaller(package, uid) can turn into a yes.
 
 /** Spotify's onGetRoot (package, user id, hints): it ignores callers its check doesn't trust. */
 internal object OnGetRootFingerprint : Fingerprint(
     filters = listOf(
-        string("MBS: onGetRoot: IGNORING request from untrusted package %s"),
+        // 9.2 has "MBS: " before it, 8.9 doesn't.
+        string("onGetRoot: IGNORING request from untrusted package %s", StringComparisonType.ENDS_WITH),
     ),
 )
 
@@ -49,7 +53,8 @@ internal fun spotifySees(vararg packages: String) = resourceXml("AndroidManifest
 
 /**
  * Lets the app [extensionClass] recognizes connect to Spotify's player: its callerName(String, int) String at the
- * start of onGetRoot, its trusted(int, String) boolean at the start of the caller check. [patchName] for errors.
+ * start of onGetRoot, its trusted(int, String) boolean at the start of the caller check (9.2), or its
+ * trustedCaller(String, int) boolean after the check said no (8.9). [patchName] for errors.
  */
 internal fun allowSpotifyCaller(root: MutableMethod, extensionClass: String, patchName: String) {
     if (root.parameterTypes.size < 2 || root.parameterTypes[0].toString() != "Ljava/lang/String;" ||
@@ -62,27 +67,55 @@ internal fun allowSpotifyCaller(root: MutableMethod, extensionClass: String, pat
     val check = root.instructions.firstNotNullOfOrNull { ins ->
         val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
         ref?.takeIf { ins.opcode == Opcode.INVOKE_VIRTUAL && isCheck(it) }
-    } ?: throw PatchException("$patchName: no caller check in Spotify's $root")
-
+    }
+    if (check == null) {
+        trustAfterCheck(root, extensionClass, patchName)
+    } else {
+        mutableClassDefBy(check.definingClass).methods.single { it.name == check.name && isCheck(it) }.apply {
+            addInstructionsAtControlFlowLabel(
+                0,
+                """
+                    invoke-static { p1, p2 }, $extensionClass->trusted(ILjava/lang/String;)Z
+                    move-result t0
+                    if-eqz t0, :check
+                    return t0
+                """,
+                ExternalLabel("check", getInstruction(0)),
+            )
+        }
+    }
     root.addInstructions(
         0,
         """
-            invoke-static { p1, p2 }, $extensionClass->callerName(Ljava/lang/String;I)Ljava/lang/String;
+            invoke-static/range { p1 .. p2 }, $extensionClass->callerName(Ljava/lang/String;I)Ljava/lang/String;
             move-result-object p1
         """,
     )
-    mutableClassDefBy(check.definingClass).methods.single { it.name == check.name && isCheck(it) }.apply {
-        addInstructionsAtControlFlowLabel(
-            0,
-            """
-                invoke-static { p1, p2 }, $extensionClass->trusted(ILjava/lang/String;)Z
-                move-result t0
-                if-eqz t0, :check
-                return t0
-            """,
-            ExternalLabel("check", getInstruction(0)),
-        )
+}
+
+/** Spotify 8.9: onGetRoot's own call of the caller check, (Context, caller) boolean, is followed by ours. */
+private fun trustAfterCheck(root: MutableMethod, extensionClass: String, patchName: String) {
+    val code = root.instructions.toList()
+    val call = code.indexOfFirst { ins ->
+        val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+        (ins.opcode == Opcode.INVOKE_VIRTUAL || ins.opcode == Opcode.INVOKE_INTERFACE) && ref != null &&
+            ref.returnType == "Z" && ref.parameterTypes.size == 2 &&
+            ref.parameterTypes[0].toString() == "Landroid/content/Context;"
     }
+    val result = code.getOrNull(call + 1)
+    if (call < 0 || result?.opcode != Opcode.MOVE_RESULT) {
+        throw PatchException("$patchName: no caller check in Spotify's $root")
+    }
+    val answer = (result as OneRegisterInstruction).registerA
+    root.addInstructions(
+        call + 2,
+        """
+            if-nez v$answer, :known
+            invoke-static/range { p1 .. p2 }, $extensionClass->trustedCaller(Ljava/lang/String;I)Z
+            move-result v$answer
+        """,
+        ExternalLabel("known", root.getInstruction(call + 2)),
+    )
 }
 
 private const val COMMAND_CALLER = "Lapp/spotifybyd/extension/SpotifyCommandCaller;"
@@ -110,7 +143,8 @@ internal object CommandCallerFingerprint : Fingerprint(
  */
 internal fun renameSpotifyCommandCaller(patchName: String) {
     renameLegacyCommandCaller(patchName)
-    val method = CommandCallerFingerprint.method
+    // Spotify 8.9 has the older player session only.
+    val method = CommandCallerFingerprint.methodOrNull ?: return
     fun MethodReference.isOurs() = definingClass == COMMAND_CALLER && name == "packageName"
     val all = method.instructions.toList()
     if (all.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.isOurs() == true }) return
@@ -153,8 +187,22 @@ private fun renameLegacyCommandCaller(patchName: String) {
         val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
         ins.opcode == Opcode.INVOKE_VIRTUAL && ref?.returnType == "Ljava/lang/String;" && ref.parameterTypes.isEmpty()
     }
+    if (call < 0) {
+        // Spotify 8.9 reads the name from a field, and returns it at one place.
+        val end = all.indices.singleOrNull { all[it].opcode == Opcode.RETURN_OBJECT }
+            ?: throw PatchException("$patchName: no controller package read in Spotify's $method")
+        val name = (all[end] as OneRegisterInstruction).registerA
+        method.addInstructionsAtControlFlowLabel(
+            end,
+            """
+                invoke-static { v$name }, $COMMAND_CALLER->legacyPackageName(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v$name
+            """,
+        )
+        return
+    }
     val result = all.getOrNull(call + 1)
-    if (call < 0 || result?.opcode != Opcode.MOVE_RESULT_OBJECT) {
+    if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) {
         throw PatchException("$patchName: no controller package read in Spotify's $method")
     }
     val register = (result as OneRegisterInstruction).registerA

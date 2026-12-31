@@ -26,9 +26,10 @@ public final class Tools {
     public static final String DANMAKU = "danmaku";
     public static final String MUTE = "mute";
     public static final String LOCK = "lock";
+    public static final String CATCH_UP = "catch_up";
     public static final String CHAPTERS = "chapters";
     /** Every tool, in the order the sheet lists them. */
-    public static final String[] ALL = {QUALITY, AUDIO_ONLY, CAPTIONS, RELOAD, SLEEP, DANMAKU, SPEED, MUTE, LOCK, CHAPTERS};
+    public static final String[] ALL = {QUALITY, AUDIO_ONLY, CAPTIONS, RELOAD, SLEEP, DANMAKU, SPEED, MUTE, LOCK, CHAPTERS, CATCH_UP};
     /** Twitch's player settings (the gear), where its quality rows are. */
     static final String GEAR = "settings_button";
 
@@ -46,6 +47,16 @@ public final class Tools {
         return playerOnScreen() ? OnScreen.view() : null;
     }
 
+    /** The presenter of the player on the stream screen while its view is in the window, or null. */
+    public static Object presenter() {
+        return playerOnScreen() ? OnScreen.presenter() : null;
+    }
+
+    /** Whether [player] and [presenter] are still the stream screen's active player. */
+    public static boolean samePlayer(View player, Object presenter) {
+        return player != null && presenter != null && player == player() && presenter == presenter();
+    }
+
     /** Whether [tool] can be used now: its feature is in and on, and the player on screen has what it acts on. */
     public static boolean available(String tool) {
         try {
@@ -61,6 +72,8 @@ public final class Tools {
                     return PlayerEvents.applied(Features.PLAYBACK_AUDIO_ONLY) && AudioOnly.manualAllowed() && AudioOnly.menuShown();
                 case CAPTIONS:
                     return PlayerEvents.applied(Features.PLAYBACK_LIVE_CAPTIONS) && LiveCaptions.on();
+                case CATCH_UP:
+                    return PlayerEvents.applied(Features.PLAYBACK_SPEED) && Speed.on() && Speed.canCatchUp();
                 case SPEED:
                     return PlayerEvents.applied(Features.PLAYBACK_SPEED) && Speed.on();
                 case CHAPTERS:
@@ -82,6 +95,27 @@ public final class Tools {
         }
     }
 
+    /** The persistent switch the menu can enable. Other tools are manual actions even with their switch off. */
+    public static int prerequisite(String tool) {
+        switch (tool) {
+            case SPEED:
+            case CATCH_UP:
+            case CAPTIONS:
+            case MUTE:
+            case LOCK:
+            case CHAPTERS:
+                return featureOf(tool);
+            default:
+                return -1;
+        }
+    }
+
+    /** Independent of the current stream. A missing or self-disabled feature cannot be enabled here. */
+    public static boolean supported(String tool) {
+        int feature = featureOf(tool);
+        return (QUALITY.equals(tool) || PlayerEvents.applied(feature)) && !Guard.failed(feature);
+    }
+
     /** The tool's short name. */
     public static String title(String tool) {
         switch (tool) {
@@ -95,6 +129,8 @@ public final class Tools {
                 return Notice.text("Audio", "音声のみ");
             case CAPTIONS:
                 return Notice.text("Captions", "字幕");
+            case CATCH_UP:
+                return Notice.text("Catch up", "追いつく");
             case SPEED:
                 return Notice.text("Speed", "速度");
             case DANMAKU:
@@ -118,6 +154,9 @@ public final class Tools {
                     return Notice.text("Now", "今すぐ");
                 case SLEEP:
                     return after(Sleep.label());
+                case CATCH_UP:
+                    long seconds = Math.round(Speed.delay() / 1000.0);
+                    return Notice.text(seconds + "s behind", "遅れ" + seconds + "秒");
                 case SPEED:
                     return after(Speed.label());
                 case AUDIO_ONLY:
@@ -153,6 +192,22 @@ public final class Tools {
         return false;
     }
 
+    /** Same order and units as the speed picker opened by a pin. */
+    public static String[] speeds() {
+        return Speed.labels();
+    }
+
+    /** Recheck the player and presenter at release. A drag must not change the next stream. */
+    public static void adjustSpeed(View player, Object presenter, int index) {
+        try {
+            if (!samePlayer(player, presenter) || !available(SPEED)) return;
+            Speed.set(presenter, Speed.RATES[index]);
+            PlayerMenu.refresh();
+        } catch (Throwable error) {
+            Guard.failed(Features.PLAYBACK_SPEED, error);
+        }
+    }
+
     /** Whether a tap leaves the sheet open (a switch that flips in place) rather than closing it first. */
     public static boolean flips(String tool) {
         return AUDIO_ONLY.equals(tool) || DANMAKU.equals(tool) || MUTE.equals(tool);
@@ -177,6 +232,9 @@ public final class Tools {
                 case CAPTIONS:
                     CaptionHistorySheet.show();
                     break;
+                case CATCH_UP:
+                    Speed.catchUp();
+                    break;
                 case SPEED:
                     Speed.choose();
                     break;
@@ -193,6 +251,7 @@ public final class Tools {
                     DanmakuButton.toggle(from.getContext());
                     break;
                 case QUALITY:
+                    if (QuickQuality.show(from)) break;
                     View gear = gear();
                     if (gear != null) gear.performClick();
                     break;
@@ -215,6 +274,7 @@ public final class Tools {
                 return Features.PLAYBACK_AUDIO_ONLY;
             case CAPTIONS:
                 return Features.PLAYBACK_LIVE_CAPTIONS;
+            case CATCH_UP:
             case SPEED:
                 return Features.PLAYBACK_SPEED;
             case CHAPTERS:
@@ -246,6 +306,7 @@ public final class Tools {
         Object quality = media == null ? null : AudioOnly.quality(media);
         String name = quality == null ? null : AudioOnly.name(quality);
         if (name == null || name.isEmpty() || name.length() > 24) return Notice.text("Player settings", "プレイヤーの設定");
+        name = name.replace(" (source)", "");
         return AudioOnly.autoQuality(media) ? Notice.text("Auto", "自動") + " · " + name : name;
     }
 

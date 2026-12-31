@@ -1,6 +1,5 @@
 package app.voidhack.extension.applemusic.glass;
 
-import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -8,6 +7,7 @@ import android.graphics.RecordingCanvas;
 import android.graphics.RenderNode;
 import android.graphics.Shader;
 import android.graphics.SweepGradient;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -69,7 +69,7 @@ final class GlassPreview extends FrameLayout {
             surfaces.add(surface);
             return backdrop;
         } catch (IllegalArgumentException failure) {
-            PatchLog.w(LiquidGlass.TAG, "Preview shader unavailable", failure);
+            Log.w(LiquidGlass.TAG, "Preview shader unavailable", failure);
             return null;
         }
     }

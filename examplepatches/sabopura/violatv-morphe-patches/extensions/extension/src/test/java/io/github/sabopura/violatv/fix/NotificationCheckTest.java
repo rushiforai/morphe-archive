@@ -125,7 +125,7 @@ public class NotificationCheckTest {
         tokens.put("|T|1234|*", "{\"token\":\"abc\"}");
         NotificationChannel live = channel(NotificationCheck.LIVE, "Live Now", "When a channel you follow goes live", NotificationManager.IMPORTANCE_HIGH);
         NotificationCheck.sdk = 34;
-        List<NotificationCheck.Line> lines = NotificationCheck.lines(phone(tokens, NotificationManager.INTERRUPTION_FILTER_ALL, true, false, live), true, false);
+        List<NotificationCheck.Line> lines = NotificationCheck.check(phone(tokens, NotificationManager.INTERRUPTION_FILTER_ALL, true, false, live), true, false).lines;
         assertEquals(NotificationCheck.GOOD, NotificationCheck.worst(lines));
         assertEquals("Nothing on this phone stops Twitch's notifications.", NotificationCheck.summary(lines, false));
         assertEquals("この端末で Twitch の通知を止めているものはありません。", NotificationCheck.summary(lines, true));
@@ -165,7 +165,7 @@ public class NotificationCheckTest {
         assertEquals(NotificationManager.IMPORTANCE_HIGH, read.live);
         assertEquals("1" + NotificationCheck.LIVE, read.liveId);
         assertEquals("1" + NotificationCheck.LIVE, NotificationCheck.said(read, false).get(3).channel);
-        List<NotificationCheck.Line> kinds = NotificationCheck.kinds(context, false);
+        List<NotificationCheck.Line> kinds = NotificationCheck.check(context, true, false).kinds;
         // The cast's channel is the app's, not one of Twitch's kinds of notifications.
         assertEquals(4, kinds.size());
         assertEquals("On · When a channel you follow goes live", kinds.get(0).detail);
@@ -178,7 +178,7 @@ public class NotificationCheckTest {
         assertFalse(NotificationCheck.unwanted(kinds.get(2)));
         assertEquals("On", kinds.get(3).detail);
         assertEquals(NotificationCheck.CHANNEL, kinds.get(3).fix);
-        List<NotificationCheck.Line> japanese = NotificationCheck.kinds(context, true);
+        List<NotificationCheck.Line> japanese = NotificationCheck.check(context, true, true).kinds;
         assertTrue(japanese.get(1).detail.startsWith("オン · Recommended channels\nフォローしていない"));
         assertTrue(japanese.get(2).detail.startsWith("オフ · Twitch の宣伝"));
         assertFalse(NotificationCheck.unwanted(new NotificationCheck.Line(NotificationCheck.GOOD, "t", "d", NotificationCheck.NONE, null)));
@@ -187,14 +187,14 @@ public class NotificationCheckTest {
     @Test
     public void beforeTwitchMadeItsKindsOneLineSaysSo() throws Exception {
         for (boolean japanese : new boolean[] {false, true}) {
-            List<NotificationCheck.Line> kinds = NotificationCheck.kinds(phone(new HashMap<>(), NotificationManager.INTERRUPTION_FILTER_ALL, true, false), japanese);
+            List<NotificationCheck.Line> kinds = NotificationCheck.check(phone(new HashMap<>(), NotificationManager.INTERRUPTION_FILTER_ALL, true, false), true, japanese).kinds;
             assertEquals(1, kinds.size());
             assertEquals(NotificationCheck.NONE, kinds.get(0).fix);
             assertFalse(NotificationCheck.unwanted(kinds.get(0)));
         }
         Context broken = mock(Context.class);
         when(broken.getPackageManager()).thenThrow(new IllegalStateException("gone"));
-        assertTrue(NotificationCheck.kinds(broken, false).isEmpty());
+        assertTrue(NotificationCheck.check(broken, true, false).kinds.isEmpty());
         assertTrue(Guard.failed(Features.CORE_NOTIFICATION_CHECK));
     }
 
@@ -202,12 +202,12 @@ public class NotificationCheckTest {
     public void aPhoneThatCantBeReadSaysSoAndStopsTheCheck() {
         Context context = mock(Context.class);
         when(context.getPackageManager()).thenThrow(new IllegalStateException("gone"));
-        List<NotificationCheck.Line> lines = NotificationCheck.lines(context, true, true);
+        List<NotificationCheck.Line> lines = NotificationCheck.check(context, true, true).lines;
         assertEquals(1, lines.size());
         assertEquals("この端末の状態を読めませんでした。", lines.get(0).detail);
         assertEquals(NotificationCheck.NOTE, NotificationCheck.worst(lines));
         assertTrue(Guard.failed(Features.CORE_NOTIFICATION_CHECK));
-        assertEquals("Couldn't read this phone's state.", NotificationCheck.lines(context, true, false).get(0).detail);
+        assertEquals("Couldn't read this phone's state.", NotificationCheck.check(context, true, false).lines.get(0).detail);
     }
 
     @Test
@@ -304,6 +304,7 @@ public class NotificationCheckTest {
 
     @Test
     public void theRegistrationSaysWhetherGoogleAcceptedTheApp() {
+        assertEquals("unknown until the phone has been checked", NotificationCheck.installation(), new NotificationCheck.Phone().installation);
         NotificationCheck.Phone phone = well();
         for (boolean japanese : new boolean[] {false, true}) {
             phone.token = true;

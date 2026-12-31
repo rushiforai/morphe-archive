@@ -37,7 +37,7 @@ Learning wakes at room entry and after each reply:
 Each request contains:
 
 - The instructions, with the player's edit of them ([Prompts](settings.md#prompts)).
-- What the room already knows (up to 120 rows with their IDs; see [Which known rows a request holds](#which-known-rows-a-request-holds)).
+- What the room already knows (up to 120 rows with their IDs, and how the characters among them speak to each other; see [Which known rows a request holds](#which-known-rows-a-request-holds)).
 - The turn before the batch (as context).
 - The batch itself, its lines numbered from 1. The answer refers to a line by that number, and Hyperthymesia maps it back to the message. Message IDs are not sent, since a model can miscopy one.
 
@@ -48,9 +48,11 @@ The draft, Crack's summaries, and cues are never sent.
 A room that knows up to 120 rows sends them all. A room that knows more sends 120:
 
 1. **The always-on list.** Every memory on it, so the model can take off what no longer matters, then the 5 oldest relationships that neither the model nor the player decided about, whatever the batch is about. A character who left long ago is whom the list is for, and no batch would bring them up. This also fills the list of a chat that learned before it existed, a few characters a batch. Old promises have no such place; a [review](#reviewing-the-stored-memories) reads them all at once.
-2. **Ranked rows, best first.** The room's rows are ranked against the batch and the context turn. With semantic search off, by the words of each row's title and body. With semantic search on, by the chosen encoder alone, on the device or at the cloud pack's connection, without the composer's cutoff.
-3. **What each of these rows links to directly**, right after it: the rows its roles name, such as who took part in a scene or whom a promise binds, and a promise together with its phase.
-4. **The rows the story changed last**, for the slots left.
+2. **The 3 newest scenes**, because a time the batch gives, such as "사흘 뒤", may count from them.
+3. **Ranked rows, best first.** The room's rows are ranked against the batch and the context turn. With semantic search off, by the words of each row's title and body. With semantic search on, by the chosen encoder alone, on the device or at the cloud pack's connection, without the composer's cutoff.
+4. **What each of these rows links to directly**, right after it: the rows its roles name, such as who took part in a scene or whom a promise binds, and a promise together with its phase.
+5. **The rows the story changed last**, for the slots left.
+6. **How the characters among these speak to each other**, beyond the 120, since the model would report it anew if it did not see it.
 
 A promise and its recorded phase go together or not at all, so a request never tells a promise without whether it was kept, or a phase without its promise. A promise with no recorded phase is told alone.
 
@@ -63,11 +65,22 @@ The model returns observations per line plus a short Korean summary (one or two 
 - Links reference only nodes known at that line and of the kind the role takes.
 - A state has its value, and a promise's phase only moves forward.
 
-An observation that exactly repeats an earlier one of the answer, a state that says what is already held (for a relationship, in the same sentence), and a line with an empty list of observations are all valid and store nothing.
+An observation that exactly repeats an earlier one of the answer, a state that says what is already held (for a relationship or how one speaks to another, in the same sentence), and a line with an empty list of observations are all valid and store nothing.
 
 When the model says a line establishes a known row again by its own words, the excerpt is added to the row as one more source and nothing the row says changes. A line that merely mentions the row adds nothing. A second event or an added detail is stored as new, never folded into an old row; only a state and [a character who changed](#characters-who-change) are written again. The memory page lists every source under "근거" in the order of their messages.
 
-The model may report `entity`, `scene`, `promise`, `state` (`held_by`, `located_in`, `relationship`, `phase`), and `report`; `rule` stays the player's. There are no secret entries: every learned row is an ordinary entry the AI may be reminded of.
+The model may report `entity`, `scene`, `promise`, `state` (`held_by`, `located_in`, `relationship`, `address`, `phase`), and `report`; `rule` stays the player's. There are no secret entries: every learned row is an ordinary entry the AI may be reminded of.
+
+### When something happened
+
+A memory is read long after the lines it is from, so the request tells the model to write times that stay right. All of it is the model's reading of the text; the code checks no wording. The rule belongs to the part of the request that is always sent, so it also holds with the player's own prompt.
+
+- **Dates first:** where the story dates its scenes, such as in a header, a scene is stored with its date, and "내일" on "3월 8일" as "3월 9일". No year or date is added that the story does not settle.
+- **Else counted from an event:** "내일 등대에서 만나자", said at the festival, is stored as "진은 축제 다음 날 등대에서 윤과 만나기로 했다". Once time has passed since the event, the memory says how much, as in "결혼식 열흘 뒤 시장에서 약속한 다음 날".
+- **Carried on:** a time holds for the scenes after it until the story moves to another. A move that no other scene tells is stored as a scene, such as "축제가 끝나고 사흘이 지났다".
+- **Uncertain:** without an event to count from, the memory says no more than the story does. The model is told to make up no date, and the phone's clock is never sent.
+- **Flashbacks:** what a flashback, a memory, or a dream shows has its own time.
+- **Earlier memories** keep their text. One learned as "내일" stays so until the player edits it or the chat is learned again.
 
 ### Characters who change
 
@@ -76,6 +89,17 @@ An entity is who someone is, so a story that changes them changes it. When the m
 - **Same memory:** its links, its place on the always-on list, and the words it is found by stay. "기억 변경 기록" shows it as "바뀜" with the former text.
 - **Deleted messages:** the new version cites the line that changed them, so deleting that message gives the former version back. A later version keeps what it repeats of an earlier change, even once the message of that change is deleted, until the next change.
 - **When Crack forgets:** the request tells the model that a character who acts as if past events never happened, without a reason in the story, has not changed. Only the model judges that.
+
+### How characters speak to each other
+
+Crack's AI forgets how a character spoke once they leave the story for a while. So the model also reports, as `address`, what one character calls another and whether in 반말 or 존댓말.
+
+- **One memory for each direction:** how 윤 speaks to 진 is apart from how 진 speaks to 윤, and from what either feels (`relationship`).
+- **From the first time:** the model reports it when a line first shows it, also when it never changed.
+- **Conditions and changes:** one sentence holds every way that still holds, such as 존댓말 at work and 반말 alone. A lasting change writes it again, and "기억 변경 기록" keeps the former one.
+- **What changes nothing:** a name used once in anger, as a joke, or while playing a part, one someone only asks for, and what others call them. Only the model judges that.
+- **When it goes with a message:** [while recall finds both characters in the draft or the AI's last replies](recall.md#how-the-characters-of-the-scene-speak), in a space apart from the always-on list, where the model cannot put it.
+- **Chats that learned before:** new turns fill it in as they show it, and a [review](#reviewing-the-stored-memories) reads the older messages for it.
 
 ### The always-on list
 
@@ -91,11 +115,13 @@ The same answer marks the memories that go with every message ([Recall](recall.m
 
 A batch rewrites a character only on a line it reads, and a chat that knows more than 120 rows shows it only some of them. So a chat with a long history keeps old characters as they first were, and its list lacks old promises. "기존 기억 다시 살펴보기" on the learning page brings one chat up to date when the player presses it.
 
-- **What it reads:** every learned row once, in the order of the story, 100 a request, besides the rows those link to and the ones on the always-on list. A promise comes with its phase. No message is learned again, so what the learner never stored stays missing. Turns that wait go on waiting.
-- **What the model decides:** the new sentence of each character the stored facts show changed, naming the facts it rests on, and what goes on the always-on list or off it. What it decided in one request shows in the rows of the next, and the last leaves everything as it should stay. It adds no memory and changes no promise's phase.
+- **What it reads:** every learned row once, in the order of the story, 100 a request, besides the rows those link to and the ones on the always-on list. A promise comes with its phase. Each row, also one a tool gives, comes with the number of the newest message it rests on, also one that only confirmed it, so the model can tell which of two is later. Turns that wait go on waiting.
+- **How characters speak:** after the rows, it reads again the messages the chat learned before Hyperthymesia kept [how characters speak to each other](#how-characters-speak-to-each-other), about 40,000 code points a request, for that alone. What later turns taught stays as it is, and a character without an entity is left out. A model without tools is asked once more to correct the entries that fail a check, and those that pass are kept either way. Once a review has finished, those messages count as read, also when they showed nothing, and no later review sends them. That is kept with each checkpoint, so a fork, a rewind, and deleted messages follow it. A chat whose checkpoints are from before it was kept has its messages read once more. Nothing else is learned from messages again, so whatever else the learner never stored stays missing.
+- **What the model decides:** the new sentence of each character the stored facts show changed, naming the facts it rests on, and what goes on the always-on list or off it. When facts disagree, the one from the later message holds, unless it tells of the past, as a flashback does. The code keeps no time within the story, so only a fact's own words, with a date if they give one, tell the model that it is a flashback. With tools it may look at facts from after its part. What it decided in one request shows in the rows of the next, and the last leaves everything as it should stay. Of the rows, it adds no memory and changes no promise's phase.
+- **Times:** a new sentence gives a time as the facts do: by its date when they give one, else counted from an event it names ([When something happened](#when-something-happened)).
 - **What the code checks:** a character is a known entity whose sentence the player did not write (직접 고침), and the facts it rests on are ones the model was told. Marks are checked as a batch's are. An entry that fails is left out by itself, with a log entry.
-- **Evidence:** the new sentence takes the excerpts of the facts it rests on, so it goes back to the former one once all of their messages are deleted.
-- **How it is stored:** all at once after the last request, as one checkpoint that covers the same messages as the learned batch before it. A rewind of turns learned later goes back to it and keeps it; an edit of a message learned before it takes it back, and the player may review again. A fork that copied all the messages learned by then starts with it. Existing forks stay as they are. When nothing changed, no step is added.
+- **Evidence:** the new sentence takes the excerpts of the facts it rests on, for a character the same review rewrote those of the new sentence, and counts as recent as the newest of them or of the former sentence, so it goes back to the former one once all of their messages are deleted.
+- **How it is stored:** all at once after the last request, as one checkpoint that covers the same messages as the learned batch before it. A rewind of turns learned later goes back to it and keeps it; an edit of a message learned before it takes it back, and the player may review again. A fork that copied all the messages learned by then starts with it. Existing forks stay as they are. When nothing changed, "기억 변경 기록" shows no step.
 - **When it stores nothing:** the player pressed "멈추기", an answer could not be used twice in a row (once with "에이전트 학습", whose run fixes its own answer), or the chat or its memories changed while it ran. None of this pauses learning.
 - **Ways of learning:** it needs "대화에서 배우기" on and asks the learning connection and model, whether the chat learns by itself or only by "지금 배우기". With "에이전트 학습", each request is a run with `read`, `search`, `messages`, and `submit`, without a limit on requests. The player's edit of the learning prompt goes along.
 - **Progress:** the page counts the requests, the notification reads "기억 다시 살펴보기 1/6", and a learning wake waits until it ends.
@@ -145,6 +171,7 @@ Before learning, a wake compares the chat's messages with what was learned from 
 Following the player's deletion (`삭제`) of a learned message (reply or player message) does not ask the model, and happens also while the room is paused or its AI connection is gone. Once Crack's server confirms the deletion and edits/deletions pause for 5 seconds:
 
 - If the chat reads as before without the deleted messages, one checkpoint (`지운 메시지 반영`) removes each entry whose newest version cites only messages the chat no longer holds, or restores its newest version that still cites a message it holds (for example, deleting a reply that kept a promise reopens the promise), and covers the chat as it now reads. An entry that cites some deleted messages and some the chat still holds stays, as a new version that cites only the latter, so a memory outlives its first source while another remains and goes with its last. A line that only mentions the memory was never a source and keeps nothing.
+- The checkpoint also keeps where the deleted messages were, so every memory learned before counts from its message as the chat is numbered now: in the order of the always-on list, in what learning and a review take as recent, in "메시지 N", and when a tool reads the message. A fork that still holds the messages keeps its own numbers. Messages deleted before this was kept still leave the older numbers as they were; learning the chat again after "이 채팅의 기억 초기화" sets them right.
 - A link that pins what its target said, such as what a report is about, holds while the target only loses sources. Any other change to the target ends the link for good, also an edit back to the same text. The change history lists no change for an entry that only lost sources.
 - An entry that something staying links to stays.
 - If anything else about the chat changed at the same time, the room rewinds as above.

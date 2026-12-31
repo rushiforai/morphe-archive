@@ -32,9 +32,9 @@ public final class GboardSymbolFooterOrderSettingsFeatureTest {
             GboardSymbolFooterOrderSettingsFeature feature =
                     new GboardSymbolFooterOrderSettingsFeature(null);
 
-            Assert.assertEquals("Порядок вкладок эмодзи, стикеров и GIF", feature.getEntryTitle());
+            Assert.assertEquals("Панель эмодзи, стикеров и GIF", feature.getEntryTitle());
             Assert.assertEquals(
-                    "Изменение порядка нижних вкладок в панели эмодзи, стикеров и GIF.",
+                    "Порядок и видимость вкладок, отключение загрузки, кнопок и подсказок скрытых GIF и стикеров.",
                     feature.getEntrySummary());
 
             GboardPatchesSettingsContract.Screen screen = feature.buildScreen(host);
@@ -46,6 +46,12 @@ public final class GboardSymbolFooterOrderSettingsFeatureTest {
                     screen.getSections().get(0).getItems().get(0).getClass().getSimpleName());
             Assert.assertEquals("CommandRow",
                     screen.getSections().get(1).getItems().get(0).getClass().getSimpleName());
+            Assert.assertEquals("ToggleRow",
+                    screen.getSections().get(1).getItems().get(1).getClass().getSimpleName());
+            Assert.assertEquals(
+                    dev.jason.gboardpatches.extension.disablegifsstickers
+                            .GboardDisableGifsStickersSettings.PREF_KEY_ENABLED,
+                    screen.getSections().get(1).getItems().get(1).getRestartKey());
             Assert.assertEquals("DangerRow",
                     screen.getSections().get(2).getItems().get(0).getClass().getSimpleName());
             Assert.assertEquals(
@@ -53,6 +59,16 @@ public final class GboardSymbolFooterOrderSettingsFeatureTest {
                     screen.getSections().get(0).getItems().get(0).getTitle().toString());
             Assert.assertTrue(
                     screen.getSections().get(0).getItems().get(0).getSummary().contains("Стикеры"));
+
+            preferences.edit()
+                    .putString(
+                            GboardSymbolFooterOrderSettings.PREF_KEY_SYMBOL_FOOTER_HIDDEN,
+                            GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_GIF)
+                    .commit();
+            GboardPatchesSettingsContract.Screen screenWithHidden = feature.buildScreen(host);
+            Assert.assertTrue(
+                    screenWithHidden.getSections().get(0).getItems().get(0).getSummary()
+                            .contains("GIF (Скрыто)"));
         } finally {
             Locale.setDefault(originalLocale);
         }

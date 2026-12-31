@@ -49,8 +49,13 @@ private fun Method.videoPassthroughSite(): Int {
     fun configuredMargin(c: Int) = c >= 11 && code[c + 1].opcode == Opcode.IF_LTZ &&
         code[c - 6].opcode == Opcode.CONST_WIDE_16 && code[c - 6].wide() == 8000L &&
         narrow(c - 3, 1000) && code[c - 2].opcode == Opcode.INT_TO_LONG
+    // 593 loads the duration one instruction later and uses a two-address divide.
+    fun compactMargin(c: Int) = code[c + 1].opcode == Opcode.IF_LTZ &&
+        code[c - 5].opcode == Opcode.CONST_WIDE_16 && code[c - 5].wide() == 8000L &&
+        code[c - 4].opcode == Opcode.DIV_LONG_2ADDR && code[c - 3].opcode == Opcode.MUL_INT_LIT16 &&
+        narrow(c - 3, 1000) && code[c - 2].opcode == Opcode.INT_TO_LONG && code[c - 1].opcode == Opcode.ADD_LONG_2ADDR
     val sites = (9 until code.size - 1).filter { c ->
-        code[c].opcode == Opcode.CMP_LONG && (constantMargin(c) || configuredMargin(c))
+        code[c].opcode == Opcode.CMP_LONG && (constantMargin(c) || configuredMargin(c) || compactMargin(c))
     }
     val c = sites.singleOrNull()
         ?: throw PatchException("Original video: expected 1 size check, found ${sites.size}")
@@ -60,7 +65,7 @@ private fun Method.videoPassthroughSite(): Int {
     val result = cmp.registerA
     val constant = constantMargin(c)
     val bytesField = code[if (constant) c - 9 else c - 11].field()
-    val durationField = code[if (constant) c - 6 else c - 8].field()
+    val durationField = code[if (constant) c - 6 else if (compactMargin(c)) c - 7 else c - 8].field()
     val bytes = code[if (constant) c - 9 else c - 11] as? TwoRegisterInstruction
     val inlineMetadataOk = bytes != null && bytes.registerA == size &&
         bytesField?.type == "J" && durationField?.type == "J" &&

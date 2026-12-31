@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.2.0-dev.1** (`dev`) · **66 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.2.0-dev.2** (`dev`) · **75 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -13,13 +13,14 @@
 | **AMOLED dark theme** | Uses true-black backgrounds in Zalo's dark mode, with slightly lifted popups, sheets and chat bubbles. |
 | **Auto skin smoothing in video calls** | Turns on Zalo's skin smoothing automatically when a 1-1 video call starts. |
 | **Backup frequency** | Adds auto-backup intervals of 1, 2, 6 or 12 hours for chat and media backups. |
-| **Block telemetry** | Adds a setting to stop Zalo's usage tracking and Crashlytics crash reports. On by default. Always removes the two advertising ID permissions. |
+| **Block background trackers** | Blocks the location, CPU, memory, phone call and backup reports Zalo makes in the background, with a switch in Nezumi's Settings. |
+| **Block telemetry** | Adds a setting to stop Zalo's usage tracking and Crashlytics crash reports, on by default, and another to block ad requests, log uploads and quality reports, off by default. Always removes the two advertising ID permissions. |
 | **Bug log** | Adds a local log of errors, crashes and ANRs, named by patch, that can be exported and shared with the developer. |
 | **Bypass conversation protection** | Allows screenshots, screen recording, forwarding, copying and saving media in protected conversations. |
 | **Call recording** | Adds a record button to 1-1 and group calls, with optional auto-recording of voice and video calls and auto-sending of 1-1 recordings. Each chat's info lists its recordings, and a call's message has a play button for them. |
 | **Chat File Keeper** | Experimental. Backs up chat media and files, encrypted, to your own S3 server and shows them again after Zalo deletes them. Requires S3 setup. |
-| **Chat heads instead of Android bubbles** | Uses Zalo's overlay chat heads instead of native Android bubbles on Android 11 and newer. |
-| **Chat reaction picker** | Enables the chat reaction picker without the matching subscription package, and lets you choose the default reaction. |
+| **Chat heads instead of Android bubbles** | Uses Zalo's overlay chat heads instead of native Android bubbles on Android 11 and newer. Nezumi's Settings has a switch for a smaller, rounded chat window. |
+| **Chat reaction picker** | Enables the chat reaction picker without the matching subscription package. Each chat has its own default reaction, chosen in the chat's options and sent by double-tapping a text message instead of the react button. |
 | **Clone package** | Installs an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.<br><sub>Options: Clone package name, Clone app name</sub> |
 | **Collapse chat header buttons** | Hides chat toolbar buttons behind a ⋮ button to show more of the conversation name. |
 | **Confirm before calling** | Asks for confirmation before starting a voice, video or group call, so a mis-tap does not ring anyone. |
@@ -37,15 +38,21 @@
 | **Fix video call volume** | Fixes very low incoming voice volume on speaker in video calls. Only enable it if your video calls are too quiet. |
 | **Group notifications by conversation** | Shows every chat as its own notification instead of one shared "Zalo" bundle. Can be switched off in Nezumi Settings. |
 | **Hide Business Box in Messages** | Hides the Business Box row in Messages. |
-| **Hide Me tab promotions** | Hides the zBusiness, zCloud and zStyle promotion rows of the Me tab, each with its own switch in Nezumi's Settings. |
+| **Hide Me tab promotions** | Hides the zBusiness, zCloud and zStyle promotion rows of the Me tab, each with its own switch in Nezumi's Settings. The zCloud switch also hides its red dot and reminder. |
 | **Hide Media Box in Messages** | Hides the Media Box row in Messages. |
 | **Hide OA accounts in Messages** | Hides OA accounts in Messages and/or mutes their notifications. |
 | **Hide Zalo Video ads** | Stops Zalo Video from loading sponsored videos and overlay, comment and outstream ads. |
 | **Hide Zalo Video in feed** | Hides the Zalo Video tray shown between posts in the Newsfeed. |
 | **Hide ads in Messages** | Hides Z Instant Ads rows in Zalo's Messages page. |
+| **Hide chat tips** | Hides promotional chat tooltips, the suggestion to send photos in HD and the suggestions to remove friends, with a switch in Nezumi's Settings. |
 | **Hide delivery receipts** | Stops sending delivery receipts for received messages. |
 | **Hide feed ads** | Removes sponsored and advertising items from Zalo's user feed. |
+| **Hide friend suggestions in Messages** | Hides friend suggestions in the Messages tab list, with a switch in Nezumi's Settings. Suggestions elsewhere stay. |
+| **Hide keyboard on scroll** | Hides the keyboard when a chat is dragged towards older messages, with a switch in Nezumi's Settings. |
+| **Hide rating prompts** | Hides Zalo's app review popup and the rating screen after a call, with a switch in Nezumi's Settings. |
 | **Hide read receipts** | Stops sending read receipts while keeping delivery receipts, and adds a Mark as read button to the chat toolbar to send one on demand. |
+| **Hide search promotions** | Hides Official Account ads and trends on the search screen and stops Zalo from adding Game Center and Zalo Video shortcuts, with a switch in Nezumi's Settings. Existing shortcuts stay. |
+| **Hide tab red dots** | Hides the "N" label of every main tab and the red dot of the Discovery tab, with a switch in Nezumi's Settings. Unread counts and the dots of other tabs stay. |
 | **Hide text typing** | Hides your typing indicator in direct and group chats. |
 | **Hide update prompts** | Hides Zalo's new version notification and red dots, and stops it from installing a Google Play update at startup. Updating from Zalo's About page still works. |
 | **High quality voice messages** | Adds a setting to record voice messages at 44.1 kHz and 128 kbps. Off by default. |
@@ -56,15 +63,17 @@
 | **Lock chats** | Locks individual chats behind your fingerprint or screen lock, with a Lock chat row in chat info. Locked chats stay open until you leave Zalo. |
 | **Mark as read from notifications** | Adds Mark as read to chat, reaction and missed call notifications, and Mark all as read when several conversations have notifications. |
 | **Message input lines** | Changes how many lines the chat message input shows before scrolling. |
-| **Modern UI** | Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden; double-tap a text message to react. Each part can be turned off. |
+| **Modern UI** | Reskins the main and chat screens: flat header, floating chat header with a menu, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden; double-tap a text message to react. Each part can be turned off. |
 | **Mute @All notifications** | Blocks @All and forced notifications in muted group chats, configurable per group in the group options. |
 | **Native signature fix** | Allows Zalo 26.12.01 ARM64 to start after patching and re-signing. ARMv7 is not supported. |
 | **Notification keyword filter** | Hides notifications that contain one of your keywords, set in Nezumi Settings. Messages that mention you are still notified. |
 | **Open documents in app** | Opens PDF, text and HTML files from chats in a built-in viewer instead of another app. |
 | **Open links in external browser** | Applies Zalo's "Open in web browser" link setting to all links, including video cards, feed, My Cloud and QR links. That setting must be selected. |
 | **Passcode relock grace** | Adds 5, 10 and 30 minute passcode lock timeouts, plus an option to lock only when Zalo closes or the screen turns off. |
+| **Read-only chats** | Adds a switch to a chat's options that replaces its message box with a read-only line and an unlock button. |
 | **Remove photo metadata** | Removes location, device, time and motion photo video from photos before Zalo sends them. The image itself is not changed. Photos sent as files are left alone. |
-| **Replace Google services via microG** | Uses microG for Google Drive photo backup. Requires microG 7 or newer. |
+| **Replace Google services via microG** | Uses microG for Google Drive photo backup, without asking for Contacts. Requires microG 7 or newer. |
+| **Retry expired media** | Adds a setting to try Zalo's server for photos, videos, voice messages and files that Zalo hides because of their age. Files the server has deleted cannot be recovered; to keep media long term, use Chat File Keeper. |
 | **Rich text formatting** | Adds a formatting toolbar to the message composer for bold, italic, underline, size, color and lists, shown in the Zalo app and Zalo Web. |
 | **Save media** | Adds Save to Gallery for avatars, profile covers, Stories, Zalo Video, and feed and post photos and videos. |
 | **Schedule messages** | Sends text, files, photos and videos at a chosen time, once or repeating, also with Zalo closed. Text and files are in the composer's more menu; for photos and videos, hold the Send button. The phone must be on and online. |

@@ -263,32 +263,49 @@ val downloadPostsPatch = bytecodePatch(
     extendWith("extensions/vsco.mpe")
 
     execute {
+        // /range invokes are used so the hooks still assemble when the target
+        // method uses more than 16 registers (several of these are large in 508).
+        // 508 no longer has a separate setupListeners() (it was inlined), so the
+        // detail-view download button is attached when the post is bound instead.
+        // attachDownloadButton is idempotent. Inserted in reverse so the model is
+        // stored first.
         SetUpImageFingerprint.method.addInstruction(
             0,
-            "invoke-static { p1 }, $EXTENSION_CLASS->setCurrentModel(Ljava/lang/Object;)V"
+            "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->attachDownloadButton(Landroid/view/View;)V"
         )
-
-        SetupListenersFingerprint.method.addInstruction(
+        SetUpImageFingerprint.method.addInstruction(
             0,
-            "invoke-static { p0 }, $EXTENSION_CLASS->attachDownloadButton(Landroid/view/View;)V"
+            "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->setCurrentModel(Ljava/lang/Object;)V"
         )
 
         ShowImageMenuFingerprint.method.addInstruction(
             0,
-            "invoke-static { p0, p1 }, $EXTENSION_CLASS->attachOverflowActions(Landroid/view/View;Ljava/lang/Object;)V"
+            "invoke-static/range { p0 .. p1 }, $EXTENSION_CLASS->attachOverflowActions(Landroid/view/View;Ljava/lang/Object;)V"
         )
 
         LithiumActivityOnCreateFingerprint.method.addInstruction(
             0,
-            "invoke-static { p0 }, $SETTINGS_EXTENSION_CLASS->install(Landroid/app/Activity;)V"
+            "invoke-static/range { p0 .. p0 }, $SETTINGS_EXTENSION_CLASS->install(Landroid/app/Activity;)V"
         )
-        ProfileHeaderImageFingerprint.method.addInstruction(
+
+        ProfileHeaderBindFingerprint.method.addInstruction(
             0,
-            "invoke-static { p1, p2 }, $PROFILE_EXTENSION_CLASS->bindHeader(Ljava/lang/Object;Ljava/lang/Object;)V"
+            "invoke-static/range { p0 .. p1 }, $PROFILE_EXTENSION_CLASS->bindHeaderDelegate(Ljava/lang/Object;Ljava/lang/Object;)V"
         )
-        ProfileSpacesHeaderImageFingerprint.method.addInstruction(
+
+        ProfileSpacesHeaderBindFingerprint.method.addInstruction(
             0,
-            "invoke-static { p0, p1 }, $PROFILE_EXTENSION_CLASS->bindSpacesHeader(Ljava/lang/Object;Ljava/lang/Object;)V"
+            "invoke-static/range { p0 .. p0 }, $PROFILE_EXTENSION_CLASS->bindSpacesCard(Ljava/lang/Object;)V"
+        )
+
+        PersonalProfileHeaderBindFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p1 .. p1 }, $PROFILE_EXTENSION_CLASS->bindPersonalHeader(Ljava/lang/Object;)V"
+        )
+
+        VideoDetailViewModelBindFingerprint.method.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->setVideoDetailModel(Ljava/lang/Object;)V"
         )
     }
 }

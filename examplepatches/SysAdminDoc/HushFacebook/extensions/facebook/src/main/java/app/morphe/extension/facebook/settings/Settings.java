@@ -1777,6 +1777,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting FILL_EVERY_REEL =
             new BooleanSetting("hushfacebook_fill_every_reel", FALSE);
 
+    /**
+     * Ambient mode (#799): the bars around a reel or full-screen video that doesn't fill the screen
+     * show a soft, dimmed copy of its picture instead of black. Off by default. Read on each of
+     * {@link app.morphe.extension.facebook.reels.ReelAmbient}'s looks, so a change shows within moments.
+     */
+    public static final BooleanSetting REEL_AMBIENT =
+            new BooleanSetting("hushfacebook_reel_ambient", FALSE);
+
     /** Hide a reel's buttons and caption with a pinch, unless the pinch already zooms or fits it (#177). */
     public static final BooleanSetting PINCH_HIDE_REEL_DETAILS =
             new BooleanSetting("hushfacebook_pinch_hide_reel_details", FALSE);
@@ -2240,6 +2248,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_default_comment_order", FALSE);
 
     /**
+     * A post's three-dot menu gets Comment order, a list of Most relevant, Newest and Oldest, and
+     * the one picked there is what that post's comments ask for until Facebook restarts (#794),
+     * whether {@link #DEFAULT_COMMENT_ORDER} is on or not. It's for accounts whose comments come
+     * with no order label at the top: Facebook draws one only when its answer offers more than one
+     * order. Off by default.
+     */
+    public static final BooleanSetting COMMENT_ORDER_IN_POST_MENU =
+            new BooleanSetting("hushfacebook_comment_order_in_post_menu", FALSE);
+
+    /**
      * Comment sheets open without Meta AI's summary of the comments at the top, and posts come
      * without the summary Facebook adds under their buttons
      * ({@link app.morphe.extension.facebook.comments.MetaAiSummaries}). Off by default. A change
@@ -2517,6 +2535,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HOLD_REACTOR_PICTURE =
             new BooleanSetting("hushfacebook_hold_reactor_picture", FALSE);
+
+    /**
+     * Hold a profile picture to see it bigger's second switch (#796): a plain tap on a person's
+     * picture in a reaction list opens it big too, while a tap on the name or anywhere else on the
+     * row still opens the profile. Off by default, so a tap keeps opening the profile. Asked as
+     * each finger lifts.
+     */
+    public static final BooleanSetting TAP_REACTOR_PICTURE =
+            new BooleanSetting("hushfacebook_tap_reactor_picture", FALSE, Setting.parent(HOLD_REACTOR_PICTURE));
 
     /**
      * A post's three-dot menu gets a Block row with the name of the one person who posted it,

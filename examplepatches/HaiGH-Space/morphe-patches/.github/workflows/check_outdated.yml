@@ -1,0 +1,33 @@
+name: Check Outdated Apps
+
+on:
+  schedule:
+    - cron: "0 1 * * *" # Daily at 01:00 UTC (08:00 UTC+7)
+  workflow_dispatch:
+
+jobs:
+  check-outdated:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check outdated app versions
+        run: python .github/scripts/check_outdated.py -o "${{ runner.temp }}/outdated_apps_report.md"
+
+      - name: Publish report to Step Summary
+        if: always()
+        run: cat "${{ runner.temp }}/outdated_apps_report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: outdated-apps-report
+          path: ${{ runner.temp }}/outdated_apps_report.md
+          retention-days: 14

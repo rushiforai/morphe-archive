@@ -117,6 +117,8 @@ public final class SettingsStatus {
     public static boolean hideNameBadges() { return false; }
     public static boolean nameBadges() { return false; }
     public static boolean animatedAvatarFlags() { return false; }
+    public static boolean squareAvatars() { return false; }
+    public static boolean avatarShapes() { return false; }
     public static boolean appFont() { return false; }
     public static boolean fontChoice() { return false; }
     public static boolean turnOffScreenshotSharing() { return false; }

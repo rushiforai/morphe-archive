@@ -10,12 +10,15 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -29,7 +32,7 @@ import java.util.zip.ZipOutputStream;
  * the mix plays whole songs, as it does without them.
  */
 public final class MixParts {
-    private static final String TAG = "AyhamAutomix", DIR = "mix_parts";
+    private static final String TAG = "AyhamAutomix", DIR = "mix_parts", STAGE = "mix_parts_new";
     static final String FORMAT = "automix-parts", INDEX = "parts.json", MIXES = "mixes.json";
     /** A file of parts at most (the ten mixes of 2026-12-28: under 60 MB), one side's sound at most. */
     static final long MAX_FILE = 300L << 20;
@@ -93,6 +96,16 @@ public final class MixParts {
         return rows;
     }
 
+    /** Reads the parts' index ahead (off the main thread): [of] then answers at once. */
+    static void warm(Context ctx) {
+        try {
+            empty(new File(ctx.getFilesDir(), STAGE));   // an import the last run never finished
+            rows(ctx);
+        } catch (Throwable t) {
+            Log.w(TAG, "the mixes' parts not read ahead", t);
+        }
+    }
+
     /** The mixes with parts in [dir], by pair. */
     static Map<String, Row> kept(File dir) {
         Map<String, Row> m = new HashMap<>();
@@ -124,15 +137,57 @@ public final class MixParts {
 
     // ---- the file
 
-    /** A mix file's text out of a .zip, its parts kept in the app; [count] gets how many mixes have them. */
+    /**
+     * A mix file's text out of a .zip; [count] gets how many mixes have parts. The parts wait beside the kept
+     * ones until [take]: the listener may still keep the saved mixes.
+     */
     static String importZip(Context ctx, File zip, int[] count) throws IOException {
-        try {
-            return keep(zip, new File(ctx.getFilesDir(), DIR), count);
-        } finally {
+        File stage = new File(ctx.getFilesDir(), STAGE);
+        empty(stage);
+        return keep(zip, stage, count);
+    }
+
+    /** The imported parts into the kept ones, but for the pairs in [skip] (null: none is taken); how many mixes got theirs. */
+    static int take(Context ctx, Set<String> skip) {
+        int n = take(new File(ctx.getFilesDir(), STAGE), new File(ctx.getFilesDir(), DIR), skip);
+        if (n > 0) {
             synchronized (MixParts.class) {
                 rows = null;
             }
+            rows(ctx);   // read here, not by the next tick on the main thread
         }
+        return n;
+    }
+
+    static int take(File stage, File dir, Set<String> skip) {
+        int n = 0;
+        File[] files = skip == null ? null : stage.listFiles((d, name) -> name.endsWith(".zip"));
+        if (files != null && files.length > 0) {
+            List<String> kept = new ArrayList<>();
+            for (String pair : skip) kept.add(fileName(pair));
+            dir.mkdirs();
+            for (File f : files) {
+                if (kept.contains(f.getName())) continue;
+                try {
+                    Files.move(f.toPath(), new File(dir, f.getName()).toPath(), StandardCopyOption.ATOMIC_MOVE);
+                    n++;
+                } catch (IOException e) {
+                    Log.w(TAG, "a mix's parts could not be kept", e);
+                }
+            }
+        }
+        empty(stage);
+        return n;
+    }
+
+    private static void empty(File stage) {
+        File[] files = stage.listFiles();
+        if (files != null) for (File f : files) f.delete();
+        stage.delete();
+    }
+
+    private static String fileName(String pair) {
+        return pair.replace('>', '_') + ".zip";
     }
 
     /** [zip]'s mix file, its parts written into [dir], a file per mix. */
@@ -142,7 +197,7 @@ public final class MixParts {
             List<Row> list = read(text(z, INDEX), z);
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("no folder for the parts");
             for (Row r : list) {
-                File f = new File(dir, r.key.replace('>', '_') + ".zip"), tmp = new File(dir, f.getName() + ".tmp");
+                File f = new File(dir, fileName(r.key)), tmp = new File(dir, f.getName() + ".tmp");
                 try {
                     write(z, r, tmp);
                     if (!tmp.renameTo(f)) throw new IOException("the parts could not be kept");
@@ -270,11 +325,14 @@ public final class MixParts {
     /** A sound's samples, left and right in turn, at its level. */
     static float[] load(Row r, Sound s) throws IOException {
         try (ZipFile z = new ZipFile(r.file); DataInputStream in = new DataInputStream(z.getInputStream(z.getEntry(s.file)))) {
-            byte[] b = new byte[4 * s.frames];
-            in.readFully(b);
+            byte[] b = new byte[65536];
             float[] x = new float[2 * s.frames];
             float g = s.gain / 32767f;
-            for (int i = 0; i < x.length; i++) x[i] = (short) (b[2 * i] & 0xff | b[2 * i + 1] << 8) * g;
+            for (int i = 0; i < x.length; ) {
+                int n = Math.min(b.length, 2 * (x.length - i));
+                in.readFully(b, 0, n);
+                for (int j = 0; j < n; j += 2) x[i++] = (short) (b[j] & 0xff | b[j + 1] << 8) * g;
+            }
             return x;
         }
     }
@@ -287,7 +345,8 @@ public final class MixParts {
     /**
      * The tape [x] laid over the deck's line [r] from the first part on: A's is silent after
      * it, B plays on where it would have been. False: the deck doesn't keep the speed the tape was made at,
-     * or its line doesn't reach it.
+     * or its line doesn't reach it. The line is written in place (copied only to make it longer); a false
+     * leaves it untouched.
      */
     static boolean lay(Mix m, Mix.Deck d, Engine.Region r, Side s, float[] x, boolean in) {
         double from = m.t0 + s.at, to = end(m, s, in), start = d.deckAt(from);
@@ -296,7 +355,8 @@ public final class MixParts {
         int a = (int) Math.round((start - r.start) * Engine.SR), n = Math.min(x.length / 2, (int) Math.round((to - from) * s.rate * Engine.SR));
         if (a < 0 || a > r.left.length || in && a + n > r.left.length) return false;
         int len = in ? r.left.length : Math.max(r.left.length, a + n);
-        float[] l = java.util.Arrays.copyOf(r.left, len), q = java.util.Arrays.copyOf(r.right, len);
+        float[] l = len == r.left.length ? r.left : java.util.Arrays.copyOf(r.left, len);
+        float[] q = len == r.right.length ? r.right : java.util.Arrays.copyOf(r.right, len);
         for (int i = 0; a + i < len; i++) {
             float song = Math.max(0, 1 - (i + 1f) / FADE), tape = 1;
             if (in) {

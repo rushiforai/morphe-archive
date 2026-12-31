@@ -558,6 +558,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_hide_gift_message_popups": return L10n.t("Hide gift purchase popups");
             case "hushtumblr_line_between_posts": return L10n.t("Line between posts");
             case "hushtumblr_pause_animated_avatars": return L10n.t("Pause animated avatars");
+            case "hushtumblr_square_avatars": return L10n.t("Square avatars");
             case "hushtumblr_hide_name_badges": return L10n.t("Hide badges beside names");
             case "hushtumblr_app_font": return L10n.t("App font");
             case "hushtumblr_turn_off_screenshot_sharing": return L10n.t("Turn off screenshot sharing");

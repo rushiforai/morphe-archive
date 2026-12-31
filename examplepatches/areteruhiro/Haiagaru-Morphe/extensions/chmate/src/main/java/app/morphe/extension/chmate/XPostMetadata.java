@@ -10,6 +10,8 @@ import org.json.JSONObject;
 
 /** Shared, bounded public metadata cache for tweet text and existing media extraction. */
 final class XPostMetadata {
+    static final String MEDIA_FALLBACK = "xMediaFallbackEnabled";
+    private enum Kind { OFFICIAL, PREVIEW, MEDIA }
     private static final LinkedHashMap<String, Entry> CACHE = new LinkedHashMap<>();
     private static XPostDiskCache disk;
     private static long generation;
@@ -34,7 +36,7 @@ final class XPostMetadata {
             String stored = cache.read(id, System.currentTimeMillis());
             if (usablePreview(id, stored)) return stored;
         }
-        String json = fetch(id, true);
+        String json = fetch(id, Kind.PREVIEW);
         if (json != null && cache != null) synchronized (CACHE) {
             // Clearing while a request is in flight must not resurrect deleted disk entries.
             if (ticket == generation) cache.write(id, json, System.currentTimeMillis());
@@ -44,17 +46,25 @@ final class XPostMetadata {
     private static final class Entry {
         final FutureTask<String> task;
         volatile long expires = Long.MAX_VALUE;
-        Entry(String id, boolean preview) { task = new FutureTask<>(() -> {
+        Entry(String id, Kind kind) { task = new FutureTask<>(() -> {
             try {
                 String json = null;
-                if (preview) {
+                if (kind == Kind.PREVIEW) {
                     try { json = downloadOEmbed(id); }
                     catch (Exception unavailable) {
                         // Fall through to syndication if the official embed endpoint is unavailable.
                     }
                 }
-                if (json == null) json = preview ? fetch(id) : download(id);
-                if (preview && !usablePreview(id, json)) json = null;
+                if (kind == Kind.OFFICIAL) {
+                    json = download(id);
+                } else if (json == null) {
+                    try { json = fetch(id, Kind.OFFICIAL); }
+                    catch (Exception unavailable) {
+                        if (kind != Kind.MEDIA) throw unavailable;
+                    }
+                    if (json == null && kind == Kind.MEDIA && fallbackEnabled()) json = downloadFxMedia(id);
+                }
+                if (kind == Kind.PREVIEW && !usablePreview(id, json)) json = null;
                 expires = android.os.SystemClock.elapsedRealtime() + (json == null ? 8_000 : 900_000);
                 return json;
             } catch (Exception error) {
@@ -65,7 +75,11 @@ final class XPostMetadata {
     }
 
     static String fetch(String id) throws Exception {
-        return fetch(id, false);
+        return fetch(id, fallbackEnabled() ? Kind.MEDIA : Kind.OFFICIAL);
+    }
+
+    static boolean fallbackEnabled() {
+        return FeatureSwitches.enabled(MEDIA_FALLBACK, true);
     }
 
     private static boolean usablePreview(String id, String json) {
@@ -73,9 +87,9 @@ final class XPostMetadata {
         catch (Exception invalid) { return false; }
     }
 
-    private static String fetch(String id, boolean preview) throws Exception {
+    private static String fetch(String id, Kind kind) throws Exception {
         if (id == null || !id.matches("[0-9]{1,25}")) return null;
-        String key = preview ? "preview:" + id : id;
+        String key = kind.name() + ":" + id;
         Entry entry;
         synchronized (CACHE) {
             entry = CACHE.get(key);
@@ -93,7 +107,7 @@ final class XPostMetadata {
                     if (remove == null) return null;
                     CACHE.remove(remove);
                 }
-                entry = new Entry(id, preview);
+                entry = new Entry(id, kind);
                 CACHE.put(key, entry);
             }
         }
@@ -107,13 +121,25 @@ final class XPostMetadata {
     }
 
     private static String download(String id) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(
-                "https://cdn.syndication.twimg.com/tweet-result?id=" + id + "&lang=ja&token="+XEmbedToken.forPost(id)).openConnection();
+        String json = downloadJson("https://cdn.syndication.twimg.com/tweet-result?id=" + id
+                + "&lang=ja&token=" + XEmbedToken.forPost(id));
+        return json != null && id.equals(new JSONObject(json).optString("id_str")) ? json : null;
+    }
+
+    /** Only public post IDs are sent to FxTwitter, and only when official media lookup fails. */
+    private static String downloadFxMedia(String id) throws Exception {
+        String json = downloadJson("https://api.fxtwitter.com/status/" + id);
+        return json == null ? null : XMediaAttachments.fromFxJson(json, id);
+    }
+
+    private static String downloadJson(String url) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
             connection.setConnectTimeout(8_000);
             connection.setReadTimeout(8_000);
             connection.setInstanceFollowRedirects(false);
             connection.setRequestProperty("User-Agent", "Mozilla/5.0 Haiagaru");
+            connection.setRequestProperty("Accept", "application/json");
             connection.setUseCaches(false);
             if (connection.getResponseCode() != 200) return null;
             try (InputStream input = AppTrafficUsage.counting(Haiagaru.applicationContextForExtension(),"x_posts",connection.getInputStream());
@@ -126,8 +152,7 @@ final class XPostMetadata {
                             || android.os.SystemClock.elapsedRealtime() > deadline) return null;
                     bytes.write(buffer, 0, count);
                 }
-                String json = bytes.toString("UTF-8");
-                return id.equals(new org.json.JSONObject(json).optString("id_str")) ? json : null;
+                return bytes.toString("UTF-8");
             }
         } finally { connection.disconnect(); }
     }

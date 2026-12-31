@@ -1,7 +1,44 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.12.2",
+  "version": "3.13.0",
   "patches": [
+    {
+      "name": "AMOLED black (Google Photos)",
+      "description": "Pure black instead of dark grey in dark mode; cards stay a shade lighter. The light theme is not changed.",
+      "default": false,
+      "category": "Appearance",
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.4.0.1038368332",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "AMOLED black (Splitwise)",
       "description": "Pure black instead of dark grey in dark mode; cards stay a shade lighter. Switch in Loki Patches > Appearance.",
@@ -9,7 +46,8 @@
       "category": null,
       "dependencies": [
         "BytecodePatch",
-        "ResourcePatch"
+        "ResourcePatch",
+        "BytecodePatch"
       ],
       "compatiblePackages": [
         {
@@ -335,7 +373,7 @@
     {
       "name": "Backup doctor (Google Photos)",
       "description": "Lists every photo and video on the phone that is not backed up and why, with Retry and Back up now.",
-      "default": false,
+      "default": true,
       "category": "Library tools",
       "dependencies": [
         "BytecodePatch",
@@ -352,13 +390,6 @@
           "appIconColor": "#4285F4",
           "signatures": null,
           "targets": [
-            {
-              "version": "8.2.1.1030356022",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
             {
               "version": "8.4.0.1038368332",
               "versionCodes": null,
@@ -446,7 +477,7 @@
     {
       "name": "Clean shares (Google Photos)",
       "description": "Photos you share go out without location and camera details, like MIUI's share. Your originals are not changed.",
-      "default": false,
+      "default": true,
       "category": "Library tools",
       "dependencies": [
         "BytecodePatch",
@@ -462,13 +493,6 @@
           "appIconColor": "#4285F4",
           "signatures": null,
           "targets": [
-            {
-              "version": "8.2.1.1030356022",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
             {
               "version": "8.4.0.1038368332",
               "versionCodes": null,
@@ -1301,13 +1325,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "8.2.1.1030356022",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "8.4.0.1038368332",
               "versionCodes": null,
               "isExperimental": false,
@@ -1471,6 +1488,43 @@
             },
             {
               "version": "26.47.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide AI (Google Photos)",
+      "description": "Hides Ask Photos, Gemini, Help me edit, Magic Editor, Remix and the other generative tools.",
+      "default": false,
+      "category": "Interface",
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.4.0.1038368332",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1999,6 +2053,43 @@
       "options": []
     },
     {
+      "name": "Hide promos (Google Photos)",
+      "description": "Hides Google One storage offers, backup nags, print offers and \"try this\" promos.",
+      "default": false,
+      "category": "Interface",
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.4.0.1038368332",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide promoted jobs",
       "description": "Drops promoted job listings from the Jobs tab and from job searches.",
       "default": true,
@@ -2297,13 +2388,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "8.2.1.1030356022",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "8.4.0.1038368332",
               "versionCodes": null,
               "isExperimental": false,
@@ -2348,6 +2432,132 @@
             },
             {
               "version": "4.1.1288",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Liquid Glass",
+      "description": "The bottom bar floats as glass that blurs and bends the feed behind it, shrinks on scroll, with sliders.",
+      "default": false,
+      "category": "Appearance",
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.linkedin.android",
+          "name": "LinkedIn",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0A66C2",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.1.1283",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.1.1288",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Liquid Glass (Google Photos)",
+      "description": "The bottom bar as glass that blurs and bends the photos behind it, shrinks on scroll, with sliders.",
+      "default": false,
+      "category": "Appearance",
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.4.0.1038368332",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Liquid Glass (Splitwise)",
+      "description": "The bottom bar floats as glass that blurs and bends the list behind it, shrinks on scroll, with sliders.",
+      "default": false,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.Splitwise.SplitwiseMobile",
+          "name": "Splitwise",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2F7D5B",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.12.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2418,7 +2628,8 @@
       "category": null,
       "dependencies": [
         "BytecodePatch",
-        "ResourcePatch"
+        "ResourcePatch",
+        "BytecodePatch"
       ],
       "compatiblePackages": [
         {
@@ -2517,13 +2728,6 @@
           "appIconColor": "#4285F4",
           "signatures": null,
           "targets": [
-            {
-              "version": "8.2.1.1030356022",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
             {
               "version": "8.4.0.1038368332",
               "versionCodes": null,
@@ -2860,7 +3064,7 @@
     {
       "name": "Removable storage (Google Photos)",
       "description": "Photos on an SD card or USB drive show in Photos but are not backed up, unless you switch it on in Loki settings.",
-      "default": false,
+      "default": true,
       "category": "Backup",
       "dependencies": [
         "BytecodePatch",
@@ -2876,13 +3080,6 @@
           "appIconColor": "#4285F4",
           "signatures": null,
           "targets": [
-            {
-              "version": "8.2.1.1030356022",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
             {
               "version": "8.4.0.1038368332",
               "versionCodes": null,
@@ -2997,14 +3194,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "14.0.44",
+              "version": "14.0.45",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "14.0.45",
+              "version": "14.0.46",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3549,7 +3746,7 @@
     {
       "name": "Storage audit (Google Photos)",
       "description": "Shows what is free or charged in your library and moves charged items you pick to free storage.",
-      "default": false,
+      "default": true,
       "category": "Library tools",
       "dependencies": [
         "BytecodePatch",
@@ -3566,13 +3763,6 @@
           "appIconColor": "#4285F4",
           "signatures": null,
           "targets": [
-            {
-              "version": "8.2.1.1030356022",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
             {
               "version": "8.4.0.1038368332",
               "versionCodes": null,
@@ -3742,13 +3932,6 @@
           "appIconColor": "#4285F4",
           "signatures": null,
           "targets": [
-            {
-              "version": "8.2.1.1030356022",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
             {
               "version": "8.4.0.1038368332",
               "versionCodes": null,

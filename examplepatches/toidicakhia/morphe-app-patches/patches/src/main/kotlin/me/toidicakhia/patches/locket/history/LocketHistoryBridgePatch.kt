@@ -290,6 +290,23 @@ internal val locketHistoryBridgePatch = patch(
         if (ao7Class.fields.none { it.name == "h1" && it.type == "Lsea;" }) {
             throw PatchException("Missing expected isZooming state field Lno7;->h1:Lsea;.")
         }
+        // Date jumps address the same post-filter list the viewer renders.
+        if (ao7Class.fields.none { it.name == "b" && it.type == "Ltq7;" } ||
+            ao7Class.fields.none { it.name == "c" && it.type == "Lf44;" } ||
+            classDefBy("Ltq7;").fields.none { it.name == "a" && it.type == "Ljava/util/List;" }
+        ) {
+            throw PatchException("Missing History viewer pager or feed fields for Jump to Date.")
+        }
+        if (classDefBy("Lf44;").superclass != "Lg4b;" ||
+            classDefBy("Lg4b;").methods.none {
+                it.name == "s" && it.returnType == "V" &&
+                    AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Lg4b;", "I")
+            }
+        ) {
+            throw PatchException("Missing History pager requestScrollToPage method Lg4b;->s(Lg4b;I)V.")
+        }
+
         val oe8Class = classDefBy("Ljf8;")
         if (oe8Class.methods.none { m ->
                 m.name == "L" &&

@@ -5,6 +5,7 @@ import android.accounts.AccountManager
 import android.content.Context
 import android.content.SharedPreferences
 import app.morphe.extension.shared.Logger
+import app.morphe.extension.shared.patches.GmsCoreSupportPatch
 
 /** The account the avatars are drawn for, and where Photos and Morphe store the choice. */
 internal object AccountSelection {
@@ -12,7 +13,6 @@ internal object AccountSelection {
     const val NATIVE_ACTIVE_KEY = "key.active-account-key"
     const val NATIVE_PREFS = "accounts"
 
-    private const val ACCOUNT_TYPE = "app.revanced"
     private const val MORPHE_PREFS = "morphe_account_prefs"
     private const val KEY_SELECTED_INDEX = "selected_account_index"
     // Morphe's stored index for "use without an account"; read back only through stored().
@@ -22,7 +22,9 @@ internal object AccountSelection {
 
     /** The GmsCore accounts, in the order Morphe stores their index. */
     fun accounts(context: Context): List<Account> =
-        AccountManager.get(context).getAccountsByType(ACCOUNT_TYPE).toList()
+        AccountManager.get(context)
+            .getAccountsByType(GmsCoreSupportPatch.accountType())
+            .toList()
 
     fun find(context: Context, email: String): Account? =
         accounts(context).firstOrNull { sameEmail(it.name, email) }

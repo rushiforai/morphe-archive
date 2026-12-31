@@ -363,10 +363,10 @@ public final class SendToCarLinks {
         try {
             Context context = Utils.getContext();
             if (context == null) return;
-            boolean thai = "th".equals(Locale.getDefault().getLanguage());
-            Toast.makeText(context, thai
-                    ? "เปิดลิงก์ maps.app.goo.gl ไม่ได้"
-                    : "Couldn't open the maps.app.goo.gl link", Toast.LENGTH_LONG).show();
+            Toast.makeText(context, UiDensityPatch.language(context)
+                    .choose("Couldn't open the maps.app.goo.gl link",
+                            "เปิดลิงก์ maps.app.goo.gl ไม่ได้",
+                            "No se pudo abrir el enlace maps.app.goo.gl"), Toast.LENGTH_LONG).show();
         } catch (Throwable ignored) {
         }
     }

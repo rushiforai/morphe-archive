@@ -15,8 +15,9 @@ import io.github.sabopura.violatv.danmaku.Danmaku;
  * before it can be read. While the switch is on and the chat is fast (more than [FAST] live messages in the last
  * [WINDOW_MS], after the first [WINDOW_MS] of a channel), each message [LayerRule] finds a cheer is left out of
  * Twitch's rows and counted in the strip over the chat ([Strip]); the talk stays a row. It stops once [WINDOW_MS]
- * passed with no more than [FAST] in the [WINDOW_MS] before each message. With danmaku flying, the cheers fly instead of being counted, and the talk does
- * not fly. The chat's history is neither counted nor left out: a message sent more than [LIVE_MS] ago, and the batch
+ * passed with no more than [FAST] in the [WINDOW_MS] before each message. With danmaku flying, only cheers accepted
+ * by its filter fly. Other messages keep their row. The chat's history is neither counted nor left out: a message
+ * sent more than [LIVE_MS] ago, and the batch
  * of recent messages Twitch adds as the chat (re)joins. Nor is a message the chat filters hide, and nothing is left
  * out while no strip can show (no live chat list of chat.streamer_notes on screen) and danmaku isn't flying.
  *
@@ -104,11 +105,12 @@ public final class Layers {
         arrived(noted.at);
         LayerRule.Cheer cheer = RULE.cheer(noted.message, noted.at);
         boolean fold = false;
-        if (splitting && cheer != null && (Danmaku.flying() || Strip.canShow())) {
+        if (splitting && Danmaku.flying()) {
+            fold = cheer != null && Danmaku.accepts(noted.message.tokens);
+            if (!fold) ROWS_ONLY.put(id, Boolean.TRUE);
+        } else if (splitting && cheer != null && Strip.canShow()) {
+            Strip.count(cheer, noted.at);
             fold = true;
-            if (!Danmaku.flying()) Strip.count(cheer, noted.at);
-        } else if (splitting && cheer == null && Danmaku.flying()) {
-            ROWS_ONLY.put(id, Boolean.TRUE);
         }
         DECIDED.put(id, fold);
         return fold;

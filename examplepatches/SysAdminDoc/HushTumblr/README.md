@@ -45,7 +45,7 @@ Long-press the Tumblr logo at the top of your dashboard or the Home tab in the b
 
 ## Patches
 
-There are 90 patches.
+There are 91 patches.
 
 | Patch | What it does |
 |---|---|
@@ -116,6 +116,7 @@ There are 90 patches.
 | `Open replies without the keyboard` | Opens a post's replies with the keyboard down, so you can read them first. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
 | `Open the exact reblog` | Tapping the blog a post was reblogged from, in its header, opens that reblog instead of the blog's newest posts. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
 | `Pause animated avatars` | Shows a still picture for blogs with a moving avatar. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
+| `Square avatars` | Draws profile pictures as rounded squares instead of circles, the way older Tumblr versions did. Your blog's own avatar shape stays as you set it. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Remember the comment sort` | Opens every post's replies sorted the way you picked last, instead of Best first each time. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
 | `Reorder the bottom bar` | Puts the bottom bar's tabs in an order you pick, from a list in its settings. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Start on another tab` | Opens Tumblr on the tab you pick instead of the dashboard when you start it from its icon. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |

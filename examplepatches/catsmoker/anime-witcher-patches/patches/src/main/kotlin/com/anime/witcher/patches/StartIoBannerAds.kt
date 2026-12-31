@@ -1,6 +1,6 @@
 package com.anime.witcher.patches
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
@@ -16,9 +16,9 @@ val startIoBannerAdsPatch = resourcePatch(
     dependsOn(bytecodePatch {
         extendWith("extensions/startio.mpe")
         execute {
-            ApplicationClassOnCreateFingerprint.method.addInstruction(
+            ApplicationClassOnCreateFingerprint.method.addInstructions(
                 1,
-                "invoke-static {p0}, Lcom/anime/witcher/startio/HomeBanner;->install(Landroid/app/Application;)V",
+                "invoke-static {p0}, Lcom/anime/witcher/startio/HomeBanner;->install(Landroid/app/Application;)V"
             )
         }
     })

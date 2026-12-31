@@ -64,8 +64,11 @@ public final class ExpressiveMiniPlayerView extends View {
     private static final float HORIZ_INSET_DP = ExpressiveDockGlass.HORIZ_PAD_DP;
     private static final float CARD_RADIUS_DP = 32f;
     private static final float ART_SIZE_DP = 48f;
+    static final float COMPACT_ART_SIZE_DP = 40f;
     private static final float PLAY_BTN_SIZE_DP = 44f;
+    private static final float COMPACT_PLAY_BTN_SIZE_DP = 38f;
     private static final float NEXT_BTN_SIZE_DP = 36f;
+    private static final float COMPACT_NEXT_BTN_SIZE_DP = 22f;
     private static final float SWIPE_TRIGGER_DP = 54f;
     private static final float PULL_UP_TRIGGER_DP = 19f;
     private static final float PULL_UP_MAX_DP = 28f;
@@ -214,6 +217,7 @@ public final class ExpressiveMiniPlayerView extends View {
 
     public ExpressiveMiniPlayerView(Context context) {
         super(context);
+        MaterialYouColorEngine.requestHighFrameRate(this);
         this.density = context.getResources().getDisplayMetrics().density;
         this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         setWillNotDraw(false);
@@ -250,11 +254,15 @@ public final class ExpressiveMiniPlayerView extends View {
             boolean newCanSkipNext,
             boolean newExplicit
     ) {
+        if (holdForCover(newHasMedia, newTitle, newArtist, newCoverId, newPlayState, newCanSkipNext, newExplicit)) {
+            return;
+        }
         boolean wasVisible = this.hasMedia;
         this.hasMedia = newHasMedia;
         if (!newHasMedia) {
             setVisibility(GONE);
             removeCallbacks(frameTick);
+            clearHeldUpdate();
             isAnimating = false;
             if (wasVisible) {
                 ExpressiveScaffoldBridge.notifyDockMiniPlayerPresenceChanged(false);
@@ -321,6 +329,50 @@ public final class ExpressiveMiniPlayerView extends View {
 
         startAnimationLoop();
         invalidate();
+        CompactDockController.onMiniPlayerVisualUpdated();
+    }
+
+    // ---- Hold track text/state briefly until the new cover arrives so everything swaps together ----
+    // Ported from memehammad/CiderTidal (GPL-3.0).
+
+    private static final long HOLD_FOR_COVER_MS = 900L;
+    private String heldCover;
+    private Runnable heldUpdate;
+    private String gaveUpOnCover;
+    private final Runnable holdTimeout = () -> {
+        gaveUpOnCover = heldCover;
+        releaseHeld();
+    };
+
+    private boolean holdForCover(boolean media, String t, String a, String cover, String state,
+            boolean canSkip, boolean explicit) {
+        if (!media || !hasMedia || cover == null || cover.isEmpty() || cover.equals(coverId)
+                || currentBitmap == null || cover.equals(gaveUpOnCover) || ART_CACHE.get(cover) != null) {
+            clearHeldUpdate();
+            return false;
+        }
+        heldUpdate = () -> updateState(true, t, a, cover, state, canSkip, explicit);
+        if (!cover.equals(heldCover)) {
+            heldCover = cover;
+            removeCallbacks(holdTimeout);
+            postDelayed(holdTimeout, HOLD_FOR_COVER_MS);
+            loadArtworkAsync(cover);
+        }
+        return true;
+    }
+
+    private void clearHeldUpdate() {
+        heldCover = null;
+        heldUpdate = null;
+        removeCallbacks(holdTimeout);
+    }
+
+    private void releaseHeld() {
+        Runnable update = heldUpdate;
+        clearHeldUpdate();
+        if (update != null) {
+            update.run();
+        }
     }
 
     public static Bitmap getCachedArtwork(String resourceId) {
@@ -374,7 +426,9 @@ public final class ExpressiveMiniPlayerView extends View {
                 final CachedArt entry = new CachedArt(loaded, accent, hasAccent);
                 ART_CACHE.put(requestedId, entry);
                 MAIN_HANDLER.post(() -> {
-                    if (requestedId.equals(ExpressiveMiniPlayerView.this.coverId)) {
+                    if (requestedId.equals(heldCover)) {
+                        releaseHeld();
+                    } else if (requestedId.equals(ExpressiveMiniPlayerView.this.coverId)) {
                         applyNewArt(entry);
                     }
                 });
@@ -569,8 +623,12 @@ public final class ExpressiveMiniPlayerView extends View {
             }
             settled = false;
         } else if (!isVerticalPulling) {
+            boolean hadOffset = dragOffsetY != 0f;
             dragOffsetY = 0f;
             dragOffsetYVel = 0f;
+            if (hadOffset && !expandOverlayActive) {
+                ExpressiveScaffoldBridge.notifyMiniPlayerPullUp(0f);
+            }
         }
 
         // 7. Artwork crossfade, cover bloom, ambient glow color blend & text slide
@@ -629,7 +687,7 @@ public final class ExpressiveMiniPlayerView extends View {
         if ("Playing".equals(playState)
                 && MaterialYouConfig.isExpressiveCoverSpinEnabled()
                 && !expandOverlayActive
-                && getVisibility() == VISIBLE
+                && (getVisibility() == VISIBLE || CompactDockController.isMiniPlayerSuppressed())
                 && isAttachedToWindow()) {
             standbyRotationDeg =
                     (standbyRotationDeg + ExpressiveCoverShapes.ROTATION_DEG_PER_SEC * dt) % 360f;
@@ -658,6 +716,9 @@ public final class ExpressiveMiniPlayerView extends View {
         }
 
         invalidate();
+        if (CompactDockController.isMiniPlayerSuppressed()) {
+            CompactDockController.onMiniPlayerVisualUpdated();
+        }
 
         if (!settled) {
             postOnAnimation(frameTick);
@@ -698,12 +759,58 @@ public final class ExpressiveMiniPlayerView extends View {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         removeCallbacks(frameTick);
+        clearHeldUpdate();
         isAnimating = false;
         recycleVelocityTracker();
     }
 
+    boolean hasActiveMedia() {
+        return hasMedia;
+    }
+
     public String getTrackTitle() {
         return title;
+    }
+
+    boolean canSkipToNext() {
+        return canSkipToNext;
+    }
+
+    void triggerExternalTrackSlide(int dir) {
+        triggerDirectionalTrackSlide(dir);
+        if (dir < 0) {
+            nextArrowKickVel = 42f * density;
+        }
+        artBloomVel = 0.62f;
+        startAnimationLoop();
+        CompactDockController.onMiniPlayerVisualUpdated();
+    }
+
+    void drawExternalSwipePreviewPill(
+            Canvas canvas,
+            boolean isPreviousAction,
+            float edgeLeft,
+            float edgeRight,
+            float top,
+            float bottom,
+            float dragOffsetXPx,
+            float commitPulse
+    ) {
+        int surfaceColor = MaterialYouColorEngine.getMiniPlayerSurfaceColor();
+        int borderColor = MaterialYouColorEngine.getMiniPlayerBorderColor();
+        int basePlayBg = MaterialYouColorEngine.getMiniPlayerPlayBgColor();
+        int basePlayIcon = MaterialYouColorEngine.getMiniPlayerPlayIconColor();
+        int accentRgb = resolveCurrentAccentRgb();
+        float accentStrength = resolveCurrentAccentStrength();
+        int activeSwipeAccentBg = (accentStrength > 0.01f && !MaterialYouColorEngine.isEffectiveAmoledBlack())
+                ? MaterialYouColorEngine.blendRgb(basePlayBg, accentRgb, 0.32f * accentStrength)
+                : basePlayBg;
+        int activeSwipeAccentIcon = resolveContrastPlayIcon(activeSwipeAccentBg, basePlayIcon);
+        drawSwipeActionPreviewPillBounds(
+                canvas, isPreviousAction, edgeLeft, edgeRight, top, bottom,
+                dragOffsetXPx, commitPulse,
+                surfaceColor, borderColor, activeSwipeAccentBg, activeSwipeAccentIcon,
+                ExpressiveDockGlass.isFrostedDockEnabled());
     }
 
     public String getTrackArtist() {
@@ -894,7 +1001,7 @@ public final class ExpressiveMiniPlayerView extends View {
         float bottom = top + cardH;
         float radius = CARD_RADIUS_DP * density;
 
-        if (expandOverlayActive) {
+        if (expandOverlayActive || CompactDockController.isMiniPlayerSuppressed()) {
             cardRect.set(insetX, top, w - insetX, bottom);
             return;
         }
@@ -949,10 +1056,84 @@ public final class ExpressiveMiniPlayerView extends View {
         }
         canvas.scale(totalScale, totalScale, cardRect.centerX(), cardRect.centerY());
 
+        // 1. Unified ExpressiveDockGlass pill + contents (shared with compact morph & settled navbar)
+        drawMiniPlayerPillInternal(
+                canvas,
+                cardRect,
+                0f,
+                playBtnScale,
+                nextBtnScale,
+                nextArrowKickX,
+                playBtnRect,
+                nextBtnRect,
+                pullFrac,
+                subtitleColor);
+
+        if (layerSave != -1) {
+            canvas.restoreToCount(layerSave);
+        } else {
+            canvas.restore();
+        }
+    }
+
+    void drawMiniPlayerPillAt(
+            Canvas canvas,
+            RectF rect,
+            float compactFrac,
+            float playScaleOverride,
+            float nextScaleOverride,
+            float nextKickOverride,
+            RectF outPlayRect,
+            RectF outNextRect
+    ) {
+        if (!hasMedia || rect == null || rect.width() <= 0f || rect.height() <= 0f) {
+            return;
+        }
+        drawMiniPlayerPillInternal(
+                canvas,
+                rect,
+                compactFrac,
+                playScaleOverride,
+                nextScaleOverride,
+                nextKickOverride,
+                outPlayRect,
+                outNextRect,
+                0f,
+                MaterialYouColorEngine.getMiniPlayerSubtitleColor());
+    }
+
+    private void drawMiniPlayerPillInternal(
+            Canvas canvas,
+            RectF pillRect,
+            float compactFrac,
+            float playScaleVal,
+            float nextScaleVal,
+            float nextKickVal,
+            RectF outPlayRect,
+            RectF outNextRect,
+            float pullFrac,
+            int pullHandleColor
+    ) {
+        float ct = Math.max(0f, Math.min(1f, compactFrac));
+        float cardH = pillRect.height();
+        float radius = cardH * 0.5f;
+
+        int surfaceColor = MaterialYouColorEngine.getMiniPlayerSurfaceColor();
+        int borderColor = MaterialYouColorEngine.getMiniPlayerBorderColor();
+        int titleColor = MaterialYouColorEngine.getMiniPlayerTitleColor();
+        int subtitleColor = MaterialYouColorEngine.getMiniPlayerSubtitleColor();
+        int basePlayBg = MaterialYouColorEngine.getMiniPlayerPlayBgColor();
+        int basePlayIcon = MaterialYouColorEngine.getMiniPlayerPlayIconColor();
+        int shadowBase = MaterialYouColorEngine.getNavbarShadowColor();
+        boolean frostedMini = ExpressiveDockGlass.isFrostedDockEnabled();
+
+        int accentRgb = resolveCurrentAccentRgb();
+        float accentStrength = resolveCurrentAccentStrength();
+
         // 1. Unified ExpressiveDockGlass pill (shadow + frosted fill + left cover glow + specular rim)
         ExpressiveDockGlass.drawGlassPill(
                 canvas,
-                cardRect,
+                pillRect,
                 radius,
                 density,
                 surfaceColor,
@@ -970,22 +1151,23 @@ public final class ExpressiveMiniPlayerView extends View {
             float handleW = 26f * density;
             float handleH = 2.8f * density;
             tempRect.set(
-                    cardRect.centerX() - handleW * 0.5f,
-                    cardRect.top + 3.5f * density,
-                    cardRect.centerX() + handleW * 0.5f,
-                    cardRect.top + 3.5f * density + handleH);
+                    pillRect.centerX() - handleW * 0.5f,
+                    pillRect.top + 3.5f * density,
+                    pillRect.centerX() + handleW * 0.5f,
+                    pillRect.top + 3.5f * density + handleH);
             fillPaint.setStyle(Paint.Style.FILL);
             fillPaint.setColor(MaterialYouColorEngine.withAlpha(
-                    subtitleColor, Math.round(0x88 * pullFrac)));
+                    pullHandleColor, Math.round(0x88 * pullFrac)));
             canvas.drawRoundRect(tempRect, handleH * 0.5f, handleH * 0.5f, fillPaint);
         }
 
-        // 2. Morphing Concentric Album Art (48dp x 48dp, Circle when Paused <-> M3 Expressive Standby Shapes while Playing)
+        // 2. Morphing Concentric Album Art (48dp expanded <-> 40dp compact)
         float clampedMorph = Math.max(0f, Math.min(1f, playShapeMorph));
-        float artSize = ART_SIZE_DP * density;
+        float desiredArtDp = ART_SIZE_DP + (COMPACT_ART_SIZE_DP - ART_SIZE_DP) * ct;
+        float artSize = Math.min(desiredArtDp * density, Math.max(24f * density, cardH - 10f * density));
         float artPad = (cardH - artSize) * 0.5f;
-        float artLeft = cardRect.left + artPad;
-        float artTop = cardRect.top + artPad;
+        float artLeft = pillRect.left + artPad;
+        float artTop = pillRect.top + artPad;
         artRect.set(artLeft, artTop, artLeft + artSize, artTop + artSize);
 
         float standbyMorphT = standbyMorphing
@@ -1029,7 +1211,7 @@ public final class ExpressiveMiniPlayerView extends View {
                 canvas.rotate(-clipRotDeg, artCx, artCy);
             }
         } else {
-            float rr = 12f * density;
+            float rr = (12f - 2f * ct) * density;
             artClipPath.reset();
             artClipPath.addRoundRect(artRect, rr, rr, Path.Direction.CW);
             canvas.save();
@@ -1079,33 +1261,44 @@ public final class ExpressiveMiniPlayerView extends View {
         canvas.restore();
         canvas.restore();
 
-        // 3. Right Action Controls (Morphing Play/Pause + Spring Next Track)
-        float rightPad = 10f * density;
-        float nextSize = NEXT_BTN_SIZE_DP * density;
-        float playSize = PLAY_BTN_SIZE_DP * density;
-        float btnGap = 4f * density;
+        // 3. Right Action Controls (Morphing Play/Pause + fading Next Track in compact mode)
+        float rightPad = (10f - 1f * ct) * density;
+        float nextSize = (NEXT_BTN_SIZE_DP + (COMPACT_NEXT_BTN_SIZE_DP - NEXT_BTN_SIZE_DP) * ct) * density;
+        float playSize = (PLAY_BTN_SIZE_DP + (COMPACT_PLAY_BTN_SIZE_DP - PLAY_BTN_SIZE_DP) * ct) * density;
+        float nextVis = Math.max(0f, Math.min(1f, 1f - ct * 2.5f));
+        float btnGap = 4f * density * Math.max(0f, Math.min(1f, 1f - ct * 2f));
 
-        float nextCx = cardRect.right - rightPad - nextSize * 0.5f;
-        float playCx = nextCx - nextSize * 0.5f - btnGap - playSize * 0.5f;
-        float btnCy = cardRect.centerY();
+        float nextCx = pillRect.right - rightPad - nextSize * 0.5f + ct * 4f * density;
+        float playCx = pillRect.right - rightPad - (nextVis * nextSize) - (btnGap * nextVis) - playSize * 0.5f;
+        float btnCy = pillRect.centerY();
 
-        nextBtnRect.set(nextCx - nextSize * 0.5f, btnCy - nextSize * 0.5f,
-                nextCx + nextSize * 0.5f, btnCy + nextSize * 0.5f);
-        playBtnRect.set(playCx - playSize * 0.5f, btnCy - playSize * 0.5f,
+        if (outNextRect != null) {
+            if (nextVis > 0.05f) {
+                outNextRect.set(nextCx - nextSize * 0.5f, btnCy - nextSize * 0.5f,
+                        nextCx + nextSize * 0.5f, btnCy + nextSize * 0.5f);
+            } else {
+                outNextRect.setEmpty();
+            }
+        }
+        tempRect.set(playCx - playSize * 0.5f, btnCy - playSize * 0.5f,
                 playCx + playSize * 0.5f, btnCy + playSize * 0.5f);
+        if (outPlayRect != null) {
+            outPlayRect.set(tempRect);
+        }
 
         int playBgColor = (accentStrength > 0.01f && !MaterialYouColorEngine.isEffectiveAmoledBlack())
                 ? MaterialYouColorEngine.blendRgb(basePlayBg, accentRgb, 0.28f * accentStrength)
                 : basePlayBg;
         int playIconColor = resolveContrastPlayIcon(playBgColor, basePlayIcon);
 
-        float playCorner = ((playSize * 0.5f) * (1f - clampedMorph)) + ((14f * density) * clampedMorph);
+        float playCorner = ((playSize * 0.5f) * (1f - clampedMorph))
+                + (((14f - 2f * ct) * density) * clampedMorph);
 
         canvas.save();
-        canvas.scale(playBtnScale, playBtnScale, playCx, btnCy);
+        canvas.scale(playScaleVal, playScaleVal, playCx, btnCy);
         fillPaint.setStyle(Paint.Style.FILL);
         fillPaint.setColor(playBgColor);
-        canvas.drawRoundRect(playBtnRect, playCorner, playCorner, fillPaint);
+        canvas.drawRoundRect(tempRect, playCorner, playCorner, fillPaint);
 
         if ("Buffering".equals(playState)) {
             float ringR = playSize * 0.24f;
@@ -1125,57 +1318,59 @@ public final class ExpressiveMiniPlayerView extends View {
         }
         canvas.restore();
 
-        // Next Track button with soft press halo & forward kick spring
-        float pressHalo = Math.max(0f, Math.min(1f, (1f - nextBtnScale) / 0.16f));
-        if (pressHalo > 0.03f) {
-            fillPaint.setStyle(Paint.Style.FILL);
-            fillPaint.setColor(MaterialYouColorEngine.withAlpha(playBgColor, Math.round(0x2A * pressHalo)));
-            canvas.drawCircle(nextCx, btnCy, nextSize * 0.5f * (0.85f + 0.15f * pressHalo), fillPaint);
+        // Next Track button smoothly fades and tucks out when moving into compact dock
+        if (nextVis > 0.02f) {
+            float pressHalo = Math.max(0f, Math.min(1f, (1f - nextScaleVal) / 0.16f)) * nextVis;
+            if (pressHalo > 0.03f) {
+                fillPaint.setStyle(Paint.Style.FILL);
+                fillPaint.setColor(MaterialYouColorEngine.withAlpha(playBgColor, Math.round(0x2A * pressHalo)));
+                canvas.drawCircle(nextCx, btnCy, nextSize * 0.5f * (0.85f + 0.15f * pressHalo), fillPaint);
+            }
+
+            int nextAlpha = Math.round((canSkipToNext ? 255f : 96f) * nextVis);
+            int nextColor = MaterialYouColorEngine.withAlpha(
+                    canSkipToNext ? titleColor : subtitleColor, nextAlpha);
+            float nextScale = nextScaleVal * (0.72f + 0.28f * nextVis);
+            canvas.save();
+            canvas.translate(nextKickVal, 0f);
+            canvas.scale(nextScale, nextScale, nextCx, btnCy);
+            drawSkipNextIcon(canvas, nextCx, btnCy, 6.5f * density, nextColor);
+            canvas.restore();
         }
 
-        int nextColor = canSkipToNext
-                ? titleColor
-                : MaterialYouColorEngine.withAlpha(subtitleColor, 0x60);
-        canvas.save();
-        canvas.translate(nextArrowKickX, 0f);
-        canvas.scale(nextBtnScale, nextBtnScale, nextCx, btnCy);
-        drawSkipNextIcon(canvas, nextCx, btnCy, 6.5f * density, nextColor);
-        canvas.restore();
-
         // 4. Center Title, Explicit Badge & Artist Subtitle with Directional Track-Change Slide
-        float textLeft = artRect.right + 12f * density;
-        float textRight = playBtnRect.left - 10f * density;
-        float textMaxW = Math.max(24f * density, textRight - textLeft);
+        float textLeft = artRect.right + (12f - 2f * ct) * density;
+        float textRight = (playCx - playSize * 0.5f) - (10f - 2f * ct) * density;
+        float textMaxW = Math.max(20f * density, textRight - textLeft);
+
+        titlePaint.setTextSize((14.5f - 1.5f * ct) * density);
+        subtitlePaint.setTextSize((12.5f - 1.3f * ct) * density);
 
         canvas.save();
-        canvas.clipRect(textLeft - 2f * density, cardRect.top, textRight + 2f * density, cardRect.bottom);
+        canvas.clipRect(textLeft - 2f * density, pillRect.top, textRight + 2f * density, pillRect.bottom);
 
         float sp = Math.max(0f, Math.min(1f, trackSlideProgress));
         if (outgoingTitle != null && sp < 0.99f) {
             float outAlpha = Math.max(0f, 1f - sp * 1.4f);
             float outDx = trackSlideDir * 18f * density * sp;
-            drawTrackLabels(
+            drawTrackLabelsScaled(
                     canvas, outgoingTitle, outgoingArtist, outgoingExplicit,
-                    textLeft + outDx, cardRect.centerY(), textMaxW,
+                    textLeft + outDx, pillRect.centerY(), textMaxW, ct,
                     MaterialYouColorEngine.withAlpha(titleColor, Math.round(255f * outAlpha)),
                     MaterialYouColorEngine.withAlpha(subtitleColor, Math.round(255f * outAlpha)));
         }
 
         float inAlpha = outgoingTitle != null ? Math.min(1f, sp * 1.15f) : 1f;
         float inDx = outgoingTitle != null ? (-trackSlideDir * 18f * density * (1f - sp)) : 0f;
-        drawTrackLabels(
+        drawTrackLabelsScaled(
                 canvas, title, artist, isExplicit,
-                textLeft + inDx, cardRect.centerY(), textMaxW,
+                textLeft + inDx, pillRect.centerY(), textMaxW, ct,
                 MaterialYouColorEngine.withAlpha(titleColor, Math.round(255f * inAlpha)),
                 MaterialYouColorEngine.withAlpha(subtitleColor, Math.round(255f * inAlpha)));
 
         canvas.restore();
-
-        if (layerSave != -1) {
-            canvas.restoreToCount(layerSave);
-        } else {
-            canvas.restore();
-        }
+        titlePaint.setTextSize(14.5f * density);
+        subtitlePaint.setTextSize(12.5f * density);
     }
 
     private void drawSwipeActionPreviewPill(
@@ -1192,12 +1387,31 @@ public final class ExpressiveMiniPlayerView extends View {
             int onAccentColor,
             boolean frosted
     ) {
+        drawSwipeActionPreviewPillBounds(
+                canvas, isPreviousAction, insetX, viewW - insetX, top, bottom,
+                dragOffsetX, swipeCommitPulse,
+                surfaceColor, borderColor, accentColor, onAccentColor, frosted);
+    }
+
+    private void drawSwipeActionPreviewPillBounds(
+            Canvas canvas,
+            boolean isPreviousAction,
+            float edgeLeft,
+            float edgeRight,
+            float top,
+            float bottom,
+            float currentDragOffsetX,
+            float currentCommitPulse,
+            int surfaceColor,
+            int borderColor,
+            int accentColor,
+            int onAccentColor,
+            boolean frosted
+    ) {
         float triggerPx = SWIPE_TRIGGER_DP * density;
-        float dist = Math.abs(dragOffsetX);
+        float dist = Math.abs(currentDragOffsetX);
         float peek = Math.max(0f, Math.min(1f, dist / triggerPx));
-        float pulse = Math.max(0f, Math.min(1.2f, swipeCommitPulse));
-        float edgeLeft = insetX;
-        float edgeRight = viewW - insetX;
+        float pulse = Math.max(0f, Math.min(1.2f, currentCommitPulse));
 
         float pillW = (40f + 6f * pulse) * density * (0.58f + 0.44f * peek);
         float pillH = 40f * density * (0.58f + 0.44f * peek) * (1f + 0.06f * pulse);
@@ -1303,6 +1517,21 @@ public final class ExpressiveMiniPlayerView extends View {
             int titleCol,
             int subCol
     ) {
+        drawTrackLabelsScaled(canvas, trackTitle, trackArtist, explicit, textLeft, centerY, textMaxW, 0f, titleCol, subCol);
+    }
+
+    private void drawTrackLabelsScaled(
+            Canvas canvas,
+            String trackTitle,
+            String trackArtist,
+            boolean explicit,
+            float textLeft,
+            float centerY,
+            float textMaxW,
+            float compactFrac,
+            int titleCol,
+            int subCol
+    ) {
         if (trackTitle == null) {
             trackTitle = "";
         }
@@ -1320,8 +1549,8 @@ public final class ExpressiveMiniPlayerView extends View {
         String ellipsizedArtist = TextUtils.ellipsize(
                 trackArtist, subtitlePaint, textMaxW, TextUtils.TruncateAt.END).toString();
 
-        float titleBaseline = centerY - 3.5f * density;
-        float artistBaseline = centerY + 14.5f * density;
+        float titleBaseline = centerY - (3.5f - 0.8f * compactFrac) * density;
+        float artistBaseline = centerY + (14.5f - 2.0f * compactFrac) * density;
 
         canvas.drawText(ellipsizedTitle, textLeft, titleBaseline, titlePaint);
 
@@ -1522,7 +1751,7 @@ public final class ExpressiveMiniPlayerView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (!hasMedia) {
+        if (!hasMedia || CompactDockController.isMiniPlayerSuppressed()) {
             return false;
         }
         float x = event.getX();

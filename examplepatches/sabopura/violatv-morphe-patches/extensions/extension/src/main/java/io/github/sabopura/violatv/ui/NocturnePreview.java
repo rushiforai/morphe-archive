@@ -11,7 +11,10 @@ import android.graphics.Typeface;
 
 import java.util.Arrays;
 
+import io.github.sabopura.violatv.appearance.CustomFonts;
 import io.github.sabopura.violatv.appearance.Nocturne;
+import io.github.sabopura.violatv.appearance.MenuVisibility;
+import io.github.sabopura.violatv.playback.Tools;
 import io.github.sabopura.violatv.appearance.ReadableNames;
 import io.github.sabopura.violatv.appearance.StageIcon;
 import io.github.sabopura.violatv.appearance.StreamTint;
@@ -76,23 +79,45 @@ final class NocturnePreview extends PreviewFrame {
         boolean nocturne = Settings.working(Features.INTERFACE_NOCTURNE);
         int[] plain = colors(nocturne, palette.dark, Settings.working(Features.INTERFACE_AMOLED));
         int[] c = tinted(plain, palette.dark);
-        Typeface regular = nocturne ? style.chat : style.regular;
-        Typeface semibold = nocturne ? style.chatSemibold : style.semibold;
+        Typeface regular = CustomFonts.displayFace(nocturne ? style.chat : style.regular);
+        Typeface semibold = CustomFonts.displayFace(nocturne ? style.chatSemibold : style.semibold);
         paint.setShader(null);
         paint.setColor(c[0]);
         canvas.drawRect(box, paint);
 
         // The stream: a dusk over hills, black around it, with the live dot.
         float video = box.top + dp(72);
-        paint.setShader(new LinearGradient(0, box.top, 0, video, 0xFF3A2B6B, 0xFFC46A5A, Shader.TileMode.CLAMP));
+        paint.setShader(new LinearGradient(0, box.top, 0, video, 0xFF382572, 0xFFFF9877, Shader.TileMode.CLAMP));
         canvas.drawRect(box.left, box.top, box.right, video, paint);
         paint.setShader(null);
-        paint.setColor(0xFF201738);
+        paint.setColor(0xFFFFDEB4);
+        canvas.drawCircle(box.left + box.width() * .74f, video - dp(24), dp(14), paint);
         canvas.save();
         canvas.clipRect(box.left, box.top, box.right, video);
-        shape.set(box.left - dp(20), video - dp(26), box.centerX() + dp(30), video + dp(30));
+        paint.setColor(0xFF864D7D);
+        shape.set(box.centerX() - dp(50), video - dp(20), box.right + dp(36), video + dp(50));
+        canvas.drawOval(shape, paint);
+        paint.setColor(0xFF503569);
+        shape.set(box.right - box.width() * .44f, video - dp(14), box.right + box.width() * .35f, video + dp(42));
+        canvas.drawOval(shape, paint);
+        paint.setColor(0xFF201A39);
+        shape.set(box.left - dp(60), video - dp(26), box.centerX() + dp(64), video + dp(30));
         canvas.drawOval(shape, paint);
         canvas.restore();
+        if (nocturne) {
+            paint.setColor(0xDB161820);
+            canvas.drawCircle(box.centerX(), box.top + dp(36), dp(15), paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1));
+            paint.setColor(0x38FFFFFF);
+            canvas.drawCircle(box.centerX(), box.top + dp(36), dp(15), paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Color.WHITE);
+            for (int side : new int[]{-1, 1}) {
+                float x = box.centerX() + dp(3) * side;
+                canvas.drawRect(x - dp(1.5f), box.top + dp(30), x + dp(1.5f), box.top + dp(42), paint);
+            }
+        }
         paint.setColor(0xFFF4514F);
         canvas.drawCircle(box.left + dp(16), video - dp(12), dp(3), paint);
         paint.setColor(Color.WHITE);
@@ -124,7 +149,8 @@ final class NocturnePreview extends PreviewFrame {
         float width = paint.measureText(subscribe) + dp(24);
         shape.set(box.right - dp(14) - width, row - dp(15), box.right - dp(14), row + dp(15));
         paint.setColor(c[5]);
-        canvas.drawRoundRect(shape, dp(nocturne ? 12 : 4), dp(nocturne ? 12 : 4), paint);
+        float curve = dp(nocturne ? 12 : 4);
+        canvas.drawRoundRect(shape, curve, curve, paint);
         paint.setColor(c[6]);
         canvas.drawText(subscribe, shape.left + dp(12), row + dp(4), paint);
 
@@ -152,7 +178,7 @@ final class NocturnePreview extends PreviewFrame {
         // The message field, and Clear Stage's tools: two pins and More beside it, or a row above it.
         float corner = dp(nocturne ? 14 : 6);
         // The tools are drawn smaller than in the app (32 for 44), their corners with them.
-        float toolCorner = dp(nocturne ? 10 : 3);
+        float toolCorner = dp(nocturne ? 16 : 3);
         float end = box.right - dp(12);
         if (stage && !inRow) {
             java.util.List<String> tools = new java.util.ArrayList<>();
@@ -163,31 +189,46 @@ final class NocturnePreview extends PreviewFrame {
             tools.add(StageIcon.MORE);
             for (int i = tools.size() - 1; i >= 0; i--) {
                 shape.set(end - dp(32), box.bottom - dp(42), end, box.bottom - dp(10));
-                tool(canvas, tools.get(i), c[1], c[2], toolCorner);
+                tool(canvas, tools.get(i), c[1], c[2], toolCorner, nocturne);
                 end -= dp(32 + 5);
             }
         } else if (inRow) {
-            String[] tools = {"quality", "reload", "sleep_timer", "danmaku"};
-            float tile = (box.width() - dp(24) - dp(5) * (tools.length - 1)) / tools.length;
-            for (int i = 0; i < tools.length; i++) {
+            java.util.List<String> tools = new java.util.ArrayList<>();
+            for (String tool : Tools.ALL) {
+                if (MenuVisibility.shown(tool) && Tools.supported(tool)) tools.add(tool);
+            }
+            if (tools.size() > 5 || tools.isEmpty()) {
+                tools = tools.subList(0, Math.min(4, tools.size()));
+                tools.add(StageIcon.MORE);
+            }
+            float tile = (box.width() - dp(24) - dp(5) * (tools.size() - 1)) / tools.size();
+            for (int i = 0; i < tools.size(); i++) {
                 float left = box.left + dp(12) + i * (tile + dp(5));
                 shape.set(left, box.bottom - dp(70), left + tile, box.bottom - dp(47));
-                tool(canvas, tools[i], c[1], c[2], toolCorner);
+                tool(canvas, tools.get(i), c[1], c[2], toolCorner, nocturne);
             }
         }
         shape.set(box.left + dp(12), box.bottom - dp(42), end, box.bottom - dp(10));
-        paint.setColor(c[1]);
-        // Beside the tools the field takes their corners, as the app's box does.
-        float fieldCorner = stage ? toolCorner : corner;
-        canvas.drawRoundRect(shape, fieldCorner, fieldCorner, paint);
+        drawFace(canvas, c[1], stage ? toolCorner : corner, nocturne);
         paint.setColor(c[4]);
         canvas.drawText(japanese ? "メッセージを送信" : "Send a message", shape.left + dp(14), shape.centerY() + dp(4.5f), paint);
     }
 
-    /** One of Clear Stage's buttons in [shape]: a face of [face] and the tool's line drawing in [ink], up to 20dp. */
-    private void tool(Canvas canvas, String tool, int face, int ink, float corner) {
-        paint.setColor(face);
+    private void drawFace(Canvas canvas, int color, float corner, boolean nocturne) {
+        paint.setColor(color);
         canvas.drawRoundRect(shape, corner, corner, paint);
+        if (nocturne) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1));
+            paint.setColor(palette.stageEdge);
+            canvas.drawRoundRect(shape, corner, corner, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    /** One of Clear Stage's buttons in [shape]: a face of [face] and the tool's line drawing in [ink], up to 20dp. */
+    private void tool(Canvas canvas, String tool, int face, int ink, float corner, boolean nocturne) {
+        drawFace(canvas, face, corner, nocturne);
         StageIcon icon = new StageIcon(tool, ink);
         float half = Math.min(dp(10), shape.height() / 2 - dp(3));
         icon.setBounds(Math.round(shape.centerX() - half), Math.round(shape.centerY() - half), Math.round(shape.centerX() + half), Math.round(shape.centerY() + half));

@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04
 package app.morphe.patches.youtube.utils.settings
 
 import app.morphe.patcher.patch.ResourcePatchContext
@@ -98,14 +99,16 @@ internal object ResourceUtils {
     }
 
     fun addPreference(settingArray: Array<String>) {
-        settingArray.forEach preferenceLoop@{ preference ->
-            rvxSettingFile.writeText(
-                this.rvxSettingFile.readText()
-                    .replace("<!-- $preference", "")
-                    .replace("$preference -->", "")
-            )
-        }
+        if (settingArray.isEmpty()) return
+
+        rvxSettingFile.writeText(enablePreferences(rvxSettingFile.readText(), settingArray))
     }
+
+    internal fun enablePreferences(template: String, settings: Array<String>): String =
+        settings.fold(template) { xml, preference ->
+            xml.replace("<!-- $preference", "")
+                .replace("$preference -->", "")
+        }
 
     fun addPreference(patch: PatchList) {
         patch.included = true

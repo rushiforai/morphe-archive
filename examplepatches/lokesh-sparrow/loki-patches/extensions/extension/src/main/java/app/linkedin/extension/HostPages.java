@@ -36,9 +36,19 @@ final class HostPages {
         boolean gboard = pkg.startsWith("com.google.android.inputmethod.latin");
 
         if (on(context, "app.loki.menu.premium")) pages.add(premium(splitwise, truecaller, docScanner, tasker));
-        if (splitwise && on(context, "app.loki.menu.amoled")) pages.add(appearance(context));
+        // Liquid Glass sits under Appearance in every app.
+        boolean glass = on(context, "app.loki.menu.liquidglass");
+        if (splitwise && (on(context, "app.loki.menu.amoled") || glass)) pages.add(appearance(context));
+        if (photos && glass) {
+            SettingsActivity.Page looks = new SettingsActivity.Page("Appearance", IconDrawable.PALETTE);
+            glassRow(context, looks);
+            pages.add(looks);
+        }
         if (truecaller && on(context, "app.loki.menu.aftercall")) pages.add(calls(context));
         if (truecaller && on(context, "app.loki.menu.tctabs")) pages.add(truecallerTabs(context));
+        if (photos && (on(context, "app.loki.menu.photosai") || on(context, "app.loki.menu.photospromos"))) {
+            pages.add(photosInterface(context));
+        }
         if (photos && on(context, "app.loki.menu.cleanshare")) pages.add(photosSharing(context));
         if (photos && (on(context, "app.loki.menu.pixelspoof") || on(context, "app.loki.menu.backupdoctor")
                 || on(context, "app.loki.menu.storageaudit") || on(context, "app.loki.menu.removable"))) {
@@ -272,8 +282,17 @@ final class HostPages {
         return page;
     }
 
+    private static void glassRow(Context context, SettingsActivity.Page page) {
+        if (context instanceof SettingsActivity && on(context, "app.loki.menu.liquidglass")) {
+            page.shown("Liquid Glass", () -> "The bottom bar as glass, with a live preview",
+                    ((SettingsActivity) context)::openGlassPage, SettingsActivity.YES);
+        }
+    }
+
     private static SettingsActivity.Page appearance(Context context) {
         SettingsActivity.Page page = new SettingsActivity.Page("Appearance", IconDrawable.PALETTE);
+        glassRow(context, page);
+        if (!on(context, "app.loki.menu.amoled")) return page;
         page.toggle("AMOLED black", "Real black instead of dark grey in dark mode. AMOLED screens switch black "
                 + "pixels off, which saves battery. Restart Splitwise to apply.", new SettingsActivity.Toggle() {
             public boolean get() {
@@ -401,6 +420,36 @@ final class HostPages {
                 + "photos. PNG and WebP lose their location. HEIC photos and videos go out unchanged.");
         page.info("Not covered", () -> "Sharing as a Google Photos link or into a shared album sends Google's copy; "
                 + "use Photos \u203a Settings \u203a Sharing \u203a Remove geo location for those.");
+        return page;
+    }
+
+    /** Google Photos: what is hidden. Each switch shows only when its patch is in this install. */
+    private static SettingsActivity.Page photosInterface(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Interface", IconDrawable.PHONE_NAV);
+        if (on(context, "app.loki.menu.photosai")) {
+            page.toggle("Hide AI", "Hides Ask Photos, Gemini, Help me edit, Magic Editor, Remix and the other "
+                    + "generative tools. Restart Photos after changing.", new SettingsActivity.Toggle() {
+                public boolean get() {
+                    return LokiSwitches.hideAi();
+                }
+
+                public void set(boolean on) {
+                    LokiSwitches.set(context, "photos_hide_ai", on);
+                }
+            }, true);
+        }
+        if (on(context, "app.loki.menu.photospromos")) {
+            page.toggle("Hide promos", "Hides storage offers, backup nags, print offers and \"try this\" promos. "
+                    + "Restart Photos after changing.", new SettingsActivity.Toggle() {
+                public boolean get() {
+                    return LokiSwitches.hidePromos();
+                }
+
+                public void set(boolean on) {
+                    LokiSwitches.set(context, "photos_hide_promos", on);
+                }
+            }, true);
+        }
         return page;
     }
 

@@ -1,5 +1,6 @@
 package app.ayham.extension.music.automix;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -92,5 +93,29 @@ public class DecodedPartsTest {
         // 8 bars of 2 s from 180 s of a 197 s song: 1 s left
         Planner.Plan p = placed(200, 197, 150, 180);
         assertTrue(String.valueOf(p.warnings), warns(p, "too close to hand it over"));
+    }
+
+    private static void leftIsReadsLeft(Analyzer.Pcm p, double from, double to) throws IOException {
+        float[] want = p.read(from, to)[0];
+        short[] left = p.left(from, to);
+        float[] got = new float[left.length];
+        for (int i = 0; i < got.length; i++) got[i] = left[i] / 32768f;
+        assertArrayEquals(from + "-" + to, want, got, 0f);
+    }
+
+    @Test
+    public void theLeftChannelAloneIsReadsLeftChannel() throws IOException {
+        // 2000 s of 10 frames a second: 80 KB, more than one read of the file; some samples negative
+        Analyzer.Pcm p = part("w.tail", 25000, 20000);
+        Analyzer.Pcm j = Analyzer.Pcm.joined(part("j.head", 0, 20000), part("j.tail", 15000, 20000));
+        assertNotNull(j);
+        double[][] windows = {{2600, 2700.05}, {2400, 2600}, {4400, 4600}, {0, 5000}, {2600, 2600}, {2700, 2600}, {100, 200}, {5000, 5100},
+                {1400, 1600}, {1900, 2100}};
+        for (double[] w : windows) {
+            leftIsReadsLeft(p, w[0], w[1]);
+            leftIsReadsLeft(j, w[0], w[1]);
+        }
+        assertEquals(20000, p.left(0, 5000).length);
+        assertEquals(35000, j.left(0, 5000).length);
     }
 }

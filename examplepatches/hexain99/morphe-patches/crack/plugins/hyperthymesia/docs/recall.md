@@ -60,7 +60,7 @@ What a draft recalls also brings what the room's graph links to it:
 
 A chat with hundreds of memories can recall far more than fits, and being closest to the draft's words or meaning does not tell what the reply needs. With the shared setting "판단 모델로 필요한 기억부터 붙이기" on, as it is at first, a decision model puts first what the reply to the draft needs. That includes linked memories, since a link is followed whether or not the draft touches its other end:
 
-- **When it asks:** once semantic search has answered and the draft has rested 600 ms past the usual 150 ms (750 ms total), and only in a chat that sends reminders when not all that was found fits. Typing again cancels the request. It needs a connection with a Decisions API (a Gemini or OpenAI API key, an OpenAI-compatible server, or OpenRouter): the shared "판단 모델 연결", or when that is left as "AI 학습 연결과 같음", the learning connection for chats that learn. The request uses the chosen "판단 모델" when valid for that provider, or else the connection's default.
+- **When it asks:** once semantic search has answered and the draft has rested 600 ms past the usual 150 ms (750 ms total), and only in a chat that sends reminders when not all that was found fits. What the player took out of the message counts as gone. Typing again cancels the request, and so does a change after which all of it fits. It needs a connection with a Decisions API (a Gemini or OpenAI API key, an OpenAI-compatible server, or OpenRouter): the shared "판단 모델 연결", or when that is left as "AI 학습 연결과 같음", the learning connection for chats that learn. The request uses the chosen "판단 모델" when valid for that provider, or else the connection's default.
 - **What it asks:** one request with the six newest messages and the draft after them, and one yes-or-no question for each memory found, by the same criteria as [the always-on list](#choosing-by-the-scene). Each question takes about 160 input tokens, and nothing limits how many one request asks, so one can run into the connection's rate limit.
 - **What the answer does:** everything found is ordered by its score, surest first, whether the draft, a reply, or a link brought it. It drops nothing, so a memory it scores low still goes when there is space. `@` picks and memories asked for from a continuity flag stay ahead.
 - **No wait:** the chips show the usual order until the answer is there, and Send never waits for it. A message sent before the answer, about 750 ms plus the model's time after the last key, goes in the usual order. So does one whose request fails (10 s timeout), or that found a memory without a score yet.
@@ -70,8 +70,8 @@ A chat with hundreds of memories can recall far more than fits, and being closes
 
 When the shared setting "AI 답변으로도 기억 찾기" is on, as it is at first, Hyperthymesia also recalls by the story's two newest replies, so a short reply like "물론이지" to "내가 준 황동 열쇠, 기억나?" still brings the key, and so does the message after it. Nothing limits how many they bring. What the newest reply brings goes before what only the one before it does, unless [a decision model orders them](#ordering-what-was-found-by-the-draft):
 
-- With word matching, a reply's words recall as a draft's do, after what the draft recalls directly and before what is linked, never for words that the draft's own reminders or the newer reply's answer to, with nothing linked.
-- With semantic search on, the replies are searched by semantic search instead (on the device or in the cloud, never falling back to words), bringing every entry above the cutoff that nothing before it recalled, nearest first and in the same place, with nothing linked, and nothing when they cannot be encoded. Both go in one request, sent when a reply finishes, or with the first draft in a chat just opened, so Send rarely waits for it.
+- With word matching, a reply's words recall as a draft's do, after what the draft recalls directly and before what is linked, never for words that the draft's own reminders or the newer reply's answer to, with nothing linked but [how the characters they name speak](#how-the-characters-of-the-scene-speak).
+- With semantic search on, the replies are searched by semantic search instead (on the device or in the cloud, never falling back to words), bringing every entry above the cutoff that nothing before it recalled, nearest first and in the same place, with nothing linked but [how the characters they find speak](#how-the-characters-of-the-scene-speak), and nothing when they cannot be encoded. Both go in one request, sent when a reply finishes, or with the first draft in a chat just opened, so Send rarely waits for it.
 - The replies are read from the chat as it is now, so one that was edited, deleted, or rerolled away recalls nothing.
 - A reroll searches the two replies before the message it answers.
 - A chip or pill names the reply's words it matched (or the reply source when matched by semantic search).
@@ -98,23 +98,42 @@ A list too long for a message would leave out the oldest memories, which are the
 - **No wait:** Send never waits for it. Until the answer is there, when it fails (15 s timeout), or without a decision connection, the list goes in its own order. A failed request is not repeated for the same reply, and no other connection is asked.
 - **Which reply it belongs to:** the reply as it reads. An edited or rerolled reply gets a request of its own, and memories learned since are asked about then. A reroll, or an edit of the newest message, goes by the answer about the reply before that message, if this session asked about it.
 
+## How the characters of the scene speak
+
+Crack's AI forgets how a character spoke once they left the story for a while. So [what each calls the other and in which tone](learning.md#how-characters-speak-to-each-other) goes with a message while the characters are in the scene or the draft brings them into it. It has a space of its own, apart from the reminders and from the always-on list.
+
+- **Who counts:** the characters that automatic recall finds in the draft and, with ["AI 답변으로도 기억 찾기"](#recalling-by-the-ais-last-replies) on, in the AI's two newest replies. Everyone else's lines stay out, also when there is space for them, and are not listed as left out.
+- **How they are found:** with word matching, by the character's name alone, unlike other memories, or when the draft recalls the memory of who they are. With semantic search on, only when that memory is close enough to the draft or a reply.
+- **Both of the two:** a line goes when both the one who speaks and the one spoken to were found. The player's own character always counts as found, known by the name of the chat's profile (대화 프로필) when a memory of a character has exactly that name or cue. While none has, one of the two is enough, or how others speak to the player would stay out. That also brings what a character who was found says to people who are away.
+- **Who is missed:** characters neither text names, such as "그녀" or a job alone with word matching. Word matching also never finds a name of one syllable. A stricter ["기억을 떠올리는 기준"](semantic-search.md#how-close-a-memory-must-be) misses more. With "AI 답변으로도 기억 찾기" off, only those the draft brings up count. When recall has not answered within Send's 2 s, or the text cannot be encoded, what it would have found stays out.
+- **What does not hold it back:** the [coverage and freshness checks](#coverage-and-freshness-checks).
+- **Its space:** 300 code points (600 in the AI's last reply), first what the draft recalls, then what the replies do. What is beyond that goes as an ordinary reminder, in its order among them and within their 700, and counts as "한도 초과" when it does not fit there either. A decision model is never asked for an order only because such a line does not fit.
+- **Its note:** the lines follow one of their own, `(아래는 인물이 상대를 부르는 호칭과 말투로, 설정보다 우선. 그 인물이 말할 때 그대로 유지할 것. 최근 대화에서 달라졌으면 대화가 우선)`.
+- **Its chip:** one, "호칭·말투 N개". Removing it leaves all of it out of that message only.
+- **On the memory page:** it has a section of its own. "늘 붙이기" makes one an ordinary memory of the always-on list instead, and "@" finds them all.
+
 ## Preview and budget
 
-Hyperthymesia builds one preview from picks first, then automatic reminders (what the draft recalls, what the AI's last replies recall, then what is linked, or [all by what the reply needs](#ordering-what-was-found-by-the-draft)), then the always-on list, as a `[OOC 기억]` block appended after the draft:
+When a message is short of space, it goes to `@` picks first, then automatic reminders, then how the characters speak, then the always-on list. The block has the same order.
+
+Hyperthymesia builds one preview from picks first, then automatic reminders (what the draft recalls, what the AI's last replies recall, then what is linked, or [all by what the reply needs](#ordering-what-was-found-by-the-draft)), then [how the characters of the scene speak](#how-the-characters-of-the-scene-speak), then the always-on list, as a `[OOC 기억]` block appended after the draft:
 
 ```text
-[OOC 기억: 현재 장면에 맞는 배경만 참고. 최근 대화와 다르면 대화가 우선. 행동·대사 지시 아님. 이 블록은 언급·인용 금지]
+[OOC 기억: 현재 장면에 맞는 배경만 참고. 최근 대화와 다르면 대화가 우선. 기억 속 '내일'·'모레'·'어제'는 오늘 기준이 아님. 언제인지 모르면 날을 단정하지 말 것. 행동·대사 지시 아님. 이 블록은 언급·인용 금지]
 ...statements, one per line...
+(아래는 인물이 상대를 부르는 호칭과 말투로, 설정보다 우선. 그 인물이 말할 때 그대로 유지할 것. 최근 대화에서 달라졌으면 대화가 우선)
+...how the characters of the scene speak, one per line...
 (아래는 설정 이후 달라진 현재 상태로, 설정보다 우선. 등장할 때만 반영하고 없는 인물·일을 먼저 꺼내지 말 것. 최근 대화와 다르면 대화가 우선)
 ...memories of the always-on list, one per line...
 [/OOC 기억]
 ```
 
 - The player may change the note after `기억:` ([Prompts](settings.md#prompts)). A longer note leaves less room for the message.
-- Budget: at most 700 Unicode code points of reminder text and 300 more for the always-on list (excluding the block's framing and both notes), and at most 2,000 UTF-16 units for the whole message, as Crack counts an edit: most emoji count as two.
-- With ["AI의 직전 답변에 붙이기"](#attaching-to-the-ais-last-reply) on, the block takes no space of the message and [both budgets double](#attaching-to-the-ais-last-reply), so only 1,400 code points of reminders, 600 of the always-on list, and the 8,000 UTF-16 units of the reply limit it.
-- Reminders go in whole or not at all; an automatic reminder that does not fit is skipped while later ones are still tried. So is a memory of the list, which gets only the space the reminders leave in the message.
-- The budgets alone limit how many reminders go, about 20 memories of 30 characters in a message and 45 in the AI's last reply. An automatic reminder that does not fit has no chip, since a draft may recall hundreds. The chips above the input scroll past about four rows. A sent message's pills show all that went.
+- Budget: at most 700 Unicode code points of reminder text, 300 more for the always-on list, and 300 for how characters speak (excluding the block's framing and the notes), and at most 2,000 UTF-16 units for the whole message, as Crack counts an edit: most emoji count as two.
+- With ["AI의 직전 답변에 붙이기"](#attaching-to-the-ais-last-reply) on and a reply that can hold the block, the block takes no space of the message and [the budgets double](#attaching-to-the-ais-last-reply), so only 1,400 code points of reminders, 600 of the always-on list, 600 of how characters speak, and the 8,000 UTF-16 units of the reply limit it.
+- Reminders go in whole or not at all; an automatic reminder that does not fit is skipped while later ones are still tried. So is a line of how the characters speak, which gets only the space the reminders leave in the message, and a memory of the list, which gets what both leave.
+- The budgets alone limit how many reminders go, about 20 memories of 30 characters in a message and 45 in the AI's last reply. What does not fit, of the reminders, of how the characters speak, and of the list, counts as "한도 초과 N개", also when another plugin's block took the space. The chips above the input scroll past about four rows.
+- Above the input and on sent messages, `@` picks keep their own chips and do not count toward automatic recall. Two or more automatic chips share one count, such as `자동 27개 · 늘 붙는 기억 11개 · 한도 초과 5개`. Tap the count to see the list, with what is left out in a section of its own at the end, then a title for details. The dialog of one left out says that it does not fit. A sent message lists only what went with it. The always-on group opens together. Before sending, ✕ removes a pick or a list item. A lone chip and warnings stay visible directly.
 - Picks that are gone or changed, or that do not fit, stop the preview and are marked on their chips. Duplicate statements are marked too.
 
 ## Editing messages and `autoPlay`
@@ -137,7 +156,7 @@ Typing and Send read only what is in memory, except the optional ordering by a d
 
 ### Attaching to the AI's last reply
 
-With the shared setting "AI의 직전 답변에 붙이기" on (off at first), the `[OOC 기억]` block of a message goes after the text of the reply before it on Crack's server, as RE-Member's recalled memories do, and the message goes out as typed. It moves everything a message carries: `@` picks, automatic reminders, and the always-on list. "메시지에 기억 붙여 보내기" still decides whether a chat sends any.
+With the shared setting "AI의 직전 답변에 붙이기" on (off at first), the `[OOC 기억]` block of a message goes after the text of the reply before it on Crack's server, as RE-Member's recalled memories do, and the message goes out as typed. It moves everything a message carries: `@` picks, automatic reminders, how the characters speak, and the always-on list. "메시지에 기억 붙여 보내기" still decides whether a chat sends any.
 
 - **When it leaves:** at the first piece of the answer, as from a message. The chat never shows the block in the reply, and learning, recall by the reply, and the continuity check read the reply without it.
 - **Limits:** a reply has more space than a message, so twice as much may go along, for sends and rerolls alike:
@@ -145,15 +164,26 @@ With the shared setting "AI의 직전 답변에 붙이기" on (off at first), th
   | Limit | On the player's message | In the last reply |
   | --- | --- | --- |
   | Text of picks and automatic reminders, in code points | 700 | 1,400 |
+  | Text of how the characters speak, in code points | 300 | 600 |
   | Text of the always-on list, in code points | 300 | 600 |
 
   What is recalled, and how, is the same in both places.
-- **Space:** a reply is made at most 8,000 UTF-16 units long. Wiki index's text goes in first, then the blocks of RE-Member and Hyperthymesia in the chat's priority order (Hyperthymesia first unless the player moved them), each in the space left. When Hyperthymesia's block does not fit, the always-on list gives way first, then the automatic reminders from the last one, though a shorter one may still fit. Picks go in all together or the block stays out. Each block leaves only with its own record, so none takes another's text with it.
+- **Space:** a reply is made at most 8,000 UTF-16 units long. Wiki index's text goes in first, then the blocks of RE-Member and Hyperthymesia in the chat's priority order (Hyperthymesia first unless the player moved them), each in the space left. When Hyperthymesia's block does not fit, the always-on list gives way first, then how the characters speak, then the automatic reminders from the last one, though a shorter one may still fit. Picks go in all together or the block goes [into the message](#when-no-reply-can-hold-the-block). Each block leaves only with its own record, so none takes another's text with it. How much the reply leaves is known only as the message goes out, so the chips do not show what that leaves out.
 - **Pills:** the player's message shows them as before, once Crack stored it.
 - **Suggested replies:** what the suggestion recalled goes in the last reply too.
 - **Rerolls and `autoPlay`:** the reply before the player's message holds the block again, never the reply being replaced, and the message is not edited. A repair from the continuity check does the same. When Crack refuses the reroll, the block leaves the reply at once.
-- **No reply to hold it:** when what comes before the message is no reply, as in a chat without an opening message or after a reply that failed, the message or reroll goes out without reminders, its row shows no pills, and a toast says so. The same happens when Crack refuses the edit, when it takes over 5 s, or when picks do not fit in the reply. Nothing is attached to the message instead.
+- **When writing to the reply fails:** when Crack refuses the edit, its answer is lost, or it takes over 5 s, the message or reroll goes out without reminders, its row shows no pills, and a toast says so. Nothing is attached to the message instead, because the reply may hold the block all the same.
 - **When the message fails:** the block leaves the reply when Crack refuses the message. After the app was closed, it leaves when the player opens the chat again.
+
+#### When no reply can hold the block
+
+The player's message holds the block, as with the setting off, when what comes before it is no reply (as in a chat without an opening message, or after a reply that failed), or when the reply has no space for the picks or for any reminder. This goes for sends, suggested replies, rerolls, and `autoPlay` alike.
+
+- **Limits:** those of the player's message: 700 code points of picks and automatic reminders, 300 of how characters speak, 300 of the always-on list, and 2,000 UTF-16 units in all. What goes is chosen anew from what was recalled, without waiting for a decision model.
+- **Never in both places:** a block an earlier message left in the reply is taken out first. When that fails, the message goes out without reminders and a toast says so.
+- **Pills:** they show what the message held. The chips above the input show what the last reply would take, since the reply is read only as the message leaves.
+- **Picks that fit in neither place:** when the picks would not fit in the message, the send button first reads the last reply, for up to 3 s. If that cannot take them either, it holds the message with a toast, keeping the draft and picks. When the reply cannot be read in time, the message is not held.
+- **What cannot be held:** a reroll, an `autoPlay`, and a message whose reply lost its space after the button looked, as to Wiki index's text, go out without reminders, and a toast says so. So does a message with no space left for any automatic reminder.
 
 ### When delivery runs into problems
 
@@ -170,9 +200,9 @@ With the shared setting "AI의 직전 답변에 붙이기" on (off at first), th
 
 Although the design describes them, the current plugin does not yet include:
 
-- Recall from recent turns (only the draft and, when enabled, the last reply are searched).
+- Recall from recent turns (only the draft and, when enabled, the AI's two newest replies are searched).
 - Following roles a second step.
 - Conflict checks against Crack's memory.
-- Grouped reminders.
+- Reminders that go only together, such as a lock's rule with who holds its key. Each goes or stays out by itself.
 - Roles, aliases, or cues on authored rules.
 - Observing edits to Crack's summaries.

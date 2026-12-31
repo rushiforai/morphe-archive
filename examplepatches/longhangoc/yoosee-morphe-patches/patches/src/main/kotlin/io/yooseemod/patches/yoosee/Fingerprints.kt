@@ -347,7 +347,7 @@ object GwToastShowShortFFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/CharSequence;")
 )
 
-// Startup smoothness optimizations (splash hold & eager WebView pre-init)
+// Startup smoothness optimization (remove 500ms splash hold)
 
 object LogoSplashKeepConditionFingerprint : Fingerprint(
     definingClass = "Lcom/jwkj/vm/LogoActivityVM;",
@@ -357,12 +357,48 @@ object LogoSplashKeepConditionFingerprint : Fingerprint(
     parameters = listOf("Lcom/jwkj/vm/LogoActivityVM;")
 )
 
-object WebViewInitiatorInitFingerprint : Fingerprint(
-    definingClass = "Lcom/jwkj/impl_webview/kits/n;",
-    name = "a",
+// Hardware video decode priority (read by LivePlayer & SDPlaybackPlayer)
+
+object DebugApiImplGetEncodeDecodeOptionFingerprint : Fingerprint(
+    definingClass = "Lcom/jwkj/impl_debug/api_impl/DebugApiImpl;",
+    name = "getEncodeDecodeOption",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "I",
+    parameters = emptyList()
+)
+
+// CommonDialogX builder text setters (used by ComposeDebugActivity back-press dialogs & DebugDialogApiImpl)
+
+object DialogXSetTitleFingerprint : Fingerprint(
+    definingClass = "Lcom/jwkj/dialogx/b;",
+    name = "r",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
-    parameters = emptyList()
+    parameters = listOf("Ljava/lang/String;")
+)
+
+object DialogXSetMessageFingerprint : Fingerprint(
+    definingClass = "Lcom/jwkj/dialogx/b;",
+    name = "n",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;")
+)
+
+object DialogXSetConfirmTextFingerprint : Fingerprint(
+    definingClass = "Lcom/jwkj/dialogx/b;",
+    name = "p",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;")
+)
+
+object DialogXSetCancelTextFingerprint : Fingerprint(
+    definingClass = "Lcom/jwkj/dialogx/b;",
+    name = "l",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;")
 )
 
 // Compose Material Text (used by ComposeDebugActivity / DebugToolsFeatureImpl) for VI/EN localization

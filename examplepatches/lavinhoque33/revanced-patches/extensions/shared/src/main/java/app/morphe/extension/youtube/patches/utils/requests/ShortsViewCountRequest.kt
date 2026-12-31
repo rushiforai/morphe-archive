@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavin33, 2026-12-04.
  */
 
@@ -14,7 +15,9 @@ import app.morphe.extension.shared.requests.Requester
 import app.morphe.extension.shared.requests.Route
 import app.morphe.extension.shared.utils.Logger
 import app.morphe.extension.shared.utils.Utils
+import org.json.JSONException
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.util.Locale
 
@@ -59,15 +62,10 @@ object ShortsViewCountRequest {
 
     private fun fetchFromPlayer(videoId: String): Long? {
         val clientType = YouTubeClient.ClientType.ANDROID
-        val connection = getInnerTubeResponseConnectionFromRoute(
-            PLAYER_ROUTE,
-            clientType,
-            AuthUtils.getRequestHeader()
-        )
         val body = createApplicationRequestBody(clientType, videoId)
-
-        val videoDetails = send(connection, body, videoId, "player")?.optJSONObject("videoDetails")
-            ?: return null
+        val videoDetails = send(body, videoId, "player") {
+            getInnerTubeResponseConnectionFromRoute(PLAYER_ROUTE, clientType, AuthUtils.getRequestHeader())
+        }?.optJSONObject("videoDetails") ?: return null
 
         // A response of another video would be a mismatch of the server, which is not a count of this one.
         if (videoDetails.optString("videoId") != videoId) return null
@@ -76,11 +74,10 @@ object ShortsViewCountRequest {
     }
 
     private fun fetchFromWatchPage(videoId: String): Long? {
-        val connection = ChannelSearchRoutes.getConnection(WATCH_PAGE_ROUTE)
         val body = ChannelSearchRoutes.createWebVideoBody(videoId, Locale.US)
-
-        val contents = send(connection, body, videoId, "watch page")
-            ?.optJSONObject("contents")
+        val contents = send(body, videoId, "watch page") {
+            ChannelSearchRoutes.getConnection(WATCH_PAGE_ROUTE)
+        }?.optJSONObject("contents")
             ?.optJSONObject("twoColumnWatchNextResults")
             ?.optJSONObject("results")
             ?.optJSONObject("results")
@@ -111,24 +108,33 @@ object ShortsViewCountRequest {
         return number.filter { it.isDigit() }.toLongOrNull()
     }
 
-    private fun send(connection: HttpURLConnection, body: ByteArray, videoId: String, name: String): JSONObject? {
+    private inline fun send(
+        body: ByteArray,
+        videoId: String,
+        name: String,
+        open: () -> HttpURLConnection
+    ): JSONObject? {
+        var connection: HttpURLConnection? = null
         try {
+            // A configured transport can fail before it returns a connection to the worker.
+            connection = open()
             connection.setFixedLengthStreamingMode(body.size)
-            connection.outputStream.write(body)
+            connection.outputStream.use { it.write(body) }
 
             val responseCode = connection.responseCode
             if (responseCode != Requester.HTTP_STATUS_CODE_SUCCESS) {
                 Logger.printDebug { "View count $name request of $videoId failed with code: $responseCode" }
-                Requester.parseErrorStringAndDisconnect(connection)
+                Requester.parseErrorString(connection)
                 return null
             }
 
-            val json = Requester.parseJSONObject(connection)
-            connection.disconnect()
-            return json
-        } catch (ex: Exception) {
+            return Requester.parseJSONObject(connection)
+        } catch (ex: IOException) {
             Logger.printInfo({ "View count $name request of $videoId failed" }, ex)
-            connection.disconnect()
+        } catch (ex: JSONException) {
+            Logger.printInfo({ "Invalid view count $name response for $videoId" }, ex)
+        } finally {
+            connection?.disconnect()
         }
         return null
     }

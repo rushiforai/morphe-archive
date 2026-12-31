@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.settings;
 
+import static app.mapsvoice.words.Words.t;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -8,8 +10,8 @@ import android.util.Log;
 
 /**
  * For a setting Maps reads only when it starts (owner, 2026-12-20: "it should ask the user to restart"): saved at once,
- * then a question whether to restart Maps now. Restart now: Maps closes and opens again by itself; Later: it applies the
- * next time Maps starts.
+ * then a question whether to restart Maps now. Restart now: Maps closes and opens again by itself; Later: it waits for
+ * the next start.
  */
 public final class RestartPrompt {
     private static final String TAG = "MapsSettings";
@@ -21,10 +23,23 @@ public final class RestartPrompt {
     public static void ask(Activity host, String what, String why) {
         if (host == null || host.isFinishing()) return;
         new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
-                .setTitle("Restart Maps?")
-                .setMessage(what + ": " + why + " Active navigation stops.")
-                .setPositiveButton("Restart now", (dialog, which) -> restart(host))
-                .setNegativeButton("Later", null)
+                .setTitle(t("Restart Maps?"))
+                .setMessage(t("{0}: {1} A route you are driving ends.", t(what), t(why)))
+                .setPositiveButton(t("Restart now"), (dialog, which) -> restart(host))
+                .setNegativeButton(t("Later"), null)
+                .show();
+    }
+
+    /** The same, but asked before: [choice] is kept by [save] only with a yes. */
+    public static void before(Activity host, String title, String choice, Runnable save) {
+        new AlertDialog.Builder(host, SettingsPage.alertTheme(host))
+                .setTitle(t(title))
+                .setMessage(t("{0}\n\nMaps has to restart for this. A route you are driving ends.", choice))
+                .setPositiveButton(t("Restart now"), (dialog, which) -> {
+                    save.run();
+                    restart(host);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 

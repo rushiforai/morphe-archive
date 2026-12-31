@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.26.1",
+  "version": "1.26.2",
   "patches": [
     {
       "name": "60s video recording",
@@ -97,6 +97,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
               "version": "591.1.0.72.94",
               "versionCodes": null,
               "isExperimental": false,
@@ -183,6 +190,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
               "version": "591.1.0.72.94",
               "versionCodes": null,
               "isExperimental": false,
@@ -223,6 +237,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "591.1.0.72.94",
               "versionCodes": null,
@@ -460,6 +481,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
               "version": "591.1.0.72.94",
               "versionCodes": null,
               "isExperimental": false,
@@ -582,6 +610,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "591.1.0.72.94",
               "versionCodes": null,
@@ -761,6 +796,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
               "version": "591.1.0.72.94",
               "versionCodes": null,
               "isExperimental": false,
@@ -888,6 +930,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
               "version": "591.1.0.72.94",
               "versionCodes": null,
               "isExperimental": false,
@@ -929,6 +978,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.12.02.r1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.12.02",
               "versionCodes": null,
               "isExperimental": false,
@@ -969,6 +1025,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "591.1.0.72.94",
               "versionCodes": null,
@@ -1147,7 +1210,7 @@
     },
     {
       "name": "Hide Facebook ads, suggestions & Reels",
-      "description": "Filters Sponsored posts (including outlined 583+ batch feed funnel), Reels/Watch video ad pools, Multi-Ads, People You May Know, Suggested Pages, Feed Reels/Stories, and provides Friends-only Focus Mode in Aqua Settings.",
+      "description": "Filters Sponsored posts (including outlined 583+ batch feed funnel), Story interstitials, Reels/Watch video ad pools and ad breaks, Multi-Ads, People You May Know, Suggested Pages, Feed Reels/Stories, and provides Friends-only Focus Mode in Aqua Settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1285,6 +1348,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
               "version": "591.1.0.72.94",
               "versionCodes": null,
               "isExperimental": false,
@@ -1325,6 +1395,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "591.1.0.72.94",
               "versionCodes": null,
@@ -1531,6 +1608,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
               "version": "591.1.0.72.94",
               "versionCodes": null,
               "isExperimental": false,
@@ -1617,6 +1701,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
               "version": "591.1.0.72.94",
               "versionCodes": null,
               "isExperimental": false,
@@ -1698,6 +1789,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "591.1.0.72.94",
               "versionCodes": null,
@@ -1825,6 +1923,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "591.1.0.72.94",
               "versionCodes": null,
@@ -1987,6 +2092,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
               "version": "591.1.0.72.94",
               "versionCodes": null,
               "isExperimental": false,
@@ -2072,6 +2184,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "591.1.0.72.94",
               "versionCodes": null,
@@ -2455,6 +2574,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
               "version": "591.1.0.72.94",
               "versionCodes": null,
               "isExperimental": false,
@@ -2659,6 +2785,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "593.0.0.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "591.1.0.72.94",
               "versionCodes": null,
@@ -2986,6 +3119,33 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Vietnamese photo captions",
+      "description": "Adds Caption Studio with personal notes, gradients, dates, battery, music settings and 30 Vietnamese captions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Android 8.1+ (universal)"
             }
           ]
         }

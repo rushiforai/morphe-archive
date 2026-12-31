@@ -27,6 +27,11 @@ public final class ThemeLivePrelisten {
      *  heard whole (Band of Brothers, 6-137 s). The stage's limit (the song's end) stops it sooner. At RAW_SR 4 kHz and
      *  4 bytes a sample 240 s hold 3.84 MB (130 s: 2.08 MB). */
     public static final double STANDIN_MAX_S = 240.0;
+    /** Header-only refusals (duration/language/price) cost ~64-150 KB each; allow trying up
+     *  to 6 lighter copies (bounded by 4 MB total refused bytes and 2 open-fails) so mismatched-cut
+     *  HDTV/untagged rips do not abort before reaching a duration+language matching Blu-ray copy. */
+    static final int STANDIN_MAX_TRIES = 6;
+    static final double STANDIN_REFUSED_MB_CAP = 4.0;
     /** SP-347: a direct read of the playing file is judged once, this long after its first sound ... */
     static final long SLOW_AFTER_MS = 3000L;
     /** ... and counts as slow under this many seconds of sound per second. Recorder 11-29..12-18: direct reads gained
@@ -1293,9 +1298,9 @@ public final class ThemeLivePrelisten {
         }
 
         /**
-         * SP-220: reads the first copy of the plan (at most {@link OneAheadSmallRef#MAX_SMALL_TRIES}) whose chosen track
-         * has the wanted language and whose stated length is within {@link OneAheadProxy#DURATION_GATE_S} of the playing
-         * file's. {megabytes, requests} of that copy, or null when none opened so: nothing was put into the window then.
+         * SP-220: reads the first copy of the plan whose chosen track has the wanted language and
+         * whose stated length is within {@link OneAheadProxy#DURATION_GATE_S} of the playing file's.
+         * {megabytes, requests} of that copy, or null when none opened so: nothing was put into the window then.
          */
         private static double[] standIn(List<String[]> plan, double playDurS, String lang, int channels, Window win,
                                         app.tikkamasalla.stremio.oneahead.demux.RangeSource playSrc,
@@ -1304,9 +1309,12 @@ public final class ThemeLivePrelisten {
                                         double[] refused)
                 throws Exception {
             int tried = 0;
+            int openFails = 0;
             for (String[] row : plan) {
                 if (win.badCopy(row[2])) continue; // SP-364
-                if (tried++ >= OneAheadSmallRef.MAX_SMALL_TRIES || win.stopped() || !win.relangTo.isEmpty()) break;
+                if (tried >= STANDIN_MAX_TRIES || openFails >= OneAheadSmallRef.MAX_SMALL_TRIES
+                        || refused[0] >= STANDIN_REFUSED_MB_CAP || win.stopped() || !win.relangTo.isEmpty()) break;
+                tried++;
                 final String want = win.langGuess && !win.playerLang.isEmpty() ? win.playerLang : lang; // SP-347
                 app.tikkamasalla.stremio.oneahead.demux.RangeSource src = null;
                 app.tikkamasalla.stremio.oneahead.demux.AudioWindowReader reader = null;
@@ -1351,6 +1359,7 @@ public final class ThemeLivePrelisten {
                     line(log, "theme-live prelisten stand-in try=" + tried + " mb=" + (Long.parseLong(row[2]) / 1_000_000L)
                             + " dur_diff=" + r1(dur - playDurS) + " " + (why == null ? "read" : "refused why=" + why));
                     if (why != null) {
+                        if ("open-fail".equals(why)) openFails++;
                         win.activeSrc = playSrc;
                         if (src != null) try { refused[0] += src.bytesFetched() / 1048576.0; refused[1] += src.requests(); } catch (Throwable ignored) { }
                         continue;

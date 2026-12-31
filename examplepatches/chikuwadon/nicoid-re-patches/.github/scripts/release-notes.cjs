@@ -8,7 +8,7 @@ module.exports.generateNotes = async (options, context) => {
     : await import('./release-notes-modern.mjs').then(({generateNotes}) => generateNotes(options, context));
   // Morphe needs a dated version heading and app-scoped * bullets for update detection.
   const body = notes.replace(/^#{1,3}\s+\[?v?\d[^\n]*\n+/, '')
-    .replace(/^[-*]\s+(?:\*\*[^*]+:\*\*\s*)?/gm, '* **nicoid:** ');
+    .replace(/^[-*]\s+(?:(?:\*\*[^*]+:\*\*|nicoid:)[ \t]*)?/gm, '* **nicoid:** ');
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   return '## ' + version + ' (' + date + ')\n\n' + body.trim() + '\n';
 };

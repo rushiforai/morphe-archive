@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: GPL-3.0-only
  *
  * Ported from the Notesnook "Unlock pro" patch in hxreborn/morphe-patches (GPLv3),
- * re-resolved for 3.4.18 (the OkHttp callback moved classes; see Fingerprints.kt).
+ * re-resolved for 3.4.18 (the OkHttp callback moved classes; see Fingerprints.kt) and
+ * unchanged in 3.4.19.
  */
 
 package dev.hyzor.patches.notesnook.premium
@@ -51,7 +52,7 @@ val unlockProPatch = patch(
                 "Notesnook: expected exactly one NetworkingModule\$ResponseHandler." +
                     "toResponseData([B) call inside the OkHttp onResponse callback but found " +
                     "${calls.size}. Re-derive the callback anchor; React Native moved it between " +
-                    "releases (in 3.4.18 it is NetworkingModule\$sendRequestInternal\$2.onResponse).",
+                    "releases (in 3.4.19 it is NetworkingModule\$sendRequestInternal\$2.onResponse).",
             )
         }
         val call = calls.single()

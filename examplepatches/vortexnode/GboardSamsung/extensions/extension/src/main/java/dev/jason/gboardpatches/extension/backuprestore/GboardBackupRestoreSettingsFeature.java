@@ -80,6 +80,27 @@ public final class GboardBackupRestoreSettingsFeature
                 true,
                 () -> importPatches(host)));
 
+        List<GboardPatchesSettingsContract.Row> autoBackupRows =
+                new ArrayList<GboardPatchesSettingsContract.Row>();
+        String schedule = GboardAutoBackupSettings.getSchedule(context);
+        String treeUri = GboardAutoBackupSettings.getTreeUri(context);
+        boolean hasFolder = !treeUri.isEmpty();
+        autoBackupRows.add(new GboardPatchesSettingsContract.CommandRow(
+                text(context, R.string.gboard_patches_auto_backup_schedule_title),
+                scheduleLabel(context, schedule),
+                true,
+                () -> chooseAutoBackupSchedule(host)));
+        autoBackupRows.add(new GboardPatchesSettingsContract.CommandRow(
+                text(context, R.string.gboard_patches_auto_backup_folder_title),
+                buildAutoBackupFolderSummary(context, treeUri),
+                true,
+                () -> pickAutoBackupFolder(host, null)));
+        autoBackupRows.add(new GboardPatchesSettingsContract.CommandRow(
+                text(context, R.string.gboard_patches_auto_backup_now_title),
+                text(context, R.string.gboard_patches_auto_backup_now_summary),
+                hasFolder,
+                () -> runAutoBackupNow(host)));
+
         List<GboardPatchesSettingsContract.Row> flagRows = Collections.singletonList(
                 new GboardPatchesSettingsContract.CommandRow(
                         text(context, R.string.gboard_flag_store_replacement_title),
@@ -87,6 +108,13 @@ public final class GboardBackupRestoreSettingsFeature
                         true,
                         () -> GboardPatchesSettingsContract.openFeature(host,
                                 new GboardFlagStoreSettingsFeature(context))));
+
+        List<GboardPatchesSettingsContract.Row> resetRows = Collections.singletonList(
+                new GboardPatchesSettingsContract.CommandRow(
+                        text(context, R.string.gboard_patches_reset_all_title),
+                        text(context, R.string.gboard_patches_reset_all_summary),
+                        true,
+                        () -> confirmAndResetAll(host)));
 
         List<GboardPatchesSettingsContract.Section> sections =
                 new ArrayList<GboardPatchesSettingsContract.Section>();
@@ -96,10 +124,20 @@ public final class GboardBackupRestoreSettingsFeature
                 GboardPatchesSettingsContract.SectionStyle.DEFAULT,
                 patchesRows));
         sections.add(new GboardPatchesSettingsContract.Section(
+                text(context, R.string.gboard_patches_auto_backup_section),
+                null,
+                GboardPatchesSettingsContract.SectionStyle.DEFAULT,
+                autoBackupRows));
+        sections.add(new GboardPatchesSettingsContract.Section(
                 text(context, R.string.gboard_patches_backup_section_flags),
                 null,
                 GboardPatchesSettingsContract.SectionStyle.ADVANCED,
                 flagRows));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                text(context, R.string.gboard_patches_backup_section_reset),
+                null,
+                GboardPatchesSettingsContract.SectionStyle.DEFAULT,
+                resetRows));
         return new GboardPatchesSettingsContract.Screen(
                 entryTitle,
                 "Gboard",
@@ -107,6 +145,140 @@ public final class GboardBackupRestoreSettingsFeature
                 null,
                 Collections.emptyList(),
                 sections);
+    }
+
+    private static void chooseAutoBackupSchedule(GboardPatchesSettingsContract.FeatureHost host) {
+        Context ctx = host.getContext();
+        String current = GboardAutoBackupSettings.getSchedule(ctx);
+        String[] labels = new String[] {
+                text(ctx, R.string.gboard_patches_auto_backup_schedule_off),
+                text(ctx, R.string.gboard_patches_auto_backup_schedule_daily),
+                text(ctx, R.string.gboard_patches_auto_backup_schedule_weekly),
+                text(ctx, R.string.gboard_patches_auto_backup_schedule_monthly)
+        };
+        String[] values = new String[] {
+                GboardAutoBackupSettings.SCHEDULE_OFF,
+                GboardAutoBackupSettings.SCHEDULE_DAILY,
+                GboardAutoBackupSettings.SCHEDULE_WEEKLY,
+                GboardAutoBackupSettings.SCHEDULE_MONTHLY
+        };
+        GboardPatchesSettingsContract.showChoiceDialog(
+                host,
+                text(ctx, R.string.gboard_patches_auto_backup_schedule_title),
+                labels,
+                values,
+                current,
+                null,
+                null,
+                selected -> {
+                    String normalized = GboardAutoBackupSettings.normalizeSchedule(selected);
+                    if (GboardAutoBackupSettings.SCHEDULE_OFF.equals(normalized)) {
+                        GboardAutoBackupSettings.setSchedule(ctx, normalized);
+                        GboardAutoBackupManager.invalidateMemoryThrottle();
+                        GboardPatchesSettingsContract.refresh(host);
+                        return;
+                    }
+                    if (GboardAutoBackupSettings.getTreeUri(ctx).isEmpty()) {
+                        pickAutoBackupFolder(host, normalized);
+                    } else {
+                        GboardAutoBackupSettings.setSchedule(ctx, normalized);
+                        GboardAutoBackupManager.invalidateMemoryThrottle();
+                        GboardPatchesSettingsContract.refresh(host);
+                    }
+                });
+    }
+
+    private static void pickAutoBackupFolder(
+            GboardPatchesSettingsContract.FeatureHost host, String pendingSchedule) {
+        Context ctx = host.getContext();
+        String existing = GboardAutoBackupSettings.getTreeUri(ctx);
+        GboardPatchesSettingsContract.openDocumentTree(
+                host,
+                existing.isEmpty() ? null : existing,
+                treeUri -> {
+                    if (treeUri == null || treeUri.trim().isEmpty()) {
+                        return;
+                    }
+                    GboardAutoBackupSettings.setTreeUri(ctx, treeUri);
+                    if (pendingSchedule != null) {
+                        GboardAutoBackupSettings.setSchedule(ctx, pendingSchedule);
+                    }
+                    GboardAutoBackupManager.invalidateMemoryThrottle();
+                    GboardPatchesSettingsContract.refresh(host);
+                    GboardPatchesSettingsContract.showMessage(
+                            host, text(ctx, R.string.gboard_patches_auto_backup_folder_saved));
+                });
+    }
+
+    private static void runAutoBackupNow(GboardPatchesSettingsContract.FeatureHost host) {
+        Context ctx = host.getContext();
+        GboardAutoBackupManager.runBackupNowAsync(ctx, (success, error) -> {
+            GboardPatchesSettingsContract.refresh(host);
+            GboardPatchesSettingsContract.showMessage(
+                    host,
+                    text(ctx, success
+                            ? R.string.gboard_patches_auto_backup_now_done
+                            : R.string.gboard_patches_auto_backup_now_failed));
+        });
+    }
+
+    private static String scheduleLabel(Context ctx, String schedule) {
+        if (GboardAutoBackupSettings.SCHEDULE_DAILY.equals(schedule)) {
+            return text(ctx, R.string.gboard_patches_auto_backup_schedule_daily);
+        }
+        if (GboardAutoBackupSettings.SCHEDULE_WEEKLY.equals(schedule)) {
+            return text(ctx, R.string.gboard_patches_auto_backup_schedule_weekly);
+        }
+        if (GboardAutoBackupSettings.SCHEDULE_MONTHLY.equals(schedule)) {
+            return text(ctx, R.string.gboard_patches_auto_backup_schedule_monthly);
+        }
+        return text(ctx, R.string.gboard_patches_auto_backup_schedule_off);
+    }
+
+    private static String buildAutoBackupFolderSummary(Context ctx, String treeUri) {
+        if (treeUri == null || treeUri.isEmpty()) {
+            return text(ctx, R.string.gboard_patches_auto_backup_folder_not_selected);
+        }
+        String folder = GboardAutoBackupSettings.formatFolderDisplayName(treeUri);
+        String lastError = GboardAutoBackupSettings.getLastError(ctx);
+        if (!lastError.isEmpty()) {
+            return folder + " • " + text(ctx, R.string.gboard_patches_auto_backup_status_error);
+        }
+        long lastSuccess = GboardAutoBackupSettings.getLastSuccessAt(ctx);
+        if (lastSuccess > 0L) {
+            String formatted = android.text.format.DateFormat.getDateFormat(ctx).format(
+                    new java.util.Date(lastSuccess))
+                    + " "
+                    + android.text.format.DateFormat.getTimeFormat(ctx).format(
+                    new java.util.Date(lastSuccess));
+            return folder + " • " + String.format(
+                    text(ctx, R.string.gboard_patches_auto_backup_status_last), formatted);
+        }
+        return folder;
+    }
+
+    private static void confirmAndResetAll(GboardPatchesSettingsContract.FeatureHost host) {
+        Context ctx = host.getContext();
+        dev.jason.gboardpatches.extension.settings.GboardPatchesResetManager.showResetConfirmDialog(
+                host,
+                text(ctx, R.string.gboard_patches_reset_all_confirm_title),
+                text(ctx, R.string.gboard_patches_reset_all_confirm_message),
+                text(ctx, R.string.gboard_patches_reset_confirm_action),
+                text(ctx, R.string.gboard_patches_reset_cancel_action),
+                () -> {
+                    dev.jason.gboardpatches.extension.settings.GboardPatchesResetManager
+                            .resetAllPatchSettings(ctx);
+                    GboardPatchesSettingsContract.refresh(host);
+                    GboardPatchesSettingsContract.showMessage(
+                            host, text(ctx, R.string.gboard_patches_reset_all_done));
+                    if (host instanceof GboardPatchesSettingsContract.Host targetHost) {
+                        try {
+                            targetHost.requestTargetRestart();
+                        } catch (Throwable ignored) {
+                            // Next keyboard session picks up defaults cleanly.
+                        }
+                    }
+                });
     }
 
     private static void exportPatches(GboardPatchesSettingsContract.FeatureHost host) {
@@ -126,72 +298,19 @@ public final class GboardBackupRestoreSettingsFeature
         GboardPatchesSettingsContract.openTextDocument(host,
                 new String[] {JSON_MIME_TYPE, "text/plain"},
                 json -> {
+                    Context ctx = host.getContext();
                     try {
-                        showModuleSelection(host, json,
-                                GboardPatchesBackupManager.inspectBackup(json));
-                    } catch (Throwable failure) {
-                        GboardPatchesSettingsContract.showMessage(host, text(
-                                host.getContext(),
-                                R.string.gboard_patches_backup_restore_failed));
-                    }
-                });
-    }
-
-    private static void showModuleSelection(GboardPatchesSettingsContract.FeatureHost host,
-            String json, GboardPatchesBackupManager.BackupPlan plan) {
-        List<GboardPatchesBackupManager.ModulePlan> modules = plan.getModules();
-        String[] labels = new String[modules.size()];
-        String[] values = new String[modules.size()];
-        boolean[] selected = new boolean[modules.size()];
-        for (int index = 0; index < modules.size(); index++) {
-            GboardPatchesBackupManager.ModulePlan module = modules.get(index);
-            labels[index] = GboardPatchesBackupManager.localizedModuleName(
-                    host.getContext(), module.getModuleId(), module.getModuleName())
-                    + " (" + module.getKeys().size() + ")";
-            values[index] = module.getModuleId();
-            selected[index] = true;
-        }
-        GboardPatchesSettingsContract.showMultiChoiceDialog(host,
-                text(host.getContext(), R.string.gboard_patches_backup_restore_modules_title),
-                labels,
-                values,
-                selected,
-                text(host.getContext(), R.string.gboard_patches_backup_restore_modules_action),
-                chosen -> {
-                    Set<String> selectedModuleIds = new LinkedHashSet<>(chosen);
-                    showRestoreModeSelection(host, json, selectedModuleIds);
-                });
-    }
-
-    private static void showRestoreModeSelection(
-            GboardPatchesSettingsContract.FeatureHost host,
-            String json,
-            Set<String> selectedModuleIds) {
-        Context ctx = host.getContext();
-        String[] labels = new String[] {
-                text(ctx, R.string.gboard_patches_backup_mode_merge),
-                text(ctx, R.string.gboard_patches_backup_mode_replace)
-        };
-        String[] values = new String[] {"merge", "replace"};
-        GboardPatchesSettingsContract.showChoiceDialog(
-                host,
-                text(ctx, R.string.gboard_patches_backup_mode_title),
-                labels,
-                values,
-                "merge",
-                null,
-                null,
-                modeValue -> {
-                    try {
-                        GboardPatchesBackupManager.RestoreMode mode = "replace".equals(modeValue)
-                                ? GboardPatchesBackupManager.RestoreMode.REPLACE
-                                : GboardPatchesBackupManager.RestoreMode.MERGE;
+                        GboardPatchesBackupManager.BackupPlan plan =
+                                GboardPatchesBackupManager.inspectBackup(json);
+                        Set<String> allModuleIds = new LinkedHashSet<>(plan.getModuleIds());
+                        GboardPatchesBackupManager.RestoreMode defaultMode =
+                                GboardPatchesBackupManager.RestoreMode.MERGE;
                         GboardPatchesBackupManager.RestorePreview preview =
                                 GboardPatchesBackupManager.inspectRestore(
-                                        ctx, json, selectedModuleIds, mode);
+                                        ctx, json, allModuleIds, defaultMode);
                         GboardPatchesSettingsContract.openFeature(host,
                                 new GboardPatchesRestorePreviewFeature(
-                                        ctx, json, selectedModuleIds, preview, mode));
+                                        ctx, json, allModuleIds, preview, defaultMode));
                     } catch (Throwable failure) {
                         GboardPatchesSettingsContract.showMessage(host, text(
                                 ctx, R.string.gboard_patches_backup_restore_failed));

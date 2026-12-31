@@ -31,6 +31,7 @@ public final class MeTab {
     private MeTab() { }
 
     private static final String TAG = "MeTab";
+    private static final String CLOUD_TIP = "tip.tabme.zcloud";
 
     // Row ids of Zalo's row enum (xc9.a).
     private static final int BA_TOOL = 7;
@@ -68,6 +69,27 @@ public final class MeTab {
     /** Whether the zBusiness activation tooltip on the Business tools row must stay unshown. */
     public static boolean isBusinessTipHidden() {
         return isBusinessHidden(ZaloEnv.appContext(Patch.HIDE_ME_TAB_PROMOTIONS));
+    }
+
+    /** Whether the zCloud reminder (the row's warning text and the sheet it opens) must stay unshown. */
+    public static boolean isCloudReminderHidden() {
+        return isCloudHidden(ZaloEnv.appContext(Patch.HIDE_ME_TAB_PROMOTIONS));
+    }
+
+    /** Whether {@code tipId} is the tip behind the zCloud red dot of the Me tab and must stay unshown. */
+    public static boolean isCloudTipHidden(String tipId) {
+        return CLOUD_TIP.equals(tipId) && isCloudReminderHidden();
+    }
+
+    /** Has the main screen set the zCloud red dot again, so a changed option shows at once. */
+    public static void refreshCloudDot() {
+        try {
+            // Event 44 of Zalo's event center: the tip with this id changed.
+            Object events = Class.forName("iv8").getMethod("a").invoke(null);
+            events.getClass().getMethod("c", int.class, Object[].class).invoke(events, 44, new Object[] {CLOUD_TIP});
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            NezumiLog.w(Patch.HIDE_ME_TAB_PROMOTIONS, TAG, "zCloud dot refresh unavailable", failure);
+        }
     }
 
     /**

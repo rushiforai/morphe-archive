@@ -1,5 +1,7 @@
 package app.mapsvoice.extension.livecard.nowplaying;
 
+import static app.mapsvoice.words.Words.t;
+
 import app.mapsvoice.extension.livecard.BottomDock;
 import app.mapsvoice.extension.livecard.MapCentre;
 import app.mapsvoice.extension.livecard.MapsLift;
@@ -324,10 +326,18 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The song has no lyrics. A new song keeps the last one's until it is known. */
     private boolean bare;
     private String bareSong;
+    /** The car's radio plays: it has no length and no lyrics, so its card is always a third (owner, 2026-12-30). */
+    private boolean radio;
     private final Runnable foundBare = () -> setBare(true);
 
     /** Lyrics came ([has]), or there are none for now. */
     private void lyricsKnown(boolean has) {
+        if (radio) {
+            bareSong = "";
+            main.removeCallbacks(foundBare);
+            if (!bare) main.post(() -> { if (radio) setBare(true); });
+            return;
+        }
         String song = has || lyricsTitle == null || !lyricsWanted() ? null : lyricsTitle + "\n" + lyricsArtist;
         if (song != null && song.equals(bareSong)) return;   // waiting already, or known
         bareSong = song;
@@ -338,14 +348,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private void setBare(boolean now) {
         if (bare == now) return;
-        if (dragging || dividing || morphing) {   // once the finger is off, or the card has its new shape
+        if (dragging || dividing || morphing && !(radio && now)) {   // once the finger is off, or the card has its new shape
             main.postDelayed(() -> { if (now == (bareSong != null)) setBare(now); }, 400);
             return;
         }
-        Log.i("MapsNowPlaying", now ? "card: a third at most, the song has no lyrics" : "card: as chosen, the song has lyrics");
+        Log.i("MapsNowPlaying", now ? "card: a third at most, no lyrics" : "card: as chosen");
         if (closed || car || !hasSong) {
             bare = now;
-        } else if (splitOn()) {
+            applySize();   // its contents too: the radio came up as the large card, with a seek bar (owner, 2026-12-30)
+        } else if (splitOn() && !morphing) {
             moveSplit(() -> {
                 bare = now;
                 applySize();
@@ -593,7 +604,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
         int gap = dp(SPLIT_GAP_DP), room = Math.max(0, h - gap), carMin = carThirdHeight(), u = third(h);
         // A third and two thirds; while the line is dragged, where the finger is.
-        int music = dividing && dividerMoved ? Math.round(musicShare * room) : carLarger() ? u : room - u;
+        int music = dividing && dividerMoved && !radio ? Math.round(musicShare * room) : carLarger() ? u : room - u;
         music = Math.max(Math.min(music, room - carMin), Math.min(thirdContentHeight(), room));
         boolean thirdCard = music * 2 < room;
         int carPart = room - music;
@@ -872,9 +883,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             carSetting();
             return;
         }
-        if (key != null && (key.startsWith(NowPlayingSettings.LiveApps.KEY_PREFIX)
-                || key.startsWith(MusicApps.CHOICE_PREFIX))) {
-            refreshApps();   // Cards shown, or the copy of an app, changed
+        if (NowPlayingSettings.LiveApps.MUSIC_KEY.equals(key)) {
+            refreshApps();   // the music card was turned on or off
             return;
         }
         if (NowPlayingSettings.Lyrics.KEY.equals(key)) {
@@ -905,9 +915,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private TextView sideLyric;
     private View thirdTop;
     private boolean sideOn;
-    /** The app whose card shows (NowPlayingSettings.LiveApps), and each app's layout now (the button's choice). */
-    private String cardApp = NowPlayingSettings.LiveApps.YOUTUBE_MUSIC;
-    private final java.util.Map<String, String> layoutNow = new java.util.HashMap<>();
     private String artKey;
     private String iconPackage;
     private String lyricsId;
@@ -1238,9 +1245,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
         // Like, shuffle and repeat, on the same columns as play, previous and next under them.
         Columns actions = columns(context);
-        like = actionButton(context, Icon.LIKE, "Like", this::toggleLike);
-        shuffle = actionButton(context, Icon.SHUFFLE, "Shuffle", this::toggleShuffle);
-        repeat = actionButton(context, Icon.REPEAT, "Repeat", this::nextRepeat);
+        like = actionButton(context, Icon.LIKE, t("Like"), this::toggleLike);
+        shuffle = actionButton(context, Icon.SHUFFLE, t("Shuffle"), this::toggleShuffle);
+        repeat = actionButton(context, Icon.REPEAT, t("Repeat"), this::nextRepeat);
         actions.addColumn(like, dp(ACTION_DP), dp(ACTION_DP));
         actions.addColumn(shuffle, dp(ACTION_DP), dp(ACTION_DP));
         actions.addColumn(repeat, dp(ACTION_DP), dp(ACTION_DP));
@@ -1291,10 +1298,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         play.setOnClickListener(v -> player.playPause());
         controls.addColumn(play, Columns.ANCHOR, dp(72));
         previousIcon = new Icon(Icon.PREVIOUS, TEXT);
-        previous = skipButton(context, previousIcon, "Previous", -1, () -> player.previous());
+        previous = skipButton(context, previousIcon, t("Previous"), -1, () -> player.previous());
         controls.addColumn(previous, dp(SKIP_DP), dp(SKIP_DP));
         nextIcon = new Icon(Icon.NEXT, TEXT);
-        next = skipButton(context, nextIcon, "Next", 1, () -> player.next());
+        next = skipButton(context, nextIcon, t("Next"), 1, () -> player.next());
         controls.addColumn(next, dp(SKIP_DP), dp(SKIP_DP));
 
         // Small: title, artist and play/pause.
@@ -1378,9 +1385,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         thirdPlay.setPadding(thirdPlayPad, thirdPlayPad, thirdPlayPad, thirdPlayPad);
         thirdPlay.setOnClickListener(v -> player.playPause());
         thirdControls.addColumn(thirdPlay, Columns.ANCHOR, dp(64));
-        thirdPrevious = skipButton(context, new Icon(Icon.PREVIOUS, TEXT), "Previous", -1, () -> player.previous());
+        thirdPrevious = skipButton(context, new Icon(Icon.PREVIOUS, TEXT), t("Previous"), -1, () -> player.previous());
         thirdControls.addColumn(thirdPrevious, dp(SKIP_DP), dp(SKIP_DP));
-        thirdNext = skipButton(context, new Icon(Icon.NEXT, TEXT), "Next", 1, () -> player.next());
+        thirdNext = skipButton(context, new Icon(Icon.NEXT, TEXT), t("Next"), 1, () -> player.next());
         thirdControls.addColumn(thirdNext, dp(SKIP_DP), dp(SKIP_DP));
 
         // Closed: a slim bar at the screen's edge (tap it, or pull it toward the map, to open the card; drag it up or
@@ -1388,7 +1395,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // Closed (owner, 2026-12-21: the new look): a tab at the screen's edge that shows what is inside, the song's
         // cover and play or pause for the music card, the battery and fuel for Car info; tap it to open the card.
         FrameLayout closedFrame = new FrameLayout(context);
-        closedFrame.setContentDescription("Open the card");
+        closedFrame.setContentDescription(t("Open the card"));
         closedContent = new LinearLayout(context);
         closedContent.setOrientation(LinearLayout.VERTICAL);
         closedContent.setGravity(Gravity.CENTER);
@@ -1483,18 +1490,19 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     @Override
     public void onPlayerChanged(MediaMetadata m, PlaybackState s, Bundle e) {
         cardsChanged();
-        String app = NowPlayingSettings.LiveApps.of(player.activePackage());
-        if (app != null && !app.equals(cardApp)) {   // another app's card: its own layout
-            cardApp = app;
-            applyAppLayout();
-        }
         metadata = m;
         state = s;
         extras = e;
-        String songTitle = m == null ? null : m.getString(MediaMetadata.METADATA_KEY_TITLE);
+        String songTitle = Player.title(m);
         int st = s == null ? PlaybackState.STATE_NONE : s.getState();
         boolean show = !TextUtils.isEmpty(songTitle) && st != PlaybackState.STATE_NONE
                 && st != PlaybackState.STATE_STOPPED && st != PlaybackState.STATE_ERROR;
+        RadioStation station = show ? RadioStation.of(player.connectedPackage(), songTitle, m) : null;
+        radio = station != null;
+        if (radio && !bare && (closed || car || !hasSong)) {   // comes in small, instead of shrinking right away
+            bare = true;
+            applySize();
+        }
         hasSong = show;
         carChanged();   // shows or hides the card too
         if (!show) {
@@ -1511,6 +1519,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             songTitle = realTitle;
             songArtist = realArtist;
         }
+        if (radio) {
+            songTitle = station.name;
+            songArtist = station.band;
+        }
         boolean hasArtist = !TextUtils.isEmpty(songArtist);
         lyricsTitle = songTitle;
         lyricsArtist = songArtist;
@@ -1524,7 +1536,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         visible(artist, hasArtist ? VISIBLE : GONE);
         visible(thirdArtist, hasArtist ? VISIBLE : GONE);
 
-        duration = Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
+        duration = radio ? 0 : Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
+        visible(progress, radio ? INVISIBLE : VISIBLE);   // nothing to seek in
         progress.setEnabled(duration > 0 && Player.can(s, PlaybackState.ACTION_SEEK_TO));
         text(total, duration > 0 ? time(duration) : "");
 
@@ -1543,7 +1556,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         updateTime();
         showLyrics();
         main.removeCallbacks(tick);
-        if (playing) main.postDelayed(tick, TICK_MS);
+        if (playing && !radio) main.postDelayed(tick, TICK_MS);
+        if (!morphing && !closed && !car && isThird() != shownThird) applySize();   // never one size with the other's contents
     }
 
     /** Sets [t] only if it differs (setting the same text again lays the card out again). */
@@ -1557,10 +1571,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private void updateTime() {
         if (metadata == null) return;
-        long pos = Player.position(state);
+        long pos = radio ? 0 : Player.position(state);
         if (duration > 0) pos = Math.min(pos, duration);
         progress.set(pos, duration, Player.isPlaying(state));
-        if (!progress.isDragging()) text(elapsed, time(pos));
+        if (!progress.isDragging()) text(elapsed, radio ? "" : time(pos));
     }
 
     private void showAppIcon() {
@@ -1654,13 +1668,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private void applyActionLooks(boolean animate) {
         like.setOn(liked, animate);
-        like.setContentDescription(liked ? "Liked. Tap to unlike" : "Like");
+        like.setContentDescription(t(liked ? "Liked. Tap to unlike" : "Like"));
         shuffle.setOn(shuffleOn, animate);
-        shuffle.setContentDescription(shuffleOn ? "Shuffle on" : "Shuffle off");
+        shuffle.setContentDescription(t(shuffleOn ? "Shuffle on" : "Shuffle off"));
         repeat.setKind(repeatMode == REPEAT_ONE ? Icon.REPEAT_ONE : Icon.REPEAT);
         repeat.setOn(repeatMode != REPEAT_OFF, animate);
-        repeat.setContentDescription(repeatMode == REPEAT_ONE ? "Repeat one" : repeatMode == REPEAT_ALL ? "Repeat all"
-                : "Repeat off");
+        repeat.setContentDescription(t(repeatMode == REPEAT_ONE ? "Repeat one" : repeatMode == REPEAT_ALL ? "Repeat all"
+                : "Repeat off"));
     }
 
     private void toggleLike() {
@@ -1755,13 +1769,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         // No picture: no drawable at all (an empty bitmap drawable only made Android warn).
         art.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
         cover.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
-        if (headerCover != null) headerCover.setImageDrawable(bitmap == null ? new Icon(Icon.NOTE, TEXT_DIM)
+        if (headerCover != null) headerCover.setImageDrawable(bitmap == null ? new Icon(radio ? Icon.RADIO : Icon.NOTE, TEXT_DIM)
                 : new BitmapDrawable(getResources(), bitmap));
-        if (closedCover != null) closedCover.setImageDrawable(bitmap == null ? new Icon(Icon.NOTE, TEXT_DIM)
+        if (closedCover != null) closedCover.setImageDrawable(bitmap == null ? new Icon(radio ? Icon.RADIO : Icon.NOTE, TEXT_DIM)
                 : new BitmapDrawable(getResources(), bitmap));
         coverGhost.setImageDrawable(bitmap == null ? null : new BitmapDrawable(getResources(), bitmap));
-        if (bitmap == null) {   // no picture: a note on a soft tile
-            thirdArt.setImageDrawable(new Icon(Icon.NOTE, TEXT_DIM));
+        if (bitmap == null) {   // no picture: a note (or a radio) on a soft tile
+            thirdArt.setImageDrawable(new Icon(radio ? Icon.RADIO : Icon.NOTE, TEXT_DIM));
             thirdArt.setBackgroundColor(0x26FFFFFF);
             int p = dp(13);
             thirdArt.setPadding(p, p, p, p);
@@ -1879,12 +1893,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return "cover";
     }
 
-    /** Applies the cover layout and hides the unused layout button. */
-    private void applyAppLayout() {
-        setCoverLayout(true);
-        showLayoutButton();
-    }
-
     /** Layout toggle removed: keep cover layout. */
     private void nextLayout() {
         setCoverLayout(true);
@@ -1973,8 +1981,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     /**
-     * The Live cards there are, in the order of the settings: the package of each app with a song (playing or paused)
-     * whose card is on, and Car info's key.
+     * The Live cards there are, in the order of the settings: the package of each app with a song (playing or paused),
+     * and Car info's key.
      */
     private List<String> pages() {
         List<String> pages = new ArrayList<>(player.songApps());
@@ -1983,8 +1991,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (carOn() && !splitOn()) pages.add(CarInfo.KEY);   // shown with the music, not swiped to
         List<String> order = NowPlayingSettings.LiveApps.order(preferences);
         pages.sort(java.util.Comparator.comparingInt(page -> {
-            int at = order.indexOf(CarInfo.KEY.equals(page) ? page : NowPlayingSettings.LiveApps.of(page));
-            return at < 0 ? order.size() : at;   // another music app: last
+            return order.indexOf(CarInfo.KEY.equals(page) ? page : NowPlayingSettings.LiveApps.MUSIC);
         }));
         return pages;
     }
@@ -2011,9 +2018,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (onCar) {
             closedBattery.setText(battery >= 0 ? battery + "%" : "–");
             closedFuel.setText(fuel >= 0 ? fuel + "%" : "–");
-            closedContent.setContentDescription("Open Car info: battery " + (battery >= 0 ? battery + "%" : "unknown")
-                    + ", fuel " + (fuel >= 0 ? fuel + "%" : "unknown"));
-        } else closedContent.setContentDescription("Open the music card");
+            closedContent.setContentDescription(t("Open Car info: battery {0}, fuel {1}",
+                    battery >= 0 ? battery + "%" : t("unknown"), fuel >= 0 ? fuel + "%" : t("unknown")));
+        } else closedContent.setContentDescription(t("Open the music card"));
         // On the bar's colour: dark by day, light at night.
         int ink = closedColor == 0xFFE3E3E3 ? 0xFF1F1F1F : Color.WHITE;
         closedBattery.setTextColor(ink);
@@ -2048,13 +2055,14 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private void showLyrics() {
         ownLyrics = null;
-        if (!lyricsWanted()) {
+        if (radio || !lyricsWanted()) {
             lyricsKnown(false);
             lyricsId = null;
             setLyricsShown(false);
             return;
         }
-        String source = NowPlayingSettings.Lyrics.source(preferences);
+        // The choice is only there for a patched YouTube Music (Settings hides it else).
+        String source = player.activePatched() ? NowPlayingSettings.Lyrics.source(preferences) : NowPlayingSettings.Lyrics.BOTH;
         String[] lines = null;
         long[] times = null;
         boolean synced = false;
@@ -2102,7 +2110,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     private boolean isYouTubeMusic() {
         String pkg = player.connectedPackage();
-        return NowPlayingSettings.LiveApps.YOUTUBE_MUSIC.equals(MusicApps.of(pkg));
+        return MusicApps.YOUTUBE_MUSIC.equals(MusicApps.of(pkg));
     }
 
     /** The small card's lyric: the line being sung (timed lyrics only), else nothing. */
@@ -2174,7 +2182,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void showLyricsButton() {
         if (lyricsButton == null) return;
         lyricsButton.setAlpha(lyricsHidden ? 0.45f : 1f);   // dimmed: lyrics off
-        lyricsButton.setContentDescription(lyricsHidden ? "Show lyrics" : "Hide lyrics");
+        lyricsButton.setContentDescription(t(lyricsHidden ? "Show lyrics" : "Hide lyrics"));
     }
 
     /**
@@ -2576,7 +2584,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         int musicAt = order.size();
         for (int i = 0; i < order.size(); i++) {
             String id = order.get(i);
-            if (!CarInfo.KEY.equals(id) && NowPlayingSettings.LiveApps.on(preferences, id)) {
+            if (!CarInfo.KEY.equals(id) && NowPlayingSettings.LiveApps.musicOn(preferences)) {
                 musicAt = Math.min(musicAt, i);
             }
         }
@@ -3649,7 +3657,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         thirdLyric.setMinLines(on ? 1 : 2);
         thirdLyric.setMaxLines(on ? 1 : 2);
         thirdLyric.setEllipsize(on ? TextUtils.TruncateAt.MARQUEE : TextUtils.TruncateAt.END);
-        thirdLyric.setMarqueeRepeatLimit(-1);
+        thirdLyric.setMarqueeRepeatLimit(SCROLLS);
         thirdLyric.setSelected(on);   // it moves while selected
         minExpandedW = -1;
         portraitThirdH = 0;
@@ -4340,10 +4348,20 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
     }
 
-    /** By size, for a car whose own split screen isn't Android's. Larger than the screen: it is turning, not split. */
+    /**
+     * By size, for a car whose own split screen isn't Android's. Larger than the screen: it is turning, not split.
+     * BYD Destroyer Launcher's split screen (1.0.7) gives each app a screen of its own, just as large as its part, so the
+     * size that counts is always the car's own screen's.
+     */
     private boolean partOfScreen(int w, int h) {
         android.view.Display display = getDisplay();
         if (display == null || w <= 0 || h <= 0) return false;
+        if (display.getDisplayId() != android.view.Display.DEFAULT_DISPLAY) {
+            android.hardware.display.DisplayManager displays =
+                    getContext().getSystemService(android.hardware.display.DisplayManager.class);
+            android.view.Display car = displays == null ? null : displays.getDisplay(android.view.Display.DEFAULT_DISPLAY);
+            if (car != null) display = car;
+        }
         android.graphics.Point screen = new android.graphics.Point();
         display.getRealSize(screen);
         return w <= screen.x && h <= screen.y
@@ -4388,7 +4406,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             return false;
         }
         long time = SystemClock.uptimeMillis();
-        long wait = now ? 0 : want > is ? FIT_SHRINK_MS : FIT_GROW_MS;
+        // Split screen comes at once and stays: no waiting with an open card over a narrow map.
+        long wait = now || split ? 0 : want > is ? FIT_SHRINK_MS : FIT_GROW_MS;
         if (want != pendingFit) {
             pendingFit = want;
             pendingSince = time;
@@ -4511,11 +4530,50 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** Maps' map centre stays clear of the open card (Settings → Now playing card → Map centre). */
     private final ViewTreeObserver.OnPreDrawListener followCentre = () -> {
+        look(false);
+        return true;
+    };
+
+    /**
+     * How often the card looks where it and Maps' panels are while nothing of it moves: it asked on every drawn frame (Faster
+     * Maps; owner, 2026-12-30). While it moves, is moved, or holds Maps' trip card up, still on every frame.
+     */
+    private static final long LOOK_MS = 100;
+    private final Runnable lookLater = () -> look(true);
+    private long centreAt;
+    private boolean lookingLater, lookedClosed;
+    private float lookedX, lookedY;
+    private int lookedW, lookedH, lookedShown;
+
+    private void look(boolean now) {
+        long time = SystemClock.uptimeMillis(), wait = centreAt + LOOK_MS - time;
+        if (!now && wait > 0 && still()) {
+            if (!lookingLater) {   // the last change is seen too, even if nothing draws any more
+                lookingLater = true;
+                main.postDelayed(lookLater, wait);
+            }
+            return;
+        }
+        main.removeCallbacks(lookLater);
+        lookingLater = false;
+        centreAt = time;
         positionBar();
         trackCentre();
         liftMaps();
-        return true;
-    };
+        lookedX = getTranslationX();
+        lookedY = getTranslationY();
+        lookedW = getWidth();
+        lookedH = getHeight();
+        lookedClosed = closed;
+        lookedShown = getVisibility();
+    }
+
+    /** Nothing of the card moves, and it is as it was at the last look. */
+    private boolean still() {
+        return !morphing && !dragging && Float.isNaN(pullBase) && !closedMoving() && !liftSpring.running() && liftNow == 0
+                && lookedX == getTranslationX() && lookedY == getTranslationY() && lookedW == getWidth()
+                && lookedH == getHeight() && lookedClosed == closed && lookedShown == getVisibility();
+    }
 
     // The bar beside the open card, on its side facing the map. Pulled toward the screen's edge, the card follows
     // (part of the way) and closes to its bar there once pulled far enough or flung.
@@ -4655,6 +4713,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     @Override
     protected void onDetachedFromWindow() {
         getViewTreeObserver().removeOnPreDrawListener(followCentre);
+        main.removeCallbacks(lookLater);
+        lookingLater = false;
         MapCentre.clear(this);
         if (carInfo != null) carInfo.setActive(false);
         player.removeListener(this);
@@ -4714,11 +4774,17 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
     }
 
+    /**
+     * How often a line that is too long scrolls by, then it rests until its text changes: scrolling for as long as the song
+     * played drew the card anew on every frame (Faster Maps; owner, 2026-12-30).
+     */
+    private static final int SCROLLS = 3;
+
     /** A line that scrolls sideways when it is too long (song titles and artists), instead of ending in "…". */
     private TextView scrolling(Context context, int sp, int color, boolean bold) {
         TextView t = text(context, sp, color, bold);
         t.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-        t.setMarqueeRepeatLimit(-1);
+        t.setMarqueeRepeatLimit(SCROLLS);
         t.setHorizontalFadingEdgeEnabled(true);
         t.setFadingEdgeLength(dp(16));
         t.setSelected(true);   // marquee runs while selected
@@ -4806,7 +4872,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     private ImageView closeButton(Context context) {
-        ImageView b = iconButton(context, new Icon(Icon.CLOSE, TEXT), "Close the music card");
+        ImageView b = iconButton(context, new Icon(Icon.CLOSE, TEXT), t("Close the music card"));
         b.setPadding(dp(12), dp(12), dp(12), dp(12));
         b.setOnClickListener(v -> {
             // With Car info shown too, only the music card goes: the car card takes all the room.

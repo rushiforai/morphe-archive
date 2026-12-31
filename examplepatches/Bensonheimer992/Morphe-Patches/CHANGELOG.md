@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.4.2...v1.5.0) (2026-12-31)
+
+### ✨ New Features
+
+* School Planner 9.1.0 – automatische WebDAV-Synchronisierung mit Sender und schreibgeschützten Empfängern ([920a8dd](https://github.com/Bensonheimer992/Morphe-Patches/commit/920a8dd7b2817bbab830500adb690ac3de0dbb9c))
+
 ## [1.4.2](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.4.1...v1.4.2) (2026-12-19)
 
 ### 🐛 Bug Fixes

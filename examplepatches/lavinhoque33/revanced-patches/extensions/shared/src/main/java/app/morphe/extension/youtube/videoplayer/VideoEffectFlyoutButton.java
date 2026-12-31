@@ -20,6 +20,7 @@ import android.net.Uri;
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.patches.VideoEffectDialog;
+import app.morphe.extension.shared.patches.VideoEffectsPatch;
 import app.morphe.extension.shared.ui.SheetBottomDialog;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.Logger;
@@ -29,7 +30,9 @@ import app.morphe.extension.youtube.patches.shorts.ShortsPatch;
 import app.morphe.extension.youtube.patches.utils.FlyoutUtils;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.PipDismissHelper;
+import app.morphe.extension.youtube.shared.PlayerType;
 import app.morphe.extension.youtube.shared.RootView;
+import app.morphe.extension.youtube.shared.ShortsPlayerState;
 import app.morphe.extension.youtube.shared.VideoInformation;
 import app.morphe.extension.youtube.utils.VideoUtils;
 
@@ -40,6 +43,23 @@ import app.morphe.extension.youtube.utils.VideoUtils;
 public class VideoEffectFlyoutButton {
 
     private static final int DIALOG_ANIMATION_DURATION = ResourceUtils.getInteger("fade_duration_fast");
+
+    static {
+        // A swipe can finish without a close-button callback. NONE also occurs during Shorts playback.
+        PlayerType.getOnChange().addObserver(type -> {
+            if (type == PlayerType.NONE && ShortsPlayerState.getCurrent().isClosed()) {
+                VideoEffectsPatch.endPlayback();
+            } else if (type.isMaximizedOrFullscreen()) {
+                VideoEffectsPatch.onPlayerOpened();
+            }
+            return kotlin.Unit.INSTANCE;
+        });
+        ShortsPlayerState.getOnChange().addObserver(state -> {
+            if (state.isClosed()) VideoEffectsPatch.endPlayback();
+            else VideoEffectsPatch.onPlayerOpened();
+            return kotlin.Unit.INSTANCE;
+        });
+    }
 
     /**
      * Adds a menu item to the player settings flyout menu.
@@ -66,6 +86,7 @@ public class VideoEffectFlyoutButton {
                     context,
                     BaseThemeUtils.getDialogBackgroundColor(),
                     DIALOG_ANIMATION_DURATION,
+                    name -> VideoEffectsPatch.selectFromPlayer(playerId(RootView.isShortsActive()), name),
                     VideoEffectFlyoutButton::reloadVideo
             );
             PipDismissHelper.dismissOnPip(dialog);
@@ -73,6 +94,10 @@ public class VideoEffectFlyoutButton {
         } catch (Exception ex) {
             Logger.printException(() -> "showDialog failure", ex);
         }
+    }
+
+    private static String playerId(boolean shorts) {
+        return shorts ? VideoInformation.getVideoId() : VideoInformation.getStartingOrPlayingVideoId();
     }
 
     /**
@@ -92,7 +117,7 @@ public class VideoEffectFlyoutButton {
         Activity activity = Utils.getActivity();
         // A Short opened in the regular player must stay in that player.
         boolean shorts = RootView.isShortsActive();
-        String videoId = shorts ? VideoInformation.getVideoId() : VideoInformation.getStartingOrPlayingVideoId();
+        String videoId = playerId(shorts);
         if (activity == null || videoId.isEmpty()) {
             Utils.showToastShort(str("revanced_dismiss_player_not_available_toast"));
             return;
@@ -104,20 +129,24 @@ public class VideoEffectFlyoutButton {
         if (dialog != null) {
             dialog.dismissWithoutAnimation();
         }
-        if (shorts) {
-            // Close the reel itself so opening the same Short creates a renderer with the new effect.
-            activity.onBackPressed();
-        } else {
-            VideoUtils.dismissPlayer();
-        }
-
         String packageName = activity.getPackageName();
-        Utils.runOnMainThreadDelayed(() -> {
-            if (shorts) {
-                ShortsPatch.keepEffectsReloadInShorts(videoId);
-            }
+        var reload = VideoEffectsPatch.beginPlayerReload(videoId, () -> {
+            if (shorts) ShortsPatch.keepEffectsReloadInShorts(videoId);
             VideoUtils.launchView(destination.toString(), packageName);
-        }, 500);
+        });
+        try {
+            if (shorts) {
+                // Close the reel itself so opening the same Short creates a renderer with the new effect.
+                activity.onBackPressed();
+            } else {
+                VideoUtils.dismissPlayer();
+            }
+
+            Utils.runOnMainThreadDelayed(reload, 500);
+        } catch (RuntimeException ex) {
+            reload.cancel();
+            throw ex;
+        }
     }
 
     static Uri reloadUri(String videoId, String playlistId, long positionSeconds, boolean shorts) {

@@ -16,7 +16,7 @@ public final class Accent {
 
     /** Name, colour. */
     public static final String[][] PRESETS = {
-        {"Chess.com green", "#81B64C"},
+        {"Default", "#81B64C"},
         {"Ocean", "#3D9BE9"},
         {"Royal purple", "#9B6BDF"},
         {"Sunset", "#F2994A"},

@@ -93,6 +93,19 @@ What was learned along the way, from [kube.io](https://kube.io) and from Aave's 
 - Skia samples a displacement map nearest-neighbour, so the surfaces' maps are drawn at screen pixels.
 - Words bent over their unbent selves look doubled, so the original words hide under the bent ones.
 
+### The slider
+
+`slider-glass.js` gives a slider's pill (Customize captions) the same press. While it is used, the browser's own thumb and
+bar are hidden and `.sg` stands in: the bar with a hole under the pill, the pill, and on Full and Light a canvas that draws
+the bar bent through Morphe's shader (`lens` in `morpheglass.js` bends along the round edge). The pill swells, follows the
+finger between the slider's steps, stretches with speed, and the bar glows beside it (`.sgbar > u`, a window 110 px wide whose
+mask fades), in and out with `--p`. Let go, it glides to the value and the browser's own slider is back. That one can only be
+painted, so its pill is a picture of the same glass (`knobPicture`, `--g-knob-pic`), drawn once per glass level, theme and
+density when Customize captions opens. Flat glass has the moves and glow with the painted pill; reduced motion has the picture
+and no moves.
+A touch waits first (`knobWait`): 100 ms, a sideways move or letting go mean it. Until then the pill stands still and the new
+value is not passed on, as the browser moves it at the first touch; a scroll of the pop-up (`pointercancel`) puts it back, in every design (`knobDown`). Check: `checks/59.js`.
+
 ## Device levels
 
 How much glass a phone draws depends on what it can keep up with. Detection picks a starting level. A frame watch

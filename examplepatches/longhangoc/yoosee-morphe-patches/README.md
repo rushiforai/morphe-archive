@@ -60,7 +60,7 @@ Remove both third-party ad networks (AdMob, AppLovin, Pangle, TopOn, Bigo) and Y
   - <strong>Remove Yoosee watermark:</strong> returns an empty watermark filter in <code>WaterMarkConfig</code> so camera snapshots and recordings stay clean.
   - <strong>Keep screen awake:</strong> applies <code>FLAG_KEEP_SCREEN_ON</code> automatically on live monitor and playback screens.
   - <strong>Allow screenshots everywhere:</strong> clears <code>FLAG_SECURE</code> across activities via <code>ActivityLifecycleCallbacks</code>.
-  - <strong>Hardware Video Decoding &amp; QPlayer:</strong> direct switches in Mod Settings synced with Yoosee's internal player config (<code>DebugKeyValueKit</code>) for smoother playback and lower CPU/heat.
+  - <strong>Hardware Video Decoding &amp; QPlayer:</strong> Hardware Decode hooks <code>DebugApiImpl.getEncodeDecodeOption()</code> (read by <code>LivePlayer</code> &amp; <code>SDPlaybackPlayer</code>) for smoother playback and lower CPU/heat; QPlayer syncs with <code>DebugKeyValueKit</code>.
 </details>
 
 ### Privacy &amp; Performance
@@ -80,7 +80,6 @@ Reduce startup delay, RAM usage, battery drain, and unnecessary analytics upload
 
   - Removes 5 third-party ad/telemetry auto-init entries from <code>AndroidManifest.xml</code> (<code>AppLovinInitProvider</code>, <code>VungleProvider</code>, <code>BigoAdsProvider</code>, <code>FlyProvider</code>, and Unity <code>AdsSdkInitializer</code>) that normally run before <code>Application.onCreate()</code>.
   - Removes the forced <code>500ms</code> splash screen hold in <code>LogoActivityVM</code>.
-  - Skips eager WebView pre-initialization (<code>WebViewInitiatorKits</code>) on cold start (WebView still loads lazily when needed), saving ~40–60MB RAM.
   - Skips <code>GwAdSdk.init(Context, GwAdConfig)</code> when ad blocking and fast startup are enabled.
 </details>
 
@@ -95,7 +94,7 @@ Reduce startup delay, RAM usage, battery drain, and unnecessary analytics upload
 <details>
   <summary><code>Yoosee Mod Settings</code></summary>
 
-  Required base patch that initializes <code>SharedPreferences("morphe_yoosee_mod")</code> in <code>YooseeApplication.onCreate()</code>, adds a native-styled <strong>Yoosee Mod Settings</strong> row (with current mod version <code>v1.4.0</code>) right above <em>About</em> in <code>SettingFrag</code> (plus a fallback long-press shortcut on the Settings gear icon), and automatically translates Yoosee's internal Chinese <strong>Debug</strong> screen (<code>ComposeDebugActivity</code> &amp; legacy <code>DebugActivity</code>) into <strong>Vietnamese &amp; English</strong> following the app locale.
+  Required base patch that initializes <code>SharedPreferences("morphe_yoosee_mod")</code> in <code>YooseeApplication.onCreate()</code>, adds a native-styled <strong>Yoosee Mod Settings</strong> row (with current mod version <code>v1.4.1</code>) right above <em>About</em> in <code>SettingFrag</code> (plus a fallback long-press shortcut on the Settings gear icon), and automatically translates Yoosee's internal Chinese <strong>Debug</strong> screen (<code>ComposeDebugActivity</code>, its <code>CommonDialogX</code> Restart/Relogin dialogs, and legacy <code>DebugActivity</code>) into <strong>Vietnamese &amp; English</strong> following the app locale.
 
   All <strong>20 toggles</strong> inside the dialog (saved instantly on switch):
 
@@ -113,10 +112,10 @@ Reduce startup delay, RAM usage, battery drain, and unnecessary analytics upload
   - <strong>Camera &amp; Player</strong>
     - Remove Yoosee watermark — default: <code>ON</code>
     - Keep screen awake while viewing — default: <code>ON</code>
-    - Hardware video decoding (<code>enable_hw_decoder</code>) — synced with Yoosee player config
+    - Hardware video decoding (<code>DebugApiImpl.getEncodeDecodeOption()</code>) — defaults to device behavior (ON on 64-bit, OFF on 32-bit-only)
     - Use QPlayer engine (<code>enable_q_player</code>) — synced with Yoosee player config
   - <strong>Privacy &amp; System</strong>
-    - Fast start (skip 500ms splash, eager WebView pre-init &amp; ad SDKs) — default: <code>ON</code>
+    - Fast start (skip 500ms splash hold &amp; ad SDK init on launch) — default: <code>ON</code>
     - Disable in-app updates — default: <code>ON</code>
     - Allow screenshots everywhere (clear <code>FLAG_SECURE</code>) — default: <code>ON</code>
     - Block ad telemetry uploads — default: <code>ON</code>
@@ -136,14 +135,14 @@ Reduce startup delay, RAM usage, battery drain, and unnecessary analytics upload
   - Bypasses <code>GoogleSignatureVerifier</code> and checks MicroG-RE availability in <code>GooglePlayServicesUtilLight</code>.
   - Hooks both Google Sign-In entry points (<code>com.jwkj.account.compose.thirdlogin.GoogleLoginStrategy</code> and <code>com.jwkj.impl_third.strategy.GoogleLoginStrategy</code>) to show a localized prompt with a direct link to download <a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Morphe MicroG-RE</a> if it is not installed.
   - Configurable <strong>Package name</strong> option (default: <code>app.morphe.com.yoosee</code> to install alongside the official app).
-  - Rewrites GMS/C2DM permissions, actions, authorities, and <code>content://</code> URIs to the <code>app.morphe</code> vendor prefix.
+  - Rewrites GMS/C2DM permissions (including <code>com.yoosee.push.permission.MESSAGE</code>), actions, authorities, and <code>content://</code> URIs to avoid duplicate permission conflicts when installed alongside the official app.
 </details>
 
 ## Supported Version
 
 | App | Package | Target Version | Latest Mod Version |
 | --- | --- | --- | --- |
-| Yoosee | <code>com.yoosee</code> | <code>6.48.1</code> | <code>v1.4.0</code> |
+| Yoosee | <code>com.yoosee</code> | <code>6.48.1</code> | <code>v1.4.1</code> |
 
 ## Install
 

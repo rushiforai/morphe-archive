@@ -4903,7 +4903,7 @@ public final class Haiagaru {
         Switch videoViewer = VideoPlaybackDestination.supported(activity) ? null : addSwitch(layout, activity,
                 text("動画を専用ビューアで開く（オフなら従来の動作）", "Open videos in dedicated viewer (off: original behavior)"),
                 SettingsProfiles.rowValue(preferences, "videoViewerEnabled", true));
-        if (VideoPlaybackDestination.supported(activity)) VideoPlaybackDestination.addSettings(layout, activity);
+
         Switch externalVideoCache=addSwitch(layout,activity,"外部プレイヤー用にimgpile動画を一時取得",SettingsProfiles.rowValue(preferences, ExternalVideoCache.KEY, true));
         live.toggle(externalVideoCache,ExternalVideoCache.KEY);
         TextView externalVideoHelp=new TextView(activity);externalVideoHelp.setText("専用ビューアを使わないとき、動画を取得してから端末の動画アプリへ渡します。最大128MB・60秒。一時ファイルは次回取得時に24時間経過分を整理します。");layout.addView(externalVideoHelp);
@@ -5102,6 +5102,14 @@ public final class Haiagaru {
         });
         Spinner fetchX=addSpinner(x,activity,"Xカードの自動取得",new String[]{"取得する","取得しない","Wi-Fi時のみ自動で取得"},MobileMediaPolicy.configured(MobileMediaPolicy.X));
         new LiveSettings(preferences,()->{}).choice(fetchX,MobileMediaPolicy.X);
+        Switch xMediaFallback = addSwitch(x, activity,
+                text("X画像・動画の代替取得（FxTwitter）", "Fallback for X images and videos (FxTwitter)"),
+                SettingsProfiles.rowValue(preferences, XPostMetadata.MEDIA_FALLBACK, true));
+        live.toggle(xMediaFallback, XPostMetadata.MEDIA_FALLBACK);
+        TextView xMediaFallbackNote = new TextView(activity);
+        xMediaFallbackNote.setText(text("X公式の画像・動画情報の取得に失敗した場合のみ、公開投稿IDをFxTwitterに送信します。画像と動画はXの配信サーバーから取得します。",
+                "Only when official X media metadata retrieval fails, the public post ID is sent to FxTwitter. Images and videos are loaded from X’s media servers."));
+        xMediaFallbackNote.setTextSize(13); x.addView(xMediaFallbackNote);
         Switch xPostPreview = addSwitch(x, activity,
                 text("X／Twitterの投稿内容をレス内に表示（追加通信あり）", "Show X/Twitter post text in responses (network access)"),
                 SettingsProfiles.rowValue(preferences, "xPostPreviewEnabled", false));

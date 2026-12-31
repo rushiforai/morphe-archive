@@ -28,3 +28,14 @@ class TickTickGmsCoreTests(unittest.TestCase):
         self.assertIn("TICKTICK_SIGNATURE", src)
         self.assertIn("SPOOFED_PACKAGE_SIGNATURE", src)
         self.assertNotIn('put("com.google", GMS_CORE_VENDOR)', src)
+        self.assertIn("applyGmsCoreCredentialManagerRouting", src)
+        self.assertIn("GOOGLE_ID_TOKEN_CREDENTIAL_TYPE", src)
+
+    def test_shared_gmscore_credential_manager_helpers_exist(self):
+        src = (ROOT / "patches/src/main/kotlin/app/badfella/patches/util/GmsCoreCredentialManager.kt").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("CredentialProviderFactory", src)
+        self.assertIn("Landroid/credentials/CredentialManager;", src)
+        self.assertIn("isAvailableOnDevice", src)
+        self.assertIn("compatPlayServicesCredentialResponses", src)

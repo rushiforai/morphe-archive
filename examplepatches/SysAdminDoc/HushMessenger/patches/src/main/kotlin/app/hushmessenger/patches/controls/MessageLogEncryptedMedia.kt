@@ -6,6 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -34,6 +35,11 @@ internal const val ENCRYPTED_IMAGE_DATA = "Lcom/facebook/messaging/model/attachm
 internal const val ENCRYPTED_MEDIA_NOTE = "$SETTINGS->encryptedMediaAttachment(Ljava/lang/Object;)V"
 internal const val ENCRYPTED_MEDIA_DECISION = "$SETTINGS->encryptedMediaAddress(I)I"
 internal const val ENCRYPTED_MEDIA_PICTURE = "$SETTINGS->encryptedMediaImage(Ljava/lang/Object;)Ljava/lang/Object;"
+/**
+ * #239: the translator, the account-holding object it is, and the push it was handed, at its entry. A voice clip's push
+ * names its message by the crypto layer's key and nothing else, so the extension asks the media prefetcher with that key.
+ */
+internal const val ENCRYPTED_NOTIFICATION = "$SETTINGS->encryptedNotification(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
 private val ENCRYPTED_STATIC_INVOKES = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 
 /**
@@ -183,11 +189,13 @@ internal fun MutableMethod.validateMessageLogMedia() {
  * leaves as it would have, where the block would throw; a picture's own answer goes into the block as before. At the
  * block's end the extension takes the ImageData, and for an answer it changed it keeps the address and hands back
  * null, so the attachment leaves with no picture, as it would have. The calls are range calls, which take any register.
+ * The push itself goes to the extension at the entry, with the translator and the participant (#239).
  */
 internal fun MutableMethod.injectMessageLogMedia() {
     validateMessageLogMedia()
     if (messageLogMediaRouted()) return
     val site = encryptedMediaSite()!!
+    val entry = takesTheNotification()
     val held = "v${site.register}"
     val landing = getInstruction(site.landing)
     // The later inserts first, so the earlier indexes still point where they did.
@@ -215,4 +223,14 @@ internal fun MutableMethod.injectMessageLogMedia() {
     )
     addInstructionsWithLabels(site.decision, decision.joinToString("\n"), ExternalLabel("encrypted_media_past", landing))
     addInstructions(site.check, "invoke-static/range {v${site.attachment} .. v${site.attachment}}, $ENCRYPTED_MEDIA_NOTE")
+    // #239: last, at the entry, where `this` and both parameters are still in their own registers.
+    if (entry) addInstructions(0, "invoke-static/range {p0 .. p2}, $ENCRYPTED_NOTIFICATION")
 }
+
+/**
+ * Whether the push can go to the extension at the entry: an instance method of two object parameters, the participant
+ * and the push, whose first instruction nothing jumps back onto.
+ */
+private fun MutableMethod.takesTheNotification(): Boolean =
+    !AccessFlags.STATIC.isSet(accessFlags) && parameterTypes.size == 2 &&
+        parameterTypes.all { it.toString().startsWith("L") } && 0 !in jumpTargets()

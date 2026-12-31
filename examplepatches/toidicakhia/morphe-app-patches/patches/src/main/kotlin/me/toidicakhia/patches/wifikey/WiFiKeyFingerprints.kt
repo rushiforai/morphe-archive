@@ -557,3 +557,89 @@ val WiFiKeyLocalPasswordSaveFingerprint = Fingerprint(
         } == true
     },
 )
+
+/**
+ * MainActivityICS.onResume tail calls AppUpdateManager.c() (getAppUpdateInfo)
+ * unconditionally on every resume, outside the CheckUpdateConfig.open gate.
+ */
+val WiFiKeyMainActivityOnResumeFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/launcher/ui/MainActivityICS;",
+    name = "onResume",
+    parameters = emptyList(),
+    returnType = "V",
+)
+
+/**
+ * MainActivityICS.I(Z) is the "check update now" entry point used by the
+ * Latest Version row and the timer path. Skipping it leaves the Play Core
+ * update check completely idle.
+ */
+val WiFiKeyMainActivityUpdateCheckFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/launcher/ui/MainActivityICS;",
+    name = "I",
+    parameters = listOf("Z"),
+    returnType = "V",
+)
+
+val WiFiKeyMainActivityOnCreateFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/launcher/ui/MainActivityICS;",
+    name = "onCreate",
+    parameters = listOf("Landroid/os/Bundle;"),
+    returnType = "V",
+)
+
+/**
+ * Play Core AppUpdateManager implementation zzg.d(Listener) registers
+ * the install-state listener; registering it immediately triggers an
+ * update-info request in the Play Core library. Returning early keeps
+ * the listener unregistered.
+ */
+val WiFiKeyPlayCoreListenerRegisterFingerprint = Fingerprint(
+    definingClass = "Lcom/google/android/play/core/appupdate/zzg;",
+    name = "d",
+    parameters = listOf("Lcom/lantern/launcher/ui/j;"),
+    returnType = "V",
+)
+
+/**
+ * DaemonPConf.isPersistent() gates the foreground PERSISTENT_SERVICE start in
+ * MsgService.onCreate that creates the separate :persistent process and
+ * hosts PersistentService.
+ */
+val WiFiKeyDaemonPersistentConfFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/core/config/DaemonPConf;",
+    name = "isPersistent",
+    parameters = emptyList(),
+    returnType = "Z",
+)
+
+/**
+ * ContentJobSchedulerHelper.b(WifiApp) and a(ContextWrapper, int) register
+ * the persisted content-observer jobs (media/contacts/blocked-number URIs)
+ * that wake the app in the background.
+ */
+val WiFiKeyContentJobSchedulerFingerprint = Fingerprint(
+    definingClass = "Lcom/wifi/newdam/jobscheduler/ContentJobSchedulerHelper;",
+    name = "b",
+    parameters = listOf("Lcom/lantern/launcher/WifiApp;"),
+    returnType = "V",
+)
+
+val WiFiKeyContentJobScheduleFingerprint = Fingerprint(
+    definingClass = "Lcom/wifi/newdam/jobscheduler/ContentJobSchedulerHelper;",
+    name = "a",
+    parameters = listOf("Landroid/content/ContextWrapper;", "I"),
+    returnType = "V",
+)
+
+/**
+ * FairBid.start(Context) starts the FairBid/Fyber mediation SDK, which in
+ * turn initializes the bundled AppLovin, Google Ads, Pangle, Meta, InMobi,
+ * Mintegral and Vungle adapters and creates their preference files.
+ */
+val WiFiKeyFairBidStartFingerprint = Fingerprint(
+    definingClass = "Lcom/fyber/FairBid;",
+    name = "start",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+)

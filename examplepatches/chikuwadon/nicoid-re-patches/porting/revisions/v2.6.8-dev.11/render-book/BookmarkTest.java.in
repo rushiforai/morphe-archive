@@ -1,0 +1,41 @@
+package e.e.a;
+import static org.junit.Assert.*;import android.app.*;import android.content.*;import android.graphics.*;import android.os.*;import android.view.*;import android.widget.*;import com.sauzask.nicoid.NicoidVideoFragment;import java.io.*;import java.util.*;import java.util.function.*;import org.junit.*;import org.junit.runner.RunWith;import org.robolectric.*;import org.robolectric.annotation.*;import org.robolectric.shadows.ShadowAlertDialog;
+@RunWith(RobolectricTestRunner.class) @Config(sdk=34,manifest=Config.NONE,qualifiers="ja-rJP-w400dp-h768dp-mdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class BookmarkTest{
+ Activity a; @Before public void before(){a=Robolectric.buildActivity(Activity.class).setup().get();a.setTheme(android.R.style.Theme_Material);UiDialogs.popupGlass=false;ThemeChoice.dark=true;BookmarkHost.lang=0;BookmarkHost.seeks=BookmarkHost.opens=0;BookmarkHost.now=42000;android.preference.PreferenceManager.getDefaultSharedPreferences(a).edit().clear().commit();}
+ static void await(BooleanSupplier ok)throws Exception {for(int i=0;i<150;i++){Shadows.shadowOf(Looper.getMainLooper()).idle();if(ok.getAsBoolean())return;Thread.sleep(8);}fail("Timed out");}
+ void act(Consumer<Bookmarks268.Result> fn)throws Exception{final String[] done={null};fn.accept((gs,status)->done[0]=status);await(()->done[0]!=null);assertEquals("ok",done[0]);}
+ static void layout(View v,int w,int h){v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));v.layout(0,0,w,h);}
+ static <T extends View>T find(View v,Class<T> t,String name){if(t.isInstance(v)&&(name==null||v instanceof TextView&&name.contentEquals(((TextView)v).getText())))return t.cast(v);if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){T hit=find(g.getChildAt(i),t,name);if(hit!=null)return hit;}}return null;}
+ void shot(View v,String key)throws Exception{int w=v.getWidth(),h=v.getHeight();Bitmap b=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(b);canvas.drawColor(UiDialogs.surface(a));v.draw(canvas);try(FileOutputStream os=new FileOutputStream("book-"+key+".png")){b.compress(Bitmap.CompressFormat.PNG,100,os);}}
+ @Test public void registerSeekEditAndScopedClear()throws Exception{
+   BookmarkUi268.Pane v=new BookmarkUi268.Pane(a,false);NicoidVideoFragment owner=new NicoidVideoFragment();owner.b0="sm1";v.bind(owner);a.setContentView(v);layout(v,375,480);assertTrue(v.add.isShown());assertEquals(0,v.rows.getCount());
+   v.add.performClick();await(()->v.rows.getCount()==1);assertNull(ShadowAlertDialog.getLatestAlertDialog());assertEquals(42000,v.rows.getItem(0).mark.ms);
+   v.add.performClick();await(()->!v.busy);assertEquals(1,v.rows.getCount());BookmarkHost.now=135000;v.add.performClick();await(()->v.rows.getCount()==2);
+   BookmarkUi268.Pane.Cell row=(BookmarkUi268.Pane.Cell)v.rows.getView(1,null,v.list);BookmarkHost.paused=true;row.performClick();assertEquals("sm1",BookmarkHost.video);assertEquals(135000,BookmarkHost.last);assertTrue(BookmarkHost.paused);
+   v.edit(v.rows.getItem(1));AlertDialog edit=ShadowAlertDialog.getLatestAlertDialog();assertTrue(edit.isShowing());EditText name=find(edit.getWindow().getDecorView(),EditText.class,null);name.setText("好きな場面");edit.getButton(-1).performClick();await(()->!edit.isShowing()&&"好きな場面".equals(v.rows.getItem(1).mark.name));
+   layout(v,375,480);shot(v,"player");row=(BookmarkUi268.Pane.Cell)v.rows.getView(1,null,v.list);row.performLongClick();assertTrue(v.selecting);assertTrue(v.checked(v.rows.getItem(1)));assertTrue(BookmarkHost.glass>0);row=(BookmarkUi268.Pane.Cell)v.rows.getView(1,row,v.list);assertTrue(row.getBackground() instanceof android.graphics.drawable.ColorDrawable);assertTrue(row.isSelected());
+   v.confirmDelete(v.selected,false);AlertDialog dlg=ShadowAlertDialog.getLatestAlertDialog();dlg.getButton(-2).performClick();assertEquals(2,v.rows.getCount());v.confirmDelete(v.selected,false);ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();await(()->v.rows.getCount()==1&&!v.selecting);
+   act(cb->Bookmarks268.add(a,"sm2","second","",1000,cb));owner.b0="sm2";v.bind(owner);await(()->v.rows.getCount()==1&&v.rows.getItem(0).mark.ms==1000);assertEquals("sm2",v.video);
+   v.confirmDelete(Collections.singletonMap("sm2",Collections.singleton(1000L)),true);ShadowAlertDialog.getLatestAlertDialog().getButton(-1).performClick();await(()->v.rows.getCount()==0);
+   owner.b0="sm1";v.bind(owner);await(()->v.rows.getCount()==1);assertEquals(42000,v.rows.getItem(0).mark.ms);
+ }
+ @Test public void measuredLargeProjection()throws Exception{
+   for(int total:new int[]{1000,10000}){ArrayList<Bookmarks268.Group> groups=new ArrayList<>();Set<String> expanded=new HashSet<>();
+     for(int i=0;i<total/20;i++){ArrayList<Bookmarks268.Mark> items=new ArrayList<>();String id="sm"+(i+1);expanded.add(id);for(int j=0;j<20;j++)items.add(new Bookmarks268.Mark(j*9000,j+1,j==4?"カタカナ":"場面 "+j,"メモ"));groups.add(new Bookmarks268.Group(id,"動画 "+i,"",items));}
+     // Same synthetic data, includes true query normalization and sort, excludes I/O and device rate claims.
+     for(int pass=0;pass<4;pass++){long t=System.nanoTime();int rows=BookmarkUi268.project(groups,true,0,"",Collections.emptySet()).size();long b=System.nanoTime();int matches=BookmarkUi268.project(groups,true,1,"ｶﾀｶﾅ",expanded).size();long e=System.nanoTime();assertEquals(total/20,rows);assertEquals(total/10,matches);if(pass==3)System.out.println("BOOK_PROJECTION "+total+" collapsed_us="+((b-t)/1000)+" searched_us="+((e-b)/1000));}}}
+ @Test public void themesAndRealSixBarLayouts()throws Exception{
+  int H=56,T=48;for(boolean dark:new boolean[]{true,false})for(boolean glass:new boolean[]{true,false}){
+   ThemeChoice.dark=dark;UiDialogs.popupGlass=glass;for(int mode=0;mode<6;mode++){
+    FrameLayout host=new FrameLayout(a);BookmarkUi268.Pane v=new BookmarkUi268.Pane(a,false);NicoidVideoFragment f=new NicoidVideoFragment();f.b0="sm9";v.bind(f);host.addView(v,new FrameLayout.LayoutParams(-1,-1));View bar=new View(a);bar.setTag("nicoid-video-tabs");FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,T);
+    int[] arrangement=AppBarLayoutMath202.calculate(mode,H,480,T);lp.topMargin=arrangement[2];host.addView(bar,lp);a.setContentView(host);layout(host,360,480);host.getViewTreeObserver().dispatchOnGlobalLayout();layout(host,360,480);
+    if(bar.getTop()==0)assertTrue("header vs top bar "+mode,v.head.getTop()>=bar.getBottom());if(bar.getBottom()>=480)assertTrue("content vs bottom bar "+mode,v.getPaddingBottom()>=480-bar.getTop());}
+  }}
+ @Test public void globalSearchExpandOpenAndSizes()throws Exception {
+   act(cb->Bookmarks268.add(a,"sm1","夕暮れのサイクリング","",42000,cb));act(cb->Bookmarks268.add(a,"sm1","夕暮れのサイクリング","",135000,cb));act(cb->Bookmarks268.edit(a,"sm1",135000,"カタカナ","夕空が映る",cb));act(cb->Bookmarks268.add(a,"sm2","朝の散歩","",81000,cb));
+   BookmarkUi268.Pane v=(BookmarkUi268.Pane)BookmarkUi268.global(a);a.setContentView(v);await(()->v.rows.getCount()==2);v.tap(v.rows.getItem(0));assertEquals(4,v.rows.getCount());v.tap(v.rows.getItem(1));assertEquals(1,BookmarkHost.opens);assertEquals("sm1",BookmarkHost.video);assertEquals(42000,BookmarkHost.last);
+   v.search.performClick();v.query.setText("ｶﾀｶﾅ");v.display();assertEquals(2,v.rows.getCount());assertEquals("カタカナ",v.rows.getItem(1).mark.name);v.query.setText("対象なし");v.display();assertTrue(v.empty.isShown());v.search.performClick();v.display();layout(v,400,500);shot(v,"library");
+   for(int lang=0;lang<3;lang++)for(int width:new int[]{288,375,600}){BookmarkHost.lang=lang;BookmarkUi268.Pane p=new BookmarkUi268.Pane(a,false);NicoidVideoFragment f=new NicoidVideoFragment();f.b0="sm1";p.bind(f);a.setContentView(p);await(()->p.rows.getCount()==2);layout(p,width,320);assertTrue(p.add.getHeight()>=48);assertTrue(p.add.getRight()<=p.count.getLeft());assertTrue(p.more.getWidth()>=48);assertTrue(p.more.getRight()<=width);assertTrue(p.rows.getItem(1).mark.memo.length()>0);}
+ }
+}

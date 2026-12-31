@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  */
 
@@ -227,6 +228,7 @@ public class VideoEffectCustomEffectsPreference extends Preference {
 
         List<CustomEffect> effects = new ArrayList<>(VideoEffectsPatch.getCustomEffects());
         effects.removeIf(effect -> effect.name.equals(name));
+        VideoEffectsPatch.updateTemporaryEffect(name, "");
         saveEffects(effects);
         VideoEffectEditor.selectEffect(selected);
     }

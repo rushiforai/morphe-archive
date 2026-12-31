@@ -104,6 +104,7 @@ public class HushTumblrPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.HIDE_GIFT_MESSAGE_POPUPS, "Hide gift purchase popups");
         ROW_TITLES.put(PatchFamily.LINE_BETWEEN_POSTS, "Line between posts");
         ROW_TITLES.put(PatchFamily.PAUSE_ANIMATED_AVATARS, "Pause animated avatars");
+        ROW_TITLES.put(PatchFamily.SQUARE_AVATARS, "Square avatars");
         ROW_TITLES.put(PatchFamily.HIDE_NAME_BADGES, "Hide badges beside names");
         ROW_TITLES.put(PatchFamily.APP_FONT, "App font");
         ROW_TITLES.put(PatchFamily.TEXT_SIZE, "Text size");

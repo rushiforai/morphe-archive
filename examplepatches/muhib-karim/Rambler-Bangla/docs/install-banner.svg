@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="280" viewBox="0 0 1280 280" role="img" aria-labelledby="title desc">
   <title id="title">Install Rambler Bangla — signed APK, Morphe patch, Obtainium, and in-app updates</title>
-  <desc id="desc">Install banner showing four ways to get Rambler Bangla v44.4.13 for Gboard 18.5.4: signed APK, Morphe patch bundle, Obtainium auto-updates, and verified in-app updates.</desc>
+  <desc id="desc">Install banner showing four ways to get Rambler Bangla v44.4.14 for Gboard 18.5.4: signed APK, Morphe patch bundle, Obtainium auto-updates, and verified in-app updates.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#050A14"/>
@@ -49,7 +49,7 @@
 
     <rect x="64" y="9" width="286" height="30" rx="15" fill="#0D203C" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="1.1"/>
     <circle cx="80" cy="24" r="4.2" fill="#34D399"/>
-    <text x="92" y="28.5" font-family="'DejaVu Sans', 'Liberation Sans', sans-serif" font-size="12.5" font-weight="700" fill="#FCD34D" letter-spacing="0.4">v44.4.13  ·  GBOARD 18.5.4  ·  ARM64-V8A</text>
+    <text x="92" y="28.5" font-family="'DejaVu Sans', 'Liberation Sans', sans-serif" font-size="12.5" font-weight="700" fill="#FCD34D" letter-spacing="0.4">v44.4.14  ·  GBOARD 18.5.4  ·  ARM64-V8A</text>
   </g>
 
   <g font-family="'DejaVu Sans', 'Liberation Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">

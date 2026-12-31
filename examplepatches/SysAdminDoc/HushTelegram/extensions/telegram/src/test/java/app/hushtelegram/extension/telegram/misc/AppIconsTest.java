@@ -69,6 +69,32 @@ public class AppIconsTest {
                 (constant, position, entry, background, foreground, title) -> position == 3 ? null : new Icon()));
     }
 
+    /** #188: Telegram's own plane in a color Telegram has no name for goes in the same way. */
+    @Test public void aPlaneIconGoesInWithTheNumberItsNamedBy() {
+        Object[] all = AppIcons.added(stock, "Red:11;PlaneNavy:-1", this::picture, AppIconsTest::make);
+        assertEquals(4, all.length);
+        assertEquals(Arrays.asList("HUSH_PLANENAVY", 3, "HushPlaneNavyIcon", 102, 103, -1), ((Icon) all[3]).made);
+        assertEquals(Arrays.asList("hush_icon_red_background", "hush_icon_red_foreground",
+                "hush_icon_planenavy_background", "hush_icon_planenavy_foreground"), asked);
+    }
+
+    @Test public void thePlaneIconsAreNamedInTheLanguageTelegramShows() {
+        assertEquals(Arrays.asList("Navy", "Silver", "Crimson", "Forest", "Ember", "Mocha"), planeNames());
+        assertEquals("a number nothing names reads the way Telegram reads it", "LOC_ERR:Key", AppIcons.title(-7, "Key"));
+        assertEquals("LOC_ERR:null", AppIcons.title(0, null));
+    }
+
+    @Config(qualifiers = "de")
+    @Test public void inGermanThePlaneIconsHaveGermanNames() {
+        assertEquals(Arrays.asList("Marineblau", "Silber", "Karminrot", "Wald", "Glut", "Mokka"), planeNames());
+    }
+
+    private static List<String> planeNames() {
+        List<String> names = new ArrayList<>();
+        for (int id = -1; id >= -6; id--) names.add(AppIcons.title(id, null));
+        return names;
+    }
+
     @Test public void theAppsOwnListComesBackWhenAnythingGoesWrong() {
         // This app has none of the pictures, and a list that can't be read throws on the way.
         assertSame(stock, AppIcons.withOurs(stock, ICONS));

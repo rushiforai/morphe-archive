@@ -528,7 +528,9 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                 if (Settings.REEL_CAPTION_LINES.key.equals(key)) aliases.append(" caption captions lines more expand");
                 if (Settings.REEL_HOLD_TO_PAUSE.key.equals(key)) aliases.append(" press long press hold stop freeze still");
                 // Discussion #1168: "more" on a caption, opened in place or in the comments.
-                if (Settings.FEED_CAPTION_IN_PLACE.key.equals(key)) aliases.append(" caption captions more expand inline comments");
+                if (Settings.FEED_CAPTION_IN_PLACE.key.equals(key) || Settings.REEL_CAPTION_IN_PLACE.key.equals(key)) {
+                    aliases.append(" caption captions more expand inline comments");
+                }
                 if (Settings.SWIPE_SAVED_REELS.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Saved")).append(" saved collection collections bookmark");
                 }
@@ -725,6 +727,7 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                     belongs |= family == PatchFamily.POST_PRIORITY && Settings.POST_PRIORITY_ACCOUNTS.key.equals(key);
                     belongs |= family == PatchFamily.SWITCHER_ACCOUNTS
                             && (Settings.SWITCHER_HIDDEN_ACCOUNTS.key.equals(key) || SHOW_HIDDEN_ACCOUNTS_ROW.equals(key));
+                    belongs |= family == PatchFamily.VOICE_CHANGER && Settings.VOICE_CHANGER_VOICE.key.equals(key);
                     belongs |= family == PatchFamily.CALL_BLOCKER
                             && (Settings.CALL_BLOCK_MODE.key.equals(key) || Settings.CALL_BLOCK_ACCOUNTS.key.equals(key)
                             || Settings.CALL_BLOCK_DECLINE.key.equals(key));

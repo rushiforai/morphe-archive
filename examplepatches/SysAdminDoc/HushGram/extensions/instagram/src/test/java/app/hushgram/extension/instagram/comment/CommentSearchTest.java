@@ -35,7 +35,12 @@ import org.robolectric.shadows.ShadowLooper;
 
 import java.util.concurrent.TimeUnit;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.BaseSettings;
+import app.hushgram.extension.shared.settings.PauseForTests;
 
 /** The search bar over a comments list (#560): each key and arrow looks once, from the last match on. */
 @RunWith(RobolectricTestRunner.class)
@@ -75,10 +80,11 @@ public class CommentSearchTest {
             }
             FrameLayout container = new FrameLayout(activity);
             container.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            ViewGroup bar = (ViewGroup) CommentSearch.box(activity, container);
+            ViewGroup box = (ViewGroup) CommentSearch.box(activity, container);
+            ViewGroup bar = (ViewGroup) box.getChildAt(0);
             LinearLayout column = new LinearLayout(activity);
             column.setOrientation(LinearLayout.VERTICAL);
-            column.addView(bar);
+            column.addView(box);
             column.addView(container, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             activity.setContentView(column);
             ShadowLooper.idleMainLooper();
@@ -117,6 +123,63 @@ public class CommentSearchTest {
             assertTrue("up goes back to the first bike", flashed(rows[1]));
             assertFalse(flashed(rows[3]));
             assertEquals(View.GONE, status.getVisibility());
+        }
+    }
+
+    /**
+     * The options under the field (#1292): Username finds the writer and not a comment naming them, a bad
+     * pattern with Regex on says so beside the field, and the next box opens with the options as left.
+     */
+    @Test
+    public void theOptionsSearchByNameSayWhenAPatternIsBadAndAreKept() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            activity.getSharedPreferences(CommentSearch.OPTIONS, Context.MODE_PRIVATE).edit().clear().commit();
+            Comments list = new Comments(activity);
+            String[] words = {"kim\nask bike_fan", "bike_fan\nnice view"};
+            View[] rows = new View[words.length];
+            for (int at = 0; at < words.length; at++) {
+                TextView row = new TextView(activity);
+                row.setText(words[at]);
+                rows[at] = row;
+                list.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 50));
+            }
+            FrameLayout container = new FrameLayout(activity);
+            container.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            ViewGroup box = (ViewGroup) CommentSearch.box(activity, container);
+            LinearLayout column = new LinearLayout(activity);
+            column.setOrientation(LinearLayout.VERTICAL);
+            column.addView(box);
+            column.addView(container, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            activity.setContentView(column);
+            lay(column, 320, 600);
+
+            ViewGroup bar = (ViewGroup) box.getChildAt(0);
+            ViewGroup chips = (ViewGroup) box.getChildAt(1);
+            EditText field = (EditText) bar.getChildAt(0);
+            TextView status = (TextView) bar.getChildAt(1);
+            View regex = chips.getChildAt(0);
+            View byName = chips.getChildAt(1);
+            View exact = chips.getChildAt(2);
+            assertFalse("Exact name waits for Username", exact.isEnabled());
+
+            byName.performClick();
+            assertTrue(byName.isSelected());
+            assertTrue(exact.isEnabled());
+            field.setText("@bike_fan");
+            field.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+            assertTrue("the writer's comment, not the one naming them", flashed(rows[1]));
+            assertFalse(flashed(rows[0]));
+
+            regex.performClick();
+            field.setText("bike(");
+            assertEquals("Invalid pattern", String.valueOf(status.getText()));
+            assertEquals(View.VISIBLE, status.getVisibility());
+
+            ViewGroup again = (ViewGroup) ((ViewGroup) CommentSearch.box(activity, container)).getChildAt(1);
+            assertTrue("a new box keeps Regex", again.getChildAt(0).isSelected());
+            assertTrue("and Username", again.getChildAt(1).isSelected());
+            assertFalse(again.getChildAt(2).isSelected());
         }
     }
 
@@ -171,6 +234,52 @@ public class CommentSearchTest {
             container.setLayoutParams(slide);
             lay(sheet, 320, 600);
             assertEquals("with nothing slid under the box, rows start at the list's top", 0, host.top());
+        }
+    }
+
+    /**
+     * A comments sheet drawn in Compose has no list container under its view. Such a sheet showed no
+     * box and the report only counted the call, so with the switch on the sheet's maker is told to
+     * draw it with views, and a sheet that comes without the container anyway is reported missing it.
+     */
+    @Test
+    public void theBoxKeepsSheetsOutOfComposeAndASheetWithNoListIsReportedMissingIt() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HookStatus.clear();
+            BaseSettings.PAUSED.save(false);
+            PauseForTests.resume();
+            Settings.COMMENT_SEARCH.resetToDefault();
+            Settings.COMMENT_KEEP_PLACE.resetToDefault();
+            Settings.COMMENT_GIVEAWAY_ODDS.resetToDefault();
+            try {
+                assertEquals("all off, Instagram's pick stands", 1, CommentSearch.composeSheet(1));
+                Settings.COMMENT_SEARCH.save(true);
+                assertEquals("the box needs the sheet drawn with views", 0, CommentSearch.composeSheet(1));
+                assertEquals("a sheet already drawn with views stays so", 0, CommentSearch.composeSheet(0));
+                assertEquals(1, HookStatus.count(FamilyNames.COMMENT_SEARCH, CommentSearch.COUNT_NOT_COMPOSE));
+                Settings.COMMENT_SEARCH.resetToDefault();
+                Settings.COMMENT_KEEP_PLACE.save(true);
+                assertEquals("Keep your place follows the same list", 0, CommentSearch.composeSheet(1));
+                Settings.COMMENT_KEEP_PLACE.resetToDefault();
+                Settings.COMMENT_GIVEAWAY_ODDS.save(true);
+                assertEquals("the odds line goes where the box goes", 0, CommentSearch.composeSheet(1));
+                Settings.COMMENT_GIVEAWAY_ODDS.resetToDefault();
+
+                Settings.COMMENT_SEARCH.save(true);
+                FrameLayout compose = new FrameLayout(activity);
+                compose.addView(new FrameLayout(activity));
+                activity.setContentView(compose);
+                CommentSearch.contentShown(new Object(), compose);
+                assertNull(compose.findViewWithTag(CommentSearch.TAG));
+                assertEquals(java.util.Collections.singletonList("view id '" + CommentSearch.LIST_CONTAINER + "'"),
+                        HookStatus.missing(FamilyNames.COMMENT_SEARCH));
+            } finally {
+                Settings.COMMENT_SEARCH.resetToDefault();
+                Settings.COMMENT_KEEP_PLACE.resetToDefault();
+                Settings.COMMENT_GIVEAWAY_ODDS.resetToDefault();
+                HookStatus.clear();
+            }
         }
     }
 

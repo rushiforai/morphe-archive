@@ -81,6 +81,11 @@ internal const val CONTROLLER_INSTANCE = "$MESSAGES_CONTROLLER->getInstance(I)$M
 internal const val PEER_NO_FORWARDS = "$MESSAGES_CONTROLLER->isPeerNoForwards(J)Z"
 internal const val ATTACH_NAME = "$FILE_LOADER->getAttachFileName(Lorg/telegram/tgnet/TLObject;)$STRING"
 internal const val DOCUMENT_NAME = "$FILE_LOADER->getDocumentFileName($DOCUMENT)$STRING"
+internal const val TL_MESSAGE_MEDIA = "Lorg/telegram/tgnet/TLRPC\$MessageMedia;"
+internal const val OWNER_MEDIA = "$TL_MESSAGE->media:$TL_MESSAGE_MEDIA"
+/** The media's own document and its other qualities, the list MessageObject picks a video's qualities from. */
+internal const val MEDIA_OWN_DOCUMENT = "$TL_MESSAGE_MEDIA->document:$DOCUMENT"
+internal const val MEDIA_QUALITIES = "$TL_MESSAGE_MEDIA->alt_documents:Ljava/util/ArrayList;"
 internal const val MESSAGES_STORAGE = "Lorg/telegram/messenger/MessagesStorage;"
 internal const val STORAGE_INSTANCE = "$MESSAGES_STORAGE->getInstance(I)$MESSAGES_STORAGE"
 internal const val STORED_MESSAGE = "$MESSAGES_STORAGE->getMessage(JJ)$TL_MESSAGE"
@@ -212,6 +217,11 @@ val saveDownloadsPatch = bytecodePatch(
             enableCapability("galleryFolder")
             if (gallery.olderMissing != null) {
                 patchLog.warning("Save downloaded files: ${gallery.olderMissing}. Saves on Android 9 and older keep Telegram's folders.")
+            }
+            if (gallery.scanMissing == null) {
+                enableCapability("galleryScan")
+            } else {
+                patchLog.warning("Save downloaded files: ${gallery.scanMissing}. Camera photos and automatic saving keep Telegram's folders.")
             }
         } else {
             patchLog.warning("Save downloaded files: ${gallery.missing}. The patch goes on without the gallery folder choice.")
@@ -477,6 +487,29 @@ private fun BytecodePatchContext.writeSaveDownloadsStubs() {
         const/4 v0, 0x0
         return-object v0
     """)
+    // MessageObject names a video it has in other qualities by the best one, picked from the media's own
+    // document and its alt_documents; Telegram streams and downloads whichever quality it chose.
+    writeStub(SAVE_DOWNLOADS, "qualities", 4, """
+        instance-of v0, p0, $MESSAGE_OBJECT
+        if-eqz v0, :hush_none
+        check-cast p0, $MESSAGE_OBJECT
+        iget-object v0, p0, $MESSAGE_OWNER
+        if-eqz v0, :hush_none
+        iget-object v0, v0, $OWNER_MEDIA
+        if-eqz v0, :hush_none
+        new-instance v1, Ljava/util/ArrayList;
+        invoke-direct {v1}, Ljava/util/ArrayList;-><init>()V
+        iget-object v2, v0, $MEDIA_OWN_DOCUMENT
+        invoke-virtual {v1, v2}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+        iget-object v0, v0, $MEDIA_QUALITIES
+        if-eqz v0, :hush_done
+        invoke-virtual {v1, v0}, Ljava/util/ArrayList;->addAll(Ljava/util/Collection;)Z
+        :hush_done
+        return-object v1
+        :hush_none
+        const/4 v0, 0x0
+        return-object v0
+    """)
     // A document, or a photo's size: FileLoader names both the same way.
     writeStub(SAVE_DOWNLOADS, "attachName", 1, """
         check-cast p0, $TL_OBJECT
@@ -530,6 +563,7 @@ internal fun BytecodePatchContext.resolveSaveDownloads(): DownloadCallback {
     controlHook(SAVE_DOWNLOADS, "photoOrVideo", listOf(OBJECT), "Z")
     controlHook(SAVE_DOWNLOADS, "photo", listOf(OBJECT), OBJECT)
     controlHook(SAVE_DOWNLOADS, "timedMedia", listOf(OBJECT), "Z")
+    controlHook(SAVE_DOWNLOADS, "qualities", listOf(OBJECT), "Ljava/util/List;")
     controlHook(SAVE_DOWNLOADS, "attachName", listOf(OBJECT), STRING)
     controlHook(SAVE_DOWNLOADS, "documentName", listOf(OBJECT), STRING)
 
@@ -581,7 +615,8 @@ internal fun BytecodePatchContext.resolveSaveDownloads(): DownloadCallback {
         NO_FORWARDS to false, GET_DIALOG_ID to false, CURRENT_ACCOUNT to false, IS_ENCRYPTED to true,
         CONTROLLER_INSTANCE to true, PEER_NO_FORWARDS to false, ATTACH_NAME to true, DOCUMENT_NAME to true,
         STORAGE_INSTANCE to true, STORED_MESSAGE to false, NEW_MESSAGE_OBJECT to false, IS_PHOTO to false,
-        IS_VIDEO to false, PHOTO_THUMBS to false, PHOTO_SIZE to true, closestPhotoSize() to true)) {
+        IS_VIDEO to false, PHOTO_THUMBS to false, PHOTO_SIZE to true, closestPhotoSize() to true, OWNER_MEDIA to false,
+        MEDIA_OWN_DOCUMENT to false, MEDIA_QUALITIES to false)) {
         requireReachable(reference, static)
     }
     return callback

@@ -7,8 +7,6 @@ android {
 }
 
 dependencies {
-    // This SDK version needs no additional runtime libraries or compiled resource IDs.
-    implementation("com.startapp:inapp-sdk:4.11.0") {
-        isTransitive = false
-    }
+    // Start.io SDK 4.11.0 pulls transitive deps (OkHttp, Gson, etc.) needed at runtime.
+    implementation("com.startapp:inapp-sdk:4.11.0")
 }

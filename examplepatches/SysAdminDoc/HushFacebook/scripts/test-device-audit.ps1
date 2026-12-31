@@ -12,7 +12,8 @@ $testFunctions = @('Assert-AuditLease', 'Assert-AuditSteps', 'Assert-AuditForegr
     'Read-AuditProcStat', 'Measure-AuditPowerCpu', 'Read-AuditAlarmStats', 'Read-AuditGfxInfo', 'Read-AuditPackageSigners',
     'Get-AuditPauseState', 'Get-AuditPowerShare', 'New-AuditPowerDevice', 'Select-AuditPowerBaseline', 'Get-AuditPowerSample',
     'Wait-AuditPowerUntil', 'Assert-AuditPowerLeases', 'Add-AuditPowerSample', 'Invoke-AuditPowerStage', 'Invoke-AuditPowerRun',
-    'Set-AuditPowerScreenTimeout', 'Test-AuditPowerMarker', 'Restore-AuditPower', 'Invoke-AuditPowerStep', 'Format-AuditPowerSummary')
+    'Set-AuditPowerScreenTimeout', 'Test-AuditPowerMarker', 'Restore-AuditPower', 'Invoke-AuditPowerStep', 'Format-AuditPowerSummary',
+    'Invoke-AuditPausedPowerRun', 'Join-AuditPowerRuns', 'Set-AuditWalkValues', 'Get-AuditFocusedPopup')
 foreach ($functionName in $testFunctions) {
     $definition = $auditAst.Find({ param($node)
         $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $functionName
@@ -270,6 +271,28 @@ try {
     $focusRefusal = ''
     try { Assert-AuditForeground } catch { $focusRefusal = $_.Exception.Message }
     Assert-That ($focusRefusal -clike '*(no mCurrentFocus line)*') "The focus refusal with no focus line said: $focusRefusal"
+    # A Facebook popup (a PopupWindow names no activity) holding focus gets one Back and the check
+    # runs again. Another app's popup, or one that stays after two Backs, is refused.
+    $popupFocus = "  mCurrentFocus=Window{2b635ef u0 PopupWindow:1d5586d}`n  Window #7 Window{2b635ef u0 PopupWindow:1d5586d}:`n" +
+        "    mDisplayId=0 rootTaskId=30134 mSession=Session{a 1:u0a1}`n    mOwnerUid=10234 showForAllUsers=false package=OWNER appop=NONE"
+    $script:focusedWindow = $popupFocus.Replace('OWNER', $Package)
+    $script:fakeRules = @(@{ Like = '* input keyevent KEYCODE_BACK'; Answer = { $script:focusedWindow = "mCurrentFocus=Window{1 u0 $Package/$Package.Main}" } })
+    $script:adbCalls.Clear()
+    $script:auditPopupCloses = 0
+    Assert-AuditForeground
+    Assert-That (@($script:adbCalls | Where-Object { $_ -like '* input keyevent KEYCODE_BACK' }).Count -eq 1 -and $script:auditWindowIdentity -clike '*|1') `
+        "A Facebook popup holding focus didn't get one Back: $($script:adbCalls -join ' | ')"
+    $script:focusedWindow = $popupFocus.Replace('OWNER', 'com.facebook.orca')
+    $script:adbCalls.Clear()
+    Assert-Throws { Assert-AuditForeground } "Another app's popup was let through."
+    Assert-That (-not @($script:adbCalls | Where-Object { $_ -like '* input *' }).Count) "Another app's popup got input."
+    $script:focusedWindow = $popupFocus.Replace('OWNER', $Package)
+    $script:fakeRules = $null
+    $script:adbCalls.Clear()
+    $script:auditPopupCloses = 0
+    Assert-Throws { Assert-AuditForeground } 'A popup that stayed after Back was let through.'
+    Assert-That (@($script:adbCalls | Where-Object { $_ -like '* input keyevent KEYCODE_BACK' }).Count -eq 2) 'A popup that stayed got other than two Backs.'
+    $script:auditPopupCloses = 0
     $script:focusedWindow = "mCurrentFocus=Window{1 u0 $Package/$Package.Main}"
     $savedDump = $script:uiDump
     $script:uiDump = '<?xml version="1.0"?><hierarchy />'
@@ -1433,6 +1456,63 @@ Packages:
         $walked = Test-WalkReceipt -Path $walkPath -PatchBuild $walkIdentity
         Assert-That (-not $walked.Valid -and $walked.Reason -like $badPower.Says) "A walk receipt with a bad power block was taken: $($walked.Reason)"
     }
+    # The rest of what keeps a walk from backing a release, each on a passing walk from a release
+    # phone with one field changed.
+    $phoneWalkJson = New-WalkReceipt -Result PASS -Full $true -Serial 'TESTPHONE01' -Device 'SM-S908U1' -Facebook '591.1.0.61.56' `
+        -PatchBuild $walkIdentity -InstalledApkSha256 ('4' * 64) -Started '2026-12-25T10:00:00Z' -Finished '2026-12-25T11:00:00Z' `
+        -FamiliesRan 120 -Families 160 -Crashes 0 -Power $passPower | ConvertTo-Json -Depth 6
+    [IO.File]::WriteAllText($walkPath, $phoneWalkJson)
+    $walked = Test-WalkReceipt -Path $walkPath -PatchBuild $walkIdentity
+    Assert-That $walked.Valid "A passing walk on a release phone was refused: $($walked.Reason)"
+    foreach ($badWalk in @(@{ Field = 'result'; Value = 'FAIL'; Says = '*walk ended FAIL, not PASS*' },
+            @{ Field = 'result'; Value = 'PARTIAL'; Says = '*walk ended PARTIAL, not PASS*' },
+            @{ Field = 'full'; Value = $false; Says = '*skipped part of the audit*' },
+            @{ Field = 'crashes'; Value = 1; Says = '*recorded a Facebook crash*' },
+            @{ Field = 'device'; Value = 'Pixel 9'; Says = "*Pixel 9 isn't one of the release walk phones*" },
+            @{ Field = 'emulator'; Value = $true; Says = "*SM-S908U1 isn't one of the release walk phones*" },
+            @{ Field = 'patchBuild'; Value = ('sha256=' + ('9' * 64) + '; source=clean:' + ('1' * 40)); Says = '*walked app reported patch build*' },
+            @{ Field = 'schema'; Value = 2; Says = "*walk receipt isn't schema 1*" })) {
+        $changed = $phoneWalkJson | ConvertFrom-Json
+        $changed.($badWalk.Field) = $badWalk.Value
+        [IO.File]::WriteAllText($walkPath, ($changed | ConvertTo-Json -Depth 6))
+        $walked = Test-WalkReceipt -Path $walkPath -PatchBuild $walkIdentity
+        Assert-That (-not $walked.Valid -and $walked.Reason -like $badWalk.Says) "A walk with $($badWalk.Field) = $($badWalk.Value) was taken or refused otherwise: $($walked.Reason)"
+    }
+    [IO.File]::WriteAllText($walkPath, 'not json')
+    $walked = Test-WalkReceipt -Path $walkPath -PatchBuild $walkIdentity
+    Assert-That (-not $walked.Valid -and $walked.Reason -like "*walk receipt doesn't read as JSON*") "A walk receipt that isn't JSON was taken: $($walked.Reason)"
+
+    # The device register check's receipt, the fields New-VerifierReceipt writes for a passing run
+    # on a release phone, and each refusal with one field changed.
+    $verifierPath = Join-Path $testRoot 'verifier-receipt.json'
+    $crashMessage = 'Verification error in X.BZ3 X.BZ1.A0G'
+    $verifierJson = [ordered]@{ schema = 1; result = 'PASS'; serial = 'TESTPHONE01'; device = 'SM-S908U1'; emulator = $false
+        facebook = '591.1.0.61.56'; patchBuild = $walkIdentity; patchedApkSha256 = ('4' * 64); static = 'PASS'
+        cleanMessages = 0; patchedMessages = 0; deltas = @(); finished = '2026-12-25T11:10:00Z' } | ConvertTo-Json -Depth 5
+    [IO.File]::WriteAllText($verifierPath, $verifierJson)
+    $verified = Test-VerifierReceipt -Path $verifierPath -PatchBuild $walkIdentity
+    Assert-That $verified.Valid "A passing register check on a release phone was refused: $($verified.Reason)"
+    foreach ($badVerifier in @(
+            @{ Field = 'deltas'; Value = @([ordered]@{ kind = 'extra'; message = $crashMessage; clean = 0; patched = 1 })
+                Says = "*differ from Meta's: raised $crashMessage (clean 0, patched 1)*" },
+            @{ Field = 'deltas'; Value = @([ordered]@{ kind = 'missing'; message = 'Rejecting class LX/Abc;'; clean = 2; patched = 1 })
+                Says = "*differ from Meta's: lost Rejecting class LX/Abc; (clean 2, patched 1)*" },
+            @{ Field = 'static'; Value = 'FAIL'; Says = '*static half of the register check failed*' },
+            @{ Field = 'result'; Value = 'FAIL'; Says = '*verifier run ended FAIL, not PASS*' },
+            @{ Field = 'patchedMessages'; Value = 1; Says = "*verifier tallies don't match: clean 0, patched 1*" },
+            @{ Field = 'deltas'; Value = $null; Says = "*doesn't list the verifier's differences*" },
+            @{ Field = 'device'; Value = 'Pixel 9'; Says = "*Pixel 9 isn't one of the release phones*" },
+            @{ Field = 'patchBuild'; Value = ('sha256=' + ('9' * 64) + '; source=unknown; inputs=' + ('3' * 64)); Says = '*verified APK carries patch build*' },
+            @{ Field = 'schema'; Value = 2; Says = "*verifier receipt isn't schema 1*" })) {
+        $changed = $verifierJson | ConvertFrom-Json
+        $changed.($badVerifier.Field) = $badVerifier.Value
+        [IO.File]::WriteAllText($verifierPath, ($changed | ConvertTo-Json -Depth 5))
+        $verified = Test-VerifierReceipt -Path $verifierPath -PatchBuild $walkIdentity
+        Assert-That (-not $verified.Valid -and $verified.Reason -like $badVerifier.Says) "A register check with $($badVerifier.Field) changed was taken or refused otherwise: $($verified.Reason)"
+    }
+    [IO.File]::WriteAllText($verifierPath, 'not json')
+    $verified = Test-VerifierReceipt -Path $verifierPath -PatchBuild $walkIdentity
+    Assert-That (-not $verified.Valid -and $verified.Reason -like "*verifier receipt doesn't read as JSON*") "A verifier receipt that isn't JSON was taken: $($verified.Reason)"
     $summaryLines = @(Format-AuditPowerSummary $passPower)
     Assert-That (($summaryLines -join ' | ') -like '*baseline: paused*-PowerStockSerial*40000 ms*44000 ms*+10.0%*25% allowed*14*14*6.4%*6.4%*') `
         "The power summary didn't say the baseline and the numbers: $($summaryLines -join ' | ')"
@@ -1554,13 +1634,20 @@ Packages:
         $script:powerMarkerMade = $false
         $script:powerRestores = [Collections.Generic.List[object]]::new()
 
-        $script:fakeRules = New-PowerRules @(4000, 4400)
+        # The phone warms between runs: the paused runs before (3800) and after (4200) the patched one
+        # (4400) count as their mean, so patched is 10% over, not the 15.8% over the first run alone.
+        $script:fakeRules = New-PowerRules @(3800, 4400, 4200)
         $script:foreground = $facebookForeground
         $script:adbCalls.Clear()
         $power = Invoke-AuditPowerStep
         $calls = @($script:adbCalls)
         Assert-That ($power.result -ceq 'PASS' -and $power.baseline -ceq 'paused' -and $power.cpuShare -eq 0.1) `
             "The paused-baseline step came out $($power.result) on $($power.baseline) at $($power.cpuShare)."
+        Assert-That ($power.baselineRun.cpuMsEach.Count -eq 2 -and $power.baselineRun.cpuMsEach[0] -eq 38000 -and $power.baselineRun.cpuMsEach[1] -eq 42000) `
+            "The baseline didn't keep both paused runs: $($power.baselineRun.cpuMsEach -join ', ')"
+        Assert-That ((Test-WalkPower $power).Valid) "The two-baseline power block doesn't pass the receipt check: $((Test-WalkPower $power).Reason)"
+        Assert-That ((Format-AuditPowerSummary $power)[2] -like '*baseline 40000 ms (the mean of 38000 before and 42000 after), patched 44000 ms*') `
+            "The summary didn't show both paused runs: $((Format-AuditPowerSummary $power)[2])"
         Assert-That ($power.baselineRun.cpuMs -eq 40000 -and $power.patchedRun.cpuMs -eq 44000 -and $power.baselineRun.wakeups -eq 14 -and
             $power.baselineRun.alarms -eq 20 -and $power.patchedRun.frames -eq 5000 -and $power.patchedRun.jankyFrames -eq 320) 'The step misread its own readings.'
         Assert-That ($power.baselineRun.hushfacebook -ceq 'paused (marker_file)' -and $power.patchedRun.hushfacebook -ceq 'running') `
@@ -1570,8 +1657,11 @@ Packages:
         $resets = @(for ($i = 0; $i -lt $calls.Count; $i++) { if ($calls[$i] -like "* dumpsys gfxinfo $Package reset") { $i } })
         $touchAt = [Array]::FindIndex($calls, [Predicate[string]]{ param($line) $line -like '* shell touch */hushfacebook-safe-mode' })
         $removeAt = [Array]::FindIndex($calls, [Predicate[string]]{ param($line) $line -like '* shell rm -f */hushfacebook-safe-mode' })
-        Assert-That ($resets.Count -eq 2 -and $touchAt -ge 0 -and $touchAt -lt $resets[0] -and $removeAt -gt $resets[0] -and $removeAt -lt $resets[1]) `
-            'The pause marker was not on for the baseline alone.'
+        $touches = @(for ($i = 0; $i -lt $calls.Count; $i++) { if ($calls[$i] -like '* shell touch */hushfacebook-safe-mode') { $i } })
+        $removes = @(for ($i = 0; $i -lt $calls.Count; $i++) { if ($calls[$i] -like '* shell rm -f */hushfacebook-safe-mode') { $i } })
+        Assert-That ($resets.Count -eq 3 -and $touchAt -ge 0 -and $touchAt -lt $resets[0] -and $removeAt -gt $resets[0] -and $removeAt -lt $resets[1] -and
+            $touches.Count -eq 2 -and $touches[1] -gt $resets[1] -and $touches[1] -lt $resets[2] -and $removes.Count -ge 2 -and $removes[1] -gt $resets[2]) `
+            'The pause marker was not on for the two baseline runs alone.'
         Assert-That (-not $script:pw.Marker -and -not $script:powerMarkerMade) 'The pause marker was left on the phone.'
         Assert-That ($script:sentProfiles.Count -eq 2 -and $script:sentProfiles[0] -like '*"profile":"defaults"*' -and $script:sentProfiles[1] -like '*"profile":"all-on"*') `
             "The step didn't run at the default switches and go back to all-on: $($script:sentProfiles -join ' | ')"
@@ -1579,13 +1669,13 @@ Packages:
             'The screen timeout was not raised for the idle stage and put back.'
         Assert-That (@($calls | Where-Object { $_ -like '* shell input *' -and $_ -notlike '* input swipe 540 1800 540 720 300' -and $_ -notlike '* input keyevent KEYCODE_WAKEUP' }).Count -eq 0) `
             'The power route sent input other than a swipe in the walk band or a wake.'
-        Assert-That (@($calls | Where-Object { $_ -like '* am start -W -a android.intent.action.MAIN -c android.intent.category.HOME' }).Count -eq 2) 'Facebook was not sent to the background once a run.'
+        Assert-That (@($calls | Where-Object { $_ -like '* am start -W -a android.intent.action.MAIN -c android.intent.category.HOME' }).Count -eq 3) 'Facebook was not sent to the background once a run.'
         Assert-That (@($calls | Where-Object { $_ -like '*batterystats*' -or $_ -like '* uninstall *' -or $_ -like '* pm clear *' }).Count -eq 0) 'The step reset battery stats, uninstalled or cleared data.'
         Assert-That ((Test-Path -LiteralPath (Join-Path $powerOut 'power-patched-gfxinfo.txt')) -and (Test-Path -LiteralPath (Join-Path $powerOut 'power-baseline-alarm.txt'))) 'The raw readings were not kept.'
 
         # Patched Facebook a third over the baseline fails the step.
         $script:sentProfiles.Clear()
-        $script:fakeRules = New-PowerRules @(4000, 5300)
+        $script:fakeRules = New-PowerRules @(4000, 5300, 4000)
         $power = Invoke-AuditPowerStep
         Assert-That ($power.result -ceq 'FAIL' -and $power.verdict -like '*32.5*more CPU*') "A third more CPU came out $($power.result): $($power.verdict)"
 
@@ -1650,6 +1740,16 @@ Packages:
     Assert-That ($carried.power.cpuShare -eq 0.25 -and $carried.power.note -ceq $s22Expectations.power.note) 'A new baseline dropped the power block.'
     $powerExpectations = $null
     Assert-That (-not (New-AuditBaseline $report @('family') @('other')).Contains('power')) 'A baseline without a power block grew one.'
+
+    # Audio delay counts only a moved clock read, so the walk gives the Sound delay row a value the
+    # switches-only profile can't, and a backup without the row stops the audit.
+    . ([scriptblock]::Create($auditAst.Find({ param($node)
+        $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -ceq '$WalkValues' }, $true).Extent.Text))
+    $applied = "{`n  `"settings`": {`n    `"hushfacebook_audio_delay`": true,`n    `"hushfacebook_audio_delay_ms`": `"0`",`n    `"hushfacebook_other_ms`": `"0`"`n  }`n}`n"
+    $valued = Set-AuditWalkValues $applied
+    Assert-That ($valued -clike '*"hushfacebook_audio_delay_ms": "40",*' -and $valued -clike '*"hushfacebook_audio_delay": true,*' -and $valued -clike '*"hushfacebook_other_ms": "0"*') `
+        "The walk's Sound delay didn't go in alone: $valued"
+    Assert-Throws { Set-AuditWalkValues '{"settings":{"hushfacebook_audio_delay":true}}' } 'A backup without the Sound delay row went on to the walk.'
     $refusal = ''
     try { & $auditPath -Serial $Serial -ExpectedDevice 'Audit_AVD' -OutDir $testRoot -LeaseDirectory $LeaseDirectory -LeaseTokenFile $LeaseTokenFile -PowerStockSerial 'emulator-5556' } catch { $refusal = $_.Exception.Message }
     Assert-That ($refusal -like '*-PowerStockDevice*') "A stock AVD without its name was not refused first: $refusal"

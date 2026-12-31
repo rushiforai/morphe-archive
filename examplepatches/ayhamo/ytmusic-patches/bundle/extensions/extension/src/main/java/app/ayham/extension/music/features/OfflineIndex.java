@@ -277,29 +277,38 @@ public final class OfflineIndex {
             return;
         }
         // every account's database is read, so a switched account keeps its songs
-        if (removed != null && !yt.contains(removed)) {
-            // (saved without the popup: only Morphe's lyrics are kept with it)
-            if (ours.remove(removed)) deleteAll(c, removed);
-            else MorpheLyrics.delete(removed);
-        }
-        long now = System.currentTimeMillis();
         int gone = 0;
         long again = -1;
-        for (String id : ours) {
-            if (yt.contains(id)) continue;
-            long at = 0;
-            try {
-                at = Long.parseLong(props.getProperty("at." + id, "0"));
-            } catch (NumberFormatException ignored) {
+        boolean changed = false;
+        try {
+            if (removed != null && !yt.contains(removed)) {
+                // (saved without the popup: only Morphe's lyrics are kept with it)
+                if (ours.remove(removed)) {
+                    changed = true;
+                    deleteAll(c, removed);
+                } else MorpheLyrics.delete(removed);
             }
-            if (now - at < SETTLE_MS) {
-                // checked again once it has settled (no other change may come to trigger it)
-                long wait = at + SETTLE_MS - now + 1000;
-                if (again < 0 || wait < again) again = wait;
-                continue;
+            long now = System.currentTimeMillis();
+            for (String id : ours) {
+                if (yt.contains(id)) continue;
+                long at = 0;
+                try {
+                    at = Long.parseLong(props.getProperty("at." + id, "0"));
+                } catch (NumberFormatException ignored) {
+                }
+                if (now - at < SETTLE_MS) {
+                    // checked again once it has settled (no other change may come to trigger it)
+                    long wait = at + SETTLE_MS - now + 1000;
+                    if (again < 0 || wait < again) again = wait;
+                    continue;
+                }
+                changed = true;
+                deleteAll(c, id);
+                gone++;
             }
-            deleteAll(c, id);
-            gone++;
+        } finally {
+            // one write for them all (a removed playlist can be hundreds of songs)
+            if (changed) save();
         }
         Log.i(TAG, "offline check: " + yt.size() + " songs in YT's downloads, " + gone + " removed songs' files deleted"
                 + (again < 0 ? "" : ", new ones checked again in " + again / 1000 + " s"));
@@ -309,7 +318,7 @@ public final class OfflineIndex {
         }
     }
 
-    /** Deletes everything saved with the song. */
+    /** Deletes everything saved with the song (no save: reconcile writes the index once, after the last one). */
     static synchronized long deleteAll(Context c, String id) {
         long freed = app.ayham.extension.music.addons.AddonDownloads.delete(c, id);
         for (String kind : new String[]{ART, CANVAS}) freed += drop(c, kind, id);
@@ -323,7 +332,6 @@ public final class OfflineIndex {
             props.remove(OLD_LYRICS + "." + id);
         }
         props.remove("at." + id);
-        save();
         OfflineExtras.forget(id);
         Log.i(TAG, "deleted " + id + "'s downloads: " + freed / 1024 + " KB");
         return freed;

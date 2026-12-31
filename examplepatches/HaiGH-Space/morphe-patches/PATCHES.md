@@ -1,6 +1,6 @@
 # 🧩 Patches Reference
 
-> Automatically generated for **v1.23.0** from `patches-list.json`. Do not edit by hand.
+> Automatically generated for **v1.23.1** from `patches-list.json`. Do not edit by hand.
 
 ## Universal Patches <img src=".github/assets/universal-icon.svg" width="28" height="28" alt="universal" style="vertical-align: middle;">
 
@@ -73,7 +73,7 @@ Patches that apply to any package.
 
 ## ChineseSkill (`com.chineseskill`) <img src="https://play-lh.googleusercontent.com/N6FzWKwrry0q0mUo_OPpMvxYzbXjsf6a4jygKXBPp41NFgXYL1KWRfuS6-IeJgHgOJfwJhwPOJPwjEzM8uxgfA=s96-rw" width="28" height="28" alt="com.chineseskill" style="vertical-align: middle;">
 
-**Supported Versions**: `6.6.84`
+**Supported Versions**: `6.6.88`
 
 ### Patches
 

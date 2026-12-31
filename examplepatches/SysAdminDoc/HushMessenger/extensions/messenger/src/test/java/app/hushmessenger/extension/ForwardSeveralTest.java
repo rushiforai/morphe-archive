@@ -199,6 +199,24 @@ public class ForwardSeveralTest {
         assertTrue(Settings.hookErrors.isEmpty());
     }
 
+    /** 591 keeps the rows in the list's adapter's binder, each message behind a holder's render info (#398). */
+    @Test public void forwardReadsTheRowsFrom591sAdapterAndBinder() {
+        on();
+        Model older = new Model("m1", "older", 10);
+        Model photo = new Model("m2", null, 20);
+        Model held = new Model("m3", "held", 30);
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        Activity activity = controller.get();
+        FrameLayout frame = new FrameLayout(activity);
+        frame.addView(Chat591.list(activity, Chat591.text(older), Chat591.date(), Chat591.photo(photo), Chat591.text(held)));
+        activity.setContentView(frame);
+        idle();
+        assertEquals(1, ForwardSeveral.forward(activity, null, null, null, new Event(held)));
+        idle();
+        assertEquals(3, ((AlertDialog) ShadowDialog.getLatestDialog()).getListView().getCount());
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
     @Test public void aSearchThatMissesEvenTheHeldMessageSaysWhereItStopped() {
         on();
         Model held = new Model("m2", "held", 20);

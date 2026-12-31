@@ -2443,3 +2443,27 @@
 - **Files Modified**:
   - `Version.md` (Appended)
 - **Status**: Merged & Pushed to `main`; Awaiting `release.yml` (`v5.1.0`) & `upstream-sync.yml` Green Confirmation
+
+
+## [2026-12-30 20:22:00 IST] - Allow Mirror Repository Slug in Release Metadata Validation
+- **Action**: Fixed `Release Gboard Patches` failure on backup mirror `junksidetm/Gboard-patches` (`run 50998317086`) where `patches-bundle.json` pointed to the primary `mrdarksidetm/Gboard-patches` URL while `$env:REPO_SLUG` evaluated to `junksidetm/Gboard-patches`.
+- **Files Modified**:
+  - `.github/workflows/release.yml`
+  - `Version.md` (Appended)
+- **Status**: Fixed; pending remote CI verification. Note: upstream `jasonwu1994/Gboard-patches` is 3 commits (90 files, `+5,360 / -1,539`) ahead (`f6e95c0`, `adf30c1`, `e8dccd3`), intentionally deferred for a dedicated conflict-resolution session.
+
+
+## [2026-12-30 20:38:00 IST] - Upstream Sync v5.3.0 (Show All Emoji, Simple Calculator Expansion, Clipboard & Morphe Patcher 2.10 Fixes)
+- **Action**: Merged upstream `jasonwu1994/Gboard-patches` through `v5.3.0` (`f6e95c0`, `adf30c1`, `e8dccd3`) into `main`, resolving all 19 conflicts while preserving all fork enhancements and English-only scope.
+- **Conflict Resolutions**:
+  - Removed all 12 upstream non-English `settings-text/values-*` files (English-only fork scope; only `values/` retained).
+  - `GboardCalculatorText.java`: Kept upstream `Locale`/`BuildConfig` imports required by `dismiss()` with clean English javadoc.
+  - `GboardClipboardAdapterPatch.kt`: Kept English patch description.
+  - `patches-bundle.json`: Updated to `v5.3.0`, English-only notes, and `mrdarksidetm/Gboard-patches` download URL.
+  - `gboard-version-bindings.json`: Preserved fork's 231-binding file (excluding retired `gesture_dispatcher_type` and 5 `zhuyin_toggle_*` bindings; `show_all_emoji` requires no new bindings).
+  - `gboard-port-product-catalog.sha256`: Recalculated canonical SHA-256 (`7339350a79ea95547314c8851077165c6ec16b7c30c753b83fcd5397f29d71c7`) for merged catalog `1.27.1`.
+  - `GboardSettingsSearchIndexData.java`: Rebuilt `ENTRIES` cleanly (`199` entries, `50/50` `PATHS` indices covered) keeping fork `expressive` (`0`) and `emoji_font` (`31`) alongside upstream `calculator_guide` (`21`) and `show_all_emoji` (`41`).
+  - `TargetBindingCompilerTest.kt`: Preserved fork `AUTHORITATIVE_SOURCE_SHA256` (`4b22e7fe62d3218cb17f46f8fb976c190408a4e8a32fc12cb83b1e333f493feb`).
+- **Files Modified**:
+  - Merged upstream 90-file diff + 7 resolved conflict files + `Version.md` (Appended).
+- **Status**: Merged & Pushed to `main`; Awaiting Remote CI (`ci-tests.yml`, `release.yml`, `upstream-sync.yml`) Verification.

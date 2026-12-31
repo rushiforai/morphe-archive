@@ -322,6 +322,8 @@ Only reels from accounts I follow	팔로우하는 계정의 릴스만
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Facebook이 다음에 불러오는 릴스부터 릴스 탭에 팔로우하는 사람과 페이지의 릴스만 표시해요. 탭이 채워지는 데 시간이 더 걸릴 수 있어요. 기본적으로 꺼져 있어요.
 Filters ran out of reels, so these aren't filtered.	필터에 맞는 릴스가 없어서 이 릴스는 거르지 않아요.
 Home ends here. Suggested posts past it are hidden.	홈은 여기까지예요. 이후 추천 게시물은 숨겼어요.
+Home ends here. Posts past it are ones you've seen.	홈은 여기까지예요. 이후 게시물은 이미 본 게시물이에요.
+Home ends here. Suggested and seen posts past it are hidden.	홈은 여기까지예요. 이후 추천 게시물과 본 게시물은 숨겼어요.
 Download quality	다운로드 화질
 Choose quality on each save	저장할 때마다 화질 선택
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	릴스의 다운로드 버튼과 동영상의 "휴대폰에 다운로드"를 누르면 먼저 화질 목록이 표시되고, 선택한 화질로 저장해요. 다운로드 화질 설정은 그대로 유지돼요.
@@ -498,6 +500,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	기본 댓글 순서
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	아래 순서를 사용해요. 게시물에서 직접 고른 순서는 다시 시작할 때까지 유지돼요. 댓글 링크는 Facebook의 순서를 따라요.
+Comment order in post menus	게시물 메뉴의 댓글 순서
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	댓글에 고를 수 있는 순서가 보이지 않는 계정을 위해 게시물 점 3개 메뉴에 댓글 순서를 추가해요. 거기서 고른 순서로 그 게시물의 댓글이 다시 시작할 때까지 열려요.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Meta AI 댓글 요약 숨기기
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row
@@ -2810,6 +2814,8 @@ Block button on reaction lists	감정 표현 목록의 차단 버튼
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	게시물에 감정 표현을 남긴 사람 목록에서 각 줄의 친구 추가나 메시지 같은 버튼이 차단으로 바뀌어요. 한 번 탭하면 Facebook 자체 차단 화면이 열려요.
 Hold a profile picture to see it bigger	프로필 사진을 길게 눌러 크게 보기
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	게시물에 감정 표현을 남긴 사람 목록에서 사람의 사진을 길게 누르면 크게 보여요. 탭하거나 뒤로를 누르면 닫히고, 그냥 탭하면 여전히 프로필이 열려요. 이 기능이 켜져 있는 동안 목록은 더 큰 사진을 불러와요.
+Open the picture with a tap	한 번 탭해서 사진 열기
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	"프로필 사진을 길게 눌러 크게 보기"가 켜져 있으면 사람의 사진을 한 번 탭해도 크게 열립니다. 이름이나 줄의 다른 곳을 탭하면 여전히 프로필이 열립니다.
 Couldn't open Block for this person.	이 사람의 차단을 열지 못했어요.
 this person	이 사람
 Most viewed on profile Reels	프로필 릴스 조회수 많은 순
@@ -4142,3 +4148,14 @@ Reaction face size	감정 표현 아이콘 크기
 How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	게시물 아래, 댓글 위쪽, 댓글에 있는 감정 표현 아이콘의 크기예요. Facebook 크기의 퍼센트로 %1$s부터 %2$s까지예요. %3$s로 두려면 비워 두세요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
 Reaction faces show at %1$s percent of Facebook's size.	감정 표현 아이콘이 Facebook 크기의 %1$s퍼센트로 보여요.
 Full-screen videos and reels lose the count under their Like icon too.	전체 화면 동영상과 릴스에서도 좋아요 아이콘 아래의 숫자가 사라져요.
+Mark as read	읽음으로 표시
+Marked as read. Home won't show it again.	읽음으로 표시했어요. 홈에 다시 표시되지 않아요.
+Show seen posts until Facebook restarts	Facebook을 다시 시작할 때까지 본 게시물 표시
+Seen posts are hidden again.	본 게시물을 다시 숨겼어요.
+Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Facebook을 다시 시작할 때까지 본 게시물이 홈에 표시돼요. 홈을 아래로 당겨 불러오세요.
+Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	본 게시물을 잠시 홈에 다시 보여 줘요. 스위치와 목록은 그대로예요.
+Push notifications need %1$s	푸시 알림에는 %1$s이(가) 필요해요
+This phone doesn't have it. Install it, then restart Facebook.	이 휴대폰에는 없어요. 설치한 다음 Facebook을 다시 시작하세요.
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	이 휴대폰에는 대신 %1$s이(가) 있어요. 위에 적힌 것을 설치하거나 %2$s에서 %1$s을(를) 골라 Facebook을 다시 패치하세요.
+Ambient mode behind reels	릴스 뒤 앰비언트 모드
+The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	화면을 채우지 않는 릴스나 전체 화면 동영상 주위의 검은 막대에 대신 그 색을 부드럽고 어둡게 비춘 배경이 보여요. 화면 전체는 그대로예요.

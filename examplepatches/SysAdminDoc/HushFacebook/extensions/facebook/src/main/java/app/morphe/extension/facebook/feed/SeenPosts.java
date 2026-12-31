@@ -7,6 +7,9 @@ package app.morphe.extension.facebook.feed;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
 
 import androidx.annotation.Nullable;
 
@@ -110,6 +113,9 @@ public final class SeenPosts {
         }
     }
 
+    /** The longest choice, which a store read before the settings are ready keeps to, so nothing goes early. */
+    static final Keep LONGEST = Keep.values()[Keep.values().length - 1];
+
     /** Most posts remembered, about 220 a day for 90 days (#317). The oldest go first. */
     static final int CAP = 20_000;
 
@@ -123,6 +129,23 @@ public final class SeenPosts {
     static final String REACTED = "Seen posts you reacted to";
     /** Counted when a post seen once is let back into the feed under Let each post come back once. */
     static final String LET_BACK = "Seen posts let back once";
+    /**
+     * The video side, each surface under a name of its own so a report says where a watched reel
+     * was dropped or let through (#783), not only that something was: a video that played on and
+     * is new to the store, Home's sideways Reels row, the Reels viewer's later pages, a watched reel
+     * let back once in either, and a start whose checks never saw it play on.
+     */
+    static final String WATCHED = "Watched videos remembered";
+    static final String ROW_HIDDEN = "Watched reels hidden from Home's Reels row";
+    static final String PAGES_HIDDEN = "Watched reels hidden from Reels pages";
+    static final String REELS_LET_BACK = "Watched reels let back once";
+    static final String NOT_PLAYED_ON = "Video starts not counted as watched";
+
+    /** Counted each time a post's Mark as read row puts a post on the list. */
+    static final String MARKED = "Posts marked as read";
+
+    /** The member the report names once a post's menu has been through the hook. */
+    static final String MENU_ROW = "post menu Mark as read";
 
     /**
      * A story's feedback, and the two fields of it that say you reacted: {@code does_viewer_like},
@@ -181,6 +204,8 @@ public final class SeenPosts {
     private static boolean writeScheduled;
     /** Writes that didn't land since the last one that did. Guarded by STORE. */
     private static int failedWrites;
+    /** Set while a write {@link #flush} started hasn't finished, so Facebook isn't closed under it. */
+    private static volatile boolean flushing;
 
     /**
      * Whether the list was emptied and nothing has been remembered since, so a hook that finds the
@@ -211,6 +236,14 @@ public final class SeenPosts {
     @Nullable private static volatile CacheIdReader cacheIdReader;
     /** The playback key of the video started last, which {@link #playedReel} leaves alone. */
     @Nullable private static volatile String playingVideo;
+    /** When {@link #playingVideo} started, on {@link #clock}. */
+    private static volatile long playingSince;
+    /**
+     * How long the video started last keeps its pass on the Reels pages. Long enough for any reel
+     * still playing, so a page can't pull it from under you, but no longer: kept until another
+     * started, the last one watched came back at the top of the next visit to Reels (#783).
+     */
+    static final long PLAYING_KEEP_MS = 10 * 60_000L;
     private static final String REELS_PAGES = "reels pages";
 
     private SeenPosts() {
@@ -255,6 +288,69 @@ public final class SeenPosts {
     }
 
     /**
+     * Injection point, right after Facebook fills a post's three-dot menu, where Download any video
+     * adds its row: Mark as read, for a post that keeps coming back because it went by too fast for
+     * Facebook to count it as seen (#790). A tap puts the post on the list as seen for good, so the
+     * next load hides it even with Let each post come back once on. Nothing goes to Facebook. Only a
+     * post with an id it can be remembered by gets the row, and only with the switch on. There's no
+     * Mark as unread: the post is on screen, so Facebook's own seen count would put it back. [icon]
+     * is Download any video's, which the shared helper hands every item, and isn't used. Never
+     * throws: this runs inside Facebook's menu code.
+     */
+    public static void addMenuRow(Menu menu, View anchor, Object item, int icon) {
+        try {
+            if (menu == null || item == null || !inBuild() || !Utils.settingsReady()) return;
+            if (!Settings.HIDE_SEEN_POSTS.get()) return;
+            HookStatus.bound(FAMILY, MENU_ROW);
+            if (!isPost(item)) return;
+            String cache = idOf(item);
+            String id = dwellKey(item, cache, null);
+            if (id == null) return;
+            MenuItem entry = menu.add(L10n.t("Mark as read"));
+            if (entry == null) return;
+            entry.setOnMenuItemClickListener(tapped -> {
+                markRead(id, cache, clock.getAsLong());
+                HookStatus.counted(FAMILY, MARKED);
+                Utils.showToastShort(L10n.t("Marked as read. Home won't show it again."));
+                return true;
+            });
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, MENU_ROW, failure);
+        }
+    }
+
+    /**
+     * Set by Show seen posts until Facebook restarts: Home's seen check hides nothing until the
+     * process ends. Posts are still remembered, and the saved switch and the list stay as they are.
+     */
+    private static volatile boolean showingThisVisit;
+
+    /** Turns Home's seen check off until Facebook restarts, or back on. Answers whether it's off now. */
+    public static boolean toggleShowingThisVisit() {
+        showingThisVisit = !showingThisVisit;
+        return showingThisVisit;
+    }
+
+    /** Whether Home's seen check is off until Facebook restarts. */
+    public static boolean showingThisVisit() {
+        return showingThisVisit;
+    }
+
+    /** Puts [id] on the list as seen {@link #AGAIN} at [now], in place of its cache id [cache]. */
+    static void markRead(String id, @Nullable String cache, long now) {
+        synchronized (STORE) {
+            loadLocked();
+            STORE.remove(id);
+            if (cache != null && !cache.equals(id)) STORE.remove(cache);
+            STORE.put(id, new Seen(now, AGAIN));
+            trimLocked();
+            dirty = true;
+            forgotten = false;
+            scheduleWriteLocked();
+        }
+    }
+
+    /**
      * The feed guard's question about a unit it's about to add: {@link #REASON} when the post was
      * seen within the days the setting names and the switch is on, otherwise null. With Let each
      * post come back once on, a post seen once gets null the first time and is marked as back, and
@@ -270,7 +366,7 @@ public final class SeenPosts {
                 forgetWhileOff();
                 return null;
             }
-            if (!Settings.HIDE_SEEN_POSTS.get()) return null;
+            if (!Settings.HIDE_SEEN_POSTS.get() || showingThisVisit) return null;
             if (!isPost(unit)) return null;
             boolean once = Settings.SEEN_POSTS_COME_BACK_ONCE.get();
             String cache = idOf(unit);
@@ -378,10 +474,10 @@ public final class SeenPosts {
                 }
                 if (id != null && !id.isEmpty()) {
                     int verdict = judge(playbackKey(id), null, now, keep, once);
-                    if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, LET_BACK);
+                    if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, REELS_LET_BACK);
                     if (verdict == HIDE) {
                         if (shown == null) shown = new ArrayList<>(cards.subList(0, index));
-                        HookStatus.counted(FAMILY, HIDDEN);
+                        HookStatus.counted(FAMILY, ROW_HIDDEN);
                         continue;
                     }
                 }
@@ -437,13 +533,13 @@ public final class SeenPosts {
         try {
             if (story == null) return false;
             String video = videoKey(story);
-            if (video == null || video.equals(playingVideo)) return false;
+            if (video == null || playingNow(video)) return false;
             HookStatus.bound(FAMILY, REELS_PAGES);
             long keep = Settings.SEEN_POSTS_KEEP.get().days * DAY_MS;
             int verdict = judge(video, null, clock.getAsLong(), keep, Settings.SEEN_POSTS_COME_BACK_ONCE.get());
-            if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, LET_BACK);
+            if (verdict == SHOW_ONCE_MORE) HookStatus.counted(FAMILY, REELS_LET_BACK);
             if (verdict != HIDE) return false;
-            HookStatus.counted(FAMILY, HIDDEN);
+            HookStatus.counted(FAMILY, PAGES_HIDDEN);
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, REELS_PAGES, failure);
@@ -451,12 +547,42 @@ public final class SeenPosts {
         }
     }
 
-    /** A player started [videoId] while the list was kept. It stays on the Reels pages until another starts. */
+    /**
+     * A player started [videoId] while the list was kept. It stays on the Reels pages until another
+     * starts or {@link #PLAYING_KEEP_MS} goes by.
+     */
     public static void playing(@Nullable String videoId) {
         try {
-            if (videoId != null && !videoId.isEmpty()) playingVideo = playbackKey(videoId);
+            if (videoId == null || videoId.isEmpty()) return;
+            playingSince = clock.getAsLong();
+            playingVideo = playbackKey(videoId);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "watched video", failure);
+        }
+    }
+
+    /** Whether [video] is the one started last, within {@link #PLAYING_KEEP_MS}. */
+    private static boolean playingNow(String video) {
+        return video.equals(playingVideo) && clock.getAsLong() - playingSince < PLAYING_KEEP_MS;
+    }
+
+    /**
+     * Whether [videoId] is back for its one return under Let each post come back once, so a short
+     * look at it counts as the second one, as a feed post's second dwell does (#783). Before the list
+     * is read it's false, so a player's start never reads the file. Never throws.
+     */
+    public static boolean backForItsReturn(@Nullable String videoId) {
+        try {
+            if (videoId == null || videoId.isEmpty()) return false;
+            String key = playbackKey(videoId);
+            synchronized (STORE) {
+                if (!loaded) return false;
+                Seen seen = STORE.get(key);
+                return seen != null && seen.stage == BACK;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "watched video", failure);
+            return false;
         }
     }
 
@@ -473,8 +599,20 @@ public final class SeenPosts {
             String id = playbackKey(videoId);
             synchronized (STORE) {
                 if (observedGeneration != generation) return;
-                if (remember(id, clock.getAsLong())) HookStatus.counted(FAMILY, REMEMBERED);
+                if (remember(id, clock.getAsLong())) HookStatus.counted(FAMILY, WATCHED);
             }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "watched video", failure);
+        }
+    }
+
+    /**
+     * A start that every playback check looked at and never saw play on far enough, so it isn't
+     * watched. Counted only while the list is kept, as {@link #watched} would have been. Never throws.
+     */
+    public static void notWatched(long observedGeneration) {
+        try {
+            if (observedGeneration >= 0 && observedGeneration == videoGeneration()) HookStatus.counted(FAMILY, NOT_PLAYED_ON);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "watched video", failure);
         }
@@ -509,15 +647,26 @@ public final class SeenPosts {
         return id == null ? null : id.substring(0, 6);
     }
 
-    private static String hash(String id) {
+    private static final char[] HEX = "0123456789abcdef".toCharArray();
+
+    /** One digest per thread: the feed guard hashes up to three keys for every post it's about to add. */
+    private static final ThreadLocal<MessageDigest> SHA_256 = ThreadLocal.withInitial(() -> {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(id.getBytes(StandardCharsets.UTF_8));
-            StringBuilder hex = new StringBuilder(16);
-            for (int i = 0; i < 8; i++) hex.append(String.format("%02x", digest[i]));
-            return hex.toString();
+            return MessageDigest.getInstance("SHA-256");
         } catch (java.security.NoSuchAlgorithmException impossible) {
             throw new IllegalStateException(impossible);
         }
+    });
+
+    /** The first eight bytes of [id]'s SHA-256 as sixteen lowercase hex digits, the form the file has always held. */
+    static String hash(String id) {
+        byte[] digest = SHA_256.get().digest(id.getBytes(StandardCharsets.UTF_8));
+        char[] hex = new char[16];
+        for (int i = 0; i < 8; i++) {
+            hex[2 * i] = HEX[(digest[i] >> 4) & 0xf];
+            hex[2 * i + 1] = HEX[digest[i] & 0xf];
+        }
+        return new String(hex);
     }
 
     /**
@@ -531,7 +680,7 @@ public final class SeenPosts {
 
     private static boolean remember(String id, @Nullable String cache, long now) {
         synchronized (STORE) {
-            long keepMs = Utils.settingsReady() ? Settings.SEEN_POSTS_KEEP.get().days * DAY_MS : Keep.THIRTY_DAYS.days * DAY_MS;
+            long keepMs = (Utils.settingsReady() ? Settings.SEEN_POSTS_KEEP.get() : LONGEST).days * DAY_MS;
             Seen before = livePostLocked(id, cache, now, keepMs);
             STORE.remove(id);
             if (cache != null && !cache.equals(id)) STORE.remove(cache);
@@ -571,14 +720,27 @@ public final class SeenPosts {
         }
     }
 
-    /** An older release knew only the cache id. A refresh can leave both keys live until
-     * the next dwell. Keep the furthest stage even if the next load changes the cache id. */
+    /**
+     * An older release knew only the cache id, and a post can be seen before its story id can be
+     * read. A refresh can leave both keys live until the next dwell. Keep the furthest stage even if
+     * the next load changes the cache id. A post known only by its cache id moves to its story id the
+     * first time both are read, as a dwell with both would keep it: the guard hides it, so no dwell
+     * comes to move it, and the load after that, under a new cache id, brought it back (#790).
+     */
     @Nullable
     private static Seen livePostLocked(String id, @Nullable String cache, long now, long keepMs) {
         Seen post = liveLocked(id, now, keepMs);
         if (cache == null || cache.equals(id)) return post;
         Seen old = liveLocked(cache, now, keepMs);
-        if (post == null) return old;
+        if (post == null) {
+            if (old == null) return null;
+            post = new Seen(old.at, old.stage);
+            STORE.remove(cache);
+            STORE.put(id, post);
+            dirty = true;
+            scheduleWriteLocked();
+            return post;
+        }
         if (old != null && (old.stage > post.stage || old.at > post.at)) {
             // A later dwell under the cache id also extends the story's retention window.
             post = new Seen(Math.max(post.at, old.at), Math.max(post.stage, old.stage));
@@ -641,7 +803,7 @@ public final class SeenPosts {
      * loaded from a thread that got here first.
      */
     private static long savedKeepMs() {
-        return (Utils.settingsReady() ? Settings.SEEN_POSTS_KEEP.savedValue() : Keep.THIRTY_DAYS).days * DAY_MS;
+        return (Utils.settingsReady() ? Settings.SEEN_POSTS_KEEP.savedValue() : LONGEST).days * DAY_MS;
     }
 
     /** How many posts are remembered. */
@@ -704,30 +866,62 @@ public final class SeenPosts {
      * last good file as it was and the store marked for another try.
      */
     static void writeNow() {
-        synchronized (WRITE) {
-            List<String> lines = new ArrayList<>();
-            synchronized (STORE) {
-                writeScheduled = false;
-                if (loaded) pruneLocked(clock.getAsLong());
-                if (!dirty) return;
-                dirty = false;
-                // A post seen once is the line it always was, so a file from before the stages reads the same.
-                for (Map.Entry<String, Seen> entry : STORE.entrySet()) {
-                    Seen seen = entry.getValue();
-                    lines.add(seen.at + " " + entry.getKey() + (seen.stage == ONCE ? "" : " " + seen.stage));
+        try {
+            synchronized (WRITE) {
+                List<String> lines = new ArrayList<>();
+                synchronized (STORE) {
+                    writeScheduled = false;
+                    if (loaded) pruneLocked(clock.getAsLong());
+                    if (!dirty) return;
+                    dirty = false;
+                    // A post seen once is the line it always was, so a file from before the stages reads the same.
+                    for (Map.Entry<String, Seen> entry : STORE.entrySet()) {
+                        Seen seen = entry.getValue();
+                        lines.add(seen.at + " " + entry.getKey() + (seen.stage == ONCE ? "" : " " + seen.stage));
+                    }
+                }
+                boolean stored = store(lines);
+                synchronized (STORE) {
+                    if (stored) {
+                        failedWrites = 0;
+                        return;
+                    }
+                    // What changed since the list was taken is in the store too, so one more write covers both.
+                    dirty = true;
+                    retryLocked();
                 }
             }
-            boolean stored = store(lines);
+        } finally {
+            flushing = false;
+        }
+    }
+
+    /**
+     * Facebook went to the background: a list still waiting for its delayed write goes to disk now,
+     * so Android ending the process, a swipe from the recent apps or Close Facebook when you leave it
+     * doesn't lose the posts and videos of the last few seconds (#790, #783). With nothing to write
+     * nothing happens. Safe to call on the main thread. Never throws.
+     */
+    public static void flush() {
+        try {
             synchronized (STORE) {
-                if (stored) {
-                    failedWrites = 0;
-                    return;
-                }
-                // What changed since the list was taken is in the store too, so one more write covers both.
-                dirty = true;
+                if (!dirty) return;
+                flushing = true;
+            }
+            if (background(SeenPosts::writeNow)) return;
+            synchronized (STORE) {
+                flushing = false;
                 retryLocked();
             }
+        } catch (Throwable failure) {
+            flushing = false;
+            HookStatus.threw(FAMILY, "leaving Facebook", failure);
         }
+    }
+
+    /** Whether a write {@link #flush} started is still running. */
+    public static boolean saving() {
+        return flushing;
     }
 
     /** Puts [lines] on disk in place of the store, or deletes it when there are none. False when the disk didn't take it. */
@@ -837,6 +1031,7 @@ public final class SeenPosts {
 
     /** Forgets what's in memory, so the next use reads the file again. For tests. */
     static void resetForTests() {
+        showingThisVisit = false;
         synchronized (STORE) {
             STORE.clear();
             loaded = false;
@@ -844,8 +1039,10 @@ public final class SeenPosts {
             writeScheduled = false;
             failedWrites = 0;
         }
+        flushing = false;
         forgotten = false;
         playingVideo = null;
+        playingSince = 0;
         inBuildForTests = null;
         fileForTests = null;
         laterForTests = null;

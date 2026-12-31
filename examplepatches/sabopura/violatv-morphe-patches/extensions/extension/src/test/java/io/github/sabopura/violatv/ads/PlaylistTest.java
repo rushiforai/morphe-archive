@@ -75,6 +75,37 @@ public class PlaylistTest {
     }
 
     @Test
+    public void cuttingTheRecordedPrerollAdvancesTheWindowClockByItsExactDuration() {
+        // The 16 ad segments last 30.235s. Twitch's own untrimmed poll 27 starts one live segment later.
+        String elapsed = "#EXT-X-TWITCH-ELAPSED-SECS:";
+        for (int poll = 13; poll <= 26; poll++) {
+            Playlist playlist = Playlist.read(StitchedAdsTest.captured(poll, "site"));
+            String live = playlist.serve(70386, new TreeSet<>(), Collections.emptySet(), true, true);
+            assertTrue("poll " + poll, live.contains(elapsed + "140772.235\n"));
+            assertFalse(live.contains(elapsed + "140742.000\n"));
+            assertTrue(live.contains("#EXT-X-TWITCH-TOTAL-SECS:" + (140772 + 2 * (playlist.last() - 70385)) + ".235\n"));
+            assertTrue(playlist.serve(0, new TreeSet<>(), Collections.emptySet(), false, false)
+                    .contains(elapsed + "140742.000\n"));
+        }
+        String later = Playlist.read(StitchedAdsTest.captured(26, "site")).serve(70387, new TreeSet<>(), Collections.emptySet(), true, false);
+        assertTrue(later.contains(elapsed + "140774.235\n"));
+        assertTrue(Playlist.read(StitchedAdsTest.captured(27, "site")).head.contains(elapsed + "140774.235"));
+    }
+
+    @Test
+    public void anInvalidTimeLeavesTheOriginalWindowClockIntact() {
+        String elapsed = "#EXT-X-TWITCH-ELAPSED-SECS:82.100\n";
+        String text = media(0, 100, "Amazon|1", "Amazon|2", "live").replace("#EXTM3U\n", "#EXTM3U\n" + elapsed);
+        for (String invalid : Arrays.asList("#EXTINF:NaN,Amazon|1", "#EXTINF:1e999,Amazon|1", "")) {
+            Playlist broken = Playlist.read(text.replace("#EXTINF:2.000,Amazon|1", invalid));
+            assertTrue(broken.serve(102, new TreeSet<>(), Collections.emptySet(), true, true).contains(elapsed));
+        }
+        Playlist broken = Playlist.read(text.replace("82.100", "invalid"));
+        assertTrue(broken.serve(102, new TreeSet<>(), Collections.emptySet(), true, true)
+                .contains("#EXT-X-TWITCH-ELAPSED-SECS:invalid\n"));
+    }
+
+    @Test
     public void anotherSessionIsServedUnderTheStreamsNumbersWithoutItsSessionOrAdCues() {
         String served = Playlist.read(media(42, 1000, "live", "live", "live")).serve(1001, new TreeSet<>(), Collections.emptySet(), true, true);
         assertTrue(served.contains("#EXT-X-MEDIA-SEQUENCE:1001\n#EXT-X-TWITCH-LIVE-SEQUENCE:1001\n"));
@@ -307,5 +338,19 @@ public class PlaylistTest {
                 + "#EXTINF:2.000,Amazon|2\nhttps://s/202.ts\n";
         String clearedAfterLive = Playlist.read(twoBreaks).serve(202, new TreeSet<>(), Collections.emptySet(), false, false);
         assertFalse("a dropped live segment clears any earlier carried ad cue", clearedAfterLive.contains("ID=\"old-ad\""));
+    }
+
+    @Test
+    public void aServerAndPlayerBoundaryAtTheSameSegmentOnlyResetsTheDecoderOnce() {
+        String boundary = "#EXT-X-DISCONTINUITY\n";
+        for (boolean clean : new boolean[]{false, true}) {
+            String raw = media(10, 52, clean ? "live" : "Amazon|1");
+            String marked = raw.replace("#EXT-X-PROGRAM-DATE-TIME:", boundary + "#EXT-X-PROGRAM-DATE-TIME:");
+            for (String source : new String[]{raw, marked}) {
+                String output = Playlist.read(source).serve(52, Collections.singleton(52L), Collections.emptySet(), clean, false);
+                assertEquals(1, Collections.frequency(Arrays.asList(output.split("\n")), "#EXT-X-DISCONTINUITY"));
+                assertTrue(output.indexOf(boundary) < output.indexOf("#EXTINF:"));
+            }
+        }
     }
 }

@@ -56,6 +56,23 @@ internal object EpisodePanelRowBindFingerprint : Fingerprint(
     custom = { method, _ -> method.parameterTypes.size == 1 && !AccessFlags.BRIDGE.isSet(method.accessFlags) },
 )
 
+/** A cell of the in-player panel's numbered episode grid, a name PineDrama keeps. */
+internal const val SERIES_EPISODE_GRID_CELL =
+    "Lcom/ss/android/ugc/aweme/minidrama/common/component/innerfeed/playlist/cell/SeriesPanelSquareItemCell;"
+
+/** PineDrama's episode entry, all a numbered grid cell's row (X/0KJp on 48.3.4) holds of the episode. */
+internal const val EPISODE_ENTRY = "Lcom/ss/android/ugc/aweme/model/PaidCollectionEpisode;"
+
+/**
+ * A numbered episode grid cell's bind (SeriesPanelSquareItemCell.Y9 on 48.3.4): the one-row
+ * method the cell's onBindItemView bridges call. Its row holds [EPISODE_ENTRY], not a post.
+ */
+internal object SeriesEpisodeGridBindFingerprint : Fingerprint(
+    definingClass = SERIES_EPISODE_GRID_CELL,
+    returnType = "V",
+    custom = { method, classDef -> method.isCalledByBindBridge(classDef) },
+)
+
 /** Whether the class's one-row onBindItemView bridge calls this one-parameter instance method. */
 internal fun Method.isCalledByBindBridge(classDef: ClassDef): Boolean {
     if (AccessFlags.STATIC.isSet(accessFlags) || parameterTypes.size != 1 || name == "onBindItemView") return false
@@ -204,14 +221,24 @@ internal fun Method.episodeRowPickProblem(superclassOf: (String) -> String?): St
  * picker reads the post from the row and gives an episode the account hasn't unlocked no circle
  * (Discussion #12), so nothing here can reach a paid episode.
  */
-internal fun MutableMethod.hookEpisodeRowPick(superclassOf: (String) -> String?) {
+internal fun MutableMethod.hookEpisodeRowPick(superclassOf: (String) -> String?) =
+    hookRowPick(superclassOf, "bindRow")
+
+/**
+ * The same hand-over for a numbered episode grid cell, whose row holds only the episode's id and
+ * paid flags: the picker gives a locked episode no circle, and Save fetches the others' posts.
+ */
+internal fun MutableMethod.hookEpisodeGridPick(superclassOf: (String) -> String?) =
+    hookRowPick(superclassOf, "bindEpisode")
+
+private fun MutableMethod.hookRowPick(superclassOf: (String) -> String?, entry: String) {
     episodeRowPickProblem(superclassOf)?.let { throw PatchException("Advanced downloads: $it.") }
     addInstructions(
         0,
         """
             iget-object v0, p0, $VIEW_HOLDER->itemView:Landroid/view/View;
             move-object/from16 v1, p1
-            invoke-static { v0, v1 }, $GRID_PICKER->bindRow(Landroid/view/View;Ljava/lang/Object;)V
+            invoke-static { v0, v1 }, $GRID_PICKER->$entry(Landroid/view/View;Ljava/lang/Object;)V
         """,
     )
 }

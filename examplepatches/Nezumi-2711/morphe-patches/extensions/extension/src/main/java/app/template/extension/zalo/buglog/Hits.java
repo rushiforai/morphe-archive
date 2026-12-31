@@ -30,6 +30,10 @@ public final class Hits {
         NezumiLog.hit(Patch.BLOCK_TELEMETRY);
     }
 
+    public static void blockBackgroundTrackers() {
+        NezumiLog.hit(Patch.BLOCK_BACKGROUND_TRACKERS);
+    }
+
     public static void bypassConversationProtection() {
         NezumiLog.hit(Patch.BYPASS_CONVERSATION_PROTECTION);
     }
@@ -168,6 +172,38 @@ public final class Hits {
 
     public static void hideUpdatePrompts() {
         NezumiLog.hit(Patch.HIDE_UPDATE_PROMPTS);
+    }
+
+    public static void retryExpiredMedia() {
+        NezumiLog.hit(Patch.RETRY_EXPIRED_MEDIA);
+    }
+
+    public static void hideTabRedDots() {
+        NezumiLog.hit(Patch.HIDE_TAB_RED_DOTS);
+    }
+
+    public static void hideRatingPrompts() {
+        NezumiLog.hit(Patch.HIDE_RATING_PROMPTS);
+    }
+
+    public static void hideSearchPromotions() {
+        NezumiLog.hit(Patch.HIDE_SEARCH_PROMOTIONS);
+    }
+
+    public static void hideFriendSuggestionsInMessages() {
+        NezumiLog.hit(Patch.HIDE_FRIEND_SUGGESTIONS_IN_MESSAGES);
+    }
+
+    public static void hideChatTips() {
+        NezumiLog.hit(Patch.HIDE_CHAT_TIPS);
+    }
+
+    public static void hideKeyboardOnScroll() {
+        NezumiLog.hit(Patch.HIDE_KEYBOARD_ON_SCROLL);
+    }
+
+    public static void readOnlyChats() {
+        NezumiLog.hit(Patch.READ_ONLY_CHATS);
     }
 
     public static void muteAllNotifications() {

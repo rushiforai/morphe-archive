@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.0.10",
+  "version": "0.0.12",
   "patches": [
     {
       "name": "Download posts",
@@ -20,7 +20,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "489.1",
+              "version": "508",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

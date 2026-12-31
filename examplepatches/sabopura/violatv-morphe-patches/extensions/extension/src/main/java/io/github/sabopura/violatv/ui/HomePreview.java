@@ -12,6 +12,8 @@ import android.graphics.drawable.Drawable;
 import java.text.NumberFormat;
 import java.util.Locale;
 
+import io.github.sabopura.violatv.appearance.CustomFonts;
+import io.github.sabopura.violatv.appearance.Nocturne;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Settings;
 
@@ -25,8 +27,11 @@ final class HomePreview extends PreviewFrame {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF card = new RectF();
 
-    HomePreview(Context context, Palette palette, TwitchStyle style, boolean japanese) {
+    private final boolean hasNocturne;
+
+    HomePreview(Context context, Palette palette, TwitchStyle style, boolean japanese, boolean hasNocturne) {
         super(context, palette, style, japanese);
+        this.hasNocturne = hasNocturne;
     }
 
     @Override
@@ -56,7 +61,7 @@ final class HomePreview extends PreviewFrame {
         paint.setShader(new LinearGradient(card.left, card.top, card.right, card.bottom, 0xFF5B2FB8, 0xFF1F6F8B, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(card, dp(6), dp(6), paint);
         paint.setShader(null);
-        paint.setTypeface(style.semibold);
+        paint.setTypeface(CustomFonts.displayFace(style.semibold));
         paint.setTextSize(dp(11));
         String live = japanese ? "ライブ" : "LIVE";
         pill(canvas, live, card.left + dp(8), card.top + dp(8), 0xFFE91916);
@@ -84,8 +89,20 @@ final class HomePreview extends PreviewFrame {
         int shown = create ? 5 : 4;
         float slot = box.width() / shown;
         float top = box.bottom - bar;
+        if (hasNocturne && Settings.working(Features.INTERFACE_NOCTURNE)) {
+            float x = box.left + slot / 2, y = top + dp(labels ? 20 : 28);
+            float half = Math.min(dp(27), slot / 2 - dp(2));
+            card.set(x - half, y - dp(15), x + half, y + dp(15));
+            paint.setColor(palette.dark ? Nocturne.TAB : Nocturne.DAY_TAB);
+            canvas.drawRoundRect(card, dp(15), dp(15), paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1));
+            paint.setColor(palette.dark ? Nocturne.TAB_EDGE : Nocturne.DAY_TAB_EDGE);
+            canvas.drawRoundRect(card, dp(15), dp(15), paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
         paint.setTextSize(dp(10));
-        paint.setTypeface(style.regular);
+        paint.setTypeface(CustomFonts.displayFace(style.regular));
         int at = 0;
         for (int i = 0; i < names.length; i++) {
             boolean show = i != 2 || create;

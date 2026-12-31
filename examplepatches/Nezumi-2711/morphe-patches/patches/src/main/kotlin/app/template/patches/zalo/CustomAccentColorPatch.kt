@@ -481,6 +481,8 @@ val customAccentColorPatch = patch(
     description = "Changes Zalo's accent color and light header gradient, with text contrast picked automatically. Android 11+, applied after restarting Zalo.",
     default = false,
 ) {
+    category("Appearance")
+
     compatibleWith(accentCompatibility)
     dependsOn(nativeSignaturePatch)
     extendWith("extensions/extension.mpe")

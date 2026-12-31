@@ -82,6 +82,8 @@ val customizeNavigationTabsPatch = patch(
     description = "Hides and reorders the tabs of Zalo's main navigation bar. The first tab opens when Zalo starts.",
     default = true,
 ) {
+    category("Appearance")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",
@@ -89,6 +91,7 @@ val customizeNavigationTabsPatch = patch(
         appIconColor = 0x0068FF,
         targets = listOf(AppTarget(version = "26.12.01")),
     ))
+    dependsOn(nativeSignaturePatch)
 
     extendWith("extensions/extension.mpe")
 

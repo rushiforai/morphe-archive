@@ -31,9 +31,9 @@ final class MetaSees {
         "passkey_login",
         // Something stock Messenger wouldn't send, or sends without a tap for each one.
         "longer_notes", "view_once_anywhere", "original_photo", "original_video", "instant_gallery", "unsend_more", "auto_reply",
-        "scheduled_messages",
+        "scheduled_messages", MarkAllRead.KEY,
         // A server answer changed, so Messenger asks Meta for what this account isn't given.
-        "inbox_typing", "tab_people_show", "tab_instants_show", "remove_contact", "recovery_code_row");
+        "inbox_typing", "tab_people_show", "tab_instants_show", Settings.SHOW_SEARCH_TAB, "remove_contact", "recovery_code_row");
 
     private MetaSees() { }
 

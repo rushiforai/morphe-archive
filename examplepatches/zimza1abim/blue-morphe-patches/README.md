@@ -144,7 +144,7 @@ flowchart LR
 | Bare | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Look & feel</kbd> → <kbd>Custom font</kbd> | **Fully restart** the browser after changing fonts |
 | Titanium | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Custom font</kbd> | **Fully restart** the browser after changing fonts |
 | Joplin | Long-press the app icon → <kbd>Font</kbd>, or <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Custom font</kbd> | Tap <kbd>Restart Joplin</kbd> to apply. The settings entry comes with the theme or highlight patch |
-| Joplin | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Theme</kbd> | Blush Pink, Baby Pink, Baby Pink Night, Baby Pink OLED |
+| Joplin | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Theme</kbd> | Blush Pink, Baby Pink OLED |
 | Joplin | Note editor toolbar → marker button | Pick a color; the same color again removes it. With a customized toolbar, add <kbd>Highlight</kbd> in its settings first |
 | Anytype | <kbd>Settings</kbd> → <kbd>Application</kbd> → <kbd>Font</kbd> → <kbd>Choose custom font…</kbd> | TTF or OTF files |
 | OpenBot | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Font</kbd> | System default follows the phone font |
@@ -191,7 +191,7 @@ Each listed version passed patching and verification. Other versions may fail to
 | Bitwarden | `com.x8bit.bitwarden` | `2026.10.1` `2026.11.1` `2026.12.0` |
 | Brave Browser | `com.brave.browser` | `1.101.62` `1.101.63` `1.102.72` |
 | Joplin | `net.cozic.joplin` | `3.7.15` |
-| OpenBot | `run.openbot.mobile` | `1.4.15` `1.4.18` `1.4.19` |
+| OpenBot | `run.openbot.mobile` | `1.4.18` `1.4.19` `1.4.20` |
 | Orca | `dev.orca.app` | `0.0.85` `0.0.86` `0.0.87` |
 | Titanium Browser | `io.github.jqssun.helium` | `159.0.8154.58` `159.0.8154.107` `159.0.8154.112` |
 <!-- VERSIONS_END -->
@@ -202,7 +202,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.9.2](../../releases/tag/v0.9.2)**&nbsp;&nbsp;•&nbsp;&nbsp;28 patches total
+> **[v0.9.3](../../releases/tag/v0.9.3)**&nbsp;&nbsp;•&nbsp;&nbsp;28 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -289,7 +289,7 @@ Each listed version passed patching and verification. Other versions may fail to
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Joplin highlight colors](#joplin-highlight-colors) | Adds a highlight button with six colors to the editor toolbar. |  |
-| [Joplin pink themes](#joplin-pink-themes) | Adds Blush Pink, Baby Pink, Baby Pink Night and Baby Pink OLED to Settings > Appearance > Theme. |  |
+| [Joplin pink themes](#joplin-pink-themes) | Adds Blush Pink and Baby Pink OLED to Settings > Appearance > Theme. |  |
 | [Joplin zero-flash custom font](#joplin-zero-flash-custom-font) | Flash-free custom font for all Joplin text. Hold the app icon and tap Font to choose one. |  |
 
 </details>
@@ -300,7 +300,7 @@ Each listed version passed patching and verification. Other versions may fail to
 
 **🎯 Supported versions:**
 
-| 1.4.15 | 1.4.18 | 1.4.19 |
+| 1.4.18 | 1.4.19 | 1.4.20 |
 | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |

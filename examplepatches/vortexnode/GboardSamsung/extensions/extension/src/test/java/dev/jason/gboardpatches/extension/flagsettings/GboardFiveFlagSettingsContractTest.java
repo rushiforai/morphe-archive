@@ -38,8 +38,8 @@ public final class GboardFiveFlagSettingsContractTest {
 
     @Test
     public void defaultsAndPreferenceKeysMatchTheAcceptedContract() {
-        Assert.assertTrue(GboardSplitKeyboardSettings.DEFAULT_ENABLED);
-        Assert.assertTrue(GboardSplitKeyboardSettings.readEnabled(preferences));
+        Assert.assertFalse(GboardSplitKeyboardSettings.DEFAULT_ENABLED);
+        Assert.assertFalse(GboardSplitKeyboardSettings.readEnabled(preferences));
         Assert.assertEquals("pref_auto_split_keyboard_enabled",
                 GboardSplitKeyboardSettings.PREF_KEY_AUTO_SPLIT_ENABLED);
         Assert.assertFalse(GboardSplitKeyboardSettings.DEFAULT_AUTO_SPLIT_ENABLED);
@@ -110,12 +110,14 @@ public final class GboardFiveFlagSettingsContractTest {
             Assert.assertTrue(feature.isAvailable(context));
 
             GboardPatchesSettingsTestHost host = new GboardPatchesSettingsTestHost(context);
-            List<String> visibleTitles = new GboardKeyboardLayoutSettingsGroupFeature(context)
-                    .buildScreen(host)
-                    .getRows()
-                    .stream()
-                    .map(row -> row.getTitle().toString())
-                    .collect(java.util.stream.Collectors.toList());
+            List<String> visibleTitles =
+                    new dev.jason.gboardpatches.extension.keyboard
+                            .GboardKeyboardToolsSettingsGroupFeature(context)
+                            .buildScreen(host)
+                            .getRows()
+                            .stream()
+                            .map(row -> row.getTitle().toString())
+                            .collect(java.util.stream.Collectors.toList());
             Assert.assertTrue(visibleTitles.contains(feature.getEntryTitle()));
         } finally {
             context.getApplicationInfo().metaData = new Bundle();

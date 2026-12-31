@@ -28,6 +28,7 @@ import io.github.sabopura.violatv.core.App;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /** The quality an unsaved read starts at, and the name the player is asked for. */
 public class DefaultQualityTest {
@@ -37,10 +38,7 @@ public class DefaultQualityTest {
     @Before
     @After
     public void reset() throws ReflectiveOperationException {
-        Field failed = Guard.class.getDeclaredField("FAILED");
-        failed.setAccessible(true);
-        Arrays.fill((boolean[]) failed.get(null), false);
-        switches(Features.DEFAULT_ON.clone());
+        Switches.resetFlags();
         choices(Features.CHOICE_DEFAULT.clone());
         for (String name : new String[] {"given", "resolved"}) {
             Field field = DefaultQuality.class.getDeclaredField(name);
@@ -49,12 +47,6 @@ public class DefaultQualityTest {
         }
         DefaultQuality.DEFAULTED.clear();
         DefaultQuality.SAVED.clear();
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
     }
 
     private static void choices(String[] values) throws ReflectiveOperationException {
@@ -131,11 +123,9 @@ public class DefaultQualityTest {
 
     @Test
     public void offAndOnFailureTwitchStartsAtAuto() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.PLAYBACK_DEFAULT_QUALITY] = false;
-        switches(values);
+        Switches.defaultsWithOff(Features.PLAYBACK_DEFAULT_QUALITY);
         assertEquals("auto", read("video_quality_live", "auto", false));
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.PLAYBACK_DEFAULT_QUALITY));
+        Switches.truncateAt(Features.PLAYBACK_DEFAULT_QUALITY);
         assertEquals("auto", read("video_quality_live", "auto", false));
         assertTrue(Guard.failed(Features.PLAYBACK_DEFAULT_QUALITY));
     }

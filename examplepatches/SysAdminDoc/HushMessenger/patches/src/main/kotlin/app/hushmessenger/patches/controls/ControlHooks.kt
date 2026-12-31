@@ -158,6 +158,8 @@ internal fun sharedChecks(): List<WalkCheck> = listOf(
     themeDeltaHandlers,
     forwardOpeners,
     pushRegistrations,
+    textSendBinders,
+    sendDispatchers,
     encryptedTranslatorClasses,
     lookupFetcherClasses,
     mediaCaptionSends,
@@ -169,6 +171,7 @@ internal fun sharedChecks(): List<WalkCheck> = listOf(
     inboxTypingReaders,
     bubbleKeyboardClasses,
     photoDetailsSaves,
+    chatTagSnippetMakers,
 )
 
 /** Match semantics first, then require the exact set the build's profile records. */
@@ -339,6 +342,7 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(CAR_EXTENSION_GATE).addAll(findCarExtensionGate(classes))
     found.getValue(LOCAL_CHAT_SEARCH).addAll(findLocalChatSearch(classes))
     found.getValue(CALL_RECORDING).addAll(findCallRecording(classes))
+    found.getValue(CALL_RECORDING_CALLS).addAll(findCallRecordingCalls(classes))
     found.getValue(HOME_HEADER).addAll(findHomeHeader(classes))
     found.getValue(TEXT_STYLE).addAll(findTextStyleField(classes))
     // Auto reply hooks the same constructor the message log does.
@@ -354,6 +358,9 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(QUIET_LOG_CHECK).addAll(findQuietLogCheck(classes))
     found.getValue(QUIET_LOG_DROP).addAll(findQuietLogDrop(classes))
     found.getValue(QUIET_LOG_PUSH).addAll(findQuietLogPush(classes))
+    found.getValue(MESSAGE_EFFECT).addAll(findMessageEffect(classes))
+    found.getValue(MESSAGE_LOG_SENT).addAll(findMessageLogSent(classes))
+    found.getValue(FACEBOOK_LINKS_APP).addAll(findFacebookLinksApp(classes))
     found.getValue(CHAT_CHANNEL_KEEP).addAll(findChatChannelKeep(classes))
     found.getValue(CHAT_CHANNEL_RAISE).addAll(findChatChannelRaise(classes))
     found.getValue(CHAT_HEAD_VIDEO).addAll(findChatHeadVideo(classes))
@@ -402,6 +409,7 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(SELECT_ALL_BAR).addAll(selectBar)
     found.getValue(SELECT_ALL_CLICK).addAll(selectClick)
     found.getValue(QUICK_REACTION).addAll(findQuickReaction(classes))
+    found.getValue(QUICK_REACTION_RING).addAll(findQuickReactionRing(classes))
     found.getValue(CHAT_READ_STATE).addAll(findChatReadState(classes))
     found.getValue(PLUGIN_GATE).addAll(findPluginGate(classes))
     found.getValue(SEARCH_QR).addAll(findSearchQr(classes))
@@ -411,6 +419,11 @@ private fun findControlsIn(classes: Iterable<ClassDef>, community: CommunityInbo
     found.getValue(THEME_HISTORY_PICKER).addAll(findThemeHistoryPicker(classes))
     found.getValue(FORWARD_SEVERAL).addAll(findForwardSeveral(classes))
     found.getValue(OLD_ICONS).addAll(findOldIcons(classes))
+    val folderChipShown = findFolderChipShown(classes)
+    found.getValue(FOLDER_CHIP_SHOWN).addAll(folderChipShown)
+    found.getValue(FOLDER_CHIP_TAP).addAll(findFolderChipTap(classes, folderChipShown))
+    found.getValue(FOLDER_CHIPS).addAll(findFolderChips(classes))
+    found.getValue(CHAT_TAGS).addAll(findChatTags(classes))
     // The launcher shortcut writers aren't a control, but they're found while the walk can say who may write one.
     keepShortcutWriters(classes)
     return found

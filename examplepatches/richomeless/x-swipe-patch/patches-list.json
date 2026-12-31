@@ -1,12 +1,12 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.2",
+  "version": "1.14.0",
   "patches": [
     {
       "name": "Ambient mode",
       "description": "Soft glow around the video in the X video viewer, using the video's own colours. Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
       "default": false,
-      "category": "Video & audio",
+      "category": "Xperimental",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
@@ -17,6 +17,47 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Background audio fades",
+      "description": "When an X video plays, audio from other apps (YouTube, Spotify) fades down instead of stopping. Needs those apps set to ignore \"audio focus\"; without that, Android stops them completely when the video starts.",
+      "default": false,
+      "category": "Xperimental",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
@@ -44,6 +85,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
@@ -143,10 +191,10 @@
       ]
     },
     {
-      "name": "Duck other audio",
-      "description": "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes.",
-      "default": false,
-      "category": "Video & audio",
+      "name": "Clean share links",
+      "description": "Copied and shared post links carry no tracking: X does not create an attributed share link that identifies you as the sharer, and no s= source code is added to the link.",
+      "default": true,
+      "category": "Interface",
       "compatiblePackages": [
         {
           "packageName": "com.twitter.android",
@@ -158,6 +206,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -168,6 +223,50 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Exact post time",
+      "description": "Post times show the exact age instead of one rounded unit: 5h 23m in the timeline header, and in the video viewer the exact time is always shown under the caption (for example 6d 2h 48m ago, then Dec 23, 1:47 PM).",
+      "default": true,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "enableInVideoV2",
+          "title": "Enable in video",
+          "description": "Show the exact time under the caption in the video viewer.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Floating frosted glass navigation bar",
@@ -185,6 +284,47 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide bars in landscape fullscreen",
+      "description": "In landscape fullscreen, the status bar and navigation bar hide with the video controls, so the video fills the whole screen. Portrait is unchanged.",
+      "default": true,
+      "category": "Video & audio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -198,7 +338,7 @@
     },
     {
       "name": "Hosts on their own row",
-      "description": "Experimental: in a Space, the host and co-hosts get a centered first row of their own.",
+      "description": "In a Space, the host and co-hosts get a centered first row of their own.",
       "default": true,
       "category": "Spaces",
       "compatiblePackages": [
@@ -211,6 +351,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
@@ -239,6 +386,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -252,7 +406,7 @@
     },
     {
       "name": "Modern side menu",
-      "description": "Turns on X's newer side menu, where the page slides aside to reveal it. Diagonal swipes no longer open it: only a nearly horizontal swipe or the profile picture does.",
+      "description": "Turns on X's newer side menu, where the page slides aside to reveal it. Diagonal swipes no longer open it: only a nearly horizontal swipe or the profile picture does. The same rule applies to swiping between the home timelines.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -265,6 +419,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
@@ -279,7 +440,7 @@
     },
     {
       "name": "Open mics first",
-      "description": "Experimental: in a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts.",
+      "description": "In a Space, speakers with an open mic are listed before muted speakers, after the host and co-hosts.",
       "default": true,
       "category": "Spaces",
       "compatiblePackages": [
@@ -292,6 +453,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
@@ -320,6 +488,47 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Quiet Space, video unmuted",
+      "description": "While you listen to a Space, a video opens unmuted and the Space lowers to 10% volume so the video is clear. Muting or closing the video brings the Space back to full volume.",
+      "default": true,
+      "category": "Spaces",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -347,6 +556,47 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Smooth scrolling",
+      "description": "Stops timeline scrolls from being swallowed while the list is still settling from the previous fling, and makes For You / Following tab transitions settle faster.",
+      "default": true,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "Twitter",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -360,7 +610,7 @@
     },
     {
       "name": "Smooth video seek bar",
-      "description": "Experimental: the seek bar of the video viewer glides like on iOS instead of jumping, both while playing and when you tap or skip. Dragging still follows your finger.",
+      "description": "The seek bar of the video viewer glides like on iOS instead of jumping, both while playing and when you tap or skip. Dragging still follows your finger, and the bar is easier to grab: its touch area reaches further up without moving the bar.",
       "default": true,
       "category": "Video & audio",
       "compatiblePackages": [
@@ -373,6 +623,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
@@ -387,7 +644,7 @@
     },
     {
       "name": "Speaker avatar pulse",
-      "description": "Experimental: in a Space, a speaker's picture grows and shrinks with how loud their voice is. Open mics are slightly bigger than muted ones.",
+      "description": "In a Space, a speaker's picture grows and shrinks with how loud their voice is. Open mics are slightly bigger than muted ones.",
       "default": true,
       "category": "Spaces",
       "compatiblePackages": [
@@ -400,6 +657,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
@@ -428,6 +692,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -441,7 +712,7 @@
     },
     {
       "name": "Sync Spaces mic with audio",
-      "description": "Experimental: when listening to a Space, mic on/off changes appear when the matching audio is heard.",
+      "description": "When listening to a Space, mic on/off changes appear when the matching audio is heard.",
       "default": true,
       "category": "Spaces",
       "compatiblePackages": [
@@ -454,6 +725,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
@@ -482,6 +760,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "12.53.0-prod.01",
               "versionCodes": null,
               "isExperimental": false,
@@ -508,6 +793,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "12.54.3-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "12.53.0-prod.01",
               "versionCodes": null,

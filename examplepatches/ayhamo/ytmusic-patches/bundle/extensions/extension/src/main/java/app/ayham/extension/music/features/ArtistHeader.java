@@ -21,6 +21,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.IOException;
 import java.net.HttpURLConnection;
@@ -176,6 +177,8 @@ final class ArtistHeader {
                 boolean fileGone = !p[3].isEmpty() && !new File(p[3]).exists();
                 if (!fileGone && System.currentTimeMillis() - at <= (shortLived ? MISS_MS : HIT_MS)) {
                     Log.i(TAG, "artist header: '" + name + "' from the cache (" + (p[2].isEmpty() && p[3].isEmpty() ? "none" : "image " + !p[2].isEmpty() + ", video " + !p[3].isEmpty()) + ")");
+                    // the clips' cache drops the ones not used for longest
+                    if (!p[3].isEmpty()) new File(p[3]).setLastModified(System.currentTimeMillis());
                     return new String[]{p[2], p[3]};
                 }
             } catch (RuntimeException e) {
@@ -260,17 +263,23 @@ final class ArtistHeader {
             // "Off on mobile data": no artist video looked up or played (the image stays)
             if (onMobile) videos = false;
         }
-        int hid = a.getResources().getIdentifier("music_element_header_container", "id", a.getPackageName());
+        // both off (the default): no search through the page for its header on every frame
+        if (!images && !videos) {
+            if (box != null) clear();
+            shownFor = null;
+            return;
+        }
+        int hid = PlayerScreen.id(a, "music_element_header_container");
         View header = hid == 0 ? null : decor.findViewById(hid);
         String name = header instanceof ViewGroup && header.isShown() ? findName((ViewGroup) header) : null;
-        if ((!images && !videos) || name == null) {
-            if (box != null && (name == null || !box.isAttachedToWindow() || (!images && !videos))) clear();
-            if (name == null) shownFor = null;   // the page was left: asked again on the next visit
+        if (name == null) {
+            if (box != null) clear();
+            shownFor = null;   // the page was left: asked again on the next visit
             return;
         }
         if (box != null) {
             // paused while the app is away or the player covers the page
-            View pp = decor.findViewById(a.getResources().getIdentifier("player_page", "id", a.getPackageName()));
+            View pp = decor.findViewById(PlayerScreen.id(a, "player_page"));
             int[] at = new int[2];
             if (pp != null) pp.getLocationInWindow(at);
             pause(pp != null && pp.isShown() && pp.getHeight() > 0 && at[1] <= 0);
@@ -288,7 +297,7 @@ final class ArtistHeader {
         new Thread(() -> {
             String[] r = lookup(name, images, vids, q, dir);
             Bitmap bmp = null;
-            if (r != null && !r[0].isEmpty()) bmp = bitmap(r[0]);
+            if (r != null && !r[0].isEmpty()) bmp = bitmap(r[0], dir);
             final Bitmap img = bmp;
             main.post(() -> {
                 if (!want.equals(asking)) return;
@@ -327,14 +336,32 @@ final class ArtistHeader {
         return null;
     }
 
-    private static Bitmap bitmap(String url) {
+    /** The artist images kept: the ones looked at last. */
+    private static final int KEEP_IMAGES = 20;
+
+    /** The image from our cache, else from Apple and kept there. Off the main thread. */
+    private static Bitmap bitmap(String url, File cacheDir) {
+        File kept = new File(new File(cacheDir, "ayham-artist"), Integer.toHexString(url.hashCode()) + "_" + url.length() + ".img");
         try {
+            if (kept.exists()) {
+                Bitmap b = BitmapFactory.decodeFile(kept.getPath());
+                if (b != null) {
+                    kept.setLastModified(System.currentTimeMillis());
+                    return b;
+                }
+                kept.delete(); // damaged: loaded again
+            }
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
             c.setConnectTimeout(10_000);
             c.setReadTimeout(15_000);
             landed(c);
             try (InputStream in = c.getInputStream()) {
-                return BitmapFactory.decodeStream(in);
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                HlsClip.capped(in, o, 8L * 1024 * 1024);
+                byte[] raw = o.toByteArray();
+                Bitmap b = BitmapFactory.decodeByteArray(raw, 0, raw.length);
+                if (b != null) keep(raw, kept);
+                return b;
             } finally {
                 c.disconnect();
             }
@@ -342,6 +369,35 @@ final class ArtistHeader {
             Log.w(TAG, "artist header: image not loaded: " + t);
             return null;
         }
+    }
+
+    /** The image written to our cache; not kept when that fails (it shows all the same). */
+    private static void keep(byte[] raw, File kept) {
+        File dir = kept.getParentFile();
+        // one temp file per download: two visits at once would write into the same one
+        File part = new File(dir, kept.getName() + "." + Thread.currentThread().getId() + ".part");
+        try {
+            if (!dir.isDirectory() && !dir.mkdirs()) return;
+            try (FileOutputStream out = new FileOutputStream(part)) {
+                out.write(raw);
+            }
+            if (!part.renameTo(kept)) part.delete();
+            trimImages(dir);
+        } catch (IOException e) {
+            part.delete();
+            Log.w(TAG, "artist header: image not kept: " + e);
+        }
+    }
+
+    /** Only the newest KEEP_IMAGES images stay, and no download the app was closed in the middle of. */
+    static synchronized void trimImages(File dir) {
+        File[] parts = dir.listFiles((d, n) -> n.endsWith(".part"));
+        if (parts != null) for (File p : parts)
+            if (System.currentTimeMillis() - p.lastModified() > 3_600_000L) p.delete();
+        File[] files = dir.listFiles((d, n) -> n.endsWith(".img"));
+        if (files == null) return;
+        java.util.Arrays.sort(files, (x, y) -> Long.compare(y.lastModified(), x.lastModified()));
+        for (int i = KEEP_IMAGES; i < files.length; i++) files[i].delete();
     }
 
     /** Over YT's header image, down to just above the artist's name; its lower edge fades into YT's. */

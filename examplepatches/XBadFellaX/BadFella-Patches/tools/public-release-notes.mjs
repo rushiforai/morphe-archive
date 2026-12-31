@@ -4,6 +4,9 @@ import { generateNotes as generate } from '@semantic-release/release-notes-gener
 const noteMessages = new Map([
   ['6482a20989bcd2636af9b7a3b221820f350bb78e', null],
   ['a2e7d279e173b779706e52009b6442a62a62e6a4', 'fix(ticktick): support 8.3.2.0'],
+  // These two subjects start with a byte-order mark, which the parser skips.
+  ['75347bc1a55a5e0bd50ecfb1f21200a090e19b15', 'fix(ticktick): route Sign in with Google through MicroG on Android 14 and newer'],
+  ['674af356d2d8efb7948d6ae918de282d15c052a4', null],
 ]);
 
 // Morphe Manager badges an app only when a note's scope names it. These commit scopes do not match

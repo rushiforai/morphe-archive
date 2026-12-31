@@ -109,16 +109,19 @@ public final class SettingsActivity extends Activity {
     final NewRowMarkRow newRowMark = new NewRowMarkRow(this);
     private final SeeThroughTabBarRow seeThroughLevels = new SeeThroughTabBarRow(this);
     private final StoryRowSizeRow storyRowSizes = new StoryRowSizeRow(this);
+    private final MessageEffectRow messageEffects = new MessageEffectRow(this);
     private final ThinStoryRingsRow thinRingWidths = new ThinStoryRingsRow(this);
     private final BubbleCornersRow bubbleCorners = new BubbleCornersRow(this);
     private final AutoReplyWaitRow autoReplyWaits = new AutoReplyWaitRow(this);
     private final AutoReplyPickRow autoReplyPicks = new AutoReplyPickRow(this);
     private final EmojiFontRow emojiFont = new EmojiFontRow(this);
     private final CallRecordingRow callRecording = new CallRecordingRow(this);
+    final CallRecordingsSheet recordingsSheet = new CallRecordingsSheet(this);
     private final ReadReceiptChatsRow readReceiptChats = new ReadReceiptChatsRow(this);
     private final SpecialContactsRow specialContacts = new SpecialContactsRow(this);
     final ScheduledMessagesRow scheduledMessages = new ScheduledMessagesRow(this);
     final ChatFoldersRow chatFolders = new ChatFoldersRow(this);
+    final ChatTagsRow chatTags = new ChatTagsRow(this);
     private final QuietModeRow quietMode = new QuietModeRow(this);
     private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener = (preferences, key) -> {
         if (key == null || "paused".equals(key) || Settings.SUB_SWITCHES.containsKey(key) || Settings.installed.contains(key))
@@ -217,7 +220,7 @@ public final class SettingsActivity extends Activity {
     /** The switches that take a way into these settings away, each with a reason when it can't turn on. */
     static final Set<String> WAYS_IN = Set.of("hide_menu_row", Settings.HIDE_ICON_SHORTCUTS, Settings.HIDE_LOGO_PRESS);
     /** Switches whose effect hasn't been confirmed on a phone. Each shows the Experimental badge. */
-    static final Set<String> EXPERIMENTAL = Set.of("pinned_chats", "hidden_chats", ScheduledMessages.KEY, "nearby_scans", "phone_id_sync", "mark_read_button", "story_hold", "chat_preview", "chat_preview_size", PreviewTaps.KEY, "chat_menu_items", "quiet_calls", QuietMode.KEY, "save_voice", "gallery_to_chat", PastePhoto.KEY, InstantGallery.KEY, "call_recording", "inbox_search_bar", "inbox_typing", "media_caption", "landscape", "restricted_notify", "tab_bar_scroll_away", TabSwipe.KEY, StoryEye.KEY, SpecialContacts.KEY, CallCaptions.KEY, TabIcons.KEY, LinkPlayer.KEY, "profile_menu_items", "chat_bar_plus", "recovery_code_row", "longer_notes", "refresh_rate", "thin_story_rings", SearchSections.SUGGESTED, SearchSections.REELS, SearchSections.STRANGERS, SearchSections.AI_CHATS, StoryTray.KEY, StoryRowSize.KEY, PinnedBar.KEY, OpenChatSound.KEY, OwnChatSounds.KEY, Settings.SHOW_INSTANTS_TAB, "mark_read_locally", StrangerSend.KEY, "remove_contact", Settings.SHOW_MENU_TAB, FriendButton.KEY, SelectAllChats.KEY, UnsendMore.KEY, "hide_call_games", "quiet_chat_head_notice", ChatTranslate.KEY, ChatLock.KEY, ChatFolders.KEY, NotificationChatList.KEY, "hide_call_invite", "voice_autoplay", "voice_keep_playing", ChatGroups.KEY, RequestNotify.KEY, "quick_reaction", PluginGate.QR_CODE, PluginGate.GET_STARTED_TIP, StoryReactions.KEY, BubbleCorners.ROUND, BubbleCorners.SQUARE, ChatsBackground.KEY, ExactTime.KEY, "strip_photo_details", ThemeHistory.KEY, ForwardSeveral.KEY, StatusBar.KEY, EnterSends.KEY, "keep_old_icons", CallRecordings.VIDEO);
+    static final Set<String> EXPERIMENTAL = Set.of("pinned_chats", "hidden_chats", ScheduledMessages.KEY, "nearby_scans", "phone_id_sync", "mark_read_button", "story_hold", "chat_preview", "chat_preview_size", PreviewTaps.KEY, "chat_menu_items", "quiet_calls", QuietMode.KEY, "save_voice", "gallery_to_chat", PastePhoto.KEY, InstantGallery.KEY, InstantGalleryButton.KEY, "call_recording", "inbox_search_bar", "inbox_typing", "media_caption", "landscape", "restricted_notify", "tab_bar_scroll_away", TabSwipe.KEY, StoryEye.KEY, SpecialContacts.KEY, CallCaptions.KEY, TabIcons.KEY, LinkPlayer.KEY, "profile_menu_items", "chat_bar_plus", "recovery_code_row", "longer_notes", "refresh_rate", "thin_story_rings", SearchSections.SUGGESTED, SearchSections.REELS, SearchSections.STRANGERS, SearchSections.AI_CHATS, StoryTray.KEY, StoryTray.OTHERS_KEY, MaterialYouTheme.BLACK_SURFACES_KEY, StoryRowSize.KEY, PinnedBar.KEY, OpenChatSound.KEY, OwnChatSounds.KEY, Settings.SHOW_INSTANTS_TAB, Settings.SHOW_SEARCH_TAB, "mark_read_locally", MarkAllRead.KEY, StrangerSend.KEY, "remove_contact", Settings.SHOW_MENU_TAB, FriendButton.KEY, SelectAllChats.KEY, UnsendMore.KEY, "hide_call_games", "quiet_chat_head_notice", ChatTranslate.KEY, ChatLock.KEY, ChatFolders.KEY, NotificationChatList.KEY, "hide_call_invite", "voice_autoplay", "voice_keep_playing", ChatGroups.KEY, RequestNotify.KEY, "quick_reaction", PluginGate.QR_CODE, PluginGate.GET_STARTED_TIP, StoryReactions.KEY, BubbleCorners.ROUND, BubbleCorners.SQUARE, ChatsBackground.KEY, ExactTime.KEY, ChatTags.KEY, "strip_photo_details", ThemeHistory.KEY, ForwardSeveral.KEY, StatusBar.KEY, EnterSends.KEY, MessageEffect.KEY, ComposerBox.KEYBOARD, ComposerBox.CURSOR, "keep_old_icons", CallRecordings.VIDEO, CallRecordings.LISTS, FolderChips.KEY, FacebookLinksApp.KEY, MessageLogSent.KEY);
     static final String[][] CONTROLS = {
         {"people", "Hide People You May Know", "Hides suggested people in chats, search and stories, and on the People and Notifications tabs. Good if you only want people you know.", "inbox"},
         {"friend_requests", "Hide friend request cards", "Hides friend request cards in your chat list. It doesn't accept or decline anyone.", "inbox"},
@@ -226,14 +229,18 @@ public final class SettingsActivity extends Activity {
         {"inbox_promotions", "Hide inbox promotions", "Hides promotion banners in your chat list.", "inbox"},
         {"qr_code", "Hide QR code", "Takes the QR code button out of your chat list's top bar and search bar, and the QR code out of the side menu and your profile. Restart Messenger to see it go.", "inbox"},
         {"get_started_tip", "Hide the Get started tip", "Takes the Get started title and the Tap to send a message line off an empty chat list. Restart Messenger to see it go.", "inbox"},
-        {"stories", "Hide stories and notes", "Hides the row of stories and notes above your chats, and the story rings around profile pictures.", "inbox"},
-        {"story_create_tile", "Hide Create story", "Takes the Create story tile off the start of the row of stories and notes above your chats. Your own story and note sit on that tile, so they go with it.", "inbox"},
         {"subtabs", "Hide inbox tabs", "Hides the All, Unread and Groups tabs above your chats.", "inbox"},
         {"inbox_typing", "Typing in your chat list", "Writes typing over a chat's last message in your list while the other person types, instead of only showing it once you're in the chat. Messenger carries this already and Meta's server keeps it off. Restart Messenger to see it start.", "inbox"},
         {"exact_time", "Exact times in your chat list", "Shows the time each chat's last message came in your chat list, like 3:42 PM, instead of how long ago it was. Chats from the last week add the day, and older ones the date.", "inbox"},
+        {"chat_tags", "Chat tags", "Adds Tags to the menu you get when you press and hold a chat, so you can label chats your own way, like Work or Family, each tag in a color. A chat's tags show as small colored labels in front of its last message in your chat list. Tags stay on this phone. Make, rename, recolor and delete tags below.", "inbox"},
+        {"mark_all_read", "Mark all as read", "Press and hold Chats in the bar at the bottom for a menu. Mark all as read marks every unread chat in your list read, the same way Mark as read on one chat does, so senders see Seen unless Mark as read stays on this phone is on. Clear the unread number takes a stuck number off Chats and the app icon, and new messages count from there. Restart Messenger after turning it on.", "inbox"},
         {"confirm_strangers", "Ask before messaging people you don't know", "Holds the first Send in a chat with someone you aren't friends with and asks you to tap Send again. A second tap within 5 seconds sends it as a message request. Groups, pages and chats where they've written to you send right away.", "inbox"},
-        {"longer_notes", "Write longer notes", "Lets the note box take up to 600 characters instead of 60. Facebook decides whether a long note goes through.", "inbox"},
+        {"stories", "Hide stories and notes", "Hides the row of stories and notes above your chats, and the story rings around profile pictures.", "stories_notes"},
+        {"story_create_tile", "Hide Create story", "Takes the Create story tile off the start of the row of stories and notes above your chats. Your own story and note sit on that tile, so they go with it.", "stories_notes"},
+        {"story_others", "Only your own story and note", "Keeps your own tile, with your story and your note, in the row of stories and notes above your chats, and takes everyone else's out of it.", "stories_notes"},
+        {"longer_notes", "Write longer notes", "Lets the note box take up to 600 characters instead of 60. Facebook decides whether a long note goes through.", "stories_notes"},
         {"inbox_search_bar", "Keep the search bar", "Brings back the search bar at the top of your chat list when Messenger has swapped it for a search icon. Restart Messenger to see the change. Nothing changes if you never got the icon.", "search"},
+        {"tab_search_show", "Show Search tab", "Puts Search in the bar at the bottom, where Messenger has it on some accounts, and takes the search bar or search icon off the top of your chat list. Turn on Keep the search bar too to keep both. Restart Messenger to see the change.", "search"},
         {"search_suggested", "Hide Suggested in search", "Hides the suggested people at the top of search before you type anything. People still come up when you search for them.", "search"},
         {"search_reels", "Hide recent reels in search", "Hides the reels you watched lately from search before you type anything.", "search"},
         {"search_strangers", "Hide people you don't know in search", "Hides the people you aren't friends with when you type in search, so you don't message a stranger by mistake. Your friends and groups still come up.", "search"},
@@ -283,6 +290,7 @@ public final class SettingsActivity extends Activity {
         {"avatar_stickers", "Hide avatar stickers", "Hides the avatar tab in the sticker keyboard.", "stickers"},
         {"emoji_drawer", "Restore old emoji drawer", "Brings back the earlier emoji keyboard layout by turning off Meta's redesign. Restart Messenger to see the change. Nothing changes if you never got the redesign.", "stickers"},
         {"emoji_search", "Keep emoji search on emoji", "Typing while the emoji keyboard is open no longer jumps to sticker search. The keyboard stays on emoji.", "stickers"},
+        {"message_effect", "Send every message with an effect", "Text messages you type in a chat go out with the effect you pick below, like Love or Fire, as if you'd picked it from Messenger's own effect row. A message you give an effect yourself keeps yours, and photos, stickers and likes go as they are.", "stickers"},
         {"chat_promotions", "Hide chat promotions", "Hides promotion banners inside conversations.", "conversations"},
         {"event_prompts", "Hide event prompts", "Hides event promotion prompts inside chats.", "conversations"},
         {"hide_add_friend", "Hide Add friend", "Takes the Add friend button out of the top bar of a chat with someone you aren't friends with. You can still add them from the chat's details page.", "conversations"},
@@ -338,6 +346,7 @@ public final class SettingsActivity extends Activity {
         {"copy_transcript", "Copy voice message transcripts", "Hold a voice message and tap More: when Messenger is showing that message's transcript, Copy transcript is there and puts its words on your clipboard, so you can paste them anywhere.", "voice_messages"},
         {"external_browser", "Open web links externally", "Opens web links (http and https) in your default browser. Other link types work as before.", "links_bubbles"},
         {"link_player", "Play video links in the chat", "A shared YouTube, TikTok, Instagram or Facebook video plays in a window over the chat instead of sending you to the app or the browser. The video comes from the site's own player, and the window keeps no cookies. Shortened links (youtu.be aside), Facebook stories and anything that isn't a video page open the way they always did.", "links_bubbles"},
+        {"facebook_links_app", "Open Facebook links in the Facebook app", "Opens Facebook links (facebook.com, fb.com and fb.watch) in the Facebook app instead of Messenger's own browser. A patched Messenger can't tell that Facebook is signed in to your account, so without this it opens every Facebook link in its browser. Without the Facebook app, links open the way they always did.", "links_bubbles"},
         {"bubbles", "Allow chat bubbles", "Choose Stock, Chat heads or Android bubbles below. Android bubbles need Android 11 or newer, a supported account and notification permission. Restart Messenger after changing.", "links_bubbles"},
         {"analytics_uploads", "Stop analytics uploads", "Stops Messenger's background services from uploading usage statistics. It still records them on your phone, keeping the newest 16 MB, and those can upload after you turn this off.", "tracking"},
         {"attribution_uploads", "Stop ad attribution uploads", "Stops the job that reads your phone's advertising ID and sends it to Meta with your ad tracking setting. The ID itself doesn't change.", "tracking"},
@@ -380,6 +389,8 @@ public final class SettingsActivity extends Activity {
         {"landscape", "Allow landscape", "Lets Messenger turn sideways with your phone, for a wider keyboard and bigger photos and videos. It follows your phone's auto-rotate setting. Calls, the camera, payments and a few other screens stay upright. Restart Messenger after you change it.", "fonts_screen"},
         {"hide_status_bar", "Hide the status bar", "Hides Android's status bar, with the clock and battery, on Messenger's screens, chats, calls and these settings included. Swipe down from the top of the screen to see it for a moment. Android's navigation bar at the bottom stays as it is.", "fonts_screen"},
         {"enter_sends", "Send with Enter on a keyboard", "In a chat, the Enter key of a keyboard you plugged in or paired sends your message, and Shift+Enter starts a new line. The on-screen keyboard's Enter stays as it is.", "fonts_screen"},
+        {"hide_keyboard_on_send", "Hide the keyboard after you send", "Closes the on-screen keyboard once you send a message from a chat's message box, so more of the chat shows. Tap the box to bring it back.", "fonts_screen"},
+        {"thick_cursor", "Thicker cursor in the message box", "Draws the blinking cursor in a chat's message box thicker, in Messenger's blue or your Material You color when that's on, so it's easier to spot. Needs Android 10 or newer.", "fonts_screen"},
     };
 
     static final String DRAWER_ALIAS = "app.hushmessenger.extension.SettingsLauncher";
@@ -436,7 +447,7 @@ public final class SettingsActivity extends Activity {
         // #356: with Lock these settings on, every way in (the Menu tab row, the logo's long press, the shortcuts and the
         // drawer entry, a reopen after a restart) lands here, so this asks first and builds nothing behind it. The message
         // log, a chat's Schedule a message and the folder sheets only show their sheet, which isn't settings.
-        if (SettingsLock.asks(this) && !onlyForTheLog() && !onlyForTheSchedule() && !onlyForFolders()) {
+        if (SettingsLock.asks(this) && !onlyForTheLog() && !onlyForTheSchedule() && !onlyForFolders() && !onlyForRecordings()) {
             lockedState = state;
             setContentView(settingsLock.gate(this::unlocked));
             return;
@@ -603,9 +614,15 @@ public final class SettingsActivity extends Activity {
         if (state == null && onlyForTheSchedule()) root.post(() -> scheduledMessages.show(getIntent().getStringExtra(ScheduledMessages.OPEN_EXTRA),
             getIntent().getStringExtra(ScheduledMessages.NAME_EXTRA), null, 0));
         // #425: a chat menu's Add to folder and the logo's long press open straight into their folder sheet too.
-        if (state == null && onlyForFolders()) root.post(() -> chatFolders.showSheet(getIntent()));
+        if (state == null && onlyForFolders()) root.post(() -> {
+            // #448: a chat menu's Tags... opens straight into that chat's tags the same way.
+            if (getIntent().getStringExtra(ChatTags.CHAT_EXTRA) != null) chatTags.showSheet(getIntent());
+            else chatFolders.showSheet(getIntent());
+        });
+        // #443: a call in the Calls list, a chat's menu or its details page open straight into that list of recordings.
+        if (state == null && onlyForRecordings()) root.post(() -> recordingsSheet.show(getIntent()));
         // #248: opened for the log, settings never shows behind it, and closing the log closes this screen too.
-        if (onlyForTheLog() || onlyForTheSchedule() || onlyForFolders()) root.setVisibility(View.INVISIBLE);
+        if (onlyForTheLog() || onlyForTheSchedule() || onlyForFolders() || onlyForRecordings()) root.setVisibility(View.INVISIBLE);
     }
 
     /** Whether this screen was opened by the clock, the Menu tab row or a chat menu's row, just to show the log. */
@@ -618,14 +635,20 @@ public final class SettingsActivity extends Activity {
         return getIntent().getStringExtra(ScheduledMessages.OPEN_EXTRA) != null;
     }
 
-    /** Whether a chat menu's Add to folder or the logo's long press opened this screen, just for a folder sheet. */
+    /** Whether a chat menu's Add to folder or Tags..., or the logo's long press, opened this screen just for its sheet. */
     boolean onlyForFolders() {
-        return getIntent().getStringExtra(ChatFolders.CHAT_EXTRA) != null || getIntent().getBooleanExtra(ChatFolders.PICK_EXTRA, false);
+        return getIntent().getStringExtra(ChatFolders.CHAT_EXTRA) != null || getIntent().getBooleanExtra(ChatFolders.PICK_EXTRA, false)
+            || getIntent().getStringExtra(ChatTags.CHAT_EXTRA) != null;
+    }
+
+    /** Whether a call or a chat opened this screen, just for its list of call recordings. */
+    boolean onlyForRecordings() {
+        return getIntent().getBooleanExtra(CallRecordingLists.OPEN_EXTRA, false);
     }
 
     /** Closing the schedule sheet or a folder sheet goes back to Messenger when that's all this screen was opened for. */
     void finishIfOnlyForASheet() {
-        if ((onlyForTheSchedule() || onlyForFolders()) && !isChangingConfigurations() && !isFinishing()) finish();
+        if ((onlyForTheSchedule() || onlyForFolders() || onlyForRecordings()) && !isChangingConfigurations() && !isFinishing()) finish();
     }
 
     @Override public Object onRetainNonConfigurationInstance() { return built ? messageLog.retained() : null; }
@@ -646,7 +669,7 @@ public final class SettingsActivity extends Activity {
         inRecents(this, false);
         // #356: locked again while they were away. After any result from a screen they opened has arrived, so remaking
         // the screen keeps it, along with the page and any open sheet.
-        if (built && SettingsLock.asks(this) && !onlyForTheLog() && !onlyForTheSchedule() && !onlyForFolders()) {
+        if (built && SettingsLock.asks(this) && !onlyForTheLog() && !onlyForTheSchedule() && !onlyForFolders() && !onlyForRecordings()) {
             View content = findViewById(android.R.id.content);
             if (content != null) content.setVisibility(View.INVISIBLE);
             recreate();
@@ -672,6 +695,7 @@ public final class SettingsActivity extends Activity {
         specialContacts.fill(null);
         scheduledMessages.fill(null);
         chatFolders.fill();
+        chatTags.fill();
         quietMode.fill();
         updates.syncUpdateChoice(false);
         showGmsCoreNotice();
@@ -1487,7 +1511,8 @@ public final class SettingsActivity extends Activity {
                     || RefreshRate.KEY.equals(spec[0]) || ChatJump.KEY.equals(spec[0]) || SeeThroughTabBar.KEY.equals(spec[0])
                     || StoryRowSize.KEY.equals(spec[0]) || TabSwipe.KEY.equals(spec[0]) || "use_system_emoji".equals(spec[0])
                     || Settings.THIN_STORY_RINGS.equals(spec[0]) || ScheduledMessages.KEY.equals(spec[0]) || ChatFolders.KEY.equals(spec[0]) || LocalPins.KEY.equals(spec[0]) || BubbleCorners.SQUARE.equals(spec[0])
-                    || ExactTime.KEY.equals(spec[0])
+                    || ExactTime.KEY.equals(spec[0]) || MessageEffect.KEY.equals(spec[0]) || ChatTags.KEY.equals(spec[0])
+                    || InstantGallery.KEY.equals(spec[0])
                     || ("allow_screenshot".equals(spec[0]) && Build.VERSION.SDK_INT >= 29)) {
                 // Below the row, where TalkBack reaches them: the row's label column hides its descendants.
                 LinearLayout wrapper = ui.column();
@@ -1520,6 +1545,8 @@ public final class SettingsActivity extends Activity {
                     text.format(LocalPins.SORT), text.format("pinned_chats_by_activity_help"), false), 8);
                 else if (ExactTime.KEY.equals(spec[0])) ui.add(wrapper, controlRow(ExactTime.FULL,
                     text.format(ExactTime.FULL), text.format("exact_time_full_help"), false), 8);
+                else if (InstantGallery.KEY.equals(spec[0])) ui.add(wrapper, controlRow(InstantGalleryButton.KEY,
+                    text.format(InstantGalleryButton.KEY), text.format("instant_gallery_button_help"), false), 8);
                 else if (Settings.TAB_BADGES.equals(spec[0])) {
                     for (String keep : Settings.KEEP_BADGES.values()) ui.add(wrapper, controlRow(keep, text.format(keep), "", false), 8);
                 }
@@ -1529,7 +1556,15 @@ public final class SettingsActivity extends Activity {
                 else if (ChatHiding.KEY.equals(spec[0])) addHiddenChats(wrapper);
                 else if (SpecialContacts.KEY.equals(spec[0])) specialContacts.addTo(wrapper);
                 else if (ScheduledMessages.KEY.equals(spec[0])) scheduledMessages.addTo(wrapper);
-                else if (ChatFolders.KEY.equals(spec[0])) chatFolders.addTo(wrapper);
+                else if (ChatFolders.KEY.equals(spec[0])) {
+                    ui.add(wrapper, controlRow(FolderChips.KEY, text.format(FolderChips.KEY), text.format("chat_folder_chips_help"), false), 8);
+                    chatFolders.addTo(wrapper);
+                }
+                else if (ChatTags.KEY.equals(spec[0])) {
+                    ui.add(wrapper, controlRow(ChatTags.IN_PLACE, text.format(ChatTags.IN_PLACE), text.format("chat_tags_in_place_help"), false), 8);
+                    ui.add(wrapper, controlRow(ChatTags.AS_FOLDERS, text.format(ChatTags.AS_FOLDERS), text.format("chat_tags_folders_help"), false), 8);
+                    chatTags.addTo(wrapper);
+                }
                 else if (OwnFont.KEY.equals(spec[0])) fontFile.addTo(wrapper);
                 else if (HomeHeader.KEY.equals(spec[0])) {
                     homeHeader.addTo(wrapper);
@@ -1551,6 +1586,7 @@ public final class SettingsActivity extends Activity {
                 else if (RefreshRate.KEY.equals(spec[0])) refreshRates.addTo(wrapper);
                 else if (SeeThroughTabBar.KEY.equals(spec[0])) seeThroughLevels.addTo(wrapper);
                 else if (StoryRowSize.KEY.equals(spec[0])) storyRowSizes.addTo(wrapper);
+                else if (MessageEffect.KEY.equals(spec[0])) messageEffects.addTo(wrapper);
                 else if (Settings.THIN_STORY_RINGS.equals(spec[0])) thinRingWidths.addTo(wrapper);
                 else if (BubbleCorners.SQUARE.equals(spec[0])) bubbleCorners.addTo(wrapper);
                 else if ("use_system_emoji".equals(spec[0])) emojiFont.addTo(wrapper);
@@ -1577,6 +1613,12 @@ public final class SettingsActivity extends Activity {
                     callRecording.addVideoQualityTo(wrapper);
                     ui.add(wrapper, controlRow(CallRecordings.HEVC, text.format(CallRecordings.HEVC),
                         text.format("call_recording_video_hevc_help"), false), 8);
+                    ui.add(wrapper, controlRow(CallRecordings.LISTS, text.format(CallRecordings.LISTS),
+                        text.format("call_recording_lists_help"), false), 8);
+                    Button seeRecordings = ui.button(text.get("call_recording_see_all"));
+                    seeRecordings.setTag("call_recording_see_all");
+                    seeRecordings.setOnClickListener(view -> recordingsSheet.showAll());
+                    ui.add(wrapper, seeRecordings, 8);
                 }
                 else if (CallCaptions.KEY.equals(spec[0])) {
                     callCaptions.addTo(wrapper);
@@ -1597,6 +1639,7 @@ public final class SettingsActivity extends Activity {
                     ui.add(wrapper, controlRow(MessageLogButton.CHAT_KEY, text.format(MessageLogButton.CHAT_KEY),
                         text.format("message_log_chat_row_help"), false), 8);
                     ui.add(wrapper, controlRow(QuietChats.KEY, text.format(QuietChats.KEY), text.format("message_log_quiet_chats_help"), false), 8);
+                    ui.add(wrapper, controlRow(MessageLogSent.KEY, text.format(MessageLogSent.KEY), text.format("message_log_own_help"), false), 8);
                     ui.add(wrapper, controlRow(MessageLog.KEEP_PHOTOS, text.format(MessageLog.KEEP_PHOTOS),
                         text.format("message_log_keep_photos_help"), false), 8);
                     ui.add(wrapper, controlRow(MessageLog.KEEP_VIDEOS, text.format(MessageLog.KEEP_VIDEOS),
@@ -2092,6 +2135,7 @@ public final class SettingsActivity extends Activity {
     static String sectionIcon(String section) {
         switch (section) {
             case "inbox": return SettingsIcons.CHATS;
+            case "stories_notes": return SettingsIcons.STORIES;
             case "search": return SettingsIcons.SEARCH;
             case "chat_menu": return SettingsIcons.CHATS;
             case "chat_previews": return SettingsIcons.CHATS;
@@ -2223,6 +2267,9 @@ public final class SettingsActivity extends Activity {
         if (Settings.installed.contains("material_you")) {
             ui.rule(appearance, 10);
             ui.add(appearance, controlRow("material_you_black", text.format("material_you_black"), text.format("material_you_black_help"), false), 12);
+            // Under Pure black dark mode, since it only works while that switch is on.
+            ui.add(appearance, controlRow(MaterialYouTheme.BLACK_SURFACES_KEY, text.format(MaterialYouTheme.BLACK_SURFACES_KEY),
+                text.format("material_you_black_surfaces_help"), false), 8);
             ui.rule(appearance, 10);
             ui.add(appearance, controlRow(MaterialYouTheme.LIGHT_KEY, text.format(MaterialYouTheme.LIGHT_KEY), text.format("material_you_light_help"), false), 12);
             ui.rule(appearance, 10);
@@ -2288,7 +2335,7 @@ public final class SettingsActivity extends Activity {
      */
     static final String[][] HOME_GROUPS = {
         {"privacy", "privacy", "tracking"},
-        {"group_content", "inbox", "search", "conversations", "business_chats", "chat_menu", "chat_previews", "navigation", "notifications", "calls", "stickers", "links_bubbles"},
+        {"group_content", "inbox", "stories_notes", "search", "conversations", "business_chats", "chat_menu", "chat_previews", "navigation", "notifications", "calls", "stickers", "links_bubbles"},
         {"group_media", "photos_videos", "voice_messages"},
         {"group_look", "theme", "fonts_screen", "tab_bar"},
         {"app", "pause", "quick_access", "menu_tab", "appearance", "about", "choices", "usage"},
@@ -3049,6 +3096,10 @@ public final class SettingsActivity extends Activity {
             if (ChatJump.KEY.equals(spec[0])) inside = text.get(ChatJump.PAGES) + " " + text.get("chat_page_buttons_help");
             if (LocalPins.KEY.equals(spec[0])) inside = text.get(LocalPins.SORT) + " " + text.get("pinned_chats_by_activity_help");
             if (ExactTime.KEY.equals(spec[0])) inside = text.get(ExactTime.FULL) + " " + text.get("exact_time_full_help");
+            if (InstantGallery.KEY.equals(spec[0])) inside = text.get(InstantGalleryButton.KEY) + " " + text.get("instant_gallery_button_help");
+            if (ChatFolders.KEY.equals(spec[0])) inside = text.get(FolderChips.KEY) + " " + text.get("chat_folder_chips_help");
+            if (ChatTags.KEY.equals(spec[0])) inside = text.get(ChatTags.IN_PLACE) + " " + text.get("chat_tags_in_place_help") + " "
+                + text.get(ChatTags.AS_FOLDERS) + " " + text.get("chat_tags_folders_help");
             if (InvisibleButtons.KEY.equals(spec[0])) inside = text.get(InvisibleButtonsPick.KEY) + " " + text.get("invisible_buttons_pick_help");
             if (TabSwipe.KEY.equals(spec[0])) inside = text.get(TabFollow.KEY) + " " + text.get("tab_swipe_follow_help") + " "
                 + text.get(TabSlide.KEY) + " " + text.get("tab_bar_slide_help");
@@ -3075,6 +3126,8 @@ public final class SettingsActivity extends Activity {
                 for (String sound : OwnChatSounds.SOUNDS) inside += " " + text.get("own_chat_sounds_sound_" + sound);
                 inside += " " + text.get("own_chat_sounds_volume_title");
                 for (String volume : OwnChatSounds.VOLUMES) inside += " " + text.get(OwnChatSounds.VOLUME + "_" + volume);
+                inside += " " + text.get("own_chat_sounds_level_title");
+                for (String level : OwnChatSounds.LEVELS) inside += " " + text.get(OwnChatSounds.LEVEL + "_" + level);
             }
             if (AutoReply.KEY.equals(spec[0])) {
                 inside = text.get("auto_reply_pick_title") + " " + text.get("auto_reply_pick_help");
@@ -3110,6 +3163,7 @@ public final class SettingsActivity extends Activity {
                 inside += " " + text.get(CallRecordings.VIDEO_QUALITY) + " " + text.get("call_recording_video_quality_help");
                 for (String quality : CallRecordings.VIDEO_QUALITIES) inside += " " + CallRecordingRow.videoQualityLabel(text, quality);
                 inside += " " + text.get(CallRecordings.HEVC) + " " + text.get("call_recording_video_hevc_help");
+                inside += " " + text.get(CallRecordings.LISTS) + " " + text.get("call_recording_lists_help") + " " + text.get("call_recording_see_all");
             }
             if (QuietMode.KEY.equals(spec[0])) {
                 inside = text.get("quiet_mode_break") + " " + text.get(QuietMode.DAILY) + " " + text.get("quiet_mode_daily_help");
@@ -3123,6 +3177,7 @@ public final class SettingsActivity extends Activity {
                     inside += " " + text.get(MessageLogButton.MENU_KEY) + " " + text.get("message_log_menu_row_help");
                 inside += " " + text.get(MessageLogButton.CHAT_KEY) + " " + text.get("message_log_chat_row_help");
                 inside += " " + text.get(QuietChats.KEY) + " " + text.get("message_log_quiet_chats_help");
+                inside += " " + text.get(MessageLogSent.KEY) + " " + text.get("message_log_own_help");
                 inside += " " + text.get(MessageLog.KEEP_VOICE) + " " + text.get("message_log_keep_voice_help");
                 inside += " " + text.get(MessageLog.KEEP_PHOTOS) + " " + text.get("message_log_keep_photos_help");
                 inside += " " + text.get(MessageLog.KEEP_VIDEOS) + " " + text.get("message_log_keep_videos_help");

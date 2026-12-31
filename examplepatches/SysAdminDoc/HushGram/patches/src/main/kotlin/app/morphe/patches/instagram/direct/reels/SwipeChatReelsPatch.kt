@@ -228,7 +228,7 @@ val swipeChatReelsPatch = patch(
         "any suggested reels, can stop after them and can leave out the ones you sent. Reels shared in chats can also " +
         "stay closed when tapped. All start off. Turn them on in HushGram settings > Messages.",
 ) {
-    category("Messages")
+    category("Interaction")
     dependsOn(settingsPatch, instagramExtensionPatch, viewerChatPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
@@ -685,9 +685,10 @@ internal fun findChainSplitOrWarn(opener: ChatReelOpener): ChainSplitRead? = try
 
 /**
  * Has the opener hand its read of [CHAIN_SPLIT_FLAG] to [CHAIN_DIRECTION] right after it, so while the switch
- * is on the chain holds the whole chat and "Only received reels" is what leaves the reels you sent out. Split,
- * a tap on a reel you sent opened it alone or with your own reels only, which that switch then took out too
- * (D#1253). Found again here, since the opener's other hooks went in first.
+ * is on the chain holds the whole chat, and with "Only received reels" on too only the reels you received. The
+ * opener puts that split in the viewer's chat data, and the viewer pages the chat's reels from the server by it
+ * ("all", "sent" or "received", LX/0Mzu;->BCk on 386614099), so held whole those pages brought your own reels
+ * back past the switch (D#1253). Found again here, since the opener's other hooks went in first.
  */
 internal fun keepChainWhole(opener: ChatReelOpener) {
     val method = opener.opener
@@ -896,7 +897,10 @@ internal fun findChainLookupOrWarn(found: ChainFilter, collector: ReelCollector)
  * Has the chain's lookup [found] hand each answer and the chain's list of messages to [CHAIN_LOOKED]
  * right before it returns, so with debug logging on the extension says how many reel messages the
  * chat's list holds, how many it handed out and where the tapped reel is (#979). Also writes the
- * extension's `chainMessage` bridge, the message an entry of that list holds.
+ * extension's `chainMessage` bridge, the message an entry of that list holds. On 460 the opener asks
+ * the lookup only past "DirectInitialReshareChain.standaloneNotReady", where it goes when its chain
+ * built at the tap ("DirectReshareChainAtTap.build") is off or misses the tapped reel, so a viewer
+ * handed that built chain logs no lookup (same on 386614042 to 386614101).
  */
 internal fun readChainLookups(found: ChainLookup) {
     val bridge = chatReelsBridge("chainMessage", "Ljava/lang/Object;")
@@ -975,7 +979,10 @@ internal fun findViewerChainAsksOrWarn(found: ChainLookup): List<MutableMethod>?
  * came after one and how many reels the chain handed the viewer (#979). The viewer opened from a chat
  * with disappearing messages on never asks, and holds the tapped reel alone: its sync asks only when the
  * controller's lazy chain test (LX/0Acy;->A1v on 386614099) is true, and that test answers false for a
- * chat viewer whose chat data has [DISAPPEARING_LABEL]'s field set.
+ * chat viewer whose chat data has [DISAPPEARING_LABEL]'s field set. Nor does a viewer the opener
+ * handed its chain built at the tap: the sync reads the chat data's ", directReshareChainId=" field,
+ * looks that id up in the reshare chain store first and takes the store's reels when it's there,
+ * jumping past both asks (LX/0Acy;->A1d @62 on 386614099, the same on 386614042 to 386614101).
  */
 internal fun tellViewerChainAsks(asks: List<MutableMethod>) {
     for (ask in asks) {
@@ -1093,7 +1100,10 @@ internal fun readDisappearingChats(found: DisappearingChat) {
  * sent there. A page that answers a request goes in through the update, merged with the reels already
  * there, so all three ways in are asked (#460). The extension reads the config's chat, not where it was
  * opened, since a reel tapped in a chat can open as its Blend's (#804). A config that isn't there goes
- * on to Instagram.
+ * on to Instagram. The reshare chain store's pager behind a chain built at the tap goes past all three:
+ * it puts each of the chain's reels in through the adapter's insert of one reel as a "direct_reshare:"
+ * placeholder (LX/0igo;->A09 on 386614099, the one method loading that string on 386614042 to
+ * 386614101), which [leaveOutSingleReels] hooks.
  */
 internal fun leaveOutSentReels(found: Placeholders = findPlaceholders()) {
     for (way in listOf(found.add, found.update, found.insert)) {

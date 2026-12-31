@@ -1,6 +1,6 @@
 package app.mapsvoice.patches.maps.byd
 
-import app.mapsvoice.patches.maps.isMapsCode
+import app.mapsvoice.patches.maps.forEachMapsClass
 import app.mapsvoice.patches.maps.methodRef
 import app.mapsvoice.patches.maps.mutable
 import app.mapsvoice.patches.maps.stringRef
@@ -42,8 +42,7 @@ private const val ROUTE_FIGURE = "mapsvoiceRouteFigure"
 internal fun silenceBatteryAlerts(hybrid: String, figure: RouteFigure) {
     val controllers = mutableListOf<ClassDef>()
     val suggestions = mutableListOf<ClassDef>()
-    classDefForEach { classDef ->
-        if (!isMapsCode(classDef.type)) return@classDefForEach
+    forEachMapsClass { classDef ->
         fun names(text: String) = classDef.methods.any { m -> m.implementation?.instructions?.any { it.stringRef() == text } == true }
         if (names(CONTROLLER)) controllers += classDef
         if (names(SUGGESTION)) suggestions += classDef

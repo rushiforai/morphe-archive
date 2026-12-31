@@ -1,6 +1,6 @@
 package app.voidhack.extension.applemusic.glass;
 
-import app.voidhack.extension.applemusic.diagnostics.PatchLog;
+import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.ViewGroup;
@@ -42,7 +42,7 @@ final class GlassPreviewNavigation {
         try {
             menu = (Menu) navigation.getClass().getMethod("getMenu").invoke(navigation);
         } catch (ReflectiveOperationException exception) {
-            PatchLog.w(LiquidGlass.TAG, "Keeping default preview tabs: navigation API unavailable", exception);
+            Log.w(LiquidGlass.TAG, "Keeping default preview tabs: navigation API unavailable", exception);
             PopupMenu fallback = new PopupMenu(navigation.getContext(), navigation);
             fallback.inflate(navigation.getResources().getIdentifier("bottom_navigation_menu_multiply",
                     "menu", navigation.getContext().getPackageName()));

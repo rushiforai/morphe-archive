@@ -45,13 +45,32 @@ import org.w3c.dom.Element
 private val PACKAGE_PREFIX_REGEX = Regex("""^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$""")
 internal val CERT_SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
 
+internal const val ANDROID_GMS_PACKAGE_SUFFIX = ".android.gms"
+
 internal fun isValidSha1Hex(value: String?): Boolean =
     CERT_SHA1_HEX.matches(value?.trim().orEmpty())
 
+/**
+ * Returns the vendor group ID for a configured GmsCore provider. Users may
+ * enter either the short vendor group ID (for example `app.morphe`) or the
+ * full GmsCore package name shown by the installed MicroG app (for example
+ * `app.morphe.android.gms`). The latter is normalized to the vendor group ID
+ * so every generated package, permission, action, authority and account type
+ * uses the same prefix. Repeated `.android.gms` suffixes are folded as well.
+ */
+internal fun normalizeVendorGroupId(value: String?): String {
+    var vendor = value?.trim().orEmpty()
+    while (vendor.endsWith(ANDROID_GMS_PACKAGE_SUFFIX)) {
+        vendor = vendor.removeSuffix(ANDROID_GMS_PACKAGE_SUFFIX)
+    }
+    return vendor
+}
+
 internal fun isValidVendorGroupId(value: String?): Boolean {
-    val trimmed = value?.trim() ?: return false
-    if (!PACKAGE_PREFIX_REGEX.matches(trimmed)) return false
-    return trimmed != "com.google" && !trimmed.startsWith("com.google.")
+    val normalized = normalizeVendorGroupId(value)
+    if (normalized.isEmpty()) return false
+    if (!PACKAGE_PREFIX_REGEX.matches(normalized)) return false
+    return normalized != "com.google" && !normalized.startsWith("com.google.")
 }
 
 internal fun rewriteGmsString(
@@ -120,7 +139,8 @@ internal fun applyMicroGManifestEdits(
     spoofedPackageName: String,
     spoofedSignatureSha1: String,
 ) {
-    val gmsCorePackageName = "$vendorGroupId.android.gms"
+    val vendor = normalizeVendorGroupId(vendorGroupId)
+    val gmsCorePackageName = "$vendor.android.gms"
 
     val allElements = doc.getElementsByTagName("*")
     for (i in 0 until allElements.length) {
@@ -131,7 +151,7 @@ internal fun applyMicroGManifestEdits(
             val value = attr.nodeValue ?: continue
             val updated = permissionReplacements[value]
                 ?: if (value.contains("com.google.android.c2dm")) {
-                    value.replace("com.google.android.c2dm", "$vendorGroupId.android.c2dm")
+                    value.replace("com.google.android.c2dm", "$vendor.android.c2dm")
                 } else {
                     null
                 }
@@ -173,9 +193,13 @@ internal fun applyMicroGManifestEdits(
         doc.documentElement.appendChild(permission)
     }
 
+    // Package and signature spoofing keys are built from the configured provider
+    // package, so Morphe MicroG 8 (app.morphe.android.gms) reads the metadata
+    // without the legacy app.revanced marker that makes MicroG 8 treat the app
+    // as depending on old MicroG-RE (LegacyMicroG).
     doc.addMetaData("$gmsCorePackageName.SPOOFED_PACKAGE_NAME", spoofedPackageName)
     doc.addMetaData("$gmsCorePackageName.SPOOFED_PACKAGE_SIGNATURE", spoofedSignatureSha1)
-    doc.addMetaData("$vendorGroupId.MICROG_PACKAGE_NAME", gmsCorePackageName)
+    doc.addMetaData("$vendor.MICROG_PACKAGE_NAME", gmsCorePackageName)
 }
 
 /**
@@ -188,11 +212,12 @@ internal fun microGExactStringReplacements(
     vendorGroupId: String,
     permissionReplacements: Map<String, String>,
 ): Map<String, String> = buildMap {
-    put("com.google", vendorGroupId)
-    put("com.google.android.gms", "$vendorGroupId.android.gms")
+    val vendor = normalizeVendorGroupId(vendorGroupId)
+    put("com.google", vendor)
+    put("com.google.android.gms", "$vendor.android.gms")
     putAll(permissionReplacements)
     (GmsConstants.ACTIONS + GmsConstants.AUTHORITIES + GmsConstants.CREDENTIAL_TYPES).forEach { value ->
-        put(value, value.replaceFirst("com.google", vendorGroupId))
+        put(value, value.replaceFirst("com.google", vendor))
     }
 }
 
@@ -465,12 +490,13 @@ internal fun shouldRestoreZeroAfterCall(insns: List<Instruction>, callIndex: Int
  * Returns the permission replacements for the manifest companion patch.
  */
 internal fun rewriteMicroGStrings(vendorGroupId: String): Map<String, String> {
+    val vendor = normalizeVendorGroupId(vendorGroupId)
     val permissionReplacements: Map<String, String> = GmsConstants.PERMISSIONS.associateWith { perm ->
-        perm.replaceFirst("com.google", vendorGroupId)
+        perm.replaceFirst("com.google", vendor)
     }
-    val exactReplacements = microGExactStringReplacements(vendorGroupId, permissionReplacements)
+    val exactReplacements = microGExactStringReplacements(vendor, permissionReplacements)
     val authorityReplacements: Map<String, String> = GmsConstants.AUTHORITIES.associateWith { authority ->
-        authority.replaceFirst("com.google", vendorGroupId)
+        authority.replaceFirst("com.google", vendor)
     }
 
     val candidateTypes = LinkedHashSet<String>()
@@ -662,7 +688,7 @@ internal fun applyStandardMicroGHooks(
     spoofedPackageName: String,
     spoofedSignatureSha1: String,
 ) {
-    val normalizedVendor = vendorGroupId.trim()
+    val normalizedVendor = normalizeVendorGroupId(vendorGroupId)
     if (!isValidVendorGroupId(normalizedVendor)) {
         throw PatchException("Invalid GmsCore vendor group ID: '$normalizedVendor'.")
     }
@@ -694,7 +720,7 @@ internal fun injectGoogleSignatureVerifier(
     vendorGroupId: String,
 ) {
     requireMethodRegistersAndParamBelow16(method, minRegisters = 4, 0)
-    val gmsCorePackageName = "$vendorGroupId.android.gms"
+    val gmsCorePackageName = "${normalizeVendorGroupId(vendorGroupId)}.android.gms"
     method.addInstructions(
         0,
         """

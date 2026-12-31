@@ -1,6 +1,5 @@
 package io.github.sabopura.violatv.playback;
 
-import io.github.sabopura.violatv.Fields;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -9,7 +8,6 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -43,6 +41,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
+import io.github.sabopura.violatv.Fields;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Switches;
@@ -286,8 +285,8 @@ public class PlayerMenuTest {
         }, false);
         try (MockedConstruction<FrameLayout> frames = mockConstruction(FrameLayout.class);
              MockedConstruction<TextView> texts = mockConstruction(TextView.class)) {
-            PlayerMenu.rowView(anchor, model, row, mock(ViewGroup.class));
-            PlayerMenu.rowView(anchor, null, row, mock(ViewGroup.class));
+            PlayerMenu.rowView(anchor, model, row);
+            PlayerMenu.rowView(anchor, null, row);
             verify(frames.constructed().get(0), never()).setBackground(any());
             verify(texts.constructed().get(1), never()).setTextSize(anyInt(), anyFloat());
             row.tap.run();
@@ -306,7 +305,7 @@ public class PlayerMenuTest {
         }, false);
         try (MockedConstruction<FrameLayout> frames = mockConstruction(FrameLayout.class);
              MockedConstruction<TextView> texts = mockConstruction(TextView.class)) {
-            PlayerMenu.rowView(anchor, null, row, mock(ViewGroup.class));
+            PlayerMenu.rowView(anchor, null, row);
             FrameLayout frame = frames.constructed().get(0);
             click(frame).onClick(frame);
             assertTrue(Guard.failed(Features.CORE_PLAYER_HOOKS));

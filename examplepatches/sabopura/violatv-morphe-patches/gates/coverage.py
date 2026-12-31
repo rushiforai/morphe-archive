@@ -1,8 +1,8 @@
-"""Gate G3 (E2): every line of the extension runs in a test, on the JVM or inside Twitch on a device.
+"""Gate G3 (E2): every line of the extension runs in a test, on the JVM or on a device.
 
 Steps:
   1. instrument the extension's classes with JaCoCo (offline) and dex them with JaCoCo's runtime,
-  2. swap that dex into a copy of the patches file and patch Twitch with it,
+  2. run the Android appearance checks in an isolated app, then swap the same dex into a copy of the patches file and patch Twitch with it,
   3. add jacoco-agent.properties to the APK, so the runtime serves its data over TCP, and re-sign,
   4. install, launch, and dump the data through `adb forward`,
   5. merge with the JVM tests' data and fail on any line no test ran.
@@ -10,6 +10,7 @@ The coverage build never ships: only the gates make it, signed with the gates' t
 
 usage: python -I gates/coverage.py <serial> <twitch.apkm> <out-dir>
 """
+import base64
 import csv
 import os
 import pathlib
@@ -88,13 +89,69 @@ def serve_coverage(apk, out):
     shutil.copy(apk, unsigned)
     with zipfile.ZipFile(unsigned, "a") as z:
         z.writestr("jacoco-agent.properties", f"output=tcpserver\naddress=127.0.0.1\nport={PORT}\n")
-    aligned = out / "coverage.apk"
+    return sign_test_apk(unsigned, out / "coverage.apk")
+
+
+def sign_test_apk(unsigned, aligned):
     run(BUILD_TOOLS / ("zipalign.exe" if os.name == "nt" else "zipalign"), "-p", "-f", "4", unsigned, aligned)
     unsigned.unlink()
     signer = BUILD_TOOLS / ("apksigner.bat" if os.name == "nt" else "apksigner")
     run(signer, "sign", "--ks", patch.test_keystore(), "--ks-pass", f"pass:{patch.KEY}", "--ks-key-alias", patch.KEY,
         "--key-pass", f"pass:{patch.KEY}", aligned, shell=os.name == "nt")
     return aligned
+
+
+APPEARANCE = "io.github.sabopura.violatv.appearancetest"
+INSTRUMENTATION = "io.github.sabopura.violatv.appearance.AppearanceCheck"
+
+
+def appearance_apk(dex, out):
+    """A self-instrumented, offline test host. Only the measured extension dex is shared with the Twitch run."""
+    manifest = out / "AndroidManifest.xml"
+    manifest.write_text(f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{APPEARANCE}">
+    <application />
+    <instrumentation android:name="{INSTRUMENTATION}" android:targetPackage="{APPEARANCE}" />
+</manifest>""", encoding="utf-8")
+    unsigned = out / "appearance-unsigned.apk"
+    run(BUILD_TOOLS / "aapt2", "link", "-I", ANDROID_JAR, "--manifest", manifest,
+        "--min-sdk-version", "31", "--target-sdk-version", "37", "-o", unsigned)
+    classes = out / "appearance-classes"
+    classes.mkdir()
+    classpath = os.pathsep.join(map(str, [ANDROID_JAR, CLASSES, JACOCO_RUNTIME]))
+    run(patch.JAVA.with_name("javac"), "--release", "17", "-encoding", "UTF-8", "-proc:none", "-cp", classpath,
+        "-d", classes, ROOT / "gates" / "AppearanceCheck.java")
+    run(patch.JAVA, "-cp", BUILD_TOOLS / "lib" / "d8.jar", "com.android.tools.r8.D8", "--min-api", "31",
+        "--lib", ANDROID_JAR, "--classpath", CLASSES, "--classpath", JACOCO_RUNTIME, "--output", classes,
+        *classes.rglob("*.class"))
+    with zipfile.ZipFile(unsigned, "a") as z:
+        z.write(dex, "classes.dex")
+        z.write(classes / "classes.dex", "classes2.dex")
+        z.writestr("jacoco-agent.properties", "output=none\n")
+    return sign_test_apk(unsigned, out / "appearance.apk")
+
+
+def appearance_data(report):
+    data = re.search(r"^INSTRUMENTATION_RESULT: coverage=(\S+)$", report, re.MULTILINE)
+    if not data or not re.search(r"^INSTRUMENTATION_CODE: -1$", report, re.MULTILINE):
+        error = re.search(r"^INSTRUMENTATION_RESULT: error=(.*)$", report, re.MULTILINE)
+        sys.exit("G3 Android appearance check failed: " + (error[1] if error else report[-500:]))
+    return base64.b64decode(data[1], validate=True)
+
+
+def appearance_exec(serial, dex, out):
+    apk = appearance_apk(dex, out)
+    adb = lambda *args: run(ADB, "-s", serial, *args, timeout=120)
+    if f"package:{APPEARANCE}" in adb("shell", "pm", "list", "packages", APPEARANCE).splitlines():
+        sys.exit(f"G3 test package already installed: {APPEARANCE}")
+    if "Success" not in adb("install", "-R", apk):
+        sys.exit("G3 appearance test installation failed")
+    try:
+        report = adb("shell", "am", "instrument", "-w", f"{APPEARANCE}/{INSTRUMENTATION}")
+        destination = out / "appearance.exec"
+        destination.write_bytes(appearance_data(report))
+        return destination
+    finally:
+        adb("uninstall", APPEARANCE)
 
 
 def device_exec(serial, apk, out):
@@ -197,7 +254,7 @@ def texts(adb):
     return [node.get("text", "") + node.get("content-desc", "") for node in screen(adb)]
 
 
-def tap(serial, adb, wanted, required=True):
+def tap(serial, adb, wanted, required=True, *, settle=1.5):
     """Taps the first view whose text or description contains [wanted] (is it, after a leading "="); fails when there is none."""
     exact = wanted.startswith("=")
     wanted = wanted.lstrip("=")
@@ -207,7 +264,7 @@ def tap(serial, adb, wanted, required=True):
         if (shown == wanted) if exact else (wanted in shown):
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
             adb("shell", "input", "tap", (x1 + x2) // 2, (y1 + y2) // 2)
-            time.sleep(1.5)
+            time.sleep(settle)
             return True
     if not required:
         return False
@@ -219,6 +276,23 @@ def tap(serial, adb, wanted, required=True):
     for line in clues[-40:]:
         print("  log:", line[:240])
     sys.exit(f"settings screen: nothing shows {wanted!r}; it shows {shown}")
+
+
+def undo_self_repair(serial, adb):
+    """Undo lasts four seconds. Start looking immediately and check that both taps took effect."""
+    settings = f"/data/data/{PACKAGE}/shared_prefs/violatv_settings.xml"
+    for label, expected in (("Self-repair", "false"), ("=Undo", "true")):
+        tap(serial, adb, label, settle=0)
+        for _ in range(6):
+            time.sleep(0.1)
+            try:
+                prefs = ElementTree.fromstring(adb("shell", "cat", settings))
+            except ElementTree.ParseError:
+                continue  # SharedPreferences may still be writing the file.
+            if prefs.find(f"boolean[@name='core.self_repair'][@value='{expected}']") is not None:
+                break
+        else:
+            sys.exit(f"settings screen: expected core.self_repair={expected} after tapping {label}")
 
 
 def drag_slider(adb):
@@ -276,45 +350,55 @@ def drive_settings(serial, adb):
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(1.5)
     tap(serial, adb, "=Later")
-    tap(serial, adb, "=Ways to start")
+    scroll_to(serial, adb, "=Ways to start")
     tap(serial, adb, "=Turn them all on")
     tap(serial, adb, "=Undo")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(1.5)
     # "See why" opens the health list: the feature left out offers a report (its dialog closes on Copy), and a
     # working feature's row opens its page, where its switch and undo run.
-    tap(serial, adb, "See why")
+    scroll_to(serial, adb, "See why")
     tap(serial, adb, "=Report")
     tap(serial, adb, "=Copy")
     tap(serial, adb, "=Self-repair: turn off a feature that fails")
-    tap(serial, adb, "Self-repair")
-    tap(serial, adb, "Undo")
+    undo_self_repair(serial, adb)
     for _ in range(2):
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
         time.sleep(1.5)
-    scroll_to(serial, adb, "About this patch")
-    tap(serial, adb, "Back")
+    # A skipped patch replaces the masthead's information button with the health alert.
+    scroll_to(serial, adb, "=All settings")
+    scroll_to(serial, adb, "=About this patch")
+    tap(serial, adb, "=Back")
     # The notification check: its row on the first page opens each step a notification takes to the phone. Its
     # first line opens nothing (a fresh install lacks the permission, whose line would open Android's settings).
-    tap(serial, adb, "=Notifications")
+    scroll_to(serial, adb, "=Notifications")
     tap(serial, adb, "=Google Play services")
-    tap(serial, adb, "Back")
+    tap(serial, adb, "=Back")
     # A choice: its box drops its options down; picking one saves it, and Undo puts the old one back.
-    tap(serial, adb, "Player")
+    adb("shell", "input", "swipe", 540, 500, 540, 2020, 300)
+    time.sleep(1)
+    scroll_to(serial, adb, "=Player")
+    # Build and detach the live-caption model status row without enabling transcription.
+    tap(serial, adb, "=Playback")
+    tap(serial, adb, "=Playback")
+    tap(serial, adb, "=Quality and delay")
     scroll_to(serial, adb, "Source (best)")
     # Exactly the option: Save data and battery's row above the switches names 480p too.
     tap(serial, adb, "=480p")
     tap(serial, adb, "Undo")
-    tap(serial, adb, "Back")
+    # The header scrolls out of view and "Back" can match the Background audio hint.
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(1.5)
     # A list: its field keeps what is typed, one entry per line.
-    scroll_to(serial, adb, "Chat")
-    # Below Enjoy chat's row, which may push it under the screen's edge.
+    scroll_to(serial, adb, "=Chat")
+    tap(serial, adb, "Show preview")
+    scroll_to(serial, adb, "=Filters")
     scroll_to(serial, adb, "A word or phrase per line")
     adb("shell", "input", "text", "spoiler")
     time.sleep(1)
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(1)
-    tap(serial, adb, "Back")
+    tap(serial, adb, "=Back")
     adb("shell", "input", "swipe", 540, 600, 540, 1900, 300)
     time.sleep(1)
     tap(serial, adb, "Search settings")
@@ -325,7 +409,7 @@ def drive_settings(serial, adb):
         time.sleep(1)
     # A check: on under its switch, a tap ticks it, and Undo puts it back. Then a list that shows only for one
     # value of a choice: picking that value shows it, and Undo hides it again. Each switch goes back off.
-    for search, switch, steps in (("Hide%splayer", "Hide player buttons", ("=Share", "Undo")),
+    for search, switch, steps in (("Hide%splayer", "Hide controls", ("=Share", "Undo")),
                                   ("proxy", "Get live streams through an ad-free proxy (advanced)", ("Luminous Asia", "Custom URL", "Undo"))):
         adb("shell", "am", "start", "-a", "android.intent.action.APPLICATION_PREFERENCES", "-p", PACKAGE)
         time.sleep(3)
@@ -385,23 +469,25 @@ def drive_settings(serial, adb):
     # The previews: the danmaku's flies while its switch is on, Home's draws its bar.
     adb("shell", "am", "start", "-a", "android.intent.action.APPLICATION_PREFERENCES", "-p", PACKAGE)
     time.sleep(3)
-    scroll_to(serial, adb, "Danmaku")
-    tap(serial, adb, "Sends live chat messages")
+    scroll_to(serial, adb, "=All settings")
+    scroll_to(serial, adb, "=Danmaku")
+    tap(serial, adb, "=Fly chat across the video (danmaku)")
     time.sleep(2)
     # Danmaku needs no restart, so its note (and Undo) is gone by now: a second tap turns it back off.
-    tap(serial, adb, "Sends live chat messages")
-    tap(serial, adb, "Back")
-    scroll_to(serial, adb, "Home and layout")
+    tap(serial, adb, "=Fly chat across the video (danmaku)")
+    tap(serial, adb, "=Back")
+    scroll_to(serial, adb, "=Home and layout")
+    tap(serial, adb, "Show preview")
     # Quiet watching's button turns its switches on at once, and Undo puts back what it changed. Scrolled down, the
     # preview pinned over the page folds, and opens again at the top.
-    tap(serial, adb, "=Turn them all on")
+    scroll_to(serial, adb, "=Turn them all on")
     tap(serial, adb, "Undo")
     adb("shell", "input", "swipe", 540, 1800, 540, 900, 400)
     time.sleep(1)
     adb("shell", "input", "swipe", 540, 900, 540, 2000, 300)
     adb("shell", "input", "swipe", 540, 900, 540, 2000, 300)
     time.sleep(1)
-    tap(serial, adb, "Back")
+    tap(serial, adb, "=Back")
     # The page about the patch keeps the settings themselves: pause, export and import through Android's file
     # picker, reset and its undo, the hosts, the log, the detailed log (on, saved through the file picker, off),
     # and a report that says where the detailed log is (its share sheet is closed again).
@@ -473,13 +559,15 @@ def main(argv):
     out.mkdir(parents=True)
     if not JVM_EXEC.exists():
         sys.exit(f"run the extension's JVM tests first: {JVM_EXEC} is missing")
-    mpp = coverage_mpp(coverage_dex(out), out)
+    dex = coverage_dex(out)
+    appearance = appearance_exec(serial, dex, out)
+    mpp = coverage_mpp(dex, out)
     os.environ["VIOLATV_MPP"] = str(mpp)
     if patch.main(["patch.py", apkm, str(out / "apply"), "-e", "ViolaTV gates: leave a feature out"]) != 0:
         sys.exit("patching with the coverage build failed")
     device = device_exec(serial, serve_coverage(out / "apply" / "patched.apk", out), out)
     merged = out / "all.exec"
-    jacoco("merge", JVM_EXEC, device, "--destfile", merged)
+    jacoco("merge", JVM_EXEC, appearance, device, "--destfile", merged)
     sources = ROOT / "extensions" / "extension" / "src" / "main" / "java"
     generated = ROOT / "registry" / "build" / "generated" / "extension"
     jacoco("report", merged, "--classfiles", CLASSES, "--sourcefiles", sources, "--sourcefiles", generated,

@@ -11,7 +11,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * plugin may be built, before it asks the server's kill switch. A yes skips the kill switch, a no means no plugin. The
  * patch asks {@link #answer} first: 1 lets the plugin in, -1 keeps it out and 0 leaves the question to Messenger.
  * Show People tab lets the People tab's content in on accounts whose kill switch took it away, so the tab Hush adds
- * isn't dropped again. Hide QR code keeps the QR code plugins out, and Hide the Get started tip keeps out the plugin that
+ * isn't dropped again. Show Search tab lets the Search tab's content in and keeps the top bar's search icon out, so
+ * search has one way in (#435). Hide QR code keeps the QR code plugins out, and Hide the Get started tip keeps out the plugin that
  * writes the empty chat list's prompt. Holders build their plugin once, so every answer is held for the run like the
  * bottom tabs are, and the switches take effect after a restart.
  * Public, since the calls come from Messenger's own classes in other packages.
@@ -21,9 +22,15 @@ public final class PluginGate {
     static final String GET_STARTED_TIP = "get_started_tip";
     static final String PEOPLE_TAB_CONTENT = "com.facebook.messaging.peopletab.plugins.tab.tabcontent.PeopleTabContentImplementation";
     static final String EMPTY_CHAT_LIST = "com.facebook.messaging.neue.plugins.nullstate.inboxtabemptyview.MessengerInboxTabEmptyViewImplementation";
+    /** The Search tab's plugin: its button opens Messenger's search screen, and the bar throws for a tab without it. */
+    static final String SEARCH_TAB_CONTENT = "com.facebook.messaging.search.plugins.tab.tabcontent.SearchTabContentImplementation";
+    /** The search icon in the chat list's top bar, which Messenger gives the accounts that get no Search tab. */
+    static final String SEARCH_BUTTON = "com.facebook.messaging.search.plugins.toolbarbutton.searchbutton.InboxSearchToolbarButtonImplementation";
     /** Each plugin a switch answers for, by its full class name, and that switch. */
     static final Map<String, String> SWITCHES = Map.of(
         PEOPLE_TAB_CONTENT, Settings.SHOW_PEOPLE_TAB,
+        SEARCH_TAB_CONTENT, Settings.SHOW_SEARCH_TAB,
+        SEARCH_BUTTON, Settings.SHOW_SEARCH_TAB,
         "com.facebook.messaging.inbox.tab.plugins.core.tabtoolbarbutton.qrcodebutton.qrcodetoolbarbutton.QrCodeToolBarButtonImplementation", QR_CODE,
         "com.facebook.messaging.navigation.plugins.qrcodefolder.folderitem.QrCodeFolderItem", QR_CODE,
         "com.facebook.messaging.qrcode.plugins.mesettings.QrCodeSetting", QR_CODE,
@@ -51,6 +58,13 @@ public final class PluginGate {
                 if (!Settings.heldBottomTab(key) || Settings.heldBottomTab("tab_people")) return 0;
                 used(key, "the People tab's content is let through");
                 return 1;
+            }
+            if (Settings.SHOW_SEARCH_TAB.equals(key)) {
+                // Search moves to the bar, so its tab's plugin is let in and the top bar's search icon stays out.
+                if (!Settings.heldBottomTab(key)) return 0;
+                boolean tab = SEARCH_TAB_CONTENT.equals(implementation);
+                used(key, tab ? "the Search tab's content is let through" : "kept the top bar's search icon out");
+                return tab ? 1 : -1;
             }
             if (!held(key)) return 0;
             used(key, "kept Messenger's plugin out: " + implementation.substring(implementation.lastIndexOf('.') + 1));

@@ -431,7 +431,14 @@ function setCAT(v) { return (CAT = v); } // set from another file
 // defaults at start, saved values, a value Morphe kept): they are not changes to send back.
 // `state` reads like a plain object (state[k], { ...state }, for...in), but writing state[k]
 // directly throws, so no change can skip the save path.
-const prefValues = {};
+// Every read of a value while a screen is drawn ahead is noted (ready.js), so a change drops only the screens that read it.
+let prefReads = null;
+function noteReads(set) { prefReads = set; }
+const noteRead = k => { prefReads?.add(k); }; // (a row's lock was read: ext.lockOf)
+const prefStore = {}, prefValues = new Proxy(prefStore, {
+  get(t, k) { prefReads?.add(k); return t[k]; },
+  ownKeys(t) { const ks = Reflect.ownKeys(t); if (prefReads) ks.forEach(k => prefReads.add(k)); return ks; },
+});
 const changedPrefs = new Set();
 const state = new Proxy(prefValues, {
   set(t, k) { throw new TypeError(`Change settings with setPref(${JSON.stringify(String(k))}, value), not state[k] = value`); },
@@ -571,7 +578,7 @@ const mergedOn = (k, get = x => prefValues[x]) => k in MERGED && MERGED[k][1].ha
 const replaced = k => k in MERGED && MERGED[k][0] in PREF;
 const rowOf = k => (replaced(k) ? MERGED[k][0] : k); // (the list takes the switch's place in the groups, the boxes and the preview)
 // The preview's value: stock in Original. What is outside the preview (list, dialogs, page colour) reads state[k].
-const V = k => (mode === "orig" ? stockOf(k) : prefValues[k] || (k in MERGED ? mergedOn(k) : prefValues[k])); // the hot read: straight from the values, not through the guard
+const V = k => (mode === "orig" ? stockOf(k) : (prefReads?.add(k), prefStore[k]) || (k in MERGED ? mergedOn(k) : prefStore[k])); // the hot read: straight from the values, not through the guard
 function shown(k) { const v = V(k); return isHideKey(k) ? !v : !!v; }
 // What `fn` reads with your settings, also while the preview shows Original: the stage's height, so the list below it never moves
 const mine = fn => { const m = mode; mode = "mod"; try { return fn(); } finally { mode = m; } };
@@ -847,6 +854,8 @@ export {
   mine,
   mode,
   newSince,
+  noteRead,
+  noteReads,
   omitFromRedesign,
   openingTab,
   parentsOk,
@@ -965,10 +974,14 @@ expose({
   newFresh: () => newFresh,
   newOf: () => newOf,
   newSince: () => newSince,
+  noteRead: () => noteRead,
+  noteReads: () => noteReads,
   omitFromRedesign: () => omitFromRedesign,
   openingTab: () => openingTab,
   parentsOk: () => parentsOk,
   pb: () => pb,
+  prefReads: () => prefReads,
+  prefStore: () => prefStore,
   prefValues: () => prefValues,
   replaced: () => replaced,
   rowOf: () => rowOf,
@@ -1012,6 +1025,7 @@ expose({
   mode: v => (mode = v),
   newFresh: v => (newFresh = v),
   newOf: v => (newOf = v),
+  prefReads: v => (prefReads = v),
   rowlessOf: v => (rowlessOf = v),
   section: v => (section = v),
   selected: v => (selected = v),

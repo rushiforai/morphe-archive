@@ -50,4 +50,59 @@ public final class GboardSpacebarGlobeKeyRuntimeTest {
         Assert.assertTrue(GboardSpacebarGestureSettings.DEFAULT_SPACEBAR_LANGUAGE_SWIPE_ENABLED);
         Assert.assertFalse(GboardSpacebarGestureSettings.DEFAULT_HIDE_LANGUAGE_SWITCH_KEY);
     }
+
+    @Test
+    public void neverForcesStockHiddenGlobeSlotVisibleWhenHidePatchIsOff() {
+        GboardSpacebarGlobeKeyRuntime.TrackedGlobeState state =
+                new GboardSpacebarGlobeKeyRuntime.TrackedGlobeState(android.view.View.GONE, false);
+
+        int target = GboardSpacebarGlobeKeyRuntime.resolveTargetVisibility(
+                state, android.view.View.GONE, false);
+
+        Assert.assertEquals(android.view.View.GONE, target);
+        Assert.assertFalse(state.hiddenByPatch);
+        Assert.assertEquals(android.view.View.GONE, state.stockVisibility);
+    }
+
+    @Test
+    public void hidesAndRestoresOnlyWhenPatchActuallyHidStockVisibleGlobeKey() {
+        GboardSpacebarGlobeKeyRuntime.TrackedGlobeState state =
+                new GboardSpacebarGlobeKeyRuntime.TrackedGlobeState(android.view.View.VISIBLE, false);
+
+        // Patch hide turned ON: hides stock-visible key.
+        int hidden = GboardSpacebarGlobeKeyRuntime.resolveTargetVisibility(
+                state, android.view.View.VISIBLE, true);
+        Assert.assertEquals(android.view.View.GONE, hidden);
+        Assert.assertTrue(state.hiddenByPatch);
+        Assert.assertEquals(android.view.View.VISIBLE, state.stockVisibility);
+
+        // Rebind while still hidden by patch: stays GONE and preserves VISIBLE baseline.
+        int stillHidden = GboardSpacebarGlobeKeyRuntime.resolveTargetVisibility(
+                state, android.view.View.GONE, true);
+        Assert.assertEquals(android.view.View.GONE, stillHidden);
+        Assert.assertTrue(state.hiddenByPatch);
+        Assert.assertEquals(android.view.View.VISIBLE, state.stockVisibility);
+
+        // Patch hide turned OFF: restores stock VISIBLE baseline.
+        int restored = GboardSpacebarGlobeKeyRuntime.resolveTargetVisibility(
+                state, android.view.View.GONE, false);
+        Assert.assertEquals(android.view.View.VISIBLE, restored);
+        Assert.assertFalse(state.hiddenByPatch);
+    }
+
+    @Test
+    public void togglingPatchHideOnAndOffDoesNotUnhideStockGoneSlot() {
+        GboardSpacebarGlobeKeyRuntime.TrackedGlobeState state =
+                new GboardSpacebarGlobeKeyRuntime.TrackedGlobeState(android.view.View.GONE, false);
+
+        int withHideOn = GboardSpacebarGlobeKeyRuntime.resolveTargetVisibility(
+                state, android.view.View.GONE, true);
+        Assert.assertEquals(android.view.View.GONE, withHideOn);
+        Assert.assertFalse(state.hiddenByPatch);
+
+        int withHideOff = GboardSpacebarGlobeKeyRuntime.resolveTargetVisibility(
+                state, android.view.View.GONE, false);
+        Assert.assertEquals(android.view.View.GONE, withHideOff);
+        Assert.assertFalse(state.hiddenByPatch);
+    }
 }

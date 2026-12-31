@@ -22,6 +22,7 @@ import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.localcontrols.controlString
+import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -141,6 +142,43 @@ class GalleryFolderFixtureTest {
             assertEquals(name, 1L, context.flag("galleryFolder"))
             assertEquals(name, 1L, context.flag("saveDownloads"))
         }
+    }
+
+    private fun BytecodePatchContext.scan() = tgMutableClassDefBy(ANDROID_UTILITIES).methods
+        .single { it.origName == "addMediaToGallery" && it.parameterTypes.map { type -> type.toString() } == listOf("Ljava/io/File;") }
+
+    @Test fun `camera shots and automatic saving ask the extension before Telegram's gallery scan`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = context(build)
+            val scan = context.scan()
+            val stock = scan.controlBody().map { it.shape() }
+            val warnings = PatchLogCapture.warnings { saveDownloadsPatch.execute(context) }
+            assertTrue("$name: $warnings", warnings.none { "Camera photos and automatic saving" in it })
+            val after = scan.controlBody()
+            assertEquals(name, listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID), after.take(4).map { it.opcode })
+            assertEquals(name, GALLERY_ADD, after[0].controlRef())
+            assertEquals("$name: the file", listOf(scan.implementation!!.registerCount - 1), after[0].namedRegisters())
+            assertEquals("$name: the answer", after[1].namedRegisters(), after[2].namedRegisters())
+            assertEquals("$name: a no goes on to Telegram's scan", listOf(3, 4), ControlFlow.of(scan).normal[2].sorted())
+            assertEquals("$name: Telegram's scan after it", stock, after.drop(4).map { it.shape() })
+            assertEquals(name, 1L, context.flag("galleryScan"))
+            assertEquals(name, 1L, context.flag("galleryFolder"))
+        }
+    }
+
+    @Test fun `a changed gallery scan keeps camera shots and automatic saving on Telegram's folders`() {
+        val build = Fixtures.declaredBuilds().first()
+        val context = context(build)
+        val scan = context.scan()
+        val action = scan.controlBody().indexOfFirst { it.controlString() == GALLERY_SCAN_ACTION }
+        scan.replaceInstruction(action, "const-string v${scan.controlBody()[action].namedRegisters().single()}, \"other\"")
+        val stock = scan.controlBody().map { it.shape() }
+        val warnings = PatchLogCapture.warnings { saveDownloadsPatch.execute(context) }
+        assertTrue("$warnings", warnings.any { it.endsWith("changed. Camera photos and automatic saving keep Telegram's folders.") })
+        assertEquals(stock, scan.controlBody().map { it.shape() })
+        assertEquals(0L, context.flag("galleryScan"))
+        assertEquals(1L, context.flag("galleryFolder"))
     }
 
     @Test fun `changed gallery saves keep Telegram's folders and Save downloaded files goes on`() {

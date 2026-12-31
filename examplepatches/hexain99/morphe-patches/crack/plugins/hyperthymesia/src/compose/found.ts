@@ -5,10 +5,12 @@
 // draft off the device, so a room whose player turned it off asks nothing, and the composer asks only once
 // the draft rests (composer.ts).
 import type { AbortSignalLike } from '@azure/abort-controller';
+import type { PromptEdit } from '../prompts.ts';
 import type { Entry } from '../store/view.ts';
 import type { Turn } from './recall.ts';
-import { askScene } from './standing.ts';
-import type { StandingDeps } from './standing.ts';
+import { askScene } from './scene.ts';
+import type { SceneDeps } from './scene.ts';
+import { question } from './standing.ts';
 
 /** An answer that takes longer than this would come after the player sent the draft. */
 const TIMEOUT_MS = 10_000;
@@ -22,7 +24,12 @@ export type WeighFound = (
   signal: AbortSignalLike,
 ) => Promise<ReadonlyMap<number, number> | null>;
 
-export function createWeighFound(deps: Omit<StandingDeps, 'limit'>): WeighFound {
+interface FoundDeps extends SceneDeps {
+  /** The player's edit of when the scene needs a memory. */
+  prompt(): PromptEdit;
+}
+
+export function createWeighFound(deps: FoundDeps): WeighFound {
   return async (chatId, recent, draft, found, signal) => {
     const credential = deps.credential(chatId);
     if (!credential) {
@@ -33,6 +40,7 @@ export function createWeighFound(deps: Omit<StandingDeps, 'limit'>): WeighFound 
       `Order of what chat ${chatId}'s draft recalls`,
       [...recent, { role: 'user', content: draft }],
       found,
+      (entry) => question(entry, deps.prompt()),
       { credential, timeoutMs: TIMEOUT_MS, signal },
     );
     if (!answer.ok) {

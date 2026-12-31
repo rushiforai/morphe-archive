@@ -77,6 +77,8 @@ val viewOnlineStatusPrivatelyPatch = patch(
     description = "Hides your activity status and shows the other person's confirmed online status in the chat header when available.",
     default = true,
 ) {
+    category("Privacy & security")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

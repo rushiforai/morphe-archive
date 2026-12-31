@@ -111,7 +111,7 @@ final class PinnedLinkHead {
         boolean tls = https(uri);
         String host = uri.getHost();
         String tlsHost = host.startsWith("[") ? host.substring(1, host.length() - 1) : host;
-        if (!tls && !NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted(host))
+        if (!tls && !NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted())
             throw new IOException("Cleartext preview denied by the platform");
         int port = tls ? 443 : 80;
         if (!publicPeer(peer)) throw new IOException("Invalid preview peer");

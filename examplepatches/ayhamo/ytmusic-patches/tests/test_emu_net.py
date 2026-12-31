@@ -32,12 +32,13 @@ class Emulator:
     """A fake adb: answers the script's shell commands; while the network is off, every shell call
     times out (as on LDPlayer) and costs its timeout on the clock."""
 
-    def __init__(self, clock, offline_for=0, script_finishes=True, watchdog_starts=True):
+    def __init__(self, clock, offline_for=0, script_finishes=True, watchdog_starts=True, push_times_out=False):
         self.clock = clock
         self.offline_until = None
         self.offline_for = offline_for
         self.script_finishes = script_finishes
         self.watchdog_starts = watchdog_starts
+        self.push_times_out = push_times_out
         self.wd = False
         self.log = []
 
@@ -49,6 +50,9 @@ class Emulator:
         args = cmd[3:]
         if args[0] != "shell":
             self.log.append(args[0])
+            if args[0] == "push" and self.push_times_out:
+                self.clock.now += timeout
+                raise subprocess.TimeoutExpired(cmd, timeout)
             return subprocess.CompletedProcess(cmd, 0, "", "")
         sh = args[1]
         if self.offline_until is not None and self.clock.now < self.offline_until:
@@ -220,6 +224,14 @@ class MainTest(Base):
         with tempfile.TemporaryDirectory() as d:
             code, _ = self.main("run", "test.sh", "--out", d)
         self.assertIn("test not run", code)
+        self.assertNotIn("start test", emu.log)
+
+    def test_run_with_a_timed_out_push_does_not_start_the_test(self):
+        emu = self.emulator(push_times_out=True)
+        with tempfile.TemporaryDirectory() as d:
+            code, _ = self.main("run", "test.sh", "--out", d)
+        self.assertIn("test not run", str(code))
+        self.assertNotIn("start watchdog", emu.log)
         self.assertNotIn("start test", emu.log)
 
     def test_not_connected(self):

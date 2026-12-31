@@ -13,6 +13,7 @@ import { closeDialog, openDialog } from "./list-popups.js";
 import { barStays, tabletCheck } from "./list-changes.js";
 import { fitSums, snack } from "./interactions.js";
 import { glassBend } from "./morpheglass.js";
+import { knobPic, knobPicture } from "./slider-glass.js";
 import { glassClass, glassFacts } from "./glassclass.js"; // (outside the load order: plain functions, tools/glassperf/classcheck.mjs runs them in Node)
 
 // ------------------------------------------------------------------ theme and tablet layout
@@ -195,10 +196,12 @@ function lensFilter(w, h, r, L) {
   if (lensMaps.has(key)) { const id = lensMaps.get(key); lensMaps.delete(key); lensMaps.set(key, id); lensDealt.add(id); return id; } // now the newest
   const cv = lensCv; cv.width = w; cv.height = h; const cx = cv.getContext("2d", { willReadFrequently: true }), im = cx.createImageData(w, h), D = im.data;
   const hw = w / 2, hh = h / 2, gr = Math.min(r * 1.5, hw, hh), B = Math.min(L.band, hw, hh), A = L.amount, S = 2 * (A + 1);
-  for (let i = 0; i < w * h; i++) { D[i * 4] = D[i * 4 + 1] = D[i * 4 + 2] = 128; D[i * 4 + 3] = 255; }
-  // only the band at the edge moves: rows and columns deeper than B are skipped
+  const px4 = new Uint32Array(D.buffer), C = Math.ceil(Math.max(B, r, gr)) + 1; px4.fill(0xff808080);
+  // only the band at the edge moves, and past the corners (C) it is the same all along a side: the four corners are worked
+  // out with the first row and column after them, and those are repeated (a pop-up's map was the longest part of its first opening)
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (x >= B && x < w - B && y >= B && y < h - B && x >= r && x < w - r) { x = w - Math.max(B, r) - 1; continue; }
+    if (x > C && x < w - C) { px4.fill(px4[y * w + C], y * w + x, y * w + w - C); x = w - C - 1; continue; }
+    if (y > C && y < h - C) { px4.copyWithin(y * w, C * w, (C + 1) * w); break; }
     const px = x + .5 - hw, py = y + .5 - hh, dep = -lensSd(px, py, hw, hh, r); if (dep >= B || dep <= -1) continue;
     const u = 1 - Math.max(0, dep) / B, d = glassBend(u) * A, e = .5;
     let gx = lensSd(px + e, py, hw, hh, gr) - lensSd(px - e, py, hw, hh, gr), gy = lensSd(px, py + e, hw, hh, gr) - lensSd(px, py - e, hw, hh, gr); const l = Math.hypot(gx, gy) || 1;
@@ -309,7 +312,7 @@ const LENS_WHEEL = { band: 14, amount: 8.5 }; // the wheel (its band reaches the
 // follows it): the pill jumped between three places under the finger and the tap was lost.
 const GLASS_LOOK_PROPS = ["background-color", "background-image", "box-shadow", "border-color", "-webkit-backdrop-filter", "backdrop-filter"]; // (the look liquid.js takes off a part)
 const GLASS_NODES = LENS_NODES; // ".lqbub, .lqgl" (list-fit.js, which runs first)
-const GLASS_CLASSES = new Set(["touchwait", "lensin", "lqhold", "lqhide", "lqsnap", "lensing", "lqbtn", "lqflat"]);
+const GLASS_CLASSES = new Set(["touchwait", "lensin", "lqhold", "lqhide", "lqsnap", "lensing", "lqbtn", "lqflat", "sgon", "bloomed", "bloomsink"]);
 const GLASS_ANY = GLASS_NODES + ", " + [...GLASS_CLASSES].map(c => "." + c).join(", ");
 const glassStyled = new WeakSet(); // parts whose inline style the glass writes (liquid.js lqUnpick, the settled look)
 const glassLookProp = k => GLASS_LOOK_PROPS.includes(k) || /^border-(top|right|bottom|left)-color$/.test(k);
@@ -391,8 +394,9 @@ function liquidSync(t, menuToo) {
       n++;
       const m = R.of ? e.querySelector(R.of) : e; if (!m) return;
       // a dialog gliding with the keyboard wears one lens all the way, large enough for both ends (a map for each size it
-      // passes flashed on the phone)
-      const at = e._glide && e._at?.h; if (at && lensOn.has(e) && e._lensH >= at) { keep.add(e); return; }
+      // passes flashed on the phone); so does one whose parts unfold (_unfold: Customize captions opened through three
+      // sizes), and one that is closing keeps what it wears
+      const at = e._glide && e._at?.h || e._unfold; if (lensOn.has(e) && (at ? e._lensH >= at : e.parentElement.matches(".dlgscrim:not(.open)"))) { keep.add(e); return; }
       let r = lensR.get(m); if (r === undefined) { r = parseFloat(getComputedStyle(m).borderTopLeftRadius) || 0; lensR.set(m, r); }
       want.push([e, m.offsetWidth || b.width, at || m.offsetHeight || b.height, r, LENS[R.L + (tier === 2 && LENS[R.L + "Full"] ? "Full" : "")], R.prop]);
     });
@@ -541,7 +545,7 @@ function setYtTheme(v) {
   try { if (v === "dark" || v === "light") localStorage.setItem(YT_THEME_KEY, v); else localStorage.removeItem(YT_THEME_KEY); } catch { /* storage unavailable */ }
   ytThemeChanged();
 }
-function ytThemeChanged() { if (typeof ext.ytDark === "boolean") return; applyAppColors(); renderAgain(); }
+function ytThemeChanged() { if (typeof ext.ytDark === "boolean") return; applyAppColors(); if (knobPic) knobPicture(); renderAgain(); }
 // the preview pictures that draw YouTube's own light or dark (App look) are drawn again
 function renderAgain() { try { window.commit && window.commit(); } catch { /* not booted yet */ } }
 if (window.matchMedia) { try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (ytThemePick() === "device") ytThemeChanged(); }); } catch { /* old engine */ } }
@@ -667,6 +671,7 @@ export {
   LENS_MOTION,
   LENS_WHEEL,
   UI_DESIGNS,
+  appBg,
   applyAppColors,
   applyDevice,
   applyLayout,

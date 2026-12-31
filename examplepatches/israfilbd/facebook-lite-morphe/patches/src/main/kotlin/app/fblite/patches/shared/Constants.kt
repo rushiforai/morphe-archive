@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 
 object Constants {
-    private const val VERSION = "544.0.0.11.106"
+    private const val VERSION = "545.0.0.8.109"
 
     val COMPATIBILITY_FACEBOOK_LITE = Compatibility(
         name = "Facebook Lite",

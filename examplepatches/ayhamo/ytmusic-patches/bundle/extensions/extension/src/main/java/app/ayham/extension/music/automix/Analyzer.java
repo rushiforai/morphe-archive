@@ -92,7 +92,7 @@ final class Analyzer {
         if (id == null || id.isEmpty()) return;
         ctx = c.getApplicationContext();
         String s = status.get(id);
-        if ("ready".equals(s) && pcmReady(id)) {
+        if ("ready".equals(s) && pcmSeenLately(id, SystemClock.elapsedRealtime())) {
             // the playing or next song: its overview waveform made ahead (a no-op once it is cached)
             Waves.prewarm(id);
             return;
@@ -113,6 +113,28 @@ final class Analyzer {
             worker.start();
         }
         Analyzer.class.notifyAll();
+    }
+
+    /** Songs whose decoded opening and end were on disk when last looked, and when. */
+    private static final Map<String, Long> pcmSeen = new HashMap<>();
+    static final long PCM_SEEN_MS = 5000;
+
+    /**
+     * pcmReady() for request(), which Automix's tick calls on the main thread four times a second: the
+     * files are opened again only 5 s after they were last there. A missing file is never remembered.
+     * The caller holds the class lock.
+     */
+    static boolean pcmSeenLately(String id, long now) {
+        Long at = pcmSeen.get(id);
+        if (at != null && now - at < PCM_SEEN_MS) return true;
+        boolean ok = pcmReady(id);
+        if (ok) {
+            if (pcmSeen.size() > 16) pcmSeen.clear();
+            pcmSeen.put(id, now);
+        } else {
+            pcmSeen.remove(id);
+        }
+        return ok;
     }
 
     /** A failed song isn't asked for again yet: its own (the mix's) analysis failed less than RETRY_FAILED_MS before [now]. */
@@ -326,13 +348,14 @@ final class Analyzer {
         return new long[]{n, bytes};
     }
 
-    /** The settings' "Clear": every saved analysis and decoded song. */
+    /** The settings' "Clear": every saved analysis, decoded song and kept download. */
     static synchronized void clear(Context c) {
         for (File dir : new File[]{analysisDir(c), pcmDir(c)}) {
             File[] files = dir.listFiles();
             if (files != null) for (File f : files) //noinspection ResultOfMethodCallIgnored
                 f.delete();
         }
+        StreamDeck.clearKept(c);
         results.clear();
         // the queued and running analyses go on (their songs are playing or next): only their status stays
         for (java.util.Iterator<String> it = status.values().iterator(); it.hasNext(); ) {
@@ -342,25 +365,71 @@ final class Analyzer {
         failedAt.clear();
         failedWhy.clear();
         missed.clear();
+        pcmSeen.clear();
         SungLyrics.clear(c);
     }
 
+    /** How long the analyser is idle before its two models are closed: they hold their memory while open. */
+    private static final long MODELS_IDLE_MS = 20_000;
+
+    /** What an app killed mid-write left in the cache: nothing else deletes or overwrites these. */
+    static void sweepLeftovers(Context c) {
+        // only this thread writes here, and it has not started a song yet
+        File[] parts = new File(c.getCacheDir(), "automix/queue-pcm").listFiles();
+        if (parts != null) for (File f : parts) //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        // a download or an import may be running now: only what is older than an hour
+        long before = System.currentTimeMillis() - 3_600_000;
+        File[] dl = new File(c.getCacheDir(), "automix/dl").listFiles();
+        if (dl != null) for (File f : dl) if (f.lastModified() < before) //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        File[] zips = c.getCacheDir().listFiles((d, n) -> n.startsWith("mix-parts") && n.endsWith(".zip"));
+        if (zips != null) for (File f : zips) if (f.lastModified() < before) //noinspection ResultOfMethodCallIgnored
+            f.delete();
+    }
+
     private static void work() {
+        try {
+            sweepLeftovers(ctx);
+        } catch (Throwable t) {
+            Log.w(TAG, "the cache's leftovers not deleted", t);
+        }
+        boolean modelsMayBeOpen = false;
         while (true) {
-            String id;
-            Batch batch;
+            String id = null;
+            Batch batch = null;
+            boolean idle = false;
             synchronized (Analyzer.class) {
+                long until = SystemClock.elapsedRealtime() + MODELS_IDLE_MS;
                 while (queue.isEmpty() && batches.isEmpty()) {
                     try {
-                        Analyzer.class.wait();
+                        if (modelsMayBeOpen) {
+                            long left = until - SystemClock.elapsedRealtime();
+                            if (left <= 0) {
+                                idle = true;
+                                break;
+                            }
+                            Analyzer.class.wait(left);
+                        } else {
+                            Analyzer.class.wait();
+                        }
                     } catch (InterruptedException e) {
                         return;
                     }
                 }
-                // analyse-queue.md rule 5: the mix's own analyses first, the queue's songs behind them
-                batch = queue.isEmpty() ? batches.pollFirst() : null;
-                id = batch != null ? batch.id : queue.pollFirst();
+                if (!idle) {
+                    // analyse-queue.md rule 5: the mix's own analyses first, the queue's songs behind them
+                    batch = queue.isEmpty() ? batches.pollFirst() : null;
+                    id = batch != null ? batch.id : queue.pollFirst();
+                }
             }
+            if (idle) {
+                // (outside the lock: the tick asks for songs under it)
+                Models.release();
+                modelsMayBeOpen = false;
+                continue;
+            }
+            modelsMayBeOpen = true;
             if (batch != null) {
                 runBatch(batch);
                 continue;
@@ -488,9 +557,9 @@ final class Analyzer {
     }
 
     /**
-     * One song of "Analyse the queue": decoded from its download (the slot emptied once the decode has
-     * the bytes), analysed and saved. Its decoded opening and end are kept only when it is the song
-     * playing or next; they would push out the mix's own.
+     * One song of "Analyse the queue": decoded from its download (moved from the slot to the kept
+     * copies once the decode has the bytes), analysed and saved. Its decoded opening and end are kept
+     * only when it is the song playing or next; they would push out the mix's own.
      */
     private static void runBatch(Batch b) {
         String id = b.id;
@@ -527,12 +596,16 @@ final class Analyzer {
             java.util.concurrent.FutureTask<AppleAnalysis.Answer> apple = old == null && Automix.appleAnalysis() ? appleLookup(id, b.names) : null;
             stage(id, "decoding", 0.02f);
             Decoded d;
+            boolean ok = false;
             try {
                 d = decode(b.file, headTmp, tailTmp);
+                ok = true;
             } finally {
-                batchFile = null;
-                if (b.slot) //noinspection ResultOfMethodCallIgnored
+                // kept: the song isn't downloaded again when it plays
+                if (b.slot && ok) StreamDeck.keep(ctx, id, b.file);
+                else if (b.slot) //noinspection ResultOfMethodCallIgnored
                     b.file.delete();
+                batchFile = null;
             }
             long tDec = SystemClock.elapsedRealtime() - t0;
             Pcm head = Pcm.open(headTmp), tail = Pcm.open(tailTmp);
@@ -550,6 +623,9 @@ final class Analyzer {
             boolean decks = id.equals(Automix.currentId()) || id.equals(Automix.nextIdNow());
             if (decks && headTmp.renameTo(headFile(ctx, id)) && tailTmp.renameTo(tailFile(ctx, id))) trimPcm(ctx, id);
             synchronized (Analyzer.class) {
+                // the song playing or next has it even when it could not be saved, and get() looks again at once
+                missed.remove(id);
+                if (decks) results.put(id, a);
                 failedWhy.remove(id);
                 status.put(id, "ready");
             }
@@ -606,6 +682,7 @@ final class Analyzer {
         MediaExtractor extractor = new MediaExtractor();
         MediaCodec codec = null;
         MediaFormat format = null;
+        double knownDur = -1;
         try {
             extractor.setDataSource(file.getPath());
             int track = -1;
@@ -619,7 +696,7 @@ final class Analyzer {
             }
             if (track < 0) throw new IOException("no audio track");
             extractor.selectTrack(track);
-            double knownDur = format.containsKey(MediaFormat.KEY_DURATION) ? format.getLong(MediaFormat.KEY_DURATION) / 1e6 : -1;
+            if (format.containsKey(MediaFormat.KEY_DURATION)) knownDur = format.getLong(MediaFormat.KEY_DURATION) / 1e6;
             if (knownDur > MAX_SONG_SEC) throw new TooLong(String.format(Locale.US, "%.0f s long, not analysed", knownDur));
             codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
             codec.configure(format, null, null, 0);
@@ -639,6 +716,7 @@ final class Analyzer {
         long frame = 0;
         long headFrames = 0;
         DataOutputStream headOut = null;
+        byte[] headBytes = new byte[0];
         short[] ring = null;
         int ringFrames = 0;
         boolean configured = false;
@@ -680,7 +758,7 @@ final class Analyzer {
                     if (!configured) {
                         if (channels <= 0 || rate <= 0) throw new IllegalStateException("the decoder gave no channels or sample rate");
                         configured = true;
-                        fold = new Fold(rate);
+                        fold = new Fold(rate, knownDur);
                         headFrames = Math.round(HEAD_SEC * rate);
                         ringFrames = (int) Math.round(TAIL_SEC * rate);
                         ring = new short[ringFrames * 2];
@@ -690,6 +768,9 @@ final class Analyzer {
                     ByteBuffer buf = codec.getOutputBuffer(outIndex).order(ByteOrder.nativeOrder());
                     buf.position(info.offset).limit(info.offset + info.size);
                     int frames = info.size / (channels * (floatPcm ? 4 : 2));
+                    // the opening's samples of this buffer, written in one go: a stream call per sample is a lock per byte
+                    int headLeft = (int) Math.max(0, Math.min(frames, headFrames - frame)), hp = 0;
+                    if (headBytes.length < headLeft * 4) headBytes = new byte[headLeft * 4];
                     for (int f = 0; f < frames; f++, frame++) {
                         float a = floatPcm ? buf.getFloat() : buf.getShort() / 32768f;
                         float b = channels > 1 ? (floatPcm ? buf.getFloat() : buf.getShort() / 32768f) : a;
@@ -699,14 +780,15 @@ final class Analyzer {
                         }
                         short sa = clip(a), sb = clip(b);
                         if (frame < headFrames) {
-                            headOut.writeShort(Short.reverseBytes(sa));
-                            headOut.writeShort(Short.reverseBytes(sb));
+                            hp = Pcm.put(headBytes, hp, sa);
+                            hp = Pcm.put(headBytes, hp, sb);
                         }
                         int r = (int) (frame % ringFrames) * 2;
                         ring[r] = sa;
                         ring[r + 1] = sb;
                         fold.push(a, b);
                     }
+                    if (hp > 0) headOut.write(headBytes, 0, hp);
                     codec.releaseOutputBuffer(outIndex, false);
                     if (frame > MAX_SONG_SEC * rate) throw new TooLong("over " + MAX_SONG_SEC + " s, not analysed");
                     if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
@@ -737,11 +819,18 @@ final class Analyzer {
         long first = frame - n;
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(tailFile), 1 << 16))) {
             Pcm.writeHeader(out, rate, first);
+            byte[] tailBytes = new byte[1 << 16];
+            int tp = 0;
             for (long k = first; k < frame; k++) {
                 int r = (int) (k % ringFrames) * 2;
-                out.writeShort(Short.reverseBytes(ring[r]));
-                out.writeShort(Short.reverseBytes(ring[r + 1]));
+                tp = Pcm.put(tailBytes, tp, ring[r]);
+                tp = Pcm.put(tailBytes, tp, ring[r + 1]);
+                if (tp == tailBytes.length) {
+                    out.write(tailBytes, 0, tp);
+                    tp = 0;
+                }
             }
+            out.write(tailBytes, 0, tp);
         }
         return d;
     }
@@ -752,14 +841,21 @@ final class Analyzer {
      */
     static final class Fold {
         final int step, monoRate;
-        short[] mono = new short[1 << 20];
+        short[] mono;
         int length;
         private float acc;
         private int accN;
 
         Fold(int rate) {
+            this(rate, -1);
+        }
+
+        /** [knownDur]: the length the container states (-1: none), so the buffer is made once at its size; a longer song still grows it. */
+        Fold(int rate, double knownDur) {
             step = rate >= 44100 ? 2 : 1;
             monoRate = rate / step;
+            double size = Math.ceil((knownDur + 1) * monoRate);
+            mono = new short[size > 1 << 20 && size < Integer.MAX_VALUE - 8 ? (int) size : 1 << 20];
         }
 
         void push(float a, float b) {
@@ -796,6 +892,13 @@ final class Analyzer {
             out.writeInt(MAGIC);
             out.writeInt(rate);
             out.writeLong(firstFrame);
+        }
+
+        /** One sample into [b] at [at], low byte first as the files hold it; the place after it. */
+        static int put(byte[] b, int at, short s) {
+            b[at] = (byte) s;
+            b[at + 1] = (byte) (s >> 8);
+            return at + 2;
         }
 
         static Pcm open(File f) {
@@ -890,6 +993,32 @@ final class Analyzer {
         }
 
         /**
+         * The left channel alone of what read() gives, as 16-bit (a sample / 32768f is read()'s): the
+         * loop search keeps only this, and both channels as floats are four times its size.
+         */
+        short[] left(double from, double to) throws IOException {
+            if (first != null) {
+                short[] s = readShorts(from, to), l = new short[s.length / 2];
+                for (int i = 0; i < l.length; i++) l[i] = s[2 * i];
+                return l;
+            }
+            long a = Math.max(firstFrame, (long) Math.floor(from * rate));
+            long b = Math.min(firstFrame + frames, (long) Math.ceil(to * rate));
+            short[] l = new short[(int) Math.max(0, b - a)];
+            if (l.length == 0) return l;
+            byte[] raw = new byte[1 << 16];
+            try (RandomAccessFile f = new RandomAccessFile(file, "r")) {
+                f.seek(16 + (a - firstFrame) * 4);
+                for (int i = 0; i < l.length; ) {
+                    int n = Math.min(raw.length / 4, l.length - i);
+                    f.readFully(raw, 0, n * 4);
+                    for (int k = 0; k < n; k++) l[i++] = (short) ((raw[4 * k] & 0xFF) | raw[4 * k + 1] << 8);
+                }
+            }
+            return l;
+        }
+
+        /**
          * Frames [a, b) as interleaved 16-bit stereo, copied in bulk: one read of the bytes, one copy
          * into the shorts (not a ByteBuffer.getShort call per sample, which ART does not fold away).
          */
@@ -969,6 +1098,9 @@ final class Analyzer {
             headFile(c, id).delete();
             //noinspection ResultOfMethodCallIgnored
             tailFile(c, id).delete();
+            synchronized (Analyzer.class) {
+                pcmSeen.remove(id);
+            }
         }
     }
 
@@ -1019,8 +1151,9 @@ final class Analyzer {
             d = decode(file, headTmp, tailTmp);
             decoded = true;
         } finally {
-            // kept for the stream deck ("Smooth hand-over") and the addons' fit, else deleted; a failed
-            // decode leaves a kept copy to the fit (it reads it on its own, and fails on its own)
+            // a decoded copy is kept, so a replayed song isn't downloaded again. One not decoded (given up,
+            // or broken) is kept only for the stream deck ("Smooth hand-over") and the addons' fit, which
+            // reads it on its own, and fails on its own
             if (decoded || StreamDeck.keeps()) StreamDeck.keep(c, id, file);
             else //noinspection ResultOfMethodCallIgnored
                 file.delete();
@@ -1232,10 +1365,13 @@ final class Analyzer {
         // Automix v2's evidence (host.js lowEnd): sub-bass, bass curve, pitch profiles, loudness
         stage(id, "measuring the low end and keys", 0.84f);
         long te = SystemClock.elapsedRealtime();
-        Evidence.measure(monoSpan(d, 0, dur), d.monoRate, a);
+        float[] x = monoSpan(d, 0, dur);
+        // the 16-bit copy goes before the measuring makes its own arrays ([mono] reads from it, so it holds it too)
+        d.mono = null;
+        mono = null;
+        Evidence.measure(x, d.monoRate, a);
         Log.i(TAG, String.format(Locale.US, "%s: sub-bass %.2f, chroma %s, %d loudness steps in %d ms", id, a.subBassRatio,
                 a.chroma != null ? "yes" : "no", a.loudnessCurve != null ? a.loudnessCurve.values.length : 0, SystemClock.elapsedRealtime() - te));
-        d.mono = null;
 
         // the vocal mask over the opening (two windows) and the end (up to three), into the scratch
         // analysis when Apple's made it (rule 5.8: merged below where Apple gives no vocal activity)
@@ -1276,8 +1412,8 @@ final class Analyzer {
     /**
      * Our models into [m]: Beat This! over the opening and the end when [beats], the key when [key]
      * (Essentia's on the whole song, the native analyser's if that fails). The native analyser runs
-     * for the key or for a grid where Beat This! found none. Answers {when the beats were done, the
-     * native analyser's ms}.
+     * only for a key Essentia did not give or a grid where Beat This! found none. Answers {when the
+     * beats were done, the native analyser's ms (0: not run)}.
      */
     private static long[] models(Context c, String id, Decoded d, double dur, Analysis m, boolean beats, boolean key) throws Exception {
         if (beats) {
@@ -1300,36 +1436,42 @@ final class Analyzer {
         }
         long beatsDone = SystemClock.elapsedRealtime();
 
+        if (nativeRuns(key, beats, m)) stage(id, "finding the key", 0.82f);
+        // the key the PC's way (analysis-cases.md "The key": Essentia's KeyExtractor on the whole song
+        // at 44.1 kHz), resampled as it is read: whole, it would be the analysis' largest array
+        EssentiaKey.Key found = null;
+        if (key) {
+            try {
+                int total = resampledLength(d, EssentiaKey.SR);
+                found = EssentiaKey.of(new Pieces((int) PIECE_SEC * EssentiaKey.SR, i -> resamplePiece(d, EssentiaKey.SR, i, total)), total);
+            } catch (Throwable t) {
+                Log.w(TAG, id + ": key failed", t);
+            }
+        }
+        boolean got = found != null && BeatGrid.camelot(found.name, m);
+
         // Upstream's native analyser: the key's fallback, and the grid when Beat This! finds none
         long tn = 0;
         JSONObject nat = null;
-        if (nativeRuns(key, beats, m)) {
+        if (nativeRuns(key && !got, beats, m)) {
             tn = SystemClock.elapsedRealtime();
             double ar = TrackFeatures.nativeSampleRate();
-            stage(id, "finding the key", 0.82f);
             nat = new JSONObject(TrackFeatures.nativeAnalyze(resampleMono(d, ar), ar, dur));
             tn = SystemClock.elapsedRealtime() - tn;
         }
         if (key) {
-            // the key the PC's way (analysis-cases.md "The key": Essentia's KeyExtractor on the whole song
-            // at 44.1 kHz); the native one only if that fails, with no confidence so the clash rule ignores it
-            String nativeKey = nat.optString("key", null);
-            EssentiaKey.Key found = null;
-            try {
-                float[] m44 = resampleMono(d, EssentiaKey.SR);
-                found = EssentiaKey.of(m44, m44.length);
-            } catch (Throwable t) {
-                Log.w(TAG, id + ": key failed", t);
-            }
-            if (found != null && BeatGrid.camelot(found.name, m)) {
+            String nativeKey = nat == null ? null : nat.optString("key", null);
+            if (got) {
                 m.keyName = found.name;
                 m.keyConfidence = Math.max(0, found.strength);
             } else if (BeatGrid.camelot(nativeKey, m)) {
+                // with no confidence, so the clash rule ignores it
                 m.keyName = nativeKey;
                 m.keyConfidence = 0;
             }
-            Log.i(TAG, String.format(Locale.US, "%s: key %s (strength %.2f); native analyser said %s (gap %.3f)", id,
-                    m.keyName, m.keyConfidence, nativeKey, nat.optDouble("keyConfidence", 0)));
+            Log.i(TAG, String.format(Locale.US, "%s: key %s (strength %.2f); %s", id, m.keyName, m.keyConfidence,
+                    nat == null ? "native analyser not run"
+                            : String.format(Locale.US, "native analyser said %s (gap %.3f)", nativeKey, nat.optDouble("keyConfidence", 0))));
         }
         // the grids, only when the beat model ran (a key-only run leaves Apple's alone)
         Analysis.LocalGrid nativeGrid = null;
@@ -1373,8 +1515,8 @@ final class Analyzer {
     }
 
     /**
-     * The native analyser runs for the key ([key]: its key is Essentia's fallback), or for a grid
-     * where Beat This! ran ([beats]) and found no beat track; not otherwise.
+     * The native analyser runs for the key ([key]: one is wanted and Essentia gave none), or for a
+     * grid where Beat This! ran ([beats]) and found no beat track; not otherwise.
      */
     static boolean nativeRuns(boolean key, boolean beats, Analysis m) {
         return key || (beats && (m.headBeats == null || m.tailBeats == null));
@@ -1414,20 +1556,71 @@ final class Analyzer {
         return out;
     }
 
-    /** The whole mono at [rate], resampled 30 s at a time with a second of context either side. */
+    /** The mono is resampled this many seconds at a time, with a second of context either side. */
+    private static final double PIECE_SEC = 30;
+
+    /** The whole mono's length at [rate]. */
+    private static int resampledLength(Decoded d, double rate) {
+        return (int) Math.floor(d.monoLength / (double) d.monoRate * rate);
+    }
+
+    /** The whole mono at [rate]. */
     private static float[] resampleMono(Decoded d, double rate) {
-        double chunk = 30, ctxSec = 1, dur = d.monoLength / (double) d.monoRate;
-        int total = (int) Math.floor(dur * rate);
+        double dur = d.monoLength / (double) d.monoRate;
+        int total = resampledLength(d, rate);
         float[] out = new float[total];
-        for (double s = 0; s < dur; s += chunk) {
-            double a = Math.max(0, s - ctxSec), b = Math.min(dur, s + chunk + ctxSec);
-            float[] r = MelSpectrogram.nativeResample(monoSpan(d, a, b), d.monoRate, rate);
-            int skip = (int) Math.round((s - a) * rate);
-            int dst = (int) Math.round(s * rate);
-            int n = Math.min(total - dst, (int) Math.round(Math.min(chunk, dur - s) * rate));
-            n = Math.min(n, r.length - skip);
-            if (n > 0) System.arraycopy(r, skip, out, dst, n);
+        for (int i = 0; i * PIECE_SEC < dur; i++) {
+            float[] p = resamplePiece(d, rate, i, total);
+            if (p.length > 0) System.arraycopy(p, 0, out, (int) Math.round(i * PIECE_SEC * rate), p.length);
         }
         return out;
+    }
+
+    /** The mono's piece [i] at [rate], from i * PIECE_SEC on; short where the resampler gave less (silence there). */
+    private static float[] resamplePiece(Decoded d, double rate, int i, int total) {
+        double s = i * PIECE_SEC, ctxSec = 1, dur = d.monoLength / (double) d.monoRate;
+        double a = Math.max(0, s - ctxSec), b = Math.min(dur, s + PIECE_SEC + ctxSec);
+        float[] r = MelSpectrogram.nativeResample(monoSpan(d, a, b), d.monoRate, rate);
+        int skip = (int) Math.round((s - a) * rate);
+        int dst = (int) Math.round(s * rate);
+        int n = Math.min(total - dst, (int) Math.round(Math.min(PIECE_SEC, dur - s) * rate));
+        n = Math.min(n, r.length - skip);
+        return n > 0 ? Arrays.copyOfRange(r, skip, skip + n) : new float[0];
+    }
+
+    /**
+     * A song made piece by piece as it is read, in order: the piece read last and the one before it
+     * are held (a key window reads its second half first, so it steps back over a piece's start).
+     */
+    static final class Pieces implements EssentiaKey.Samples {
+        private final int length;
+        private final java.util.function.IntFunction<float[]> load;
+        private int next;
+        private long start;
+        private float[] before, now;
+
+        /** [length]: samples from one piece's start to the next's; a shorter piece is silent after its end. */
+        Pieces(int length, java.util.function.IntFunction<float[]> load) {
+            this.length = length;
+            this.load = load;
+            start = -length;
+        }
+
+        @Override
+        public float at(long s) {
+            while (s >= start + length) {
+                before = now;
+                now = load.apply(next++);
+                start += length;
+            }
+            float[] p = now;
+            long k = s - start;
+            if (k < 0) {
+                p = before;
+                k += length;
+                if (k < 0 || p == null) throw new IllegalStateException("a sample before the pieces held");
+            }
+            return k < p.length ? p[(int) k] : 0;
+        }
     }
 }

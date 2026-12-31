@@ -150,7 +150,7 @@ val bydBatteryPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(compatibility)
-    dependsOn(automotiveMicroGPatch, bydEnergyProviderPatch)
+    dependsOn(automotiveMicroGPatch, bydEnergyProviderPatch, mapsUnitsPatch)
 
     execute {
         requireBydBatteryMethods()
@@ -165,7 +165,6 @@ val bydBatteryPatch = bytecodePatch(
         usePhoneBattery()
         useDisplayCurve()
         holdFirstRouteUpdate()
-        followMapsUnits()
         IncludedFeatures.settingsRows += BYD_BATTERY_CLASS
         IncludedFeatures.features += "byd_battery"
         IncludedFeatures.features += "dc_charging"

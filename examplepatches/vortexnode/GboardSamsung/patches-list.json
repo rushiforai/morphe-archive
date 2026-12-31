@@ -1,9 +1,21 @@
 {
-  "version": "4.27.2",
+  "version": "4.28.0",
   "patches": [
     {
       "name": "AI Writing Tools",
       "description": "Enable AI writing tools with support for all languages.\nВключает ИИ-инструменты для работы с текстом с поддержкой всех языков.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "AMOLED Black",
+      "description": "Turn Gboard's dark dynamic theme into pure AMOLED black (#000000) without enabling blur or glass effects.\nПревращает тёмную динамическую тему Gboard в чисто чёрную AMOLED (#000000) без размытия и стекла.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -194,18 +206,6 @@
       "options": []
     },
     {
-      "name": "Disable GIFs & Stickers",
-      "description": "Hide GIF and sticker buttons, tabs, and suggestions, and block them from loading.\nСкрывает кнопки, вкладки и подсказки GIF и стикеров и запрещает их загрузку.",
-      "use": false,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
       "name": "Disable Play Store updates",
       "description": "Disables Google Play Store updates by setting the version code to the maximum allowed (2147483647). Useful when keeping the official com.google.android.inputmethod.latin package name; does not work with root mounting.\nОтключает обновления из Google Play Store, устанавливая максимально допустимый код версии (2147483647). Полезно при использовании официального имени пакета com.google.android.inputmethod.latin; не работает при корневом монтировании.",
       "use": false,
@@ -230,8 +230,8 @@
       "options": []
     },
     {
-      "name": "Emojis, stickers & GIFs Tab Order",
-      "description": "Customize the bottom tab order in Gboard's Emojis, stickers & GIFs panel with drag-and-drop reordering.\nПозволяет менять порядок нижних вкладок панели эмодзи, стикеров и GIF перетаскиванием.",
+      "name": "Emojis, stickers & GIFs Panel",
+      "description": "Reorder or hide bottom tabs in the Emojis, stickers & GIFs panel, and optionally block loading, buttons, and suggestions for hidden GIFs or stickers.\nПорядок и скрытие нижних вкладок панели эмодзи, стикеров и GIF, а также блокировка загрузки, кнопок и подсказок для скрытых GIF и стикеров.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

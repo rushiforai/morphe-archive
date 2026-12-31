@@ -13,6 +13,8 @@ export interface RawChatMessage {
   content: string;
   /** `eventDirection` or `eventEntry` for a story event's own messages, which are not the player's or a reply. */
   kind?: string;
+  /** The turn a story chat's reply answers, shared with its regenerations. */
+  parentTurnId?: string;
 }
 
 /** Whether a message is one a story event added to a story chat, not a line of the player's or a reply. */
@@ -222,11 +224,18 @@ export interface CrackRoom {
 }
 
 /** The message as the plugins hand it on. */
-export const toMessage = ({ _id, role, content = '', kind }: StoryMessage): RawChatMessage => ({
+export const toMessage = ({
+  _id,
+  role,
+  content = '',
+  kind,
+  parentTurnId,
+}: StoryMessage): RawChatMessage => ({
   id: _id,
   role,
   content,
   ...(kind ? { kind } : null),
+  ...(parentTurnId ? { parentTurnId } : null),
 });
 
 function describeLogError(error: unknown): string {

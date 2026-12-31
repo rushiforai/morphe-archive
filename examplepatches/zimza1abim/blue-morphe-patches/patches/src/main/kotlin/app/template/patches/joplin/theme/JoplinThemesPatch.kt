@@ -14,7 +14,7 @@ private const val MARKER = "app.fontism.joplin.themes"
 @Suppress("unused")
 val joplinThemesPatch = resourcePatch(
     name = "Joplin pink themes",
-    description = "Adds Blush Pink, Baby Pink, Baby Pink Night and Baby Pink OLED to Settings > Appearance > Theme.",
+    description = "Adds Blush Pink and Baby Pink OLED to Settings > Appearance > Theme.",
     default = true,
 ) {
     compatibleWith(joplinBundleCompatibility)

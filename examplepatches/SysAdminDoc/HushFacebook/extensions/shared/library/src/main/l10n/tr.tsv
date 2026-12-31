@@ -322,6 +322,8 @@ Only reels from accounts I follow	Yalnızca takip ettiğim hesapların reelleri
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Reels sekmesi, Facebook'un yükleyeceği bir sonraki gruptan başlayarak yalnızca takip ettiğin kişi ve Sayfaların reellerini gösterir. Sekmenin dolması daha uzun sürebilir. Varsayılan olarak kapalı.
 Filters ran out of reels, so these aren't filtered.	Filtrelere reel kalmadı, bunlar filtrelenmedi.
 Home ends here. Suggested posts past it are hidden.	Ana Sayfa burada bitiyor. Öneriler gizli.
+Home ends here. Posts past it are ones you've seen.	Ana Sayfa burada bitiyor. Sonraki gönderileri zaten gördün.
+Home ends here. Suggested and seen posts past it are hidden.	Ana Sayfa burada bitiyor. Öneriler ve görülen gönderiler gizli.
 Download quality	İndirme kalitesi
 Choose quality on each save	Her kaydetmede kaliteyi seç
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Bir Reels videosunun İndir düğmesi ve bir videonun Telefona indir seçeneği önce kaliteleri gösterir, seçtiğiniz kalite kaydedilir. İndirme kalitesi olduğu gibi kalır.
@@ -498,6 +500,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	Varsayılan yorum sırası
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	Aşağıdaki sırayı kullanır. Gönderide seçilen sıra yeniden başlatmaya kadar geçerlidir. Yorum bağlantıları Facebook sırasını korur.
+Comment order in post menus	Gönderi menülerinde yorum sırası
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	Yorumlarında seçilecek bir sıra görünmeyen hesaplar için bir gönderinin üç nokta menüsüne Yorum sırası ekler. Orada seçilen sıra, yeniden başlatmaya kadar o gönderinin yorumlarının açılış sırasıdır.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Meta AI yorum özetlerini gizle
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row
@@ -2810,6 +2814,8 @@ Block button on reaction lists	Tepki listelerinde Engelle düğmesi
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Bir gönderiye tepki verenler listesinde her satırdaki düğme, örneğin Arkadaş ekle veya Mesaj, Engelle olur. Bir dokunuş Facebook'un kendi engelleme ekranını açar.
 Hold a profile picture to see it bigger	Profil resmini büyük görmek için basılı tut
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Bir gönderiye tepki verenler listesinde, birinin resmini büyük görmek için basılı tut. Bir dokunuş veya Geri onu kapatır, normal bir dokunuş ise yine profilini açar. Bu açıkken liste daha büyük resimler yükler.
+Open the picture with a tap	Resmi dokunarak aç
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Profil resmini büyük görmek için basılı tut açıkken bir kişinin resmine tek dokunuş da onu büyük açar. Adına veya satırın başka bir yerine dokunmak yine profilini açar.
 Couldn't open Block for this person.	Bu kişi için Engelle açılamadı.
 this person	bu kişi
 Most viewed on profile Reels	Profil Reels'te en çok izlenenler
@@ -4142,3 +4148,14 @@ Reaction face size	Tepki simgesi boyutu
 How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Gönderilerin altındaki, yorumların üstündeki ve yorumlardaki tepki simgelerinin ne kadar büyük olduğu, Facebook'un boyutunun yüzdesi olarak, %1$s ile %2$s arası. %3$s için boş bırak. Bir değişiklik, ondan sonra gösterilen gönderilerde görünür.
 Reaction faces show at %1$s percent of Facebook's size.	Tepki simgeleri Facebook'un boyutunun yüzde %1$s kadarıyla görünür.
 Full-screen videos and reels lose the count under their Like icon too.	Tam ekran videolar ve Reels de Beğen simgesinin altındaki sayıyı kaybeder.
+Mark as read	Okundu olarak işaretle
+Marked as read. Home won't show it again.	Okundu olarak işaretlendi. Ana Sayfa bunu bir daha göstermeyecek.
+Show seen posts until Facebook restarts	Facebook yeniden başlayana kadar görülen gönderileri göster
+Seen posts are hidden again.	Görülen gönderiler yeniden gizli.
+Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Görülen gönderiler Facebook yeniden başlayana kadar Ana Sayfa'da görünür. Yüklemek için Ana Sayfa'yı aşağı çek.
+Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	Gördüğün gönderileri şimdilik Ana Sayfa'ya geri getirir. Anahtar ve liste olduğu gibi kalır.
+Push notifications need %1$s	Anlık bildirimler için %1$s gerekir
+This phone doesn't have it. Install it, then restart Facebook.	Bu telefonda yok. Yükle, sonra Facebook'u yeniden başlat.
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Bu telefonda onun yerine %1$s var. Yukarıda adı geçeni yükle ya da Facebook'u %2$s altında %1$s seçili olarak yeniden yamala.
+Ambient mode behind reels	Reels arkasında ortam modu
+The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Ekranı doldurmayan bir reel'in ya da tam ekran videonun çevresindeki siyah şeritler bunun yerine renklerinin yumuşak, karartılmış bir kopyasını gösterir. Görüntünün tamamı kalır.

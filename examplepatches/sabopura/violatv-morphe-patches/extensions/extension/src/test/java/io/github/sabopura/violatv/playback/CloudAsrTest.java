@@ -1,11 +1,11 @@
 package io.github.sabopura.violatv.playback;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -17,7 +17,6 @@ import org.mockito.MockedStatic;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -29,7 +28,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class CloudAsrTest {
     private long savedKeepAlive;
@@ -109,13 +111,16 @@ public class CloudAsrTest {
 
         assertEquals("Recap line.", CloudAsr.parseDeepgramPreRecorded(
                 "{\"results\":{\"channels\":[{\"alternatives\":[{\"transcript\":\"Recap line.\"}]}]}}"));
-        assertEquals("", CloudAsr.parseDeepgramPreRecorded("{}"));
-        assertEquals("", CloudAsr.parseDeepgramPreRecorded("{\"results\":{\"channels\":[]}}"));
-        assertEquals("", CloudAsr.parseDeepgramPreRecorded("{\"results\":{\"channels\":[{\"alternatives\":[]}]}}"));
-        assertEquals("", CloudAsr.parseDeepgramPreRecorded("not-json"));
+        assertNull(CloudAsr.parseDeepgramPreRecorded("{}"));
+        assertNull(CloudAsr.parseDeepgramPreRecorded("{\"results\":{\"channels\":[]}}"));
+        assertNull(CloudAsr.parseDeepgramPreRecorded("{\"results\":{\"channels\":[{\"alternatives\":[]}]}}"));
+        assertNull(CloudAsr.parseDeepgramPreRecorded("not-json"));
+        assertNull(CloudAsr.parseDeepgramPreRecorded("{\"results\":{\"channels\":[{\"alternatives\":[{\"transcript\":null}]}]}}"));
+        assertEquals("", CloudAsr.parseDeepgramPreRecorded("{\"results\":{\"channels\":[{\"alternatives\":[{\"transcript\":\"\"}]}]}}"));
 
         assertEquals("Testing OpenAI.", CloudAsr.parseOpenAiText("{\"text\":\"  Testing OpenAI.  \"}"));
-        assertEquals("", CloudAsr.parseOpenAiText("bad"));
+        assertNull(CloudAsr.parseOpenAiText("bad"));
+        assertNull(CloudAsr.parseOpenAiText("{\"text\":null}"));
 
         // openHttp configures timeouts without network I/O
         HttpURLConnection conn = CloudAsr.openHttp(CloudAsr.OPENAI_HTTPS);
@@ -213,20 +218,16 @@ public class CloudAsrTest {
         }
         wsIn.write(textPayload);
         List<String> got = new ArrayList<>();
-        CloudAsr reader = new CloudAsr(AsrClient.SVC_DEEPGRAM, "k", "en", new CloudAsr.Callback() {
+        CloudAsr.Callback owner = new CloudAsr.Callback() {
             @Override public void onState(int state, String detail) {}
             @Override public void onCaption(String text, boolean isFinal, long seq) { got.add(text); }
             @Override public void onRecap(String text, long durationMs, String error) {}
-        });
-        // Set running=true via start with mock socket throwing 401? Simpler: test readWebSocketMessages directly after start with failing socket that exits immediately?
-        // Actually use an OpenAI start so running=true, then invoke readWebSocketMessages directly and stop!
-        reader = new CloudAsr(AsrClient.SVC_OPENAI, "k", "en", new CloudAsr.Callback() {
-            @Override public void onState(int state, String detail) {}
-            @Override public void onCaption(String text, boolean isFinal, long seq) { got.add(text); }
-            @Override public void onRecap(String text, long durationMs, String error) {}
-        });
+        };
+        CloudAsr reader = new CloudAsr(AsrClient.SVC_OPENAI, "k", "en", owner);
         reader.start();
-        reader.readWebSocketMessages(new ByteArrayInputStream(wsIn.toByteArray()));
+        reader.readWebSocketMessages(new ByteArrayInputStream(wsIn.toByteArray()), owner);
+        reader.resetStream(mock(CloudAsr.Callback.class), null);
+        reader.readWebSocketMessages(new ByteArrayInputStream(wsIn.toByteArray()), owner);
         reader.stop();
         assertEquals(Collections.singletonList("LongLen"), got);
 
@@ -301,6 +302,98 @@ public class CloudAsrTest {
         assertTrue(runLatch2.await(3, TimeUnit.SECONDS));
         okDg.stop();
         releaseRead2.countDown();
+    }
+
+    @Test
+    public void openAiRecapKeepsHttpErrorsSeparateFromNetworkAndSilence() throws Exception {
+        CloudAsr.Callback cb = mock(CloudAsr.Callback.class);
+        LinkedBlockingQueue<String> responses = new LinkedBlockingQueue<>();
+        org.mockito.Mockito.doAnswer(call -> responses.add(call.getArgument(2)))
+                .when(cb).onRecap(anyString(), org.mockito.ArgumentMatchers.anyLong(), anyString());
+        HttpURLConnection conn = mock(HttpURLConnection.class);
+        when(conn.getOutputStream()).thenAnswer(i -> new ByteArrayOutputStream());
+        when(conn.getResponseCode()).thenReturn(401, 429, 503, 200);
+        when(conn.getInputStream()).thenReturn(new ByteArrayInputStream("{\"text\":\"\"}".getBytes(StandardCharsets.UTF_8)));
+        CloudAsr.httpOpener = u -> conn;
+        CloudAsr oa = new CloudAsr("openai", "dummy", "en", cb);
+        oa.start();
+        try {
+            oa.offerPcm(tonePcm16(1.0f, 0.25f));
+            for (String expected : new String[]{"HTTP_401", "HTTP_429", "HTTP_503", ""}) {
+                oa.requestRecap30s();
+                assertEquals(expected, responses.poll(3, TimeUnit.SECONDS));
+            }
+        } finally {
+            oa.stop();
+        }
+    }
+
+    @Test
+    public void oversizedResponsesAreStoppedDuringReadForBothProviders() throws Exception {
+        CloudAsr.socketOpener = (h, p) -> { throw new IOException("401"); };
+        for (String service : new String[]{"openai", "deepgram"}) {
+            CloudAsr.Callback cb = mock(CloudAsr.Callback.class);
+            LinkedBlockingQueue<String> responses = new LinkedBlockingQueue<>();
+            org.mockito.Mockito.doAnswer(call -> responses.add(call.getArgument(2)))
+                    .when(cb).onRecap(anyString(), org.mockito.ArgumentMatchers.anyLong(), anyString());
+            byte[] body = new byte[1024 * 1024];
+            ByteArrayInputStream in = new ByteArrayInputStream(body);
+            HttpURLConnection conn = mock(HttpURLConnection.class);
+            when(conn.getOutputStream()).thenReturn(new ByteArrayOutputStream());
+            when(conn.getResponseCode()).thenReturn(200);
+            when(conn.getInputStream()).thenReturn(in);
+            CloudAsr.httpOpener = u -> conn;
+            CloudAsr asr = new CloudAsr(service, "dummy", "en", cb);
+            asr.start();
+            try {
+                asr.offerPcm(tonePcm16(1.0f, 0.25f));
+                asr.requestRecap30s();
+                String error = responses.poll(3, TimeUnit.SECONDS);
+                assertTrue("Oversized body read to EOF", in.available() > 0);
+                assertEquals("INVALID_RESPONSE", error);
+            } finally {
+                asr.stop();
+            }
+        }
+    }
+
+    @Test
+    public void deepgramRecapCoalescesTapsAndStopDiscardsReply() throws Exception {
+        CloudAsr.socketOpener = (h, p) -> { throw new IOException("401"); };
+        CloudAsr.Callback cb = mock(CloudAsr.Callback.class);
+        CloudAsr dg = new CloudAsr("deepgram", "dummy", "en", cb);
+        AtomicInteger requests = new AtomicInteger();
+        AtomicReference<Thread> first = new AtomicReference<>();
+        CountDownLatch ready = new CountDownLatch(1);
+        CountDownLatch complete = new CountDownLatch(1);
+        HttpURLConnection conn = mock(HttpURLConnection.class);
+        when(conn.getOutputStream()).thenAnswer(i -> new ByteArrayOutputStream());
+        when(conn.getResponseCode()).thenAnswer(i -> {
+            ready.countDown();
+            complete.await(3, TimeUnit.SECONDS);
+            return 200;
+        });
+        when(conn.getInputStream()).thenAnswer(i -> new ByteArrayInputStream(
+                "{\"results\":{\"channels\":[{\"alternatives\":[{\"transcript\":\"old\"}]}]}}".getBytes(StandardCharsets.UTF_8)));
+        CloudAsr.httpOpener = u -> {
+            if (requests.incrementAndGet() == 1) first.set(Thread.currentThread());
+            return conn;
+        };
+        dg.start();
+        try {
+            dg.offerPcm(tonePcm16(1.0f, 0.25f));
+            dg.requestRecap30s();
+            assertTrue(ready.await(3, TimeUnit.SECONDS));
+            assertFalse(dg.requestRecap30s());
+        } finally {
+            dg.stop();
+            complete.countDown();
+        }
+        first.get().join(3000);
+        assertFalse(first.get().isAlive());
+        assertEquals(1, requests.get());
+        org.mockito.Mockito.verify(cb, org.mockito.Mockito.never())
+                .onRecap(anyString(), org.mockito.ArgumentMatchers.anyLong(), anyString());
     }
 
     @Test
@@ -401,9 +494,7 @@ public class CloudAsrTest {
             assertTrue(captionLatch.await(3, TimeUnit.SECONDS));
             assertEquals("Hello live!", captions.get(0));
             assertTrue(authErrLatch.await(3, TimeUnit.SECONDS));
-            dg.updateLanguage("ja");
-            dg.updateLanguage("ja"); // unchanged
-            dg.resetStream();
+            dg.resetStream(mock(CloudAsr.Callback.class), "ja");
             dg.stop();
         }
     }

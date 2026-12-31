@@ -29,6 +29,7 @@ final class RouteProjectionAndWarningTest {
         testSpeedLimitScaledWarningAndImminentDistances();
         testSensibleFreshInstallDefaults();
         testCameraBridgeAndProjectorTrackScrollZoom();
+        testMobileOnlyFilterAndQuickPulseToggle();
     }
 
     private static void testStrictRouteProjectionAndCornerOvershootRejection() {
@@ -272,6 +273,21 @@ final class RouteProjectionAndWarningTest {
                 MobileSpeedCameras.badgeRingColor(MobileSpeedCameras.KIND_MOBILE_REDLIGHT)
                         != MobileSpeedCameras.badgeRingColor(MobileSpeedCameras.KIND_MOBILE_SPEED),
                 "red-light overlay ring color must differ from mobile speed trap");
+        TestHarness.assertEquals("\uD83D\uDD34",
+                MobileSpeedCameras.presetEmojiForSlot(MobileSpeedCameras.ICON_STYLE_ALERT, MobileSpeedCameras.ICON_SLOT_MOBILE),
+                "Signal dots mobile slot uses vivid red disc");
+        TestHarness.assertEquals("\u25C9",
+                MobileSpeedCameras.presetEmojiForSlot(MobileSpeedCameras.ICON_STYLE_CLASSIC, MobileSpeedCameras.ICON_SLOT_MOBILE),
+                "Monochrome HUD mobile slot uses clean radar target");
+        TestHarness.assertEquals("RL",
+                MobileSpeedCameras.normalizeCustomIconInput("  RL  "),
+                "short ASCII badge tags preserve up to 3 chars");
+        TestHarness.assertEquals("CAM",
+                MobileSpeedCameras.normalizeCustomIconInput("CAMERA"),
+                "longer ASCII tags trim cleanly to 3 chars");
+        TestHarness.assertEquals("",
+                MobileSpeedCameras.normalizeCustomIconInput("   "),
+                "blank custom icon input normalizes to empty string");
     }
 
     private static void testBrowseKeepsAllLoadedPinsVisible() {
@@ -510,6 +526,8 @@ final class RouteProjectionAndWarningTest {
         TestHarness.assertTrue(MobileSpeedCameras.onNav(app), "onNav defaults true");
         TestHarness.assertTrue(MobileSpeedCameras.filterRedLight(app),
                 "filterRedLight must default true so Blitzerampeln (red-light traps) are off by default");
+        TestHarness.assertFalse(MobileSpeedCameras.mobileOnly(app),
+                "mobileOnly must default false so fixed and mobile traps both appear out of the box");
         TestHarness.assertEquals(MobileSpeedCameras.SOURCE_BLITZER_ALL, MobileSpeedCameras.sourceMode(app),
                 "sourceMode defaults to SOURCE_BLITZER_ALL (live + fixed Blitzer.de traps)");
         TestHarness.assertTrue(MobileSpeedCameras.includePolice(app),
@@ -686,5 +704,89 @@ final class RouteProjectionAndWarningTest {
         TestHarness.assertTrue(projector.project(pinLat, pinLng, xypCenter), "pin projects when panned to center");
         TestHarness.assertApprox(540.0, xypCenter[0], 0.5, "panned pin centers horizontally");
         TestHarness.assertApprox(1100.0, xypCenter[1], 0.5, "panned pin centers vertically");
+    }
+
+    private static void testMobileOnlyFilterAndQuickPulseToggle() {
+        TestHarness.resetAllState();
+        TestHarness.TestAppContext app = TestHarness.ensureApp();
+        MobileSpeedCameras.SOURCE_MODE = MobileSpeedCameras.SOURCE_BLITZER_ALL;
+        MobileSpeedCameras.POLICE = true;
+        MobileSpeedCameras.FILTER_REDLIGHT = false;
+
+        MobileSpeedCameras.MobileCamera mobile = TestHarness.makeCam(
+                "blz:mob1", 52.5020, 13.4000, MobileSpeedCameras.KIND_MOBILE_SPEED, "50 km/h", 50, "MobStr", 2);
+        MobileSpeedCameras.MobileCamera trailer = TestHarness.makeCam(
+                "blz:trl1", 52.5040, 13.4000, MobileSpeedCameras.KIND_TRAILER, "60 km/h", 60, "TrlStr", 3);
+        MobileSpeedCameras.MobileCamera dist = TestHarness.makeCam(
+                "blz:dst1", 52.5060, 13.4000, MobileSpeedCameras.KIND_MOBILE_DISTANCE, "", 0, "DstStr", 1);
+        MobileSpeedCameras.MobileCamera police = TestHarness.makeCam(
+                "blz:pol1", 52.5080, 13.4000, MobileSpeedCameras.KIND_POLICE, "", 0, "PolStr", 1);
+        MobileSpeedCameras.MobileCamera fixed = TestHarness.makeCam(
+                "blz:fix1", 52.5015, 13.4000, MobileSpeedCameras.KIND_FIXED_SPEED, "50 km/h", 50, "FixStr", 0);
+
+        BlitzerApiClient.cached = Arrays.asList(mobile, trailer, dist, police, fixed);
+        BlitzerApiClient.fetchedLat = 52.5000;
+        BlitzerApiClient.fetchedLng = 13.4000;
+        MobileSpeedCameras.invalidateMemoizedLists();
+
+        // 1. Default (MOBILE_ONLY=false): all 5 traps appear in active map pins and spotlight
+        List<MobileSpeedCameras.MobileCamera> allPins = MobileSpeedCameras.activeMapCameras();
+        TestHarness.assertEquals(5, allPins.size(), "all 5 traps shown when mobileOnly=false");
+        List<MobileSpeedCameras.MobileCamera> allSpot = MobileSpeedCameras.spotlightCameras(null);
+        TestHarness.assertEquals(5, allSpot.size(), "spotlight sees all 5 traps initially");
+
+        // 2. Active nav alert on fixed camera clears cleanly when switching to mobile-only
+        double[] route = new double[]{52.4950, 13.4000, 52.5120, 13.4000};
+        MobileSpeedCameras.onDirectionsRoutes(Collections.singletonList(route));
+        MobileSpeedCameras.applyNavigatingState(true);
+        Location drv = TestHarness.makeLocation(52.4990, 13.4000, 14.0f, 0.0f);
+        MobileSpeedCameras.located(drv);
+        TestHarness.assertNotNull(MobileSpeedCameras.activeWarnCam, "fixed camera alerts before mobileOnly");
+        TestHarness.assertEquals("blz:fix1", MobileSpeedCameras.activeWarnCam.id, "closest fixed cam warned first");
+
+        MobileSpeedCameras.setMobileOnly(app, true);
+        TestHarness.assertTrue(MobileSpeedCameras.mobileOnly(app), "mobileOnly persisted true");
+        TestHarness.assertNull(MobileSpeedCameras.activeWarnCam, "fixed nav warning cleared immediately");
+        TestHarness.assertFalse(MobileSpeedCameras.passesCurrentMapFilter(fixed), "fixed camera filtered out");
+        TestHarness.assertTrue(MobileSpeedCameras.passesCurrentMapFilter(mobile), "mobile cam passes filter");
+        TestHarness.assertTrue(MobileSpeedCameras.passesCurrentMapFilter(trailer), "trailer passes filter");
+        TestHarness.assertTrue(MobileSpeedCameras.passesCurrentMapFilter(dist), "distance cam passes filter");
+        TestHarness.assertTrue(MobileSpeedCameras.passesCurrentMapFilter(police), "police passes filter");
+
+        MobileSpeedCameras.RouteMatch rm = MobileSpeedCameras.matchUserToRoutes(52.4990, 13.4000, 0.0f);
+        List<MobileSpeedCameras.NavRoadMarker> navMarkers = MobileSpeedCameras.selectRelevantNavMarkers(
+                BlitzerApiClient.cached, 52.4990, 13.4000, 0.0f, 0, false, true, rm, 1500.0, 16);
+        TestHarness.assertEquals(4, navMarkers.size(), "nav markers exclude fixed cam when mobileOnly=true");
+        for (int i = 0; i < navMarkers.size(); i++) {
+            TestHarness.assertTrue(navMarkers.get(i).cam.kind != MobileSpeedCameras.KIND_FIXED_SPEED,
+                    "no fixed camera in nav markers");
+        }
+
+        // 3. Back to browse map: quick toggle turns mobileOnly OFF -> restores cached fixed cam + pulses!
+        MobileSpeedCameras.applyNavigatingState(false);
+        MobileCameraOverlay.resetSpotlightStateForTest();
+        TestHarness.assertEquals(4, MobileSpeedCameras.activeMapCameras().size(),
+                "browse pins keep 4 non-fixed traps when mobileOnly=true");
+        TestHarness.assertEquals(5, BlitzerApiClient.cached.size(),
+                "raw cache retains fixed camera for instant toggle back");
+
+        MobileCameraOverlay.toggleMobileOnlyWithPulse(app);
+        TestHarness.assertFalse(MobileSpeedCameras.mobileOnly(app), "quick toggle flips mobileOnly OFF");
+        TestHarness.assertEquals(5, MobileSpeedCameras.activeMapCameras().size(),
+                "cached fixed camera immediately restored on map");
+        TestHarness.assertTrue(MobileCameraOverlay.shouldShowSpotlightForTest(),
+                "quick toggle triggers browse spotlight pulse");
+
+        // 4. Quick toggle again turns mobileOnly ON -> spotlight highlights ONLY the 4 mobile traps!
+        MobileCameraOverlay.toggleMobileOnlyWithPulse(app);
+        TestHarness.assertTrue(MobileSpeedCameras.mobileOnly(app), "quick toggle flips mobileOnly ON");
+        List<MobileSpeedCameras.MobileCamera> spotMob = MobileSpeedCameras.spotlightCameras(null);
+        TestHarness.assertEquals(4, spotMob.size(), "spotlight highlights only 4 mobile/non-fixed traps");
+        for (int i = 0; i < spotMob.size(); i++) {
+            TestHarness.assertTrue(spotMob.get(i).kind != MobileSpeedCameras.KIND_FIXED_SPEED,
+                    "spotlight must exclude fixed camera when mobileOnly=true");
+        }
+        TestHarness.assertTrue(MobileCameraOverlay.shouldShowSpotlightForTest(),
+                "spotlight pulse active on remaining mobile traps");
     }
 }

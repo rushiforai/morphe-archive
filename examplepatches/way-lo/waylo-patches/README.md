@@ -13,7 +13,7 @@ Or patch locally with a built `.mpp` file, see [Building locally](#-building-loc
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.4.1](https://github.com/way-lo/waylo-patches/releases/tag/v1.4.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
+> **[v1.5.0](https://github.com/way-lo/waylo-patches/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
 <details open>
 <summary>📦 Google News&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -28,7 +28,7 @@ Or patch locally with a built `.mpp` file, see [Building locally](#-building-loc
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Enable CustomTabs](#enable-customtabs) | Enables CustomTabs to open articles in your default browser. |  |
-| [GmsCore support](#gmscore-support) | Allows Google News to sign in via MicroG (GmsCore) instead of Google Play Services when installed under a renamed package. |  |
+| [GmsCore support](#gmscore-support) | Allows Google News to sign in via MicroG (GmsCore) instead of Google Play Services when installed under a renamed package. | • MicroG build |
 
 </details>
 
@@ -40,15 +40,15 @@ Or patch locally with a built `.mpp` file, see [Building locally](#-building-loc
 
 **🎯 Supported versions:**
 
-| 2026.17.1 | 2026.16 | 2026.15 | 2026.14.1 | 2026.14 | 2026.7 |
-| :---: | :---: | :---: | :---: | :---: | :---: |
+| 2026.18.1 | 2026.17.1 | 2026.16 | 2026.15 | 2026.14.1 | 2026.14 | 2026.7 |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [New episodes notification opens recent episodes](#new-episodes-notification-opens-recent-episodes) | Tapping the notification for newly found episodes opens the Recent episodes list instead of the New episodes list, where reviewing an episode removes it. |  |
-| [Swipe to add/remove on new episodes](#swipe-to-add-remove-on-new-episodes) | On the New episodes screen, swipe an episode left or right to add it to the playlist, or to remove it if it is already there. |  |
-| [Swipe to add/remove on recent episodes](#swipe-to-add-remove-on-recent-episodes) | On the Recent episodes screen, swipe an episode left or right to add it to the playlist, or to remove it if it is already there. |  |
-| [Swipe to remove from playlist](#swipe-to-remove-from-playlist) | Swipe an episode left or right in the Playlist to remove it from the playlist. Swiping between the Playlist tabs no longer works, tapping the tab titles does. |  |
+| [Swipe to add/remove on new episodes](#swipe-to-add-remove-on-new-episodes) | On the New episodes screen, swipe an episode left or right to add it to the playlist, or to remove it if it is already there. Podcast Addict 2026.17+ has its own swipe actions. Using both is untested, so leave the app's swipe actions off. |  |
+| [Swipe to add/remove on recent episodes](#swipe-to-add-remove-on-recent-episodes) | On the Recent episodes screen, swipe an episode left or right to add it to the playlist, or to remove it if it is already there. Podcast Addict 2026.17+ has its own swipe actions. Using both is untested, so leave the app's swipe actions off. |  |
+| [Swipe to remove from playlist](#swipe-to-remove-from-playlist) | Swipe an episode left or right in the Playlist to remove it from the playlist. Swiping between the Playlist tabs no longer works, tapping the tab titles does. Podcast Addict 2026.17+ has its own swipe actions. Using both is untested, so leave the app's swipe actions off. |  |
 
 </details>
 
@@ -90,14 +90,13 @@ on its own.
 - **On the Playlist screen, swiping between the tabs no longer works on top of the rows.** Tapping the
   tab titles still works.
 - Other filtered episode lists (Downloaded, Favorites, …) are not affected.
-- Podcast Addict `2026.17` added its own swipe actions (Settings → Display → Gestures, off by default).
-  These patches have only been tested with those swipe actions turned off. They have not been tested
-  with them on, and both would handle the same swipes, so leave the app's swipe actions off while the
-  patches are applied.
+- Podcast Addict added its own swipe actions in `2026.17` (Settings → Display → Gestures, off by default).
+  These patches have not been tested with those actions turned on. Leave them off while using the swipe
+  patches.
 
 ### Versions
 
-Tested on Podcast Addict `2026.7`, `2026.14`, `2026.14.1`, `2026.15`, `2026.16` and `2026.17.1`. Other versions are marked
+Tested on Podcast Addict `2026.7`, `2026.14`, `2026.14.1`, `2026.15`, `2026.16`, `2026.17.1` and `2026.18.1`. Other versions are marked
 experimental. A premium-unlocked modded APK works as long as its code structure is the stock one.
 
 Podcast Addict changed how its lists are built in `2026.14.1`, so the patches have two code paths and
@@ -133,7 +132,7 @@ tapping the notification opens the **Recent episodes** list instead, where episo
   The filter is found by its name, `LATEST_EPISODES`, at runtime, so it does not depend on obfuscated
   names.
 - Checked with the Morphe CLI on `2026.7`, `2026.14`, `2026.14.1`, `2026.16` and `2026.17.1`, and on
-  device on `2026.16` and `2026.17.1`.
+  device on `2026.16`, `2026.17.1` and `2026.18.1`.
 
 ## Google News
 
@@ -142,9 +141,21 @@ from this source. Developed against Google News `5.163.0.947799485`.
 
 | Patch | What it does |
 |-------|--------------|
-| **GmsCore support** | Signs in through [MicroG RE](https://github.com/MorpheApp/MicroG-RE) instead of Google Play Services. Rewrites the app's `com.google.*` GMS actions, permissions and authorities to `app.revanced.*`, adds the MicroG spoofing metadata, and bypasses the Play Services availability checks. |
+| **GmsCore support** | Signs in through [MicroG RE](https://github.com/MorpheApp/MicroG-RE) instead of Google Play Services. Rewrites the app's `com.google.*` GMS actions, permissions and authorities to `app.revanced.*` (or `app.morphe.*`, see *MicroG build* below), adds the MicroG spoofing metadata, and bypasses the Play Services availability checks. |
 | **Enable CustomTabs** | Opens articles in your default browser through CustomTabs instead of the in-app WebView. |
 | **Change package name** | Pulled in by both patches above so the app installs next to the stock one (adds `.morphe` by default). Also renames the permissions and content providers the app declares under its package name. Off by default for every other app. |
+
+### MicroG build
+
+MicroG RE 8.0 was renamed **Morphe MicroG** and its package changed from `app.revanced.android.gms` to
+`app.morphe.android.gms`. GmsCore support has a **MicroG build** option for this:
+
+- **MicroG RE 7 and older** (`app.revanced.android.gms`) is the default, so existing setups keep working.
+- **Morphe MicroG 8 and newer** (`app.morphe.android.gms`): pick this before patching if you installed MicroG 8.
+
+Android treats the two as different apps, so an app patched for one cannot use the other. After switching MicroG
+you have to patch Google News again. The Morphe MicroG option has been confirmed by one user to work with an account already on the device.
+Adding a new account and notifications have not been confirmed with it.
 
 ### Changes from patched-up
 
@@ -153,6 +164,10 @@ from this source. Developed against Google News `5.163.0.947799485`.
   cannot resolve MicroG's `auth.accounts` provider, sees no accounts, and sign-in ends in
   **"This account already exists on your device"**
   ([patched-up issue #34](https://github.com/docbt/patched-up/issues/34)).
+- **Google News notifications (partial fix, unconfirmed):** corrects the app's manifest so it uses MicroG's
+  push-messaging names (`com.google.android.c2dm.*` permissions and actions become the MicroG build's
+  `android.c2dm.*`). This has not yet been confirmed to restore notifications
+  ([#5](https://github.com/way-lo/waylo-patches/issues/5)).
 - **Installs next to the official app.** "Change package name" also renames the permissions and content
   provider authorities the app declares under its own package name, plus the `content_authority` string the
   app reads. Without that, the renamed app could not be installed while the official Google News is

@@ -79,6 +79,8 @@ val collapseChatHeaderButtonsPatch = patch(
     description = "Hides chat toolbar buttons behind a ⋮ button to show more of the conversation name.",
     default = false,
 ) {
+    category("Appearance")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",
@@ -86,6 +88,7 @@ val collapseChatHeaderButtonsPatch = patch(
         appIconColor = 0x0068FF,
         targets = listOf(AppTarget(version = "26.12.01")),
     ))
+    dependsOn(nativeSignaturePatch)
 
     extendWith("extensions/extension.mpe")
 

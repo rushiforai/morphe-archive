@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * Picks the browser Google News opens articles with, replacing the app's server-controlled
- * allowlist. Mirrors androidx CustomTabsClient.getPackageName(context, null, false):
+ * allowlist. Like androidx CustomTabsClient.getPackageName(context, null, false), it returns
  * the user's default browser when it offers a Custom Tabs service, otherwise the first
  * browser that does. Returning null keeps the app's own in-app WebView fallback.
  * From sabopura/sabopura-morphe-patches v1.20.0 (GPLv3).
@@ -22,9 +22,11 @@ public final class CustomTabsBrowser {
     private static final String ACTION_CUSTOM_TABS_CONNECTION =
             "android.support.customtabs.action.CustomTabsService";
 
-    // A neutral URL that no app claims through verified app links. Google News declares this exact
-    // intent in its manifest <queries>, so browsers are visible to it on Android 11+.
-    private static final Uri PROBE_URL = Uri.parse("https://www.example.com");
+    // An https URI without a host, which only browsers match. With any host, an app whose link filter
+    // accepts every host ("*") matches too, so the system resolves to its app chooser instead of the
+    // default browser. Google News declares BROWSABLE https links in its manifest <queries>, so
+    // browsers are visible to it on Android 11+.
+    private static final Uri PROBE_URI = Uri.fromParts("https", "", null);
 
     private CustomTabsBrowser() {
     }
@@ -34,7 +36,7 @@ public final class CustomTabsBrowser {
         try {
             PackageManager packageManager = context.getPackageManager();
             String ownPackage = context.getPackageName();
-            Intent view = new Intent(Intent.ACTION_VIEW, PROBE_URL)
+            Intent view = new Intent(Intent.ACTION_VIEW, PROBE_URI)
                     .addCategory(Intent.CATEGORY_BROWSABLE);
 
             String defaultBrowser = packageOf(packageManager.resolveActivity(view, 0));

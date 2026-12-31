@@ -180,7 +180,7 @@ final class MusicVideo {
             if (progress.cancelled()) return cancelled();
             progress.joining();
             video = File.createTempFile("video", ".mp4", folder);
-            Downloader.Result built = build(pictureFile, soundFile, music, video, progress);
+            Downloader.Result built = build(FamilyNames.REEL_DOWNLOAD, pictureFile, soundFile, music, video, progress);
             if (!built.ok()) return built;
             // Both are in the video now. Kept, they'd sit beside it and the gallery's copy of it.
             pictureFile = DashSave.discard(pictureFile);
@@ -220,10 +220,11 @@ final class MusicVideo {
 
     /**
      * Builds the video into [out] from the picture in [pictureFile] and the track in [soundFile].
-     * A failure is counted as the music that couldn't be read or the video that couldn't be
-     * encoded, whichever step it came in.
+     * A failure is counted under [family] as the music that couldn't be read or the video that
+     * couldn't be encoded, whichever step it came in. Save stories with their song makes a video of
+     * a story saved as a still with this too ({@link StorySongSave}).
      */
-    private static Downloader.Result build(File pictureFile, File soundFile, Music music, File out,
+    static Downloader.Result build(String family, File pictureFile, File soundFile, Music music, File out,
             Downloader.Progress progress) {
         String[] step = { AUDIO_UNREADABLE };
         try {
@@ -233,7 +234,7 @@ final class MusicVideo {
             if (progress.cancelled()) return cancelled();
             final String label = step[0];
             final String what = AUDIO_UNREADABLE.equals(label) ? "the music could not be read" : "the video could not be built";
-            HookStatus.counted(FamilyNames.REEL_DOWNLOAD, label);
+            HookStatus.counted(family, label);
             Logger.diagnosticError(DiagnosticCategory.DOWNLOADS, SOURCE, () -> what, t);
             return Downloader.Result.fail(Downloader.Status.BUILD_ERROR, what);
         }
@@ -432,9 +433,10 @@ final class MusicVideo {
     /**
      * The part of the selected track of [sound] that [music] says the post plays. A part with no
      * frame in it, as a start past the end of the file the post lists can give, is taken from the
-     * top instead. Null when cancelled. Throws when the track has no frame there either.
+     * top instead. Null when cancelled. Throws when the track has no frame there either. Save
+     * stories with their song cuts its clip with this too ({@link StorySongSave}).
      */
-    private static Part part(MediaExtractor sound, MediaFormat format, Music music, Downloader.Progress progress)
+    static Part part(MediaExtractor sound, MediaFormat format, Music music, Downloader.Progress progress)
             throws IOException {
         long trackUs = format.containsKey(MediaFormat.KEY_DURATION) ? format.getLong(MediaFormat.KEY_DURATION) : -1L;
         long frameUs = frameLength(format);
@@ -477,9 +479,10 @@ final class MusicVideo {
 
     /**
      * Copies the part's AAC frames, as they are, into the video's sound track, each moved back so
-     * the part starts at 0 beside the picture's first frame.
+     * the part starts at 0 beside the picture's first frame. {@link StorySongSave} copies a story's
+     * song with it too.
      */
-    private static final class Copy {
+    static final class Copy {
         private final MediaExtractor sound;
         private final Part part;
         private final ByteBuffer buffer;

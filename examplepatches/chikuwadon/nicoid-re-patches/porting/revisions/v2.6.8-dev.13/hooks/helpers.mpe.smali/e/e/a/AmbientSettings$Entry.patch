@@ -1,0 +1,11 @@
+--- e/e/a/AmbientSettings$Entry.smali
++++ e/e/a/AmbientSettings$Entry.smali
+@@ -99,7 +99,7 @@
+     move-result-object v1
+ 
+     .line 67
+-    const-string v2, ": Softly lights the area around the video using its colors."
++    const-string v2, ": Softly lights the area around the video using its colors"
+ 
+     const-string/jumbo v3, "\uff1a\u4f9d\u5f71\u7247\u8272\u5f69\u67d4\u548c\u7167\u4eae\u5f71\u7247\u5468\u570d"
+ 

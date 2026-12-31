@@ -134,7 +134,9 @@ def main():
         if not a.script:
             sys.exit("run needs a test script")
         tmp = "/data/local/tmp/ayham_offtest.sh"
-        adb("push", a.script, tmp)
+        # a push that timed out leaves the script of an earlier run there
+        if adb("push", a.script, tmp) is None:
+            sys.exit("the test script was not copied (adb timed out): test not run")
         shell(f"rm -rf {OUT}; mkdir -p {OUT}")
         if not start_watchdog(secs):
             sys.exit("the watchdog did not start: test not run")

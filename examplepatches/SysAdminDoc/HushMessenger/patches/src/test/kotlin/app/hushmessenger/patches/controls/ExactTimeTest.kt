@@ -12,6 +12,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,7 +55,70 @@ private val WRITER_BODY = """
 
 private fun writer(body: String = WRITER_BODY, registers: Int = 9) = fixtureMethod(SYNTHETIC_EXACT_TIME, body, registers, WRITER_FLAGS)
 
-internal fun exactTimeFixture(): List<MutableClass> = exactTimeFixture(writer())
+/** 591's 500 names: the merged lambda class, the chat row component it casts its A01 to, and the row's model. */
+private const val ROW_LAMBDA = "LX/3Cs;"
+private const val ROW = "LX/2sZ;"
+private const val ROW_MODEL = "LX/2TL;"
+internal const val SYNTHETIC_EXACT_TIME_ROW = "$ROW_LAMBDA->invoke()Ljava/lang/Object;"
+
+/**
+ * 591's LX/3Cs.invoke on 500, cut to two of its cases: case 30 is the chat row's own time (LX/2sZ formats it there and
+ * draws it as its TrailingText when Messenger's flag skips MessengerThreadListTimestamp), case 29 a neighbour that reads
+ * the same row model off the outer row LX/2lT and never formats a time.
+ */
+private val ROW_LAMBDA_BODY = """
+    move-object/from16 v1, p0
+    iget v0, v1, $ROW_LAMBDA->${'$'}t:I
+    packed-switch v0, :cases
+    const/4 v0, 0x0
+    return-object v0
+    :row_model
+    iget-object v2, v1, $ROW_LAMBDA->A01:Ljava/lang/Object;
+    check-cast v2, LX/2lT;
+    iget-object v2, v2, LX/2lT;->A08:$ROW_MODEL
+    iget-object v3, v2, $ROW_MODEL->A02:$SUMMARY
+    return-object v3
+    :row_time
+    iget-object v0, v1, $ROW_LAMBDA->A01:Ljava/lang/Object;
+    check-cast v0, $ROW
+    iget-object v0, v0, $ROW->A06:$ROW_MODEL
+    iget-object v0, v0, $ROW_MODEL->A02:$SUMMARY
+    iget-wide v4, v0, $SUMMARY->A0M:J
+    iget-object v0, v1, $ROW_LAMBDA->A00:Ljava/lang/Object;
+    check-cast v0, LX/13X;
+    invoke-interface {v0}, LX/13X;->DrS()Ljava/lang/Object;
+    move-result-object v3
+    const-wide/16 v1, 0x0
+    cmp-long v0, v4, v1
+    if-lez v0, :no_time
+    check-cast v3, LX/2qS;
+    invoke-static {v3, v4, v5}, LX/2qS;->A02(LX/2qS;J)Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+    :no_time
+    const-string v0, ""
+    return-object v0
+    :cases
+    .packed-switch 0x1d
+        :row_model
+        :row_time
+    .end packed-switch
+""".trimIndent()
+
+private fun rowLambda(body: String = ROW_LAMBDA_BODY, id: String = SYNTHETIC_EXACT_TIME_ROW) = fixtureMethod(id, body, 17)
+
+/** The lambda class with its own fields, the row with its model and the model with its ThreadSummary. */
+private fun exactTimeRowFixture(lambdas: List<MutableMethod> = listOf(rowLambda())): List<MutableClass> =
+    lambdas.groupBy { it.definingClass }.map { (type, methods) ->
+        fixtureClass(type, methods, interfaces = listOf("Lkotlin/jvm/functions/Function0;"), extraFields = listOf(
+            ImmutableField(type, "${'$'}t", "I", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null),
+            ImmutableField(type, "A00", "Ljava/lang/Object;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null),
+            ImmutableField(type, "A01", "Ljava/lang/Object;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null),
+        ))
+    } + fixtureClass(ROW, extraFields = listOf(ImmutableField(ROW, "A06", ROW_MODEL, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null))) +
+        fixtureClass(ROW_MODEL, extraFields = listOf(ImmutableField(ROW_MODEL, "A02", SUMMARY, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null)))
+
+internal fun exactTimeFixture(): List<MutableClass> = exactTimeFixture(writer()) + exactTimeRowFixture()
 
 internal fun exactTimeFixture(vararg methods: MutableMethod): List<MutableClass> = listOf(
     fixtureClass(EXACT_TIME_CLASS, methods.toList() + fixtureMethod("$EXACT_TIME_CLASS->A01()Z", "const/4 v0, 0x1\nreturn v0", 1)),
@@ -85,10 +149,12 @@ private fun assertTimeHook(method: MutableMethod, before: List<Instruction>, lan
     assertEquals(EXACT_TIME_HELPER, (hook as ReferenceInstruction).reference.toString(), label)
     assertEquals(listOf(3, result, call.registerD, call.registerE), listOf(hook.registerCount, hook.registerC, hook.registerD, hook.registerE), label)
     assertEquals(result, (after[site + 3] as OneRegisterInstruction).registerA, label)
-    assertEquals(before.drop(site + 2).map { it.opcode }, after.drop(site + 4).map { it.opcode }, label)
-    // A branch past the formatter still lands where it did, now two instructions further on, never on the hook.
+    assertEquals(before.drop(site + 2).map { it.opcode }.filter { it != Opcode.NOP }, after.drop(site + 4).map { it.opcode }.filter { it != Opcode.NOP }, label)
+    // A branch past the formatter still lands where it did, now two instructions further on, never on the hook. In the row's
+    // lambda the other cases' branches come after the hook too, so they moved as well.
+    fun moved(index: Int) = if (index >= site + 2) index + 2 else index
     for ((at, landing) in landings) {
-        assertEquals(if (landing >= site + 2) landing + 2 else landing, (after[at] as BuilderOffsetInstruction).target.location.index, label)
+        assertEquals(moved(landing), (after[moved(at)] as BuilderOffsetInstruction).target.location.index, label)
     }
 }
 
@@ -100,7 +166,7 @@ class ExactTimeTest {
     @Test fun theFormattersTextAndItsTimeGoThroughTheExtensionAndTheSkippingBranchesStayOnTheReturn() {
         val method = writer()
         assertEquals(listOf(SYNTHETIC_EXACT_TIME), findExactTime(exactTimeFixture(method)).map { it.hookId() })
-        assertEquals(listOf(SYNTHETIC_EXACT_TIME), findControls(exactTimeFixture()).getValue(EXACT_TIME).map { it.hookId() })
+        assertEquals(listOf(SYNTHETIC_EXACT_TIME, SYNTHETIC_EXACT_TIME_ROW), findControls(exactTimeFixture()).getValue(EXACT_TIME).map { it.hookId() })
         val before = method.code()
         val landings = method.landings()
         val end = before.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
@@ -131,18 +197,57 @@ class ExactTimeTest {
         assertEquals(before, tight.code())
     }
 
+    /**
+     * #372: with Messenger's flag on, the plugin answers null and the chat row formats the time in its lambda's case; that
+     * case takes the same hook, right after the formatter and before the return, and the lambda's other cases stay as
+     * they were.
+     */
+    @Test fun theChatRowsOwnTimeGoesThroughTheExtensionToo() {
+        val lambda = rowLambda()
+        val found = findExactTime(exactTimeFixture(writer()) + exactTimeRowFixture(listOf(lambda)))
+        assertEquals(listOf(SYNTHETIC_EXACT_TIME, SYNTHETIC_EXACT_TIME_ROW), found.map { it.hookId() })
+        val before = lambda.code()
+        // The switch's own offset names its table, so it stays out of the landings compared after the hook goes in.
+        val landings = lambda.landings().filterKeys { before[it].opcode != Opcode.PACKED_SWITCH }
+        val call = before.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == "LX/2qS;->A02(LX/2qS;J)Ljava/lang/String;" }
+        assertEquals(ExactTimeSite(call = call, result = 0, time = 4), lambda.exactTimeSite())
+        assertEquals(Opcode.RETURN_OBJECT, before[call + 2].opcode)
+        injectControl("exact_time", mapOf(EXACT_TIME to listOf(lambda)))
+        assertTimeHook(lambda, before, landings, call, "the row's lambda")
+        injectControl("exact_time", mapOf(EXACT_TIME to listOf(lambda)))
+        assertTimeHook(lambda, before, landings, call, "a second inject leaves the row's lambda as it was")
+    }
+
+    @Test fun aRowLambdaThatDoesntHandBackTheRowsTimeIsNotTaken() {
+        val call = "invoke-static {v3, v4, v5}, LX/2qS;->A02(LX/2qS;J)Ljava/lang/String;\nmove-result-object v0\n"
+        for ((case, lambdas) in listOf(
+            // 2qL's shape: the outer row's content description goes on past the time, never returning it as it is.
+            "the text isn't returned" to listOf(rowLambda(ROW_LAMBDA_BODY.swapOnce("${call}return-object v0\n:no_time",
+                "${call}goto :no_time\n:no_time"))),
+            "the row isn't cast" to listOf(rowLambda(ROW_LAMBDA_BODY.swapOnce("check-cast v0, $ROW\n", ""))),
+            "the time isn't the thread's last activity" to listOf(rowLambda(ROW_LAMBDA_BODY.swapOnce("$SUMMARY->A0M:J", "$SUMMARY->A0N:J"))),
+            "the summary isn't the row model's" to listOf(rowLambda(ROW_LAMBDA_BODY.swapOnce("iget-object v0, v0, $ROW_MODEL->A02:$SUMMARY",
+                "move-object v0, v0"))),
+            "two row lambdas" to listOf(rowLambda(), rowLambda(id = "LX/3Ct;->invoke()Ljava/lang/Object;")),
+        )) assertEquals(listOf(SYNTHETIC_EXACT_TIME), findExactTime(exactTimeFixture(writer()) + exactTimeRowFixture(lambdas)).map { it.hookId() }, case)
+    }
+
     @Tag("native") @Test fun everySupportedBuildSendsTheChatListTimeThroughTheExtension() {
         for (apk in stockApksByProfile()) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
             val writers = findExactTime(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(EXACT_TIME), writers.map { it.hookId() }.toSet(), code)
-            val method = MutableMethod(writers.single())
-            val before = method.code()
-            val landings = method.landings()
-            val site = method.validateExactTime().call
-            injectControl("exact_time", mapOf(EXACT_TIME to listOf(method)))
-            assertTimeHook(method, before, landings, site, code)
+            // The plugin's writer and the chat row's own (#372), whichever Messenger's flag picks on the account.
+            assertEquals(listOf(EXACT_TIME_CLASS, "invoke"), writers.map { if (it.definingClass == EXACT_TIME_CLASS) it.definingClass else it.name }, code)
+            for (writer in writers) {
+                val method = MutableMethod(writer)
+                val before = method.code()
+                val landings = method.landings().filterKeys { before[it].opcode != Opcode.PACKED_SWITCH && before[it].opcode != Opcode.SPARSE_SWITCH }
+                val site = method.validateExactTime().call
+                injectControl("exact_time", mapOf(EXACT_TIME to listOf(method)))
+                assertTimeHook(method, before, landings, site, "$code ${writer.hookId()}")
+            }
         }
     }
 }

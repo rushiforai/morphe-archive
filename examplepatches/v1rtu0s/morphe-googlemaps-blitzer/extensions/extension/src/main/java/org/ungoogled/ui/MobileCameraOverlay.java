@@ -33,6 +33,7 @@ import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.Choreographer;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.SurfaceView;
 import android.view.TextureView;
@@ -60,7 +61,7 @@ import java.util.Set;
 /**
  * UI overlays for MobileSpeedCameras:
  *  1) Dedicated floating Radar button on the main Google Maps view (MapsActivity) using Maps' own
- *     floating button halo (Shapes.fabBackground), with long-press drag repositioning.
+ *     floating button halo (Shapes.fabBackground), with hold for mobile-only filter and drag repositioning.
  *  2) Animated Visible-Map Spotlight overlay that scans the current map viewport and renders
  *     temporary pulsing red glow rings at live 60 fps projected screen coordinates (bearing + tilt
  *     aware) while passing map pan/zoom gestures straight through.
@@ -2469,6 +2470,63 @@ final class MobileCameraOverlay {
         }
     }
 
+    /**
+     * Quick-toggles mobile-only filtering (hiding fixed cameras) without touching network cache
+     * and plays a brief spotlight pulse across remaining mobile speed traps.
+     */
+    static void toggleMobileOnlyWithPulse(Context explicitCtx) {
+        Activity a = resolveMapsActivity();
+        Context ctx = explicitCtx != null ? explicitCtx
+                : (a != null ? a : (fabView != null ? fabView.getContext() : Shapes.appContext()));
+        if (ctx == null) return;
+
+        boolean nextMobileOnly = !MobileSpeedCameras.mobileOnly(ctx);
+        MobileSpeedCameras.setMobileOnly(ctx, nextMobileOnly);
+
+        MAIN.removeCallbacks(SPOTLIGHT_EXPIRE);
+        pinRevealStartElapsed = 0L;
+        pinRevealEndElapsed = 0L;
+        pinRevealIds = Collections.emptySet();
+
+        long now = SystemClock.elapsedRealtime();
+        boolean canPulse = MobileSpeedCameras.ON
+                && !MobileSpeedCameras.isNavigatingSnapshot()
+                && !MobileSpeedCameras.BATTERY_SAVER
+                && (MobileSpeedCameras.MAP || MobileSpeedCameras.hasAnyActiveMapCameras());
+        if (canPulse) {
+            scanStartedElapsed = now;
+            scanRevealElapsed = now;
+            pulseStartElapsed = now;
+            pulseEndElapsed = now + PULSE_DURATION_MS;
+            spotlightOpen = true;
+            scheduleSpotlightExpire(PULSE_DURATION_MS + 40L);
+            if (spotlightView != null) {
+                spotlightView.resetPulse();
+            }
+        } else {
+            spotlightOpen = false;
+            scanStartedElapsed = 0L;
+            scanRevealElapsed = 0L;
+            pulseStartElapsed = 0L;
+            pulseEndElapsed = 0L;
+            if (spotlightView != null) {
+                spotlightView.stopFrames();
+            }
+        }
+        if (fabView != null) {
+            fabView.invalidate();
+        }
+        Toast.makeText(ctx,
+                nextMobileOnly
+                        ? I18n.tr("Mobile speed traps only (fixed hidden)", "Nur mobile Blitzer (feste ausgeblendet)")
+                        : I18n.tr("All speed traps (mobile & fixed)", "Alle Blitzer (mobil & fest)"),
+                Toast.LENGTH_SHORT).show();
+        syncUiNow();
+        if (navRoadMarkersView != null) {
+            navRoadMarkersView.forceRefreshNow();
+        }
+    }
+
     private static void patchPlaceSheetCoordinateViews(ViewGroup decor) {
         if (decor == null) return;
         lastPlaceSheetPatchElapsed = 0L;
@@ -2767,14 +2825,17 @@ final class MobileCameraOverlay {
 
     private static final class RadarFabView extends View implements Choreographer.FrameCallback {
         private static final float BTN_FACE_DP = 46f;
+        private static final long LONG_PRESS_MS = 480L;
         final int boxPx;
         final boolean builtDark;
         final boolean builtRect;
         private final float d;
         private final RadarFabDrawable icon;
         private final int touchSlop;
+        private final FabLongPressRunnable longPressRunnable = new FabLongPressRunnable(this);
         int lastDecorW, lastDecorH;
         boolean dragging;
+        private boolean longPressTriggered;
         private boolean frameLoop;
         private float downRawX, downRawY;
         private int startLeft, startTop;
@@ -2821,14 +2882,25 @@ final class MobileCameraOverlay {
                 frameLoop = true;
                 Choreographer.getInstance().postFrameCallback(this);
             }
-            int stateHash = (armed ? 1 : 0) | (busy ? 2 : 0) | (spotlightOpen ? 4 : 0) | (now < pulseEndElapsed ? 8 : 0);
+            int stateHash = (armed ? 1 : 0) | (busy ? 2 : 0) | (spotlightOpen ? 4 : 0)
+                    | (now < pulseEndElapsed ? 8 : 0) | (MobileSpeedCameras.MOBILE_ONLY ? 16 : 0);
             if (wantAnim || stateHash != lastDrawnStateHash) {
                 lastDrawnStateHash = stateHash;
                 invalidate();
             }
         }
 
+        void triggerLongPressFromTimer() {
+            if (!isAttachedToWindow() || dragging || longPressTriggered) return;
+            longPressTriggered = true;
+            try { performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); } catch (Throwable ignored) {}
+            tapBounceElapsed = SystemClock.elapsedRealtime();
+            toggleMobileOnlyWithPulse(getContext());
+            syncAnimation();
+        }
+
         void stopFrames() {
+            MAIN.removeCallbacks(longPressRunnable);
             frameLoop = false;
             try { Choreographer.getInstance().removeFrameCallback(this); } catch (Throwable ignored) {}
         }
@@ -2886,6 +2958,9 @@ final class MobileCameraOverlay {
                     startTop = lp.topMargin;
                     downAtMs = SystemClock.uptimeMillis();
                     dragging = false;
+                    longPressTriggered = false;
+                    MAIN.removeCallbacks(longPressRunnable);
+                    MAIN.postDelayed(longPressRunnable, LONG_PRESS_MS);
                     if (MobileSpeedCameras.BATTERY_SAVER) {
                         setScaleX(0.92f);
                         setScaleY(0.92f);
@@ -2896,11 +2971,15 @@ final class MobileCameraOverlay {
                     return true;
 
                 case MotionEvent.ACTION_MOVE: {
+                    if (longPressTriggered) {
+                        return true;
+                    }
                     float dx = e.getRawX() - downRawX;
                     float dy = e.getRawY() - downRawY;
                     if (!dragging && (Math.hypot(dx, dy) > touchSlop * 1.4f
                             && (SystemClock.uptimeMillis() - downAtMs) >= 220L
                             || Math.hypot(dx, dy) > touchSlop * 2.8f)) {
+                        MAIN.removeCallbacks(longPressRunnable);
                         dragging = true;
                         if (MobileSpeedCameras.BATTERY_SAVER) {
                             setScaleX(1.04f);
@@ -2925,6 +3004,7 @@ final class MobileCameraOverlay {
                 }
 
                 case MotionEvent.ACTION_UP:
+                    MAIN.removeCallbacks(longPressRunnable);
                     animate().cancel();
                     if (dragging) {
                         dragging = false;
@@ -2941,6 +3021,10 @@ final class MobileCameraOverlay {
                                 .putFloat(KEY_BTN_X_FRAC, Math.max(0f, Math.min(1f, fx)))
                                 .putFloat(KEY_BTN_Y_FRAC, Math.max(0f, Math.min(1f, fy)))
                                 .apply();
+                    } else if (longPressTriggered) {
+                        longPressTriggered = false;
+                        setScaleX(1f);
+                        setScaleY(1f);
                     } else {
                         setScaleX(1f);
                         setScaleY(1f);
@@ -2951,7 +3035,9 @@ final class MobileCameraOverlay {
                     return true;
 
                 case MotionEvent.ACTION_CANCEL:
+                    MAIN.removeCallbacks(longPressRunnable);
                     dragging = false;
+                    longPressTriggered = false;
                     if (MobileSpeedCameras.BATTERY_SAVER) {
                         setScaleX(1f);
                         setScaleY(1f);
@@ -2962,6 +3048,21 @@ final class MobileCameraOverlay {
                     return true;
             }
             return super.onTouchEvent(e);
+        }
+    }
+
+    private static final class FabLongPressRunnable implements Runnable {
+        private final WeakReference<RadarFabView> ref;
+
+        FabLongPressRunnable(RadarFabView view) {
+            this.ref = new WeakReference<>(view);
+        }
+
+        @Override public void run() {
+            RadarFabView v = ref.get();
+            if (v != null) {
+                v.triggerLongPressFromTimer();
+            }
         }
     }
 
@@ -3055,6 +3156,16 @@ final class MobileCameraOverlay {
 
             dot.setColor(centerDot);
             c.drawCircle(cx, cy, watcherArmed ? 2.6f * d : 2.2f * d, dot);
+
+            // Compact filter badge pip when showing only mobile traps (fixed hidden)
+            if (MobileSpeedCameras.MOBILE_ONLY) {
+                float px = cx + 10.2f * d;
+                float py = cy + 10.2f * d;
+                tintFill.setColor(dark ? (Shapes.BLACK ? 0xFF000000 : 0xFF1E1F20) : 0xFFFFFFFF);
+                c.drawCircle(px, py, 3.6f * d, tintFill);
+                dot.setColor(dark ? 0xFFFFB74D : 0xFFEF6C00);
+                c.drawCircle(px, py, 2.3f * d, dot);
+            }
         }
 
         @Override public void setAlpha(int alpha) {}
@@ -3664,6 +3775,7 @@ final class MobileCameraOverlay {
         }
 
         void forceRefreshNow() {
+            emptyStreak = 4;
             lastRefreshMs = 0L;
             lastVisualDirtyElapsed = SystemClock.elapsedRealtime();
             syncFrames();

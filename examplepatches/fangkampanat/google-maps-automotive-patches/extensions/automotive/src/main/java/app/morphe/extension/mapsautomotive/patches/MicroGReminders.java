@@ -56,18 +56,19 @@ public final class MicroGReminders {
 
     /** Injection point: the row title. */
     public static String getSettingsTitle(Context context) {
-        return UiDensityPatch.isThai(context) ? "เตือนตั้งค่า Morphe MicroG" : "Morphe MicroG reminder";
+        return UiDensityPatch.language(context).choose("Morphe MicroG reminder", "เตือนตั้งค่า Morphe MicroG",
+                "Recordatorio de Morphe MicroG");
     }
 
     /** Injection point: the row subtitle, the state. */
     public static String getSettingsSummary(Context context) {
-        return summary(UiDensityPatch.isThai(context), whitelistReminder(context));
+        return summary(UiDensityPatch.language(context), whitelistReminder(context));
     }
 
     // Both texts are this row's alone: the row's subtitle is found by its text among all rows (another row's "Off").
-    private static String summary(boolean thai, boolean on) {
-        return on ? (thai ? "เตือนตอนเปิด Maps" : "Shown when Maps starts")
-                : (thai ? "ไม่เตือนตอนเปิด Maps" : "Not shown when Maps starts");
+    private static String summary(AppLanguage.Language language, boolean on) {
+        return on ? language.choose("Shown when Maps starts", "เตือนตอนเปิด Maps", "Se muestra al abrir Maps")
+                : language.choose("Not shown when Maps starts", "ไม่เตือนตอนเปิด Maps", "No se muestra al abrir Maps");
     }
 
     /** Injection point: the row's click action. */
@@ -83,12 +84,13 @@ public final class MicroGReminders {
             return;
         }
         Activity host = activity;
-        boolean thai = UiDensityPatch.isThai(host);
+        AppLanguage.Language language = UiDensityPatch.language(host);
         boolean before = whitelistReminder(host);
         String[] labels = {
-                thai ? "เตือน (ค่าเริ่มต้น) · เมื่อ Morphe MicroG ไม่อยู่ใน whitelist แบต"
-                        : "Show (default) · when Morphe MicroG is not on the battery whitelist",
-                thai ? "ไม่เตือน" : "Don't show",
+                language.choose("Show (default) · when Morphe MicroG is not on the battery whitelist",
+                        "เตือน (ค่าเริ่มต้น) · เมื่อ Morphe MicroG ไม่อยู่ใน whitelist แบต",
+                        "Mostrar (predeterminado) · cuando Morphe MicroG no está en la lista blanca de batería"),
+                language.choose("Don't show", "ไม่เตือน", "No mostrar"),
         };
         new M3.Builder(host)
                 .setTitle(getSettingsTitle(host))
@@ -99,10 +101,10 @@ public final class MicroGReminders {
                     setWhitelistReminder(host, after, "Settings");
                     // Maps builds the row once per visit: its subtitle is changed in place.
                     TextView row = findText(container != null ? container : host.getWindow().getDecorView(),
-                            summary(thai, before));
-                    if (row != null) row.setText(summary(thai, after));
+                            summary(language, before));
+                    if (row != null) row.setText(summary(language, after));
                 })
-                .setNegativeButton(thai ? "ยกเลิก" : "Cancel", null)
+                .setNegativeButton(language.choose("Cancel", "ยกเลิก", "Cancelar"), null)
                 .show();
     }
 

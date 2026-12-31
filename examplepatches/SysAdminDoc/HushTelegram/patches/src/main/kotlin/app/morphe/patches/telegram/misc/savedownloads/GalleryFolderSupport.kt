@@ -5,7 +5,11 @@
 package app.morphe.patches.telegram.misc.savedownloads
 
 import app.morphe.util.names.addInstructions
+import app.morphe.util.names.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.util.call
+import com.android.tools.smali.dexlib2.AccessFlags
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -41,20 +45,35 @@ internal const val GALLERY_PUBLIC_DIRECTORY =
     "Landroid/os/Environment;->getExternalStoragePublicDirectory(Ljava/lang/String;)Ljava/io/File;"
 internal const val GALLERY_FILE_IN = "Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V"
 internal const val GALLERY_OLDER = "$GALLERY_FOLDER->older(Ljava/io/File;)Ljava/io/File;"
+internal const val GALLERY_ADD = "$GALLERY_FOLDER->addToGallery(Ljava/io/File;)Z"
+internal const val GALLERY_UTILITIES = "Lorg/telegram/messenger/AndroidUtilities;"
+internal const val GALLERY_SCAN_ACTION = "android.intent.action.MEDIA_SCANNER_SCAN_FILE"
 
 /**
  * Each gallery save and the ContentValues string puts in it, or [missing], why this build keeps Telegram's folders.
  * [older] are the folders Android 9 and older save into, each the index of the File made for it, or [olderMissing],
- * why those saves keep Telegram's folders while the Android 10 ones move.
+ * why those saves keep Telegram's folders while the Android 10 ones move. [scan] is the gallery scan camera shots and
+ * automatic saving ask for, or [scanMissing], why those keep Telegram's folders.
  */
 internal class GalleryFolderPlan(
     val saves: List<Pair<MutableMethod, List<Int>>>,
     val missing: String?,
     val older: List<Pair<MutableMethod, List<Int>>> = emptyList(),
     val olderMissing: String? = null,
+    val scan: MutableMethod? = null,
+    val scanMissing: String? = null,
 ) {
     /** Every put goes through the extension, on the methods themselves or on what [into] makes of each. */
     fun apply(into: (MutableMethod) -> MutableMethod = { it }) {
+        // The file goes to the extension first, and a yes, a copy made in the picked folder, skips Telegram's scan.
+        scan?.let { into(it) }?.let { target ->
+            target.addInstructionsWithLabels(0, """
+                invoke-static {p0}, $GALLERY_ADD
+                move-result v0
+                if-eqz v0, :hush_stock
+                return-void
+            """, ExternalLabel("hush_stock", target.getInstruction(0)))
+        }
         for ((method, puts) in saves) {
             val target = into(method)
             for (at in puts) {
@@ -89,6 +108,27 @@ internal fun BytecodePatchContext.requireGalleryFolderRuntime() {
     requireStatusMethod("galleryFolder")
     controlHook(GALLERY_FOLDER, "put", listOf(GALLERY_VALUES, "Ljava/lang/String;", "Ljava/lang/String;"), "V")
     controlHook(GALLERY_FOLDER, "older", listOf("Ljava/io/File;"), "Ljava/io/File;")
+    requireStatusMethod("galleryScan")
+    controlHook(GALLERY_FOLDER, "addToGallery", listOf("Ljava/io/File;"), "Z")
+}
+
+/**
+ * AndroidUtilities.addMediaToGallery(File): camera shots and automatic saving leave their file in
+ * Telegram's own storage and send the media scanner a broadcast about it. Its first instruction is
+ * where the extension asks first, with one local free for the answer before Telegram sets it. The
+ * String overload only makes a File and calls this one.
+ */
+internal fun BytecodePatchContext.resolveGalleryScan(): Pair<MutableMethod?, String?> {
+    val owner = tgMutableClassDefByOrNull(GALLERY_UTILITIES) ?: return null to "AndroidUtilities is missing"
+    val scans = owner.methods.filter { it.origName == "addMediaToGallery" && it.parameterTypes.map { type -> type.toString() } == listOf("Ljava/io/File;") }
+    val scan = scans.singleOrNull() ?: return null to "the gallery scan for camera shots and automatic saving moved (found ${scans.size})"
+    val body = scan.controlBody()
+    val locals = (scan.implementation?.registerCount ?: 0) - 1
+    if (!AccessFlags.STATIC.isSet(scan.accessFlags) || scan.returnType != "V" || locals < 1 ||
+        body.none { it.controlString() == GALLERY_SCAN_ACTION } || body.none { it.call()?.name == "sendBroadcast" }) {
+        return null to "the gallery scan for camera shots and automatic saving changed"
+    }
+    return scan to null
 }
 
 /**
@@ -119,7 +159,8 @@ internal fun BytecodePatchContext.resolveGalleryFolder(): GalleryFolderPlan {
         method to puts
     }
     val older = resolveOlderGalleryFolders(methods)
-    return GalleryFolderPlan(plan, null, older.getOrDefault(emptyList()), older.exceptionOrNull()?.message)
+    val (scan, scanMissing) = resolveGalleryScan()
+    return GalleryFolderPlan(plan, null, older.getOrDefault(emptyList()), older.exceptionOrNull()?.message, scan, scanMissing)
 }
 
 /** The source types [this] class creates, itself and the extension's left out. */

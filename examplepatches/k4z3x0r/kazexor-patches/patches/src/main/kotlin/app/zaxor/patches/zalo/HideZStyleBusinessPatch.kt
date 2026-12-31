@@ -38,6 +38,16 @@ private object TabMeRowsFingerprint : Fingerprint(
     ),
 )
 
+private object TabMeActivationTooltipFingerprint : Fingerprint(
+    definingClass = TAB_ME_VIEW,
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;"),
+    filters = listOf(
+        string("tip.any"),
+        string("tip.tabme.businesstool.activation"),
+    ),
+)
+
 internal val hideZStyleBusinessPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
@@ -78,8 +88,24 @@ internal val hideZStyleBusinessPatch = patch {
         // 3. Server-driven zStyle entries, absent from older builds.
         val serverDriven = installServerDrivenGates()
         val profileDecor = installProfileDecorGate()
+        val tabMeTips = mutableListOf<app.morphe.patcher.util.proxy.mutableTypes.MutableMethod>()
+        TabMeActivationTooltipFingerprint.matchAll(0..1).forEach { match ->
+            val tipMethod = match.method
+            val tipFirst = tipMethod.implementation!!.instructions.first()
+            tipMethod.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {}, $ZAXOR_EXTRAS->isZStyleBusinessHidden()Z
+                    move-result v0
+                    if-eqz v0, :zaxor_show_tabme_tip
+                    return-void
+                """.trimIndent(),
+                ExternalLabel("zaxor_show_tabme_tip", tipFirst),
+            )
+            tabMeTips.add(tipMethod)
+        }
 
-        registerHooks(PatchId.HIDE_ZSTYLE_AND_ZBUSINESS, chatMethod, personalMethod, profileVisit, profileDecor, *serverDriven)
+        registerHooks(PatchId.HIDE_ZSTYLE_AND_ZBUSINESS, chatMethod, personalMethod, profileVisit, profileDecor, *serverDriven, *tabMeTips.toTypedArray())
         attachZaxorSettings("attachZStyleBusiness")
     }
 }

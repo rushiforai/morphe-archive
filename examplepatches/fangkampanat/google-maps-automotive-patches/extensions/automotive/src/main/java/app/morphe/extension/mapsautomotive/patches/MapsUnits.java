@@ -9,7 +9,8 @@ import app.morphe.extension.shared.Utils;
 
 /**
  * Whether Maps shows distances in miles or kilometres, for the texts of Maps Car (patch "BYD battery": its dialog and the
- * speed on the map). Maps has no setting for it on these cars: each route and place comes from Google with its unit, by
+ * speed on the map; patch "HUD and instrument cluster": the distances it gives the car). Maps has no setting for it on these
+ * cars: each route and place comes from Google with its unit, by
  * country. One method of Maps picks the unit of every distance text, and tells here what it picked from.
  * <p>
  * Only a unit that came with a distance counts. One without takes the unit of Maps' language (miles for English
@@ -104,8 +105,8 @@ public final class MapsUnits {
         }
     }
 
-    static Shown shown(boolean thai) {
-        return new Shown(miles(), thai);
+    static Shown shown(AppLanguage.Language language) {
+        return new Shown(miles(), language);
     }
 
     static JSONObject report() throws JSONException {
@@ -118,15 +119,16 @@ public final class MapsUnits {
 
     /** The names and numbers of one unit. */
     static final class Shown {
-        final boolean miles, thai;
+        final boolean miles;
+        final AppLanguage.Language language;
         /** "km", "km/h" and, with a no-break space or a plain one, "kWh/100 km". */
         final String distance, speed, per100, per100Plain;
 
-        Shown(boolean miles, boolean thai) {
+        Shown(boolean miles, AppLanguage.Language language) {
             this.miles = miles;
-            this.thai = thai;
-            distance = thai ? miles ? "ไมล์" : "กม." : miles ? "mi" : "km";
-            speed = thai ? miles ? "ไมล์/ชม." : "กม./ชม." : miles ? "mph" : "km/h";
+            this.language = language;
+            distance = language.choose(miles ? "mi" : "km", miles ? "ไมล์" : "กม.", miles ? "mi" : "km");
+            speed = language.choose(miles ? "mph" : "km/h", miles ? "ไมล์/ชม." : "กม./ชม.", miles ? "mph" : "km/h");
             per100Plain = miles ? "kWh/100 mi" : "kWh/100 km";
             per100 = per100Plain.replace(' ', NBSP);
         }

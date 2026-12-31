@@ -142,6 +142,24 @@ public final class GboardAccessPointVisibilityRuntimeTest {
         GboardAccessPointVisibilityRuntime.onAccessPointsPanelLayout(new View(context));
     }
 
+    @Test public void panelEditButtonFollowsQTrueThenSinglePageSetItemsAndLiveClearSequence() {
+        Context context = RuntimeEnvironment.getApplication();
+        FakeAccessPointsPanelWithField panel = new FakeAccessPointsPanelWithField(context, true);
+        // Simulate Gboard mwv.F()/M(): q(true) runs while panel.a is still empty.
+        GboardAccessPointVisibilityRuntime.onAccessPointsPanelLayout(panel);
+        assertEquals(View.GONE, panel.f.getVisibility());
+
+        // Single-page m(list) does not toggle PageIndicatorView; the new m()->o() hook restores f.
+        panel.a.add(new Object());
+        GboardAccessPointVisibilityRuntime.onAccessPointsPanelLayout(panel);
+        assertEquals(View.VISIBLE, panel.f.getVisibility());
+
+        // Live hide from 1 page to 0 items hides f again through m()->o().
+        panel.a.clear();
+        GboardAccessPointVisibilityRuntime.onAccessPointsPanelLayout(panel);
+        assertEquals(View.GONE, panel.f.getVisibility());
+    }
+
     private static final class Point {
         final String b;
         Point(String token) { this.b = token; }
@@ -158,6 +176,20 @@ public final class GboardAccessPointVisibilityRuntimeTest {
             editButton = new View(context);
             editButton.setId(0x7f0b0089);
             addView(editButton);
+        }
+    }
+
+    static final class FakeAccessPointsPanelWithField extends FrameLayout {
+        final List<Object> a = new ArrayList<>();
+        boolean j;
+        final View f;
+
+        FakeAccessPointsPanelWithField(Context context, boolean editMode) {
+            super(context);
+            j = editMode;
+            f = new View(context);
+            // Intentionally omit 0x7f0b0089 ID to verify field `f` lookup takes priority.
+            addView(f);
         }
     }
 

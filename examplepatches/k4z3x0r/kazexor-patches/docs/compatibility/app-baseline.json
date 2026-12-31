@@ -4,10 +4,10 @@
   "repository": "https://github.com/k4z3x0r/kazexor-patches",
   "catalogVersion": "1.165.0-dev.16",
   "summary": {
-    "totalApps": 6,
-    "totalPatches": 395,
+    "totalApps": 12,
+    "totalPatches": 833,
     "singleTargetPerAppEnforced": false,
-    "reaVerifiedApps": 7,
+    "reaVerifiedApps": 0,
     "deviceVerifiedApps": 0,
     "deviceTestedApps": 0,
     "deviceLaunchPassedApps": 0
@@ -133,7 +133,7 @@
         ]
       },
       "patchRegistry": {
-        "patchCount": 88,
+        "patchCount": 89,
         "declaredStableVersions": [
           "26.12.01"
         ],
@@ -170,8 +170,9 @@
         ]
       },
       "patchRegistry": {
-        "patchCount": 62,
+        "patchCount": 203,
         "declaredStableVersions": [
+          "590.0.0.61.199",
           "591.1.0.72.94"
         ],
         "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt"
@@ -179,7 +180,7 @@
       "verification": {
         "status": "REAL_DEVICE_TEST_REQUIRED",
         "deviceTested": false,
-        "note": "Installed Google Play stamped APK. Release track and update eligibility unknown. Source candidates only."
+        "note": "203 patches applied to the stock 591 base and executorch split on 2026-12-29; ART verified the patched classes. Feature behaviour not tested on a signed-in account."
       },
       "historicalVersions": [
         "590.0.0.61.199"
@@ -223,6 +224,195 @@
         "71.8"
       ],
       "researchPath": "research/apps/booking"
+    },
+    {
+      "id": 8,
+      "slug": "instagram",
+      "appName": "Instagram",
+      "packageName": "com.instagram.android",
+      "activeBaseline": {
+        "versionName": "459.1.0.56.68",
+        "versionCode": 386514807,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "79014e53eaa81ff9f51738ae5de28e3d019959baa4a98855f6638137a73cb00b",
+        "splitCount": 1,
+        "totalDexCount": 32,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 116,
+        "declaredStableVersions": [
+          "459.1.0.56.68"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/instagram/shared/InstagramConstants.kt"
+      },
+      "verification": {
+        "status": "TARGET_BASELINE",
+        "deviceTested": false,
+        "reaCompatibilityRisk": "LOW",
+        "note": "APK identity restored from the repository record before ed53db183. Current patches have not been re-verified on a device."
+      },
+      "historicalVersions": [
+        "458.0.0.58.163"
+      ],
+      "researchPath": "research/apps/instagram"
+    },
+    {
+      "id": 9,
+      "slug": "fblite",
+      "appName": "Facebook Lite",
+      "packageName": "com.facebook.lite",
+      "activeBaseline": {
+        "versionName": "543.0.0.6.108",
+        "versionCode": 517902009,
+        "minSdk": null,
+        "targetSdk": 36,
+        "baseApkSha256": "1a9a02e0250dec0c0ce02b4129fca427e238708e1ddf179a0eb5035d542d887c",
+        "splitCount": 0,
+        "totalDexCount": 1,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 50,
+        "declaredStableVersions": [
+          "543.0.0.6.108"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/fblite/shared/FbLiteConstants.kt"
+      },
+      "verification": {
+        "status": "TARGET_BASELINE",
+        "deviceTested": false,
+        "reaCompatibilityRisk": "LOW",
+        "note": "APK identity restored from the repository record before ed53db183. Current patches have not been re-verified on a device."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/fblite"
+    },
+    {
+      "id": 10,
+      "slug": "maps",
+      "appName": "Google Maps",
+      "packageName": "com.google.android.apps.maps",
+      "activeBaseline": {
+        "versionName": "26.50.01.1037654286",
+        "versionCode": 1068929364,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "f61d515e55a79324ee9aee19359683fc545fe905a6977bbace110405a4ddaf98",
+        "splitCount": 3,
+        "totalDexCount": 10,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 50,
+        "declaredStableVersions": [
+          "26.50.01.1037654286"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/maps/shared/MapsConstants.kt"
+      },
+      "verification": {
+        "status": "TARGET_BASELINE",
+        "deviceTested": false,
+        "reaCompatibilityRisk": "LOW",
+        "note": "APK identity restored from the repository record before ed53db183. Current patches have not been re-verified on a device."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/maps"
+    },
+    {
+      "id": 11,
+      "slug": "spotify",
+      "appName": "Spotify",
+      "packageName": "com.spotify.music",
+      "activeBaseline": {
+        "versionName": "9.2.8.2987",
+        "versionCode": 149442989,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "dd1f38d118910fce573d271f65e7c8d904fc7e5e6b0d914339a72587e21fd116",
+        "splitCount": 3,
+        "totalDexCount": 14,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 49,
+        "declaredStableVersions": [
+          "9.2.8.2987"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/spotify/shared/SpotifyConstants.kt"
+      },
+      "verification": {
+        "status": "TARGET_BASELINE",
+        "deviceTested": false,
+        "reaCompatibilityRisk": "LOW",
+        "note": "APK identity restored from the repository record before ed53db183. Current patches have not been re-verified on a device."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/spotify"
+    },
+    {
+      "id": 12,
+      "slug": "soundcloud",
+      "appName": "SoundCloud",
+      "packageName": "com.soundcloud.android",
+      "activeBaseline": {
+        "versionName": "2026.12.04-release",
+        "versionCode": 384070,
+        "minSdk": null,
+        "targetSdk": 37,
+        "baseApkSha256": "d9796092210f847b8c1a54dd45b4ad395d0d81168cffad485f7d05539419eb4c",
+        "splitCount": 1,
+        "totalDexCount": 8,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 11,
+        "declaredStableVersions": [
+          "2026.12.04-release"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/soundcloud/shared/SoundCloudConstants.kt"
+      },
+      "verification": {
+        "status": "TARGET_BASELINE",
+        "deviceTested": false,
+        "reaCompatibilityRisk": "LOW",
+        "note": "APK identity restored from the repository record before ed53db183. Current patches have not been re-verified on a device."
+      },
+      "historicalVersions": [],
+      "researchPath": "research/apps/soundcloud"
+    },
+    {
+      "slug": "gmail",
+      "name": "Gmail",
+      "packageName": "com.google.android.gm",
+      "activeBaseline": {
+        "versionName": "2026.11.09.1019722178.Release",
+        "versionCode": 66177385,
+        "minSdk": 32,
+        "targetSdk": 37,
+        "apkFileType": "APKM",
+        "baseApkSha256": "0e67a9fdae19e252e286aadff7cec7488cd07ad9c919fcd460d38f4e556d29cc",
+        "verified": true
+      },
+      "appName": "Gmail",
+      "patchRegistry": {
+        "patchCount": 20,
+        "declaredStableVersions": [
+          "2026.11.09.1019722178.Release"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/gmail/shared/GmailConstants.kt"
+      }
     }
   ]
 }

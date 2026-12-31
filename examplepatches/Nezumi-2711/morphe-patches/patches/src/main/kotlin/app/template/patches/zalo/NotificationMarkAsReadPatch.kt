@@ -46,6 +46,8 @@ val notificationMarkAsReadPatch = patch(
     description = "Adds Mark as read to chat, reaction and missed call notifications, and Mark all as read when several conversations have notifications.",
     default = true,
 ) {
+    category("Notifications")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

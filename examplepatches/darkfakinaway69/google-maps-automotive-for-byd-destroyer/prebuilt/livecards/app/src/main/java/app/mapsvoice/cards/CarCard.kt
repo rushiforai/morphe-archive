@@ -1,5 +1,6 @@
 package app.mapsvoice.cards
 
+import app.mapsvoice.words.Words.t
 import android.os.Bundle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -64,7 +65,7 @@ import androidx.compose.ui.unit.dp
 import java.util.Locale
 import kotlin.math.roundToInt
 
-// "Car info": battery, fuel, fuel use, distance, doors, windows and tyres, read only.
+// t("Car info"): battery, fuel, fuel use, distance, doors, windows and tyres, read only.
 // [values] comes from the extension's CarInfoCard: "status" (loading, ok, missing, old, off, not_allowed, unavailable,
 // error), "dark", "compact" (the small card), with ok "car": the reply of BYD Destroyer Services' get_car_info as it is
 // (its keys are in that app's CarApi; what the car doesn't report is left out), and only on a BYD Destroyer 05
@@ -116,8 +117,8 @@ private fun OneLayout(car: Bundle, own: Bundle?, dark: Boolean, icon: ImageBitma
         }
         val sides = Modifier.padding(horizontal = 14.dp)
         Row(sides.padding(top = TILES_TOP), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Level(Icons.Bolt, "Battery", car.int("battery"), null, car.int("range_electric"), Modifier.weight(1f))
-            Level(Icons.Fuel, "Fuel", car.int("fuel"), null, car.int("range_fuel"), Modifier.weight(1f))
+            FullLevel(Icons.Bolt, t("Battery"), car.int("battery"), car.int("range_electric"), Modifier.weight(1f))
+            FullLevel(Icons.Fuel, t("Fuel"), car.int("fuel"), car.int("range_fuel"), Modifier.weight(1f))
         }
         AnimatedContent(
             targetState = size,
@@ -154,8 +155,8 @@ private fun LowLayout(car: Bundle, own: Bundle?, dark: Boolean, size: String, pa
     val snug = tile && maxWidth < ECONOMY_WIDE * text   // the car needs the room more
     Column(Modifier.fillMaxSize()) {
         val sides = Modifier.padding(horizontal = 14.dp)
-        val battery: @Composable (Modifier) -> Unit = { LowLevel(Icons.Bolt, "Battery", car.int("battery"), car.int("range_electric"), it) }
-        val fuel: @Composable (Modifier) -> Unit = { LowLevel(Icons.Fuel, "Fuel", car.int("fuel"), car.int("range_fuel"), it) }
+        val battery: @Composable (Modifier) -> Unit = { LowLevel(Icons.Bolt, t("Battery"), car.int("battery"), car.int("range_electric"), it) }
+        val fuel: @Composable (Modifier) -> Unit = { LowLevel(Icons.Fuel, t("Fuel"), car.int("fuel"), car.int("range_fuel"), it) }
         Row(sides.padding(top = 12.dp).fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (size == "third") {
                 battery(Modifier.weight(1f).fillMaxHeight())
@@ -212,20 +213,20 @@ private fun SmallLine(label: String, value: String, unit: String) = Row(Modifier
 }
 
 @Composable
-private fun SmallEconomyTile(car: Bundle, modifier: Modifier) = SmallTile(Icons.Fuel, "Fuel use", modifier) {
+private fun SmallEconomyTile(car: Bundle, modifier: Modifier) = SmallTile(Icons.Fuel, t("Fuel use"), modifier) {
     val state = car.getString("fuel_use_state")
     val figures = listOfNotNull(
-        car.double("fuel_use_car_50")?.let { "Last 50 km" to it },
-        car.double("fuel_use_car")?.let { "Average" to it },
-    ).ifEmpty { listOfNotNull(car.double("fuel_use").takeIf { state == "ok" }?.let { "Measured" to it }) }
+        car.double("fuel_use_car_50")?.let { t("Last 50 km") to it },
+        car.double("fuel_use_car")?.let { t("Average") to it },
+    ).ifEmpty { listOfNotNull(car.double("fuel_use").takeIf { state == "ok" }?.let { t("Measured") to it }) }
     for ((label, litres) in figures) {
-        if (litres < NO_FUEL) SmallLine(label, "EV only", "") else SmallLine(label, one(100 / litres), " km/L")
+        if (litres < NO_FUEL) SmallLine(label, t("EV only"), "") else SmallLine(label, one(100 / litres), " " + t("km/L"))
     }
     if (figures.isEmpty()) Text(
         when (state) {
-            "too_early" -> "Too early to tell"
-            "refuel_missing" -> "Enter your last refuel in Services"
-            else -> "No readings yet"
+            "too_early" -> t("Too early to tell")
+            "refuel_missing" -> t("Enter your last refuel in Services")
+            else -> t("No readings yet")
         }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
 }
 
@@ -236,9 +237,9 @@ private fun SmallTyresTile(car: Bundle, modifier: Modifier) {
     val tyres = car.list("tyres")
     fun one(i: Int) = tyres?.getOrNull(i)?.takeIf { it >= 0 }
         ?.let { if (kpa) "$it" else String.format(Locale.US, "%.1f", it / KPA_PER_PSI) } ?: "–"
-    SmallTile(Icons.Tyre, if (kpa) "Tyres (kPa)" else "Tyres (psi)", modifier) {
-        SmallLine("Front", one(0) + "   " + one(1), "")
-        SmallLine("Rear", one(2) + "   " + one(3), "")
+    SmallTile(Icons.Tyre, if (kpa) t("Tyres (kPa)") else t("Tyres (psi)"), modifier) {
+        SmallLine(t("Front"), one(0) + "   " + one(1), "")
+        SmallLine(t("Rear"), one(2) + "   " + one(3), "")
     }
 }
 
@@ -247,23 +248,23 @@ private fun SmallTyresTile(car: Bundle, modifier: Modifier) {
 private fun EconomyTile(car: Bundle, modifier: Modifier) {
     val state = car.getString("fuel_use_state")
     val figures = listOfNotNull(
-        car.double("fuel_use_car_50")?.let { "Last 50 km" to it },
-        car.double("fuel_use_car")?.let { "Average" to it },
-    ).ifEmpty { listOfNotNull(car.double("fuel_use").takeIf { state == "ok" }?.let { "Measured" to it }) }
+        car.double("fuel_use_car_50")?.let { t("Last 50 km") to it },
+        car.double("fuel_use_car")?.let { t("Average") to it },
+    ).ifEmpty { listOfNotNull(car.double("fuel_use").takeIf { state == "ok" }?.let { t("Measured") to it }) }
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Fuel, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(4.dp))
-                Text("Fuel use", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text(t("Fuel use"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             for ((label, litres) in figures) FuelStat(label, litres, Modifier)
             if (figures.isEmpty()) Text(
                 when (state) {
-                    "too_early" -> "Too early to tell"
-                    "refuel_missing" -> "Enter your last refuel in BYD Destroyer Services"
-                    else -> "No readings yet"
+                    "too_early" -> t("Too early to tell")
+                    "refuel_missing" -> t("Enter your last refuel in BYD Destroyer Services")
+                    else -> t("No readings yet")
                 }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -278,11 +279,11 @@ private fun Bundle.hasFuelUse() = double("fuel_use_car") != null || double("fuel
 @Composable
 private fun FullCarContent(car: Bundle, own: Bundle?, dark: Boolean, modifier: Modifier) {
     if (!car.hasFuelUse()) {
-        Tyres(car, own, dark, modifier)
+        FullTyres(car, own, dark, modifier)
         return
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Tyres(car, own, dark, Modifier.fillMaxWidth().weight(1f))
+        FullTyres(car, own, dark, Modifier.fillMaxWidth().weight(1f))
         FuelUseTile(car)
     }
 }
@@ -295,9 +296,9 @@ private fun FuelUseTile(car: Bundle) {
     val measured = car.double("fuel_use").takeIf { car.getString("fuel_use_state") == "ok" }
     val state = car.getString("fuel_use_state")
     val note = when (state) {
-        "too_early" -> "Measuring real fuel use — too early to tell"
-        "refuel_missing" -> "Enter your last refuel in BYD Destroyer Services"
-        "no_data" -> "Measuring real fuel use — no readings yet"
+        "too_early" -> t("Measuring real fuel use — too early to tell")
+        "refuel_missing" -> t("Enter your last refuel in BYD Destroyer Services")
+        "no_data" -> t("Measuring real fuel use — no readings yet")
         else -> null
     }
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -305,19 +306,19 @@ private fun FuelUseTile(car: Bundle) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Fuel, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(6.dp))
-                Title("Fuel use", Modifier.weight(1f))
+                Title(t("Fuel use"), Modifier.weight(1f))
                 if (measured != null) {
-                    val label = if (measured < NO_FUEL) "Measured: EV" else "Measured: ${one(100 / measured)} km/L"
+                    val label = if (measured < NO_FUEL) t("Measured: EV") else t("Measured: {0} km/L", one(100 / measured))
                     Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
             }
             if (last50 != null || average != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (last50 != null) FuelStat("Last 50 km", last50, Modifier.weight(1f))
-                    if (average != null) FuelStat("Average", average, Modifier.weight(1f))
+                    if (last50 != null) FuelStat(t("Last 50 km"), last50, Modifier.weight(1f))
+                    if (average != null) FuelStat(t("Average"), average, Modifier.weight(1f))
                 }
             } else if (measured != null) {
-                FuelStat("Measured", measured, Modifier)
+                FuelStat(t("Measured"), measured, Modifier)
             }
             if (note != null) {
                 Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -331,11 +332,11 @@ private fun FuelStat(label: String, litresPer100: Double, modifier: Modifier) =
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         if (litresPer100 < NO_FUEL) {
-            Text("EV only", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+            Text(t("EV only"), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
         } else {
             Row {
                 Text(one(100 / litresPer100), Modifier.alignByBaseline(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
-                Text(" km/L", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(" " + t("km/L"), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
     }
@@ -357,17 +358,17 @@ private fun TyresHorizontal(car: Bundle, own: Bundle, dark: Boolean, modifier: M
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.fillMaxSize().background(destroyer05GroundHorizontal(dark)).padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                CornerTyre("Rear left", psi(2) + temp(2), Alignment.Start)
+                CornerTyre(t("Rear left"), psi(2) + temp(2), Alignment.Start)
                 Row(Modifier.weight(1f).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(20.dp)) { if (lights.rearFog()) FogSign(dark, Modifier.size(20.dp)) }
                     Box(Modifier.size(20.dp)) { if (lights.highBeam() || lights.lowBeam()) BeamSign(lights.highBeam(), dark, Modifier.size(20.dp)) }
                 }
-                CornerTyre("Front left", psi(0) + temp(0), Alignment.End)
+                CornerTyre(t("Front left"), psi(0) + temp(0), Alignment.End)
             }
             SidewaysCar(car, own, dark, Modifier.fillMaxWidth().weight(1f).padding(vertical = 2.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                CornerTyre("Rear right", psi(3) + temp(3), Alignment.Start)
-                CornerTyre("Front right", psi(1) + temp(1), Alignment.End)
+                CornerTyre(t("Rear right"), psi(3) + temp(3), Alignment.Start)
+                CornerTyre(t("Front right"), psi(1) + temp(1), Alignment.End)
             }
         }
     }
@@ -404,19 +405,71 @@ private fun TyresBeside(car: Bundle, own: Bundle, dark: Boolean, modifier: Modif
     Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(Modifier.fillMaxSize().background(destroyer05GroundHorizontal(dark)).padding(horizontal = 14.dp, vertical = 8.dp)) {
             Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.Start) {
-                EndTyre("Rear left", psi(2), temp(2), Alignment.Start)
+                EndTyre(t("Rear left"), psi(2), temp(2), Alignment.Start)
                 Box(Modifier.size(20.dp)) { if (lights.rearFog()) FogSign(dark, Modifier.size(20.dp)) }
-                EndTyre("Rear right", psi(3), temp(3), Alignment.Start)
+                EndTyre(t("Rear right"), psi(3), temp(3), Alignment.Start)
             }
             SidewaysCar(car, own, dark, Modifier.weight(1f).fillMaxHeight().padding(horizontal = 6.dp))
             Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
-                EndTyre("Front left", psi(0), temp(0), Alignment.End)
+                EndTyre(t("Front left"), psi(0), temp(0), Alignment.End)
                 Box(Modifier.size(20.dp)) { if (lights.highBeam() || lights.lowBeam()) BeamSign(lights.highBeam(), dark, Modifier.size(20.dp)) }
-                EndTyre("Front right", psi(1), temp(1), Alignment.End)
+                EndTyre(t("Front right"), psi(1), temp(1), Alignment.End)
             }
         }
     }
 }
+
+/** The battery or the fuel, as CarParts' Level: that file is Services' too, whose words are English, so its range line is made here. */
+@Composable
+private fun FullLevel(icon: ImageVector, name: String, percent: Int?, range: Int?, modifier: Modifier) =
+    Tile(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(22.dp), tint = levelColor(percent))
+            Spacer(Modifier.width(6.dp))
+            Title(name)
+        }
+        Largest(percent(percent), null)
+        Bar(percent, 12.dp, Modifier.padding(vertical = 6.dp))
+        Text(rangeText(range), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+
+/** CarParts' Tyres in the system's language, for the same reason. */
+@Composable
+private fun FullTyres(car: Bundle, own: Bundle?, dark: Boolean, modifier: Modifier = Modifier) {
+    val tyres = car.list("tyres") ?: return
+    // The car reports kPa (Destroyer 05, 2026-12-16: 230-242). In the unit chosen in BYD Destroyer Services (API 8, owner
+    // 2026-12-18): psi with two decimals, so a change of 1 kPa (about 0.15 psi) still shows, or kPa.
+    val kpa = car.getString("pressure_unit") == "kpa"
+    val label = if (kpa) "kPa" else "psi"
+    fun psi(i: Int) = tyres.getOrNull(i)?.takeIf { it >= 0 }?.let { if (kpa) "$it" else String.format(Locale.US, "%.2f", it / KPA_PER_PSI) }
+    // °C, only there when the car reports it (BYD Destroyer Services API 6). Below zero is a real value, so not list().
+    val temps = car.getIntArray("tyre_temps")
+    fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
+    Tile(modifier, ground = if (own == null) null else destroyer05Ground(dark)) {
+        // Always as tall as the signs, so that the car doesn't move when one comes on (owner, 2026-12-20).
+        Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Title(t("Vehicle status"), Modifier.weight(1f))
+            val lights = car.list("lights")
+            if (own != null && lights.rearFog()) FogSign(dark, Modifier.size(24.dp))
+            // With the high beam on the low one usually is too: one sign, the one that matters.
+            if (own != null && (lights.highBeam() || lights.lowBeam())) BeamSign(lights.highBeam(), dark, Modifier.size(24.dp))
+        }
+        val left = @Composable { m: Modifier -> TyrePair(t("Front left"), psi(0), temp(0), t("Rear left"), psi(2), temp(2), label, Alignment.Start, m) }
+        val right = @Composable { m: Modifier -> TyrePair(t("Front right"), psi(1), temp(1), t("Rear right"), psi(3), temp(3), label, Alignment.End, m) }
+        if (own == null) Row(Modifier.fillMaxWidth().height(if (temps == null) 120.dp else 190.dp)) {
+            left(Modifier.weight(1f))
+            right(Modifier.weight(1f))
+        } else AroundCar(
+            Modifier.fillMaxWidth().weight(1f).heightIn(min = if (temps == null) 170.dp else 200.dp),   // low, so that another section fits below (owner)
+            left = { left(Modifier) }, right = { right(Modifier) },
+        ) {
+            Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), car.list("doors"), Modifier.fillMaxSize(), wheelColor = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+private fun rangeText(km: Int?) = km?.let { t("{0} km range", it) } ?: t("Range not reported")
 
 /** The battery or the fuel in fewer lines, for portrait's low cards: the percent beside the name. */
 @Composable
@@ -433,7 +486,7 @@ private fun LowLevel(icon: ImageVector, name: String, percent: Int?, range: Int?
                 Text(percent(percent), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
             }
             Bar(percent, 10.dp, Modifier.fillMaxWidth().padding(vertical = 4.dp))
-            Text(range?.let { "$it km range" } ?: "Range not reported", style = MaterialTheme.typography.bodyMedium,
+            Text(rangeText(range), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         }
@@ -447,26 +500,26 @@ private fun LowLevel(icon: ImageVector, name: String, percent: Int?, range: Int?
 private fun RowFuelUse(car: Bundle) = BoxWithConstraints {
     val short = maxWidth < 290.dp
     val figures = listOfNotNull(
-        car.double("fuel_use_car_50")?.let { (if (short) "50 km" else "Last 50 km") to it },
-        car.double("fuel_use_car")?.let { (if (short) "Avg" else "Average") to it },
-    ).ifEmpty { listOfNotNull(car.double("fuel_use").takeIf { car.getString("fuel_use_state") == "ok" }?.let { "Measured" to it }) }
+        car.double("fuel_use_car_50")?.let { (if (short) t("50 km") else t("Last 50 km")) to it },
+        car.double("fuel_use_car")?.let { (if (short) t("Avg") else t("Average")) to it },
+    ).ifEmpty { listOfNotNull(car.double("fuel_use").takeIf { car.getString("fuel_use_state") == "ok" }?.let { t("Measured") to it }) }
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Fuel, "Fuel use", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        Icon(Icons.Fuel, t("Fuel use"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(6.dp))
         if (figures.isEmpty()) Text(
             when (car.getString("fuel_use_state")) {
-                "too_early" -> "Fuel use: too early to tell"
-                "refuel_missing" -> "Fuel use: enter your last refuel"
-                else -> "Fuel use: no readings yet"
+                "too_early" -> t("Fuel use: too early to tell")
+                "refuel_missing" -> t("Fuel use: enter your last refuel")
+                else -> t("Fuel use: no readings yet")
             }, style = MaterialTheme.typography.bodySmall, color = quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
         else Row {
             figures.forEachIndexed { i, (label, litres) ->
                 Text((if (i > 0) "   " else "") + label + " ", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = quiet, maxLines = 1)
-                Text(if (litres < NO_FUEL) "EV only" else one(100 / litres), Modifier.alignByBaseline(),
+                Text(if (litres < NO_FUEL) t("EV only") else one(100 / litres), Modifier.alignByBaseline(),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
             }
-            if (figures.any { it.second >= NO_FUEL }) Text(" km/L", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = quiet, maxLines = 1)
+            if (figures.any { it.second >= NO_FUEL }) Text(" " + t("km/L"), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = quiet, maxLines = 1)
         }
     }
 }
@@ -496,7 +549,7 @@ private fun TyreTiles(car: Bundle, modifier: Modifier) {
         ?.let { if (kpa) "$it kPa" else String.format(Locale.US, "%.1f psi", it / KPA_PER_PSI) } ?: "–"
     val temps = car.getIntArray("tyre_temps")
     fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { " · $it°" } ?: ""
-    val names = listOf("Front left", "Front right", "Rear left", "Rear right")
+    val names = listOf(t("Front left"), t("Front right"), t("Rear left"), t("Rear right"))
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (row in 0..1) Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (col in 0..1) {
@@ -539,10 +592,10 @@ private fun GearAndRangeRow(gear: String?, driveMode: String?, style: String?, r
             DriveModePill(driveMode, style.takeIf { maxWidth >= STYLE_FROM * text }, dark)
         }
         if (range != null) Row {
-            if (!tight) Text("Range ", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall,
+            if (!tight) Text(t("Range") + " ", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Text("$range", Modifier.alignByBaseline(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
-            Text(" km", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+            Text(" " + t("km"), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
@@ -561,8 +614,8 @@ private fun DriveModePill(mode: String?, style: String?, dark: Boolean) {
     val label = when (mode) {
         "ev", "force_ev" -> "EV"
         "hev" -> "HEV"
-        "fuel" -> "FUEL"
-        "keep" -> "SAVE"
+        "fuel" -> t("FUEL")
+        "keep" -> t("SAVE")
         else -> return
     }
     val isEv = mode == "ev" || mode == "force_ev"
@@ -583,7 +636,7 @@ private fun DriveModePill(mode: String?, style: String?, dark: Boolean) {
     ) {
         if (isEv) Icon(Icons.Bolt, null, Modifier.size(13.dp), tint = fg)
         Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = fg, maxLines = 1)
-        val styled = when (style) { "eco" -> "Eco"; "normal" -> "Normal"; "sport" -> "Sport"; "snow" -> "Snow"; "mud" -> "Mud"; "sand" -> "Sand"; else -> null }
+        val styled = when (style) { "eco" -> t("Eco"); "normal" -> t("Normal"); "sport" -> t("Sport"); "snow" -> t("Snow"); "mud" -> t("Mud"); "sand" -> t("Sand"); else -> null }
         if (styled != null) Text("· $styled", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium), color = fg, maxLines = 1)
     }
 }
@@ -601,9 +654,9 @@ private fun Bundle.appIcon(): ImageBitmap? = (get("app_icon") as? Bitmap)?.asIma
 private fun Header(icon: ImageBitmap?) {
     Row(Modifier.fillMaxWidth().padding(start = 24.dp, top = 24.dp, end = 24.dp), verticalAlignment = Alignment.Top) {
         val at = Modifier.size(32.dp)
-        if (icon != null) Image(icon, "Car info", at.clip(RoundedCornerShape(8.dp)))
+        if (icon != null) Image(icon, t("Car info"), at.clip(RoundedCornerShape(8.dp)))
         else Box(at.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Car, "Car info", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            Icon(Icons.Car, t("Car info"), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
         }
     }
 }
@@ -614,13 +667,13 @@ private fun Header(icon: ImageBitmap?) {
 @Composable
 private fun Message(status: String, third: Boolean, icon: ImageBitmap?, action: (String) -> Unit) {
     val (text, button, act) = when (status) {
-        "loading" -> Triple("Reading the car", null, "")
-        "missing" -> Triple("Install BYD Destroyer Services to see your car's information", null, "")
-        "old" -> Triple("Update BYD Destroyer Services to see your car's information", "Open", "open")
-        "off" -> Triple("App access is switched off in BYD Destroyer Services", "Open", "open")
-        "not_allowed" -> Triple("Allow Maps in BYD Destroyer Services once", "Allow", "allow")
-        "unavailable" -> Triple("The car doesn't report its information right now", null, "")
-        else -> Triple("Could not read the car's information", "Open", "open")
+        "loading" -> Triple(t("Reading the car"), null, "")
+        "missing" -> Triple(t("Install BYD Destroyer Services to see your car's information"), null, "")
+        "old" -> Triple(t("Update BYD Destroyer Services to see your car's information"), t("Open"), "open")
+        "off" -> Triple(t("App access is switched off in BYD Destroyer Services"), t("Open"), "open")
+        "not_allowed" -> Triple(t("Allow Maps in BYD Destroyer Services once"), t("Allow"), "allow")
+        "unavailable" -> Triple(t("The car doesn't report its information right now"), null, "")
+        else -> Triple(t("Could not read the car's information"), t("Open"), "open")
     }
     Column(Modifier.fillMaxSize().padding(bottom = 10.dp)) {
         if (!third) Header(icon)

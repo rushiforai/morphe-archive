@@ -49,14 +49,14 @@ public final class ReportActivity extends Activity {
         setTheme(colors.night ? android.R.style.Theme_DeviceDefault : android.R.style.Theme_DeviceDefault_Light);
         super.onCreate(savedInstanceState);
         getWindow().setBackgroundDrawable(new ColorDrawable(colors.surface));
-        boolean thai = UiDensityPatch.isThai(this);
+        AppLanguage.Language language = UiDensityPatch.language(this);
         String name = ReportPatch.reportName(this);
-        setTitle(thai || name == null ? ReportPatch.getSettingsTitle(this) : name);
+        setTitle(language != AppLanguage.Language.ENGLISH || name == null ? ReportPatch.getSettingsTitle(this) : name);
         ActionBar bar = getActionBar();
         if (bar != null) {
             bar.setDisplayHomeAsUpEnabled(true);
             // The versions an issue asks for, always in view.
-            bar.setSubtitle(ReportPatch.versions(this, thai));
+            bar.setSubtitle(ReportPatch.versions(this, language));
         }
         ReportUploader.start(getApplicationContext());
         refresh = ReportPatch.attachScreen(this);

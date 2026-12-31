@@ -10,7 +10,7 @@ private const val RESILIENCE_CLASS = "Lapp/template/extension/QuickIptvPlaybackR
 @Suppress("unused")
 val quickIptvPlaybackResiliencePatch = patch(
     name = "Improve Live Stream Stability & Auto-Reconnect",
-    description = "Prevents live streams from permanently stopping when download speed drops to 0 B/s by tuning HTTP read timeouts, monitoring buffering stalls, and automatically reconnecting with exponential backoff on 0 B/s stalls, unexpected stream endings, and recoverable network errors.",
+    description = "Improves live stream stability with tuned HTTP timeouts, a localhost MPEG-TS stitching proxy, and per-stream #EXTVLCOPT headers. Auto-reconnects with backoff (or on manual Play) across 0 B/s stalls, unexpected endings, and errors.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_QUICK_IPTV)

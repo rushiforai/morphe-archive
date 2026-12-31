@@ -414,6 +414,75 @@ public class GboardFrostedGlassNavigationTest {
         }
     }
 
+    @Test public void oemSiblingBottomBarUsesBackgroundBlurAndRestoresCleanly() throws Exception {
+        try (Fixture f = new Fixture()) {
+            Activity activity = f.controller.get();
+            android.widget.LinearLayout imeRoot = new android.widget.LinearLayout(activity);
+            imeRoot.setOrientation(android.widget.LinearLayout.VERTICAL);
+
+            FrameLayout inputArea = new FrameLayout(activity);
+            inputArea.setId(android.R.id.inputArea);
+            ((android.view.ViewGroup) f.input.getParent()).removeView(f.input);
+            f.input.setPadding(0, 0, 0, 0);
+            inputArea.addView(f.input, new FrameLayout.LayoutParams(1000, 900));
+
+            FrameLayout miuiBottomBar = new FrameLayout(activity);
+            android.graphics.drawable.ColorDrawable originalBarBg =
+                    new android.graphics.drawable.ColorDrawable(Color.DKGRAY);
+            miuiBottomBar.setBackground(originalBarBg);
+
+            FrameLayout innerContainer = new FrameLayout(activity);
+            android.graphics.drawable.ColorDrawable innerBg =
+                    new android.graphics.drawable.ColorDrawable(Color.BLACK);
+            innerContainer.setBackground(innerBg);
+            View globeButton = new View(activity);
+            globeButton.setClickable(true);
+            android.graphics.drawable.ColorDrawable globeBg =
+                    new android.graphics.drawable.ColorDrawable(Color.WHITE);
+            globeButton.setBackground(globeBg);
+            innerContainer.addView(globeButton);
+            miuiBottomBar.addView(innerContainer);
+
+            imeRoot.addView(inputArea);
+            imeRoot.addView(miuiBottomBar);
+            activity.setContentView(imeRoot);
+
+            imeRoot.layout(0, 0, 1000, 1000);
+            inputArea.layout(0, 0, 1000, 900);
+            f.input.layout(0, 0, 1000, 900);
+            f.root.layout(0, 300, 1000, 900);
+            miuiBottomBar.layout(0, 900, 1000, 1000);
+            innerContainer.layout(0, 0, 1000, 100);
+            globeButton.layout(24, 16, 88, 84);
+
+            f.apply();
+            android.graphics.drawable.LayerDrawable surface = f.navigationSurface();
+            assertSame("OEM bottom bar must receive glass surface as background, not overlay",
+                    surface, miuiBottomBar.getBackground());
+            assertEquals(new android.graphics.Rect(0, 0, 1000, 100), surface.getBounds());
+            assertNull("Full-size opaque inner container background must be suppressed",
+                    innerContainer.getBackground());
+            assertSame("Small interactive bar icons must stay untouched",
+                    globeBg, globeButton.getBackground());
+            assertEquals(0f, f.effectiveShape().bottomLeft, 0f);
+            assertEquals(0f, f.effectiveShape().bottomRight, 0f);
+
+            // Simulate OEM controller resetting the bar background on input/theme refresh.
+            android.graphics.drawable.ColorDrawable refreshedBg =
+                    new android.graphics.drawable.ColorDrawable(Color.BLACK);
+            miuiBottomBar.setBackground(refreshedBg);
+            f.apply();
+            assertSame("Glass background must be reasserted after OEM refresh",
+                    surface, miuiBottomBar.getBackground());
+
+            f.disable();
+            assertSame("Disabling must restore the bar's background",
+                    refreshedBg, miuiBottomBar.getBackground());
+            assertSame("Disabling must restore suppressed inner container background",
+                    innerBg, innerContainer.getBackground());
+        }
+    }
+
     private static Object invoke(String name, Class<?>[] types, Object... args) throws Exception {
         Method method = GboardFrostedGlassRuntime.class.getDeclaredMethod(name, types);
         method.setAccessible(true);

@@ -56,7 +56,8 @@ val holidayLookPatch = bytecodePatch(
     description = "Shows Telegram's Santa hat and New Year snow all year, not just around New Year. Starts off. Turn it" +
         " on in HushTelegram settings > Look and feel. The same page has Emoji next to the chat list title, which puts" +
         " an emoji or a few letters of your choice after Telegram's name, on this phone only. Plus Messenger writes" +
-        " its own title there, so it gets the hat, the snow and the banner.",
+        " its own title there, so it gets the hat, the snow and the banner. Centered titles, also off to start, puts" +
+        " each screen's title in the middle of the top bar when it fits there.",
     default = true,
 ) {
     category("Theme")
@@ -68,6 +69,7 @@ val holidayLookPatch = bytecodePatch(
         requireStatusMethod("titleEmoji")
         requireStatusMethod("chatListTitle")
         requireStatusMethod("chatListBanner")
+        requireStatusMethod("centeredTitles")
         val sites = resolveHolidayLookSites()
         // Telegram draws the hat over a text title by itself, so a build that has one there needs no bridge.
         val logo = if (chatListTitleIsText(sites)) null else resolveHolidayLogoSites(sites)
@@ -78,6 +80,13 @@ val holidayLookPatch = bytecodePatch(
             patchLog.warning("$PATCH: ${unfit.message}. The patch goes on without the chat list banner.")
             null
         }
+        // Centered titles stand alone the same way.
+        val centered = try {
+            resolveCenteredTitle(sites).also { it.rehearse(this) }
+        } catch (unfit: PatchException) {
+            patchLog.warning("$PATCH: ${unfit.message}. The patch goes on without Centered titles.")
+            null
+        }
         // Assemble and check every insertion on copies before changing any host or build fact.
         sites.apply(MutableMethod(ImmutableMethod.of(sites.check)))
         logo?.prepare()
@@ -86,6 +95,10 @@ val holidayLookPatch = bytecodePatch(
         if (banner != null) {
             banner.apply(this)
             enableCapability("chatListBanner")
+        }
+        if (centered != null) {
+            centered.apply(this)
+            enableCapability("centeredTitles")
         }
         // The title emoji and the person's own title go in with the logo's span registration, inside
         // the same pinned window: TitleEmoji.decorate gets the stock title builder before the action bar.

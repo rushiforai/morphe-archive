@@ -8,11 +8,14 @@ import android.content.Context;
 import android.preference.PreferenceScreen;
 
 import app.morphe.extension.shared.settings.BaseSettings;
+import app.morphe.extension.pinedrama.privacy.AccountCleanupSources.Kind;
 import app.morphe.extension.pinedrama.privacy.BenchmarkRuns;
 import app.morphe.extension.pinedrama.settings.Settings;
 import app.morphe.extension.pinedrama.settings.SettingsStatus;
 import app.morphe.extension.pinedrama.settings.L10n;
+import app.morphe.extension.pinedrama.settings.preference.AccountCleanupPreference;
 import app.morphe.extension.pinedrama.settings.preference.ChoicePreference;
+import app.morphe.extension.pinedrama.settings.preference.CleanupRangePreference;
 import app.morphe.extension.pinedrama.settings.preference.DeviceIdentityPreference;
 import app.morphe.extension.pinedrama.settings.preference.GhostModePreference;
 import app.morphe.extension.pinedrama.settings.preference.HookStatusPreference;
@@ -34,7 +37,8 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
 
     /** Whether this page has anything on it. The row into it asks the same question. */
     public static boolean isAvailable() {
-        return SettingsStatus.appLockEnabled || hasTracking() || hasDeviceAccess() || hasLinks();
+        return SettingsStatus.appLockEnabled || hasTracking() || hasDeviceAccess() || hasLinks()
+                || SettingsStatus.accountCleanupEnabled;
     }
 
     private static boolean hasTracking() {
@@ -281,6 +285,15 @@ public final class PrivacyPreferenceCategory extends ConditionalPreferenceCatego
                     Settings.BLOCK_WEBVIEW_JS_INTERFACES
             ));
         }
-
+        if (SettingsStatus.accountCleanupEnabled) {
+            // Actions, not switches: each tap counts down with Cancel, then runs.
+            addPreference(new SectionHeadingPreference(context, "Clean up your account"));
+            // Which items the whole-list removals take, by date.
+            addPreference(new CleanupRangePreference(context));
+            addPreference(new AccountCleanupPreference(context, Kind.REPOSTS));
+            addPreference(new AccountCleanupPreference(context, Kind.FAVORITES));
+            // The Activity page's notifications, deleted one at a time.
+            addPreference(new AccountCleanupPreference(context, Kind.NOTIFICATIONS));
+        }
     }
 }

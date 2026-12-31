@@ -12,9 +12,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.Test;
 
@@ -425,9 +427,10 @@ public class AddonClientTest {
             }
             return json(200, rows);
         });
+        Set<Thread> before = lanes();
         AddonClient.Opened got = client().race(song(), list("slow", "quick"), null);
         assertEquals("Mock quick", got.addon.name);
-        Thread.sleep(700);   // the loser's search lands after the win
+        lanesEnd(before);
         assertEquals(1, hitsOf("slow", "search").size());
         assertEquals(0, hitsOf("slow", "stream").size());
     }
@@ -445,9 +448,10 @@ public class AddonClientTest {
             }
             return json(200, "{\"url\":\"" + fileUrl("slow", id) + "\",\"format\":\"flac\",\"codec\":\"flac\"}");
         });
+        Set<Thread> before = lanes();
         AddonClient.Opened got = client().race(song(), list("slow", "quick"), null);
         assertEquals("Mock quick", got.addon.name);
-        Thread.sleep(700);
+        lanesEnd(before);
         assertEquals(1, hitsOf("slow", "stream").size());
         assertEquals(0, hitsOf("slow", "file").size());
     }
@@ -467,9 +471,10 @@ public class AddonClientTest {
             sleep(500);
             return null;
         };
+        Set<Thread> before = lanes();
         AddonClient.Opened got = client().race(song(), list("slow", "quick"), opt);
         assertEquals("Mock quick", got.addon.name);
-        sleep(300);
+        lanesEnd(before);
         assertEquals(0, hitsOf("slow", "stream").size());
     }
 
@@ -488,10 +493,27 @@ public class AddonClientTest {
             sleep(500);
             return null;
         };
+        Set<Thread> before = lanes();
         AddonClient.Opened got = client().race(song(), list("slow", "quick"), opt);
         assertEquals("Mock quick", got.addon.name);
-        sleep(300);
+        lanesEnd(before);
         assertEquals(0, hitsOf("slow", "file").size());
+    }
+
+    /** The race's lane threads alive now (daemons that may outlive race()). */
+    private static Set<Thread> lanes() {
+        Set<Thread> out = new HashSet<>();
+        for (Thread t : Thread.getAllStackTraces().keySet()) if (t.getName().startsWith("addon-lane-")) out.add(t);
+        return out;
+    }
+
+    /** Waits for the lanes started since [before] to end: whatever a loser still sends, it has sent by then. */
+    private static void lanesEnd(Set<Thread> before) throws InterruptedException {
+        for (Thread t : lanes()) {
+            if (before.contains(t)) continue;
+            t.join(5000);
+            assertFalse(t.getName() + " still runs", t.isAlive());
+        }
     }
 
     private static void sleep(long ms) {

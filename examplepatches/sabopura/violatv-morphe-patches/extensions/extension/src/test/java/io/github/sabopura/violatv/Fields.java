@@ -91,7 +91,6 @@ public final class Fields {
     public static void proxyUnchecked() {
         Class<?> proxy = type("io.github.sabopura.violatv.ads.PlaylistProxy");
         ((java.util.Map<?, ?>) read(proxy, "DOWN_AT")).clear();
-        ((java.util.Map<?, ?>) read(proxy, "UP_AT")).clear();
         ((java.util.Map<?, ?>) read(proxy, "FAILS")).clear();
         ((java.util.Map<?, ?>) read(proxy, "ORIGINS")).clear();
         ((java.util.Map<?, ?>) read(proxy, "HEALTH")).clear();

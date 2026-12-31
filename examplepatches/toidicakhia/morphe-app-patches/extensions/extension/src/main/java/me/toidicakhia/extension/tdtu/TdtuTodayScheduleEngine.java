@@ -128,7 +128,7 @@ public final class TdtuTodayScheduleEngine {
         int year = Integer.parseInt(normalized.substring(0, 4));
         int month = Integer.parseInt(normalized.substring(5, 7));
         int day = Integer.parseInt(normalized.substring(8, 10));
-        Calendar cal = Calendar.getInstance(UTC_TZ);
+        Calendar cal = Calendar.getInstance(UTC_TZ, Locale.US);
         cal.clear();
         cal.set(year, month - 1, day);
         int dow = cal.get(Calendar.DAY_OF_WEEK);
@@ -140,7 +140,7 @@ public final class TdtuTodayScheduleEngine {
      * Returns today's date in {@code YYYY-MM-DD} using Vietnam local time ({@code Asia/Ho_Chi_Minh}).
      */
     public static String todayIsoDateVietnam() {
-        Calendar cal = Calendar.getInstance(VIETNAM_TZ);
+        Calendar cal = Calendar.getInstance(VIETNAM_TZ, Locale.US);
         return String.format(
                 Locale.US,
                 "%04d-%02d-%02d",

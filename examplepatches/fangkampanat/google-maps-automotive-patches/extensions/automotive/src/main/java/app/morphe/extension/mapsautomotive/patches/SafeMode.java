@@ -58,10 +58,11 @@ public final class SafeMode {
             TUNNEL_RHYTHM = "tunnel_rhythm", PIPELINE_PRIORITY = "pipeline_priority", LOCATION_KEEPER = "location_keeper",
             MAPS_ACCOUNT = "maps_account", TRAFFIC_DELAY = "traffic_delay", DC_CHARGING = "dc_charging", ARRIVAL_BAND = "arrival_band",
             ZOOM_BUTTONS = "zoom_buttons", STUCK_POSITION = "stuck_position", EVEN_MOTION = "even_motion",
-            CHARGING_DETAILS = "charging_details", VEHICLE_ICON = "vehicle_icon", HUD_CLUSTER = "hud_cluster";
+            CHARGING_DETAILS = "charging_details", VEHICLE_ICON = "vehicle_icon", HUD_CLUSTER = "hud_cluster",
+            MUSIC_CARD = "music_card";
     /** Every switchable feature, in the report screen's order. */
     static final String[] FEATURES = {UI_DENSITY, LANGUAGE, DRIVER_SIDE, COLOR_SCHEME, CLUSTER_SATELLITE, BUILDINGS_3D, SPEED_LIMITS, HOME_WORK,
-            SEARCH_CARD_COLLAPSED, ZOOM_BUTTONS, VEHICLE_ICON, TRAFFIC_DELAY, EVEN_MOTION, FLOATING_MAPS, HUD_CLUSTER, BYD_BATTERY, DC_CHARGING, ARRIVAL_BAND, BATTERY_ICON, CHARGING_DETAILS, SEND_TO_CAR, MAPS_ACCOUNT, LOCATION_LOCKOUT_DELAY, GPS_INTERVAL, MOTION_SENSORS, WHEEL_SPEED,
+            SEARCH_CARD_COLLAPSED, ZOOM_BUTTONS, VEHICLE_ICON, TRAFFIC_DELAY, EVEN_MOTION, FLOATING_MAPS, MUSIC_CARD, HUD_CLUSTER, BYD_BATTERY, DC_CHARGING, ARRIVAL_BAND, BATTERY_ICON, CHARGING_DETAILS, SEND_TO_CAR, MAPS_ACCOUNT, LOCATION_LOCKOUT_DELAY, GPS_INTERVAL, MOTION_SENSORS, WHEEL_SPEED,
             SMOOTH_ARROW, STUCK_POSITION, TUNNEL_ARROW, TUNNEL_RHYTHM, PIPELINE_PRIORITY, LOCATION_KEEPER, BYD_NAVIGATION_VOLUME, NAVIGATION_SPEECH,
             TTS_WARMUP, WINDOW_REFRESH, SETTINGS_ROWS};
     /** In the core patch; the others are in the APK only when their own patch was included. */
@@ -205,6 +206,7 @@ public final class SafeMode {
         if (included(TRAFFIC_DELAY)) names.add("Traffic delay and trip bar");
         if (included(EVEN_MOTION)) names.add("Even map motion");
         if (included(FLOATING_MAPS)) names.add("Floating Maps window");
+        if (included(MUSIC_CARD)) names.add("Music card");
         if (included(HUD_CLUSTER)) names.add("HUD and instrument cluster");
         if (included(BYD_BATTERY)) names.add("BYD battery (EV)");
         if (included(BATTERY_ICON)) names.add("Battery icon");

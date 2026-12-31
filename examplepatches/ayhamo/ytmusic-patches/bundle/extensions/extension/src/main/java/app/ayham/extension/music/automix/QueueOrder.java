@@ -285,7 +285,11 @@ public final class QueueOrder {
         List<BestMix.Song> songs = new ArrayList<>();
         for (String id : drawn) songs.add(song(id, summaries, analyses));
         BestMix.Song prev = song(before, summaries, analyses);
-        BestMix.Block b = BestMix.pickBlock(songs, prev, BestMix.MAX_SONGS);
+        // rule 4: the pairs with a saved mix as the block is drawn, by the queue's own ids: its bridge doesn't tell a video's song version
+        java.util.Set<String> mixes = new java.util.HashSet<>();
+        for (Map.Entry<String, MixOverride> e : Automix.savedOverrides().entrySet()) if (BestMix.isMix(e.getValue())) mixes.add(e.getKey());
+        BestMix.SavedPair saved = (from, to) -> mixes.contains(from + ">" + to);
+        BestMix.Block b = BestMix.pickBlock(songs, prev, BestMix.MAX_SONGS, saved);
         List<String> ids = new ArrayList<>();
         List<BestMix.Song> picked = new ArrayList<>();
         for (int i : b.take) {
@@ -295,13 +299,13 @@ public final class QueueOrder {
         r.taken(ids);
         Planner.Settings s = BestMix.planSettings();
         BestMix.PlanPair plan = (from, to) -> BestMix.planCost(s, from, to, analyses.get(from), analyses.get(to));
-        BestMix.Result res = BestMix.sortQueue(picked, prev, plan);
+        BestMix.Result res = BestMix.sortQueue(picked, prev, plan, saved);
         said[0] = res;
         List<String> order = new ArrayList<>();
         if (res.refused != null) order.addAll(ids);
         else for (int i : res.order) order.add(ids.get(i));
         Log.i(TAG, "Best Mix: block of " + order.size() + " after " + before + " (" + drawn.size() + " drawn, " + countIn(ids, summaries)
-                + " with a summary) | " + (res.refused != null ? "not sorted: " + res.refused : res.planned + " pairs planned, " + res.beatMatched + " on the beat")
+                + " with a summary) | " + (res.refused != null ? "not sorted: " + res.refused : res.saved + " with a saved mix, " + res.planned + " pairs planned, " + res.beatMatched + " on the beat")
                 + " | pool left " + r.pool.size());
         return order;
     }

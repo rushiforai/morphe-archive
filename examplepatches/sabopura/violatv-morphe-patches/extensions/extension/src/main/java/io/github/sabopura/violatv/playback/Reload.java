@@ -54,7 +54,10 @@ public final class Reload {
         try {
             Object player = OnScreen.presenter();
             View shown = OnScreen.view();
-            if (!on() || player == null || shown == null || event == null || !within(shown, event.getRawX(), event.getRawY())) return false;
+            if (player == null || shown == null || event == null) return false;
+            boolean menu = PlayerHold.owns(shown);
+            if ((!menu && !on()) || !within(shown, event.getRawX(), event.getRawY())) return false;
+            if (menu) return true;
             if (!live(player)) return false;
             reload(player, shown);
             return true;

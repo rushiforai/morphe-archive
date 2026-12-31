@@ -4,7 +4,7 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
-internal const val ANIME_WITCHER_VERSION = "1.5.0"
+internal const val ANIME_WITCHER_VERSION = "1.5.2"
 
 val COMPATIBILITY_ANIME_WITCHER = Compatibility(
     name = "Anime Witcher",

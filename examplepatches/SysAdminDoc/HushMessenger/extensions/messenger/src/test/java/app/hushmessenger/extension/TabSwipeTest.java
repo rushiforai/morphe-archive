@@ -4,7 +4,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import org.junit.After;
 import org.junit.Before;
@@ -22,12 +21,15 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 36})
 public class TabSwipeTest {
-    /** Messenger's tab enum, by the constant names 587 uses. */
-    enum Tab { INBOX, PEOPLE, JEWEL, MORE }
+    /** Messenger's tab enum, by the constant names 587 uses, and Search, which only some accounts' bars have. */
+    enum Tab { INBOX, PEOPLE, JEWEL, MORE, SEARCH }
+
+    /** The bar most accounts get, without Search. */
+    static final List<Tab> PLAIN_BAR = List.of(Tab.INBOX, Tab.PEOPLE, Tab.JEWEL, Tab.MORE);
 
     /** What the home fragment reads the tabs out of. */
     public static final class Bar {
-        List<Tab> tabs = new ArrayList<>(Arrays.asList(Tab.values()));
+        List<Tab> tabs = new ArrayList<>(PLAIN_BAR);
         static List<Tab> shared = new ArrayList<>();
         Object notAList = new Object();
     }
@@ -60,7 +62,7 @@ public class TabSwipeTest {
         Home home = new Home();
         TabSwipe.Route route = TabSwipe.Route.of(ROUTE, Home.class);
         assertSame(Tab.INBOX, route.current(home));
-        assertEquals(List.of(Tab.values()), route.tabs(home));
+        assertEquals(PLAIN_BAR, route.tabs(home));
         route.select(home, Tab.JEWEL);
         assertSame(Tab.JEWEL, home.picked);
         assertSame("The switch is what moved the tab, not the test", Tab.JEWEL, route.current(home));
@@ -169,6 +171,25 @@ public class TabSwipeTest {
         swipe(frame(home), -300);
         assertSame(Tab.JEWEL, home.picked);
         assertTrue(Settings.lastActive("tab_people") > 0);
+    }
+
+    // #435: Search's button opens the search screen and its tab never opens, so a swipe steps over it.
+    @Test public void aSwipeStepsOverSearchToTheTabPastIt() {
+        on();
+        Home home = new Home();
+        home.bar.tabs = new ArrayList<>(List.of(Tab.INBOX, Tab.JEWEL, Tab.SEARCH, Tab.MORE));
+        home.open = Tab.JEWEL;
+        TabSwipe.SwipeFrame frame = frame(home);
+        swipe(frame, -300);
+        assertSame(Tab.MORE, home.picked);
+        swipe(frame, 300);
+        assertSame("And back the same way", Tab.JEWEL, home.picked);
+
+        home.bar.tabs = new ArrayList<>(List.of(Tab.INBOX, Tab.MORE, Tab.SEARCH));
+        home.open = Tab.MORE;
+        home.picked = null;
+        swipe(frame, -300);
+        assertNull("Search at the end leaves nothing to swipe to", home.picked);
     }
 
     @Test public void aShortOrUpAndDownDragKeepsTheTab() {

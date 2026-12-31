@@ -1,5 +1,8 @@
 package o3;
 public final class i1 {
+    public m1[] a;
+    public m1[] b;
+    public n1[] c;
     public l1[] d;
     public k1[] e;
     public int f;

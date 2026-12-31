@@ -460,7 +460,7 @@ TARGETS = {
     # `User.h` (isVip) and the stores the patch rewrites did not move.
     # `User.h` (isVip) is obfuscated; REQUIRED_PARAMS pins both exact argument lists.
     #   FirebaseAnalytics.logEvent(String, Bundle)V
-    #                            R8 renames the SDK method too (`a` in 3.34.2). The patch
+    #                            R8 renames the SDK method too (`a` in 3.34.3). The patch
     #                            matches class + shape, not the letter, so a MISS on the name
     #                            below only means the letter moved; the argument list still has
     #                            to resolve.
@@ -556,12 +556,12 @@ TARGETS = {
         ("Lchesscom/bots/v1/BotPersonality;", "getPremium"):
             ("Ljava/lang/Boolean;", True, "Unlock all bots", "bot premium flag"),
     },
-    # Notesnook 3.4.18 — a React Native app; the hooks sit in unobfuscated third-party
+    # Notesnook 3.4.19 — a React Native app; the hooks sit in unobfuscated third-party
     # module code, not in Notesnook's own Kotlin.
     #   RN networking (Unlock Pro):
     #     The patch anchors on any `onResponse(okhttp3.Call, okhttp3.Response)V` whose body
     #     calls `NetworkingModule$ResponseHandler.toResponseData([B)` (ends-with class
-    #     match). RN's Kotlin rewrite moved that callback: in the RN build 3.4.18 ships it
+    #     match). RN's Kotlin rewrite moved that callback: in the RN build 3.4.19 ships it
     #     lives in the anonymous class `NetworkingModule$sendRequestInternal$2` — the class
     #     below is the current target's fast pre-check only and moves with RN updates.
     #   react-native-mmkv-storage (Material You theme):

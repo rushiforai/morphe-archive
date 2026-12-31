@@ -13,6 +13,15 @@ public final class ZaxorPrefs {
     private ZaxorPrefs() { }
 
     private static final String NAME = "zaxor_settings";
+    public static final String INSTALL_APK_FROM_CHAT = "install_apk_from_chat";
+    public static final String OPEN_DOCUMENTS_IN_APP = "open_documents_in_app";
+    public static final String SEND_LONG_TEXT_AS_FILE = "send_long_text_as_file";
+    public static final String LONG_TEXT_THRESHOLD = "long_text_threshold";
+    public static final String DEFAULT_REACTION_EMOJI = "default_reaction_emoji";
+    public static final String DOUBLE_TAP_TO_REACT = "double_tap_to_react";
+    public static final String CHAT_HIGHLIGHT_ENABLED = "chat_highlight_enabled";
+    public static final String CHAT_HIGHLIGHT_IDS = "chat_highlight_ids";
+    public static final String FAKE_GROUP_ROLE_MODE = "fake_group_role_mode";
     public static final String HIDE_TYPING = "hide_text_typing";
     /** Hide outgoing voice recording ("Recording voice...") indicator; default off. */
     public static final String HIDE_VOICE_RECORDING = "hide_voice_recording";
@@ -624,6 +633,8 @@ public final class ZaxorPrefs {
     public static final String CALL_SHIELD_SHARE_QUIET_VIPS = "call_shield_share_quiet_vips";
     /** Custom map & coordinate location picker inside Zalo's chat location sheet; default on. */
     public static final String CUSTOM_LOCATION_PICKER = "custom_location_picker";
+    /** Custom system message pill styling, templates, and batching in group chats; default off. */
+    public static final String CUSTOM_SYSTEM_MESSAGE_PILL = "custom_system_message_pill";
     /** Separate Zalo message notifications into per-conversation groups; default on. */
     public static final String GROUP_NOTIFS_BY_CONVERSATION = "group_notifs_by_conversation";
     /** Show live typing status in Zalo's inbox list rows; default on. */

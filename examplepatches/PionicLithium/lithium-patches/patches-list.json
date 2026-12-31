@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "patches": [
     {
       "name": "Fix Météo-France ART profile filenames",
@@ -192,8 +192,35 @@
       "options": []
     },
     {
+      "name": "Show relative humidity",
+      "description": "Uses Open-Meteo’s Météo-France models for current and hourly humidity. Sends rounded forecast coordinates to Open-Meteo. For personal, non-commercial use.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "fr.meteo",
+          "name": "Météo-France",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Skip startup app-open ad",
-      "description": "Continues past the splash ad without waiting for a callback from the no-op ad service.",
+      "description": "Opens Home after the splash checks without waiting for ad loading or dismissal.",
       "default": true,
       "category": null,
       "compatiblePackages": [

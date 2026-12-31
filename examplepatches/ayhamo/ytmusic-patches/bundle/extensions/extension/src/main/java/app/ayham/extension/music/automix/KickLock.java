@@ -6,7 +6,9 @@ package app.ayham.extension.music.automix;
  * flam. Over the blend and 8 beats either side, each song's kick onsets (35-140 Hz level, 10 ms
  * smoothing, its rise over 10 ms, every 1 ms) are folded into 256 bins of the playing song's beat;
  * the next song's cue moves by the shift (under an eighth of a beat) that lines its profile up,
- * when the two match much better so than as planned (moves). Pure Java.
+ * when the two match much better so than as planned (moves). A plan whose measured beats say the next
+ * song is further off (Plan.beatShift) has that start tried too; where the kicks can't be compared at all,
+ * a steady gap between the measured beats is closed as it is (Plan.beatGap). Pure Java.
  */
 public final class KickLock {
     private KickLock() {
@@ -14,6 +16,9 @@ public final class KickLock {
 
     static final double HOP = 0.001;
     static final int BINS = 256, CONTEXT_BEATS = 8, LIMIT = BINS / 8;
+
+    /** The planned match from which the kicks speak for the start as it is. */
+    static final double NEAR_MATCH = 0.3;
 
     /** The shift's match and its gain over the match as planned: the weaker the match, the more it has to gain. */
     static boolean moves(double match, double gain) {
@@ -36,19 +41,35 @@ public final class KickLock {
     public static final class Result {
         public String none;
         public double shift = Double.NaN, score = Double.NaN, gain = Double.NaN;
+        /** The match without the shift. */
+        double asPlanned = Double.NaN;
+        /** Found from the measured beats' start. */
+        public boolean beats;
+
+        /** The match with the shift, if there is one. */
+        double got() {
+            return none == null ? score : asPlanned;
+        }
 
         @Override
         public String toString() {
             return none != null ? "kick lock: " + none + (Double.isNaN(score) ? "" : " (match " + score + ", gain " + gain + ")")
-                    : String.format(java.util.Locale.US, "kick lock: next song's cue %+.1f ms (match %.3f, gain %.3f)", shift * 1000, score, gain);
+                    : Double.isNaN(score) ? String.format(java.util.Locale.US, "kick lock: next song's cue %+.1f ms (by the measured beats, the kicks can't be compared)", shift * 1000)
+                    : String.format(java.util.Locale.US, "kick lock: next song's cue %+.1f ms (match %.3f, gain %.3f%s)", shift * 1000, score, gain, beats ? ", where the measured beats point" : "");
         }
     }
 
     static float[] biquad(float[] x, boolean lowpass, double f, double sr) {
+        float[] y = new float[x.length];
+        biquad(x, y, lowpass, f, sr);
+        return y;
+    }
+
+    /** [x] filtered into [y], which may be x itself: each sample is read before it is written. */
+    static void biquad(float[] x, float[] y, boolean lowpass, double f, double sr) {
         double w = 2 * Math.PI * f / sr, cw = Math.cos(w), al = Math.sin(w) / (2 * Math.sqrt(0.5));
         double b1 = lowpass ? 1 - cw : -(1 + cw), b0 = Math.abs(b1) / 2, a0 = 1 + al;
         double B0 = b0 / a0, B1 = b1 / a0, B2 = b0 / a0, A1 = -2 * cw / a0, A2 = (1 - al) / a0;
-        float[] y = new float[x.length];
         double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
         for (int i = 0; i < x.length; i++) {
             double v = B0 * x[i] + B1 * x1 + B2 * x2 - A1 * y1 - A2 * y2;
@@ -58,7 +79,6 @@ public final class KickLock {
             y1 = v;
             y[i] = (float) v;
         }
-        return y;
     }
 
     /** A side's kick onset strength by song second (NaN outside it), or null when under a second of audio. */
@@ -103,10 +123,12 @@ public final class KickLock {
         int n = Math.max(0, b - a);
         float[] mono = new float[n];
         for (float[] c : channels) for (int i = 0; i < n; i++) mono[i] = (float) (mono[i] + (double) c[a + i] / channels.length);
-        float[] low = biquad(biquad(mono, true, 400, rate), true, 400, rate);
+        // in place: a copy of the audio per pass is megabytes a side
+        biquad(mono, mono, true, 400, rate);
+        biquad(mono, mono, true, 400, rate);
         int step = (int) Math.max(1, Math.floor(rate / 3000));
         float[] data = new float[n / step];
-        for (int i = 0; i < data.length; i++) data[i] = low[i * step];
+        for (int i = 0; i < data.length; i++) data[i] = mono[i * step];
         return new Side(data, rate / step, origin + a / rate);
     }
 
@@ -154,6 +176,37 @@ public final class KickLock {
             return r;
         }
         if (!Planner.kickLockAllowed(m) || !(interval > 0)) return null;
+        Result own = match(m, outSide, inSide);
+        // the start the measured beats point to, where the real kicks agree with it much better
+        if (m.beatShift != 0 && !Double.isNaN(own.asPlanned) && m.mixInTrackTime + m.beatShift >= 0) {
+            Planner.Plan q = m.copy();
+            q.mixInTrackTime += m.beatShift;
+            Result at = match(q, outSide, inSide);
+            if (!Double.isNaN(at.asPlanned)) {
+                double got = at.got(), gain = Math.round((got - own.asPlanned) * 1000) / 1000.0;
+                if (got > own.got() && moves(got, gain)) {
+                    Result r = new Result();
+                    r.shift = m.beatShift + (at.none == null ? at.shift : 0);
+                    r.score = got;
+                    r.gain = gain;
+                    r.asPlanned = own.asPlanned;
+                    r.beats = true;
+                    return r;
+                }
+            }
+        }
+        if (own.none != null && m.beatGap != 0 && !(own.asPlanned >= NEAR_MATCH)) {
+            own.none = null;
+            own.shift = m.beatGap;
+            own.score = own.gain = Double.NaN;
+            own.beats = true;
+        }
+        return own;
+    }
+
+    /** The two songs' kicks over a blend: the shift that lines them up, or why none. */
+    private static Result match(Planner.Plan m, Side outSide, Side inSide) {
+        double interval = m.beatSec;
         Clocks ck = blendClocks(m);
         double context = CONTEXT_BEATS * interval;
         Onsets outAt = kickOnsets(outSide, ck.out.applyAsDouble(-context) - 0.05, ck.out.applyAsDouble(ck.D + context) + 0.05);
@@ -199,6 +252,7 @@ public final class KickLock {
         for (int sh = -LIMIT; sh <= LIMIT; sh++) if (score(L, R, sh, norm) > score(L, R, best, norm)) best = sh;
         r.score = Math.round(score(L, R, best, norm) * 1000) / 1000.0;
         r.gain = Math.round((score(L, R, best, norm) - score(L, R, 0, norm)) * 1000) / 1000.0;
+        r.asPlanned = Math.round(score(L, R, 0, norm) * 1000) / 1000.0;
         if (Math.abs(best) >= LIMIT || !moves(r.score, r.gain)) {
             r.none = "the kicks already line up, or match too loosely";
             return r;

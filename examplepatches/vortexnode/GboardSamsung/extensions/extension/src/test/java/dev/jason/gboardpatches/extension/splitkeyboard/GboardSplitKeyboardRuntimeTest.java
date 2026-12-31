@@ -24,6 +24,7 @@ public final class GboardSplitKeyboardRuntimeTest {
                 Context.MODE_PRIVATE);
         preferences.edit().clear().commit();
         GboardSplitKeyboardSettings.ensureDefault(preferences);
+        GboardSplitKeyboardSettings.writeEnabled(preferences, true);
     }
 
     @Test

@@ -1,3 +1,62 @@
+## [4.3.0](https://github.com/Ayufa/ayufa-patches/compare/v4.2.0...v4.3.0) (2026-12-30)
+
+### ✨ New Features
+
+* **twitch:** add 7TV emotes and hide slow mode indicator ([3fac9c0](https://github.com/Ayufa/ayufa-patches/commit/3fac9c0172dfc04ca7dbc5deee7fee627d8b3d66))
+* **twitch:** add reveal censored, highlight deleted, hide empty band and create button ([55141b2](https://github.com/Ayufa/ayufa-patches/commit/55141b21a55af8ad3d8629aeec9a9d2168b3b38a))
+* **twitch:** use example-only proxy placeholder and prompt to restart for restart-only settings ([915fe82](https://github.com/Ayufa/ayufa-patches/commit/915fe8253b9d7aa69fa3c8559cdea57d030934a8))
+
+### 🐛 Bug Fixes
+
+* **twitch:** collapse empty chat header band even with leftover placeholder views ([50efd5e](https://github.com/Ayufa/ayufa-patches/commit/50efd5ea244cbf648ecbbf77f39c600605fbbcd2))
+* **twitch:** hide empty paid pinned cheer band above chat ([e431fe9](https://github.com/Ayufa/ayufa-patches/commit/e431fe9cb676428e64805022dfd6f3224952f7fb))
+* **twitch:** hide Twitch's native slow mode label ([111970b](https://github.com/Ayufa/ayufa-patches/commit/111970b147995bbc0384ad0b51a9bab76c90347d))
+* **twitch:** remove bottom nav placeholder when hiding home create button ([93c45cf](https://github.com/Ayufa/ayufa-patches/commit/93c45cf72b2922009df1b8e579e041c91117f4bf))
+* **twitch:** restore slow mode notice and hide all native restriction labels ([da381f1](https://github.com/Ayufa/ayufa-patches/commit/da381f1b7888e006e5f83d1b7123dc4300b91bb9))
+* **twitch:** skip unlinked drop campaigns when auto-claiming drops ([3dd12d9](https://github.com/Ayufa/ayufa-patches/commit/3dd12d976f381bb230be2aee77020f608d4b8831))
+
+## [4.3.0-dev.6](https://github.com/Ayufa/ayufa-patches/compare/v4.3.0-dev.5...v4.3.0-dev.6) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **twitch:** collapse empty chat header band even with leftover placeholder views ([50efd5e](https://github.com/Ayufa/ayufa-patches/commit/50efd5ea244cbf648ecbbf77f39c600605fbbcd2))
+
+## [4.3.0-dev.5](https://github.com/Ayufa/ayufa-patches/compare/v4.3.0-dev.4...v4.3.0-dev.5) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **twitch:** remove bottom nav placeholder when hiding home create button ([93c45cf](https://github.com/Ayufa/ayufa-patches/commit/93c45cf72b2922009df1b8e579e041c91117f4bf))
+
+## [4.3.0-dev.4](https://github.com/Ayufa/ayufa-patches/compare/v4.3.0-dev.3...v4.3.0-dev.4) (2026-12-30)
+
+### ✨ New Features
+
+* **twitch:** add reveal censored, highlight deleted, hide empty band and create button ([55141b2](https://github.com/Ayufa/ayufa-patches/commit/55141b21a55af8ad3d8629aeec9a9d2168b3b38a))
+
+## [4.3.0-dev.3](https://github.com/Ayufa/ayufa-patches/compare/v4.3.0-dev.2...v4.3.0-dev.3) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **twitch:** restore slow mode notice and hide all native restriction labels ([da381f1](https://github.com/Ayufa/ayufa-patches/commit/da381f1b7888e006e5f83d1b7123dc4300b91bb9))
+
+## [4.3.0-dev.2](https://github.com/Ayufa/ayufa-patches/compare/v4.3.0-dev.1...v4.3.0-dev.2) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **twitch:** hide Twitch's native slow mode label ([111970b](https://github.com/Ayufa/ayufa-patches/commit/111970b147995bbc0384ad0b51a9bab76c90347d))
+
+## [4.3.0-dev.1](https://github.com/Ayufa/ayufa-patches/compare/v4.2.1-dev.1...v4.3.0-dev.1) (2026-12-28)
+
+### ✨ New Features
+
+* **twitch:** add 7TV emotes and hide slow mode indicator ([3fac9c0](https://github.com/Ayufa/ayufa-patches/commit/3fac9c0172dfc04ca7dbc5deee7fee627d8b3d66))
+
+## [4.2.1-dev.1](https://github.com/Ayufa/ayufa-patches/compare/v4.2.0...v4.2.1-dev.1) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **twitch:** skip unlinked drop campaigns when auto-claiming drops ([3dd12d9](https://github.com/Ayufa/ayufa-patches/commit/3dd12d976f381bb230be2aee77020f608d4b8831))
+
 ## [4.2.0](https://github.com/Ayufa/ayufa-patches/compare/v4.1.0...v4.2.0) (2026-12-28)
 
 ### ✨ New Features

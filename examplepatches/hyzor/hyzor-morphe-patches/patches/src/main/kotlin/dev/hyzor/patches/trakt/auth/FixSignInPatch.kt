@@ -6,7 +6,7 @@
  * APK, so this patch routes the same OAuth flow through a regular Custom Tab, which Chrome can
  * hand back to the app through the callback filter MainActivity already declares.
  *
- * Re-resolved for 3.34.2: the auth coroutine is now `yu3.u`, it inlines the AuthTab capability
+ * Re-resolved for 3.34.3: the auth coroutine is now `yu3.u`, it inlines the AuthTab capability
  * query, and the Remote Config getter is `px4.a`.
  */
 

@@ -93,6 +93,10 @@ public final class LocketStrings {
     }
 
     public static String t(String id, Object... args) {
+        return tForLanguage(activeLanguage, id, args);
+    }
+
+    public static String tForLanguage(String language, String id, Object... args) {
         if (id == null) {
             return null;
         }
@@ -100,7 +104,7 @@ public final class LocketStrings {
             return id;
         }
         String pattern = null;
-        if (isVietnamese()) {
+        if (LANG_VI.equals(language)) {
             pattern = VIETNAMESE.get(id);
         }
         if (pattern == null) {

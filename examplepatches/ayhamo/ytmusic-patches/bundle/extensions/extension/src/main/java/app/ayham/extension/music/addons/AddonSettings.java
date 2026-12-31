@@ -54,7 +54,8 @@ public final class AddonSettings {
     /** On, with at least one link, and not held off by mobile data (the "Off on mobile data" switch). */
     public static boolean on() {
         Context c = ctx;
-        return c != null && prefs(c).getBoolean(KEY_ON, false) && !links(c).isEmpty() && !offForMobile(c);
+        // asked on every tick: the links aren't split into a list just to see that there is one
+        return c != null && prefs(c).getBoolean(KEY_ON, false) && !prefs(c).getString(KEY_LINKS, "").trim().isEmpty() && !offForMobile(c);
     }
 
     private static volatile long mobileReadAt;

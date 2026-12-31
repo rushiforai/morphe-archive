@@ -73,6 +73,7 @@ class LocketCameraControlsTest {
     void previewLookupsAreNullSafe() {
         assertNull(LocketCameraControls.findPreviewHost(null));
         assertNull(LocketCameraControls.findPreviewRect(null, null));
+        assertNull(LocketCameraControls.findNamedPreviewRect(null, null));
         assertNull(LocketCameraControls.findPreviewView(null, null, null));
     }
 }

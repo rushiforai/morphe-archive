@@ -20,6 +20,13 @@ final class EssentiaKey {
             {12 * log2(3) - 12, 1},
             {12 * log2(5) - 24, 1 / Math.max(1, 12 * log2(5) / 12 * 0.5)}};
     private static final double[] WIN = new double[N];
+    /**
+     * The last magnitude read: whiten() reaches bin 615 (4200 Hz and its band's upper edge, 6636 Hz) and
+     * peaks() stops at its first peak over 3500 Hz (bin 325). The rest stay 0.
+     */
+    static final int LAST_BIN = 700;
+    /** The turns of every fft up to N points; a smaller one's are the first of them. */
+    private static final double[][] TURNS = twiddles(N);
 
     static {
         double s = 0;
@@ -47,8 +54,17 @@ final class EssentiaKey {
         return Math.log(x) / Math.log(2);
     }
 
+    /** A song's samples by place, read a window of N at a time, its second half before its first. */
+    interface Samples {
+        float at(long s);
+    }
+
     /** The key of [x] (mono, 44100 Hz, [n] samples). */
     static Key of(float[] x, int n) {
+        return of(s -> x[(int) s], n);
+    }
+
+    static Key of(Samples x, int n) {
         double[] acc = new double[12];
         int frames = 0;
         double[] re = new double[N], im = new double[N], mag = new double[N / 2 + 1];
@@ -56,11 +72,11 @@ final class EssentiaKey {
             for (int k = 0; k < N; k++) {
                 int j = (k + N / 2) % N;
                 long s = start + j;
-                re[k] = (s >= 0 && s < n ? x[(int) s] : 0) * WIN[j];
+                re[k] = (s >= 0 && s < n ? x.at(s) : 0) * WIN[j];
                 im[k] = 0;
             }
             fft(re, im);
-            for (int k = 0; k <= N / 2; k++) mag[k] = Math.hypot(re[k], im[k]);
+            for (int k = 0; k <= LAST_BIN; k++) mag[k] = Math.hypot(re[k], im[k]);
             hpcp(whiten(mag, peaks(mag)), acc);
             frames++;
             if (start + N / 2 >= n) break;
@@ -78,8 +94,31 @@ final class EssentiaKey {
         return key(p);
     }
 
+    /**
+     * The turns of an fft of [n] points, {cos, sin}: those of the pass over h pairs from index h on. Each
+     * is the one before it turned on, not its own cos and sin: those differ in the last bits.
+     */
+    static double[][] twiddles(int n) {
+        double[] c = new double[n], s = new double[n];
+        for (int len = 2; len <= n; len <<= 1) {
+            double a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
+            int h = len / 2;
+            double cr = 1, ci = 0;
+            for (int k = 0; k < h; k++) {
+                c[h + k] = cr;
+                s[h + k] = ci;
+                double t = cr * wr - ci * wi;
+                ci = cr * wi + ci * wr;
+                cr = t;
+            }
+        }
+        return new double[][]{c, s};
+    }
+
     static void fft(double[] re, double[] im) {
         int n = re.length;
+        double[][] turns = n <= N ? TURNS : twiddles(n);
+        double[] c = turns[0], s = turns[1];
         for (int i = 1, j = 0; i < n; i++) {
             int b = n >> 1;
             for (; (j & b) != 0; b >>= 1) j ^= b;
@@ -94,20 +133,16 @@ final class EssentiaKey {
             }
         }
         for (int len = 2; len <= n; len <<= 1) {
-            double a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
             int h = len / 2;
             for (int i = 0; i < n; i += len) {
-                double cr = 1, ci = 0;
                 for (int k = 0; k < h; k++) {
+                    double cr = c[h + k], ci = s[h + k];
                     double ur = re[i + k], ui = im[i + k];
                     double xr = re[i + k + h] * cr - im[i + k + h] * ci, xi = re[i + k + h] * ci + im[i + k + h] * cr;
                     re[i + k] = ur + xr;
                     im[i + k] = ui + xi;
                     re[i + k + h] = ur - xr;
                     im[i + k + h] = ui - xi;
-                    double t = cr * wr - ci * wi;
-                    ci = cr * wi + ci * wr;
-                    cr = t;
                 }
             }
         }

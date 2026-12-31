@@ -2,7 +2,6 @@ package app.mapsvoice.extension.maps.byd;
 
 import android.app.Application;
 import android.content.Context;
-import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
 import android.net.Uri;
 import android.os.Bundle;
@@ -12,24 +11,25 @@ import android.os.SystemClock;
 import android.util.Log;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
 
 /**
  * The car's battery for Maps' own electric-car planner (owner, 2026-12-19: only the stock planner's look and elements).
  * <p>
- * Maps plans for an electric car only with an energy model from the car maker (content://google_maps_energy/model). A BYD
- * head unit has none, so the patch connects Maps to this class instead:
+ * Maps plans with a battery only for an electric car whose maker's software gives it an energy model
+ * (content://google_maps_energy/model). A BYD's gives none, so this class answers in that app's place, wherever Maps asks:
  * <ul>
- * <li>{@link #attach}: Maps' Application, before any of Maps' code. The choice (BYD Settings → EV/Hybrid not Off, Maps'
- * main process) is made here once, so every hook gives the same answer all along;</li>
- * <li>{@link #connectorTypes}: Maps sees an electric car with a Type 2 plug;</li>
- * <li>{@link #energyListener}, {@link #energyAuthority}, {@link #energyPermission}: Maps creates its energy-model
- * listener for this app's own authority (Maps' package + {@link #AUTHORITY_SUFFIX}, served by EnergyModelProvider), without the car maker's permission;</li>
- * <li>{@link #resolveProvider}: Maps accepts that provider (it looks among system apps only);</li>
- * <li>{@link #ownsEnergyModel}, {@link #openEnergyModel}: Maps reads the model from here.</li>
+ * <li>{@link #attach}: Maps starts. The choice (BYD Settings → EV/Hybrid not Off, Maps' main process) is made here once, so every
+ * answer below agrees all along;</li>
+ * <li>{@link #plug}: which plug the car has. A Type 2 one, so it is an electric car;</li>
+ * <li>{@link #planner}, {@link #address}, {@link #permission}: whether to wait for a model, at which address (this app's own: Maps'
+ * package + {@link #AUTHORITY_SUFFIX}, which EnergyModelProvider stands for) and with which permission (none);</li>
+ * <li>{@link #provider}: which app is at that address (Maps only looks among the system's);</li>
+ * <li>{@link #model}: the model itself.</li>
  * </ul>
  * Everything about the car comes from BYD Destroyer Services (owner, 2026-12-27: "Maps should only read the values given by Services"):
  * every 10 s {@code get_arrivals} (API 17) gives the battery, the energy model it learned from this car's driving, in Google's own
@@ -61,7 +61,7 @@ public final class EnergyFeed {
     /** Services' last answer; null before the first. */
     private static volatile Answer answer;
     /** What Services says its figures are based on, and why there are none (null: there are). */
-    private static volatile String basis, problem = "Not read yet";
+    private static volatile String basis, problem = "Nothing from the car so far";
     private static volatile String lastNote;
     /** Everything the model needs from Services (its API 17, from 1.8.2.dev-8). */
     private static final String[] NEEDED = {"battery", "arrive_battery", "battery_energy", "battery_capacity", "road_only_n", "road_quadratic_n", "aux_base_w",
@@ -109,10 +109,10 @@ public final class EnergyFeed {
         boolean disabled = m == HybridBattery.OFF && mainProcess;
         authority = c.getPackageName() + AUTHORITY_SUFFIX;
         modelUri = Uri.parse("content://" + authority + "/model");
-        on = yes;
+        if (yes) context = c;   // before [on]: whoever sees that may ask for it
         off = disabled;
+        on = yes;
         if (yes) {
-            context = c;
             HandlerThread thread = new HandlerThread(TAG);
             thread.start();
             reader = new Handler(thread.getLooper());
@@ -226,45 +226,39 @@ public final class EnergyFeed {
         return SystemClock.elapsedRealtime() - readAt <= FRESH_MS;
     }
 
-    // ---- Injection points ----
+    // ---- Injection points: what Maps asks, answered here (null: as Maps has it) ----
 
-    /** Every read of Maps' demo_ev_connector_types setting. */
-    public static String connectorTypes(String original) {
-        if (isOff()) return "";
-        return isOn() ? TYPE_2 : original;
+    /** Maps' setting for the plugs of a car it only pretends to be in. */
+    public static String plug() {
+        return isOn() ? TYPE_2 : isOff() ? "" : null;
     }
 
-    /** The energy-model listener factory's switch (at first: an electric car outside the system user). */
-    public static boolean energyListener(boolean original) {
-        if (isOff()) return false;
-        return original || isOn();
+    /** Whether Maps waits for an energy model: [maps] is its own answer. */
+    public static boolean planner(boolean maps) {
+        return isOn() || maps && !isOff();
     }
 
-    /** The listener's authority (google_maps_energy). */
-    public static String energyAuthority(String original) {
-        return isOn() ? authority : original;
+    /** Where it waits for one. */
+    public static Uri address(Uri maps) {
+        return isOn() ? modelUri : maps;
     }
 
-    /** The permission Maps checks before reading (android.car.permission.CAR_ENERGY): none for this app's provider. */
-    public static String energyPermission(String original) {
-        return isOn() ? null : original;
+    /** What it must be allowed to for that. */
+    public static String permission(String maps) {
+        return isOn() ? null : maps;
     }
 
-    /** Every provider lookup in Maps: unchanged, except this app's own authority is found though it isn't a system app. */
-    public static ProviderInfo resolveProvider(PackageManager packageManager, String name, int flags) {
-        if (isOn() && authority.equals(name)) flags &= ~PackageManager.MATCH_SYSTEM_ONLY;
-        return packageManager.resolveContentProvider(name, flags);
+    /** The app Maps found for the address of [name]. It finds only the system's, so not this one. */
+    public static ProviderInfo provider(ProviderInfo found, String name) {
+        if (found != null || !isOn() || !authority.equals(name)) return found;
+        return context.getPackageManager().resolveContentProvider(name, 0);
     }
 
-    /** The listener's read: whether it is this app's model (then {@link #openEnergyModel} answers, not Maps' resolver). */
-    public static boolean ownsEnergyModel(Uri uri) {
-        return isOn() && modelUri.equals(uri);
-    }
-
-    /** The model, or null without a fresh reading (Maps then withdraws it). */
-    public static InputStream openEnergyModel(Uri uri) {
-        byte[] m = model;
-        return m == null || !fresh() ? null : new ByteArrayInputStream(m);
+    /** What Maps reads at [address]: for this app's, the model as Services last gave it. Nothing in it takes the model away from Maps. */
+    public static InputStream model(Uri address) {
+        if (!isOn() || !modelUri.equals(address)) return null;
+        byte[] now = model;
+        return new ByteArrayInputStream(now != null && fresh() ? now : new byte[0]);
     }
 
     // ---- Reading BYD Destroyer Services ----
@@ -360,88 +354,78 @@ public final class EnergyFeed {
             boolean ac = car.getBoolean("ac_on");
             int outside = car.getInt("temp_outside"), set = car.getInt("temp_set");
             double braking = car.getDouble("loss_braking"), baseW = car.getDouble("aux_base_w"), acWPerC = car.getDouble("aux_ac_w_per_c");
-            Proto vehicle = new Proto()
-                    .message(2, new Proto().number(1, car.getInt("mass_kg")))
-                    .message(3, new Proto().number(1, energyWh))
-                    .message(4, new Proto().number(1, capacityWh))
-                    .number(5, ac ? 2 : 1)
-                    .decimal(6, (float) (101325.0 / (287.05 * (outside + 273.15))))
-                    .decimal(7, outside)
-                    .number(9, car.getInt("motor_w"))
-                    .number(10, car.getInt("charging_w"));
-            Proto road = new Proto()
-                    .message(1, new Proto().decimal(1, (float) car.getDouble("road_only_n")))
-                    .message(2, new Proto().decimal(1, 0f))
-                    .message(3, new Proto().decimal(1, (float) car.getDouble("road_quadratic_n")));
-            Proto drivetrain = new Proto();
+            ArrayList<byte[]> model = new ArrayList<>();
+            model.add(part(1,
+                    part(2, whole(1, car.getInt("mass_kg"))),
+                    part(3, whole(1, energyWh)),
+                    part(4, whole(1, capacityWh)),
+                    whole(5, ac ? 2 : 1),
+                    real(6, 101325.0 / (287.05 * (outside + 273.15))),
+                    real(7, outside),
+                    whole(9, car.getInt("motor_w")),
+                    whole(10, car.getInt("charging_w"))));
+            model.add(part(2,
+                    part(1, real(1, car.getDouble("road_only_n"))),
+                    part(2, real(1, 0)),
+                    part(3, real(1, car.getDouble("road_quadratic_n")))));
             double[] speeds = car.getDoubleArray("loss_speeds"), stops = car.getDoubleArray("loss_watts");
+            ArrayList<byte[]> drivetrain = new ArrayList<>();
             for (int i = 0; i < speeds.length; i++) {
-                Proto series = new Proto().decimal(1, (float) speeds[i]);
+                ArrayList<byte[]> speed = new ArrayList<>();
+                speed.add(real(1, speeds[i]));
                 for (int kw : new int[]{-100, -75, -50, -25, 0, 25, 50, 75, 100, 150}) {
                     int watts = kw * 1000;
                     int loss = (int) Math.round(Math.max(0, stops[i]) + (watts < 0 ? -watts * braking : 0));
-                    series.message(2, new Proto().signed(1, watts).message(2, new Proto().number(1, loss)));
+                    speed.add(part(2, either(1, watts), part(2, whole(1, loss))));
                 }
-                drivetrain.message(7, series);
+                drivetrain.add(part(7, speed.toArray(new byte[0][])));
             }
-            Proto model = new Proto().message(1, vehicle).message(2, road).message(3, drivetrain);
+            model.add(part(3, drivetrain.toArray(new byte[0][])));
             for (int t = -10; t <= 45; t += 5) {
                 int hvac = (int) Math.round(ac ? acWPerC * Math.max(1, t - set) : 0);
                 int total = (int) Math.round(baseW) + hvac;
-                model.message(7, new Proto().decimal(1, t)
-                        .message(2, new Proto().number(1, hvac))
-                        .message(4, new Proto().number(1, total)));
+                model.add(part(7, real(1, t), part(2, whole(1, hvac)), part(4, whole(1, total))));
             }
-            return model.bytes();
-        }
-    }
-
-    /** Writes protobuf fields: whole numbers, floats and nested messages. */
-    static final class Proto {
-        private final ByteArrayOutputStream out = new ByteArrayOutputStream();
-
-        Proto number(int field, int value) {
-            tag(field, 0);
-            unsigned(value);
-            return this;
+            return together(model.toArray(new byte[0][]));
         }
 
-        /** A signed whole number (sint32: zigzag). */
-        Proto signed(int field, int value) {
-            tag(field, 0);
-            unsigned((value << 1) ^ (value >> 31));
-            return this;
+        // Google's way of writing it (protobuf): each value after a number that says which it is and how it is written.
+
+        /** A whole number that is never below 0. */
+        private static byte[] whole(int which, int value) {
+            return together(digits(which * 8L), digits(value & 0xFFFFFFFFL));
         }
 
-        Proto decimal(int field, float value) {
-            tag(field, 5);
-            int bits = Float.floatToIntBits(value);
-            for (int i = 0; i < 4; i++) out.write(bits >> (8 * i));
-            return this;
+        /** One that can be: 0, -1, 1, -2, 2... are written as 0, 1, 2, 3, 4... */
+        private static byte[] either(int which, int value) {
+            return whole(which, value < 0 ? -2 * value - 1 : 2 * value);
         }
 
-        Proto message(int field, Proto inner) {
-            byte[] b = inner.bytes();
-            tag(field, 2);
-            unsigned(b.length);
-            out.write(b, 0, b.length);
-            return this;
+        private static byte[] real(int which, double value) {
+            return together(digits(which * 8L + 5), ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat((float) value).array());
         }
 
-        byte[] bytes() {
-            return out.toByteArray();
+        /** Values that belong together. */
+        private static byte[] part(int which, byte[]... values) {
+            byte[] inside = together(values);
+            return together(digits(which * 8L + 2), digits(inside.length), inside);
         }
 
-        private void tag(int field, int wireType) {
-            unsigned(field << 3 | wireType);
+        /** [value] in digits of 7 bits, the smallest first; the top bit says that more follow. */
+        private static byte[] digits(long value) {
+            int count = 1;
+            while (value >> 7 * count > 0) count++;
+            byte[] digits = new byte[count];
+            for (int i = 0; i < count; i++) digits[i] = (byte) (value >> 7 * i & 127 | (i + 1 < count ? 128 : 0));
+            return digits;
         }
 
-        private void unsigned(int value) {
-            while ((value & ~0x7F) != 0) {
-                out.write(value & 0x7F | 0x80);
-                value >>>= 7;
-            }
-            out.write(value);
+        private static byte[] together(byte[]... pieces) {
+            int size = 0;
+            for (byte[] piece : pieces) size += piece.length;
+            ByteBuffer all = ByteBuffer.allocate(size);
+            for (byte[] piece : pieces) all.put(piece);
+            return all.array();
         }
     }
 }

@@ -128,3 +128,18 @@ internal object HuaweiWearEngineCertFingerprint : Fingerprint(
         "getPackageFingerprint CertificateEncodingException",
     ),
 )
+
+internal object HuaweiWearGenerationClassifierFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Z",
+    parameters = listOf("Ljava/lang/String;"),
+    strings = listOf("HUAWEI", "WATCH"),
+    custom = { _, classDef ->
+        classDef.methods.any { m ->
+            m.name == "c" &&
+                m.returnType == "Z" &&
+                m.parameterTypes.size == 1 &&
+                m.parameterTypes[0].toString() == "Ljava/lang/String;"
+        }
+    },
+)

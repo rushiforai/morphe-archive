@@ -10,17 +10,23 @@ import org.w3c.dom.Element
 @Suppress("unused")
 val disableOriginalAdsPatch = resourcePatch(
     name = "Disable original ads",
-    description = "Stops the stock ad loaders and AppLovin initialization. Does not affect the optional Start.io test banner.",
+    description = "Stops the stock ad loaders and AppLovin initialization. Does not affect the optional Start.io banner.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ANIME_WITCHER)
     dependsOn(bytecodePatch {
         execute {
-            val entryPoints = mapOf(
+            val entryPoints = listOf(
                 "ApplicationClass" to "initApplovinAds",
                 "HomeActivity" to "loadAd",
+                "HomeActivity" to "loadApplovinAd",
                 "activites/AnimeDetailsActivity" to "loadAd",
+                "activites/AnimeDetailsActivity" to "loadApplovinAd",
                 "activites/ServersActivity" to "loadAd",
+                "activites/ServersActivity" to "loadApplovinAd",
+                "activites/ServersActivity" to "initApplovinRewardedAd",
+                "activites/ServersActivity" to "loadApplovinRewardedAd",
+                "activites/manga/MangaReaderActivity" to "loadAd",
                 "activites/manga/MangaReaderActivity" to "loadApplovinAd",
             )
             entryPoints.forEach { (owner, methodName) ->

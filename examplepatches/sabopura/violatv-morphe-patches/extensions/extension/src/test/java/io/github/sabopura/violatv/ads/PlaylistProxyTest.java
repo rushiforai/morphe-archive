@@ -5,7 +5,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
@@ -28,6 +27,7 @@ import io.github.sabopura.violatv.core.Switches;
 
 /** A live stream's master playlist fetched through the picked proxy while it answers, from Twitch otherwise. */
 public class PlaylistProxyTest {
+    private static final String MASTER = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nhttps://apn.playlist.ttvnw.net/v/1\n";
     private static final String USHER = "https://usher.ttvnw.net/api/channel/hls/some_channel.m3u8?token=t&sig=s";
     private static final String USHER_V2 = "https://usher.ttvnw.net/api/v2/channel/hls/other.m3u8";
     private static final String VIDEO = "https://usher.ttvnw.net/vod/12345.m3u8?token=t";
@@ -68,14 +68,15 @@ public class PlaylistProxyTest {
     }
 
     private void proxyAnswers(boolean answers) {
-        proxy.when(() -> PlaylistProxy.answers(anyString())).thenReturn(answers);
+        proxy.when(() -> PlaylistProxy.answers(anyString())).thenReturn(answers ? MASTER : "");
     }
 
     @Test
     public void onWithAProxyThatAnswersTheStreamsPlaylistComesFromTheProxy() {
         address("https://proxy.example/{channel}");
         proxyAnswers(true);
-        assertEquals("https://proxy.example/some_channel", PlaylistProxy.url(request));
+        assertEquals(USHER, PlaylistProxy.url(request));
+        assertEquals("https://proxy.example/some_channel", PlaylistProxy.ROUTED.get(request).url);
         proxy.verify(() -> PlaylistProxy.answers("https://proxy.example/some_channel"));
     }
 
@@ -153,7 +154,8 @@ public class PlaylistProxyTest {
     @Test
     public void aPresetIsUsedAndFailsOverAcrossHealthyPresetsUntilTheViewerPicksTheirOwn() {
         proxyAnswers(true);
-        assertEquals("https://as.luminous.dev/live/some_channel" + PlaylistProxy.QUERY, PlaylistProxy.url(request));
+        assertEquals(USHER, PlaylistProxy.url(request));
+        assertEquals("https://as.luminous.dev/live/some_channel" + PlaylistProxy.QUERY, PlaylistProxy.ROUTED.get(request).url);
         assertEquals(USHER, PlaylistProxy.usherOf("https://as.luminous.dev/live/some_channel" + PlaylistProxy.QUERY));
         assertEquals(VIDEO, PlaylistProxy.usherOf(VIDEO));
         assertNull(PlaylistProxy.usherOf(null));
@@ -161,8 +163,9 @@ public class PlaylistProxyTest {
         // If the viewer picked perfprod_asia and it is down, "always" mode automatically fails over to luminous_asia!
         Fields.proxyUnchecked();
         Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "perfprod_asia");
-        proxy.when(() -> PlaylistProxy.answers(anyString())).thenAnswer(c -> ((String) c.getArgument(0)).contains("luminous.dev"));
-        String failedOver = PlaylistProxy.url(request);
+        proxy.when(() -> PlaylistProxy.answers(anyString())).thenAnswer(c -> ((String) c.getArgument(0)).contains("luminous.dev") ? MASTER : "");
+        assertEquals(USHER, PlaylistProxy.url(request));
+        String failedOver = PlaylistProxy.ROUTED.get(request).url;
         assertEquals("https://as.luminous.dev/live/some_channel" + PlaylistProxy.QUERY, failedOver);
         assertTrue(PlaylistProxy.down("https://lb-as.cdn-perfprod.com/live/some_channel", StitchedAds.now()));
         assertFalse(PlaylistProxy.down("https://as.luminous.dev/live/some_channel", StitchedAds.now()));
@@ -188,6 +191,14 @@ public class PlaylistProxyTest {
         assertTrue(PlaylistProxy.ORIGINS.size() <= 32);
         assertEquals("recently read origin stays in the LRU cache", USHER, PlaylistProxy.usherOf("https://p.example/0"));
         assertEquals("older untouched origin is evicted", "https://p.example/1", PlaylistProxy.usherOf("https://p.example/1"));
+    }
+
+    @Test
+    public void repeatedFailuresCannotKeepAnUnboundedListOfHosts() {
+        long now = StitchedAds.now();
+        for (int i = 0; i < 33; i++) PlaylistProxy.note("https://host" + i + ".example/live", false, now);
+        assertFalse(PlaylistProxy.down("https://host0.example/next", now));
+        assertTrue(PlaylistProxy.down("https://host32.example/next", now));
     }
 
     @Test
@@ -255,8 +266,9 @@ public class PlaylistProxyTest {
     @Test
     public void multipleCustomUrlsFailOverInOrderAndStatusReportsValidationInBothLanguages() {
         address("eu2.luminous.dev/live/$channel?allow_source=true", "backup.example/live/$channel");
-        proxy.when(() -> PlaylistProxy.answers(anyString())).thenAnswer(c -> ((String) c.getArgument(0)).contains("backup.example"));
-        assertEquals("https://backup.example/live/some_channel", PlaylistProxy.url(request));
+        proxy.when(() -> PlaylistProxy.answers(anyString())).thenAnswer(c -> ((String) c.getArgument(0)).contains("backup.example") ? MASTER : "");
+        assertEquals(USHER, PlaylistProxy.url(request));
+        assertEquals("https://backup.example/live/some_channel", PlaylistProxy.ROUTED.get(request).url);
 
         // In "always" mode with multiple custom URLs, failover during an ad break offers only the remaining custom URL(s), never presets.
         io.github.sabopura.violatv.Fields.proxyUnchecked();
@@ -297,40 +309,49 @@ public class PlaylistProxyTest {
     }
 
     @Test
-    public void aProxyThatAnswersIsCheckedAgainOnlyAfterAMinute() {
+    public void eachOpenChecksItsOwnMasterEvenWithinTheSameMinute() {
         proxyAnswers(true);
-        assertTrue(PlaylistProxy.reachable("https://p.example/a", 1_000_000));
-        assertTrue(PlaylistProxy.reachable("https://p.example/b", 1_000_000 + PlaylistProxy.UP_MILLIS - 1));
-        proxy.verify(() -> PlaylistProxy.answers(anyString()), times(1));
-        assertTrue(PlaylistProxy.reachable("https://p.example/c", 1_000_000 + PlaylistProxy.UP_MILLIS));
+        assertEquals(MASTER, PlaylistProxy.loadMaster("https://p.example/a", 1_000_000));
+        assertEquals(MASTER, PlaylistProxy.loadMaster("https://p.example/a", 1_059_999));
         proxy.verify(() -> PlaylistProxy.answers(anyString()), times(2));
+        assertEquals(MASTER, PlaylistProxy.loadMaster("https://p.example/a", 1_060_000));
+        proxy.verify(() -> PlaylistProxy.answers(anyString()), times(3));
+    }
+
+    @Test
+    public void oneLivePlaylistCannotAuthorizeAnotherChannelOnTheSameServer() {
+        proxyAnswers(true);
+        assertEquals(MASTER, PlaylistProxy.loadMaster("https://p.example/a", 1_000_000));
+        proxyAnswers(false);
+        assertNull(PlaylistProxy.loadMaster("https://p.example/b", 1_000_001));
+        proxy.verify(() -> PlaylistProxy.answers("https://p.example/b"));
     }
 
     @Test
     public void aProxyFoundDownIsLeftOutForFiveMinutesThenTriedAgain() {
         proxyAnswers(false);
-        assertFalse(PlaylistProxy.reachable("https://p.example/a", 1_000_000));
+        assertNull(PlaylistProxy.loadMaster("https://p.example/a", 1_000_000));
         // First single miss rests only RETRY_DOWN_MILLIS (15s) before getting a second chance.
-        assertFalse(PlaylistProxy.reachable("https://p.example/a", 1_000_000 + PlaylistProxy.RETRY_DOWN_MILLIS - 1));
+        assertNull(PlaylistProxy.loadMaster("https://p.example/a", 1_000_000 + PlaylistProxy.RETRY_DOWN_MILLIS - 1));
         proxy.verify(() -> PlaylistProxy.answers(anyString()), times(1));
         // Second consecutive miss escalates cooldown to full DOWN_MILLIS (5 minutes).
         long secondMissAt = 1_000_000 + PlaylistProxy.RETRY_DOWN_MILLIS;
-        assertFalse(PlaylistProxy.reachable("https://p.example/a", secondMissAt));
+        assertNull(PlaylistProxy.loadMaster("https://p.example/a", secondMissAt));
         proxy.verify(() -> PlaylistProxy.answers(anyString()), times(2));
         proxyAnswers(true);
-        assertFalse(PlaylistProxy.reachable("https://p.example/a", secondMissAt + PlaylistProxy.DOWN_MILLIS - 1));
+        assertNull(PlaylistProxy.loadMaster("https://p.example/a", secondMissAt + PlaylistProxy.DOWN_MILLIS - 1));
         proxy.verify(() -> PlaylistProxy.answers(anyString()), times(2));
-        assertTrue(PlaylistProxy.reachable("https://p.example/a", secondMissAt + PlaylistProxy.DOWN_MILLIS));
-        assertTrue("up again, consecutive failures reset", PlaylistProxy.reachable("https://p.example/a", secondMissAt + PlaylistProxy.DOWN_MILLIS + 1));
-        proxy.verify(() -> PlaylistProxy.answers(anyString()), times(3));
+        assertEquals(MASTER, PlaylistProxy.loadMaster("https://p.example/a", secondMissAt + PlaylistProxy.DOWN_MILLIS));
+        assertEquals("up again, consecutive failures reset", MASTER, PlaylistProxy.loadMaster("https://p.example/a", secondMissAt + PlaylistProxy.DOWN_MILLIS + 1));
+        proxy.verify(() -> PlaylistProxy.answers(anyString()), times(4));
     }
 
     @Test
     public void aNewProxyAddressIsCheckedAtOnce() {
         proxyAnswers(false);
-        assertFalse(PlaylistProxy.reachable("https://old.example/a", 1_000_000));
+        assertNull(PlaylistProxy.loadMaster("https://old.example/a", 1_000_000));
         proxyAnswers(true);
-        assertTrue(PlaylistProxy.reachable("https://new.example/a", 1_000_001));
+        assertEquals(MASTER, PlaylistProxy.loadMaster("https://new.example/a", 1_000_001));
         proxy.verify(() -> PlaylistProxy.answers(anyString()), times(2));
     }
 
@@ -363,10 +384,10 @@ public class PlaylistProxyTest {
             });
             answering.start();
             String url = "http://127.0.0.1:" + server.getLocalPort() + "/live/a";
-            assertTrue(PlaylistProxy.answers(url));
-            assertTrue("offline", PlaylistProxy.answers(url));
-            assertFalse("refused", PlaylistProxy.answers(url));
-            assertFalse("failed", PlaylistProxy.answers(url));
+            assertTrue(PlaylistProxy.HttpProbe.open(url).ok);
+            assertTrue("offline", PlaylistProxy.HttpProbe.open(url).ok);
+            assertFalse("refused", PlaylistProxy.HttpProbe.open(url).ok);
+            assertFalse("failed", PlaylistProxy.HttpProbe.open(url).ok);
             answering.join(5000);
         }
     }
@@ -375,9 +396,10 @@ public class PlaylistProxyTest {
     public void aServerThatTakesTheConnectionButNeverAnswersIsLeftAfterTheCheck() throws Exception {
         proxy.close();
         try (ServerSocket server = new ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
-            java.util.List<java.net.Socket> held =java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+            java.util.List<java.net.Socket> held = new java.util.concurrent.CopyOnWriteArrayList<>();
             Thread taking = new Thread(() -> {
                 try {
+                    held.add(server.accept());
                     held.add(server.accept());
                 } catch (IOException closed) {
                     // The test is over.
@@ -385,13 +407,19 @@ public class PlaylistProxyTest {
             });
             taking.start();
             String url = "http://127.0.0.1:" + server.getLocalPort() + "/live/a";
-            java.util.concurrent.FutureTask<Boolean> check = new java.util.concurrent.FutureTask<>(() -> PlaylistProxy.answers(url));
+            java.util.concurrent.FutureTask<String> check = new java.util.concurrent.FutureTask<>(() -> PlaylistProxy.answers(url));
+            java.util.concurrent.FutureTask<Boolean> status = new java.util.concurrent.FutureTask<>(() -> PlaylistProxy.HttpProbe.open(url).ok);
+            Thread probing = new Thread(status);
+            probing.setDaemon(true);
+            probing.start();
             Thread checking = new Thread(check);
             checking.setDaemon(true);
             checking.start();
             try {
                 // IVS waits on this check: it ends, as a proxy that is down, soon after its time is up.
-                assertFalse(check.get(PlaylistProxy.CHECK_MILLIS + 3_000, java.util.concurrent.TimeUnit.MILLISECONDS));
+                assertEquals("", check.get(PlaylistProxy.CHECK_MILLIS + 3_000, java.util.concurrent.TimeUnit.MILLISECONDS));
+                assertFalse(status.get(PlaylistProxy.CHECK_MILLIS + 3_000, java.util.concurrent.TimeUnit.MILLISECONDS));
+                assertEquals(2, held.size());
             } finally {
                 for (java.net.Socket socket : held) socket.close();
             }
@@ -401,9 +429,9 @@ public class PlaylistProxyTest {
     @Test
     public void anUnreachableOrBrokenAddressDoesntConnect() {
         proxy.close();
-        assertFalse(PlaylistProxy.answers("https://127.0.0.1:9/"));
-        assertFalse("not an address", PlaylistProxy.answers("no address"));
-        assertFalse("not HTTP", PlaylistProxy.answers("file:///nothing"));
+        assertEquals("", PlaylistProxy.answers("https://127.0.0.1:9/"));
+        assertEquals("not an address", "", PlaylistProxy.answers("no address"));
+        assertEquals("not HTTP", "", PlaylistProxy.answers("file:///nothing"));
     }
 
     @Test
@@ -441,7 +469,8 @@ public class PlaylistProxyTest {
         address("https://proxy.example/{channel}");
         Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN, "ads_only");
         Switches.set(Features.ADS_STITCHED, false);
-        assertEquals("https://proxy.example/some_channel", PlaylistProxy.url(request));
+        assertEquals(USHER, PlaylistProxy.url(request));
+        assertEquals("https://proxy.example/some_channel", PlaylistProxy.ROUTED.get(request).url);
         assertTrue(PlaylistProxy.forBreakCandidates(USHER, null).isEmpty());
 
         Switches.set(Features.ADS_STITCHED, true);
@@ -807,5 +836,85 @@ public class PlaylistProxyTest {
     public void unpatchedTheBridgeGivesNoAddress() {
         proxy.close();
         assertNull(PlaylistProxy.urlOf(request));
+    }
+
+    @Test
+    public void aStatusCheckForAnOfflineChannelDoesNotAuthorizeALiveRoute() {
+        address("https://proxy.example/{channel}");
+        PlaylistProxy.noteProbe("https://proxy.example/twitch", new PlaylistProxy.ProbeResult(true, 404, 90),
+                StitchedAds.now(), System.currentTimeMillis(), null);
+        assertFalse(PlaylistProxy.down("https://proxy.example/twitch", StitchedAds.now()));
+        proxyAnswers(false);
+        assertEquals(USHER, PlaylistProxy.url(request));
+        proxy.verify(() -> PlaylistProxy.answers("https://proxy.example/some_channel"));
+    }
+
+    @Test
+    public void aLiveRouteMustServeAUsableMasterEvenWhenTheStatusPageWorks() throws Exception {
+        proxy.close();
+        String[] replies = {"<html>not a playlist</html>", "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nhttps://untrusted.example/stream\n", "",
+                "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=640x360\nhttps://apn.playlist.ttvnw.net/live/1\n"};
+        try (ServerSocket server = new ServerSocket(0, replies.length, java.net.InetAddress.getLoopbackAddress())) {
+            Thread answering = new Thread(() -> {
+                for (String body : replies) {
+                    try (java.net.Socket client = server.accept()) {
+                        java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(client.getInputStream(), java.nio.charset.StandardCharsets.US_ASCII));
+                        for (String line = in.readLine(); line != null && !line.isEmpty(); line = in.readLine()) {
+                            // Consume the request headers.
+                        }
+                        String status = body.isEmpty() ? "404 Not Found" : "200 OK";
+                        client.getOutputStream().write(("HTTP/1.1 " + status + "\r\nContent-Length: " + body.length() + "\r\nConnection: close\r\n\r\n" + body)
+                                .getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                    } catch (IOException closed) {
+                        return;
+                    }
+                }
+            });
+            answering.start();
+            String url = "http://127.0.0.1:" + server.getLocalPort() + "/live/a";
+            assertEquals("", PlaylistProxy.answers(url));
+            assertEquals("", PlaylistProxy.answers(url));
+            assertNull(PlaylistProxy.loadMaster(url, StitchedAds.now()));
+            assertFalse("one offline channel is not an outage", PlaylistProxy.down(url, StitchedAds.now()));
+            assertEquals(replies[3], PlaylistProxy.loadMaster(url + "b", StitchedAds.now()));
+            answering.join(5000);
+        }
+    }
+
+    @Test
+    public void anInvalidStatusAddressIsReportedAsUnreachable() {
+        PlaylistProxy.ProbeResult result = PlaylistProxy.HttpProbe.open("missing scheme");
+        assertFalse(result.ok);
+        assertEquals(0, result.code);
+        assertTrue(result.ms > 0);
+    }
+
+    @Test
+    public void aRedirectMustNotReachItsTargetEvenFromTheStatusCheck() throws Exception {
+        proxy.close();
+        try (ServerSocket server = new ServerSocket(0, 4, java.net.InetAddress.getLoopbackAddress())) {
+            String url = "http://127.0.0.1:" + server.getLocalPort() + "/";
+            java.util.concurrent.atomic.AtomicInteger redirected = new java.util.concurrent.atomic.AtomicInteger();
+            Thread answering = new Thread(() -> {
+                while (!server.isClosed()) {
+                    try (java.net.Socket client = server.accept()) {
+                        java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(client.getInputStream()));
+                        boolean target = in.readLine().contains("/other");
+                        while (!in.readLine().isEmpty()) { }
+                        if (target) redirected.incrementAndGet();
+                        String status = target ? "200 OK" : "302 Found\r\nLocation: " + url + "other";
+                        client.getOutputStream().write(("HTTP/1.1 " + status + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                                .getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                    } catch (IOException closed) {
+                        return;
+                    }
+                }
+            });
+            answering.setDaemon(true);
+            answering.start();
+            assertEquals("", PlaylistProxy.answers(url));
+            assertFalse(PlaylistProxy.HttpProbe.open(url).ok);
+            assertEquals(0, redirected.get());
+        }
     }
 }

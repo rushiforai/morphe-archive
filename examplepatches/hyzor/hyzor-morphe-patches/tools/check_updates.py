@@ -80,7 +80,10 @@ class Listing:
 LISTINGS = {
     # atvTools: APKPure only; it resolves from the package name.
     "atvtools": Listing(),
-    "calm": Listing(apkmirror="calm-com/calm-sleep-meditate"),
+    # calm: APKPure only. APKMirror's Calm developer pages sit behind a Cloudflare
+    # challenge (HTTP 403 for every path under calm-com/ and calm-com-inc/), and
+    # Uptodown does not list com.calm.android.
+    "calm": Listing(),
     "chesscom": Listing(
         apkmirror="chess-com/chess-play-learn",
         uptodown="chess-play-and-learn",

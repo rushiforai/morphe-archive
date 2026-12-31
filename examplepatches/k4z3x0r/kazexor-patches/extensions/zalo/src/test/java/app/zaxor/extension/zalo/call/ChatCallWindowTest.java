@@ -32,16 +32,22 @@ public class ChatCallWindowTest {
             String[] text=CallConfirmation.buildDialogTexts(CallConfirmation.CallKind.VIDEO,"Fixture",true);
             AtomicInteger count=new AtomicInteger();assertNull(ChatCallWindow.show(chat,true,text,count::incrementAndGet));
             ChatCallWindow.bind(chat,source);
-            AlertDialog dialog=(AlertDialog)ChatCallWindow.show(chat,true,text,count::incrementAndGet);
+            Dialog dialog=ChatCallWindow.show(chat,true,text,count::incrementAndGet);
             assertSame(dialog, ChatCallWindow.show(chat,true,text,count::incrementAndGet));
             assertNotNull(dialog);assertSame(source.getWindowToken(),dialog.getWindow().getAttributes().token);
             assertEquals(WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG,dialog.getWindow().getAttributes().type);
-            ChatCallWindow.bind(chat,new View(a));dialog.getButton(-1).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(0,count.get());
-            ChatCallWindow.bind(chat,source);dialog=(AlertDialog)ChatCallWindow.show(chat,false,text,count::incrementAndGet);
-            dialog.getButton(-2).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(0,count.get());
-            dialog=(AlertDialog)ChatCallWindow.show(chat,false,text,count::incrementAndGet);
-            dialog.getButton(-1).performClick();dialog.getButton(-1).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(1,count.get());
-            dialog=(AlertDialog)ChatCallWindow.show(chat,false,text,count::incrementAndGet);host.removeView(source);Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(dialog.isShowing());assertEquals(1,count.get());
+            ChatCallWindow.bind(chat,new View(a));button(dialog,"Gọi ngay").performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(0,count.get());
+            ChatCallWindow.bind(chat,source);dialog=ChatCallWindow.show(chat,false,text,count::incrementAndGet);
+            button(dialog,"Hủy").performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(0,count.get());
+            dialog=ChatCallWindow.show(chat,false,text,count::incrementAndGet);
+            button(dialog,"Gọi ngay").performClick();button(dialog,"Gọi ngay").performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(1,count.get());
+            dialog=ChatCallWindow.show(chat,false,text,count::incrementAndGet);host.removeView(source);Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(dialog.isShowing());assertEquals(1,count.get());
         }
+    }
+    private static View button(Dialog dialog, String text) {
+        java.util.ArrayList<View> found=new java.util.ArrayList<>();
+        dialog.getWindow().getDecorView().findViewsWithText(found,text,View.FIND_VIEWS_WITH_TEXT);
+        assertEquals(1,found.size());
+        return found.get(0);
     }
 }

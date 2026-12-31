@@ -19,7 +19,7 @@ object Constants {
         appIconColor = 0xBC2024,
         targets = listOf(
             AppTarget(
-                version = "2.2.0",
+                version = "2.3.2",
             ),
         ),
     )

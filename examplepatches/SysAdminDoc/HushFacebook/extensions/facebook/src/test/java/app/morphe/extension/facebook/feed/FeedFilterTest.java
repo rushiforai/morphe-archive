@@ -427,11 +427,31 @@ public class FeedFilterTest {
                     FeedFilter.hideEdge(Category.ORGANIC, new TypedFeedUnit(kind), true, false));
         }
         assertFalse(FeedFilter.hideEdge(Category.ORGANIC, new TypedFeedUnit("QuickPromotionFeedUnitItem"), false, true));
+        assertFalse("the Vibes card is the Meta AI card switch's alone", FeedFilter.hideEdge(Category.ORGANIC,
+                new TypedFeedUnit(FeedFilter.VIBES_PROMOTION_UNIT_TYPE), false, true));
         Settings.HIDE_SUGGESTED_POSTS.save(false);
         for (String kind : FeedFilter.SUGGESTED_TYPES) {
             assertFalse("with the switch off " + kind + " went",
                     FeedFilter.hideEdge(Category.ORGANIC, new TypedFeedUnit(kind), false, true));
         }
+    }
+
+    /** A unit that counts each read of its type name. */
+    public static final class CountedTypeUnit {
+        int reads;
+
+        public String getTypeName() {
+            reads++;
+            return "Story";
+        }
+    }
+
+    /** Every rule that goes by the type name shares one read of it per edge. */
+    @Test
+    public void anEdgeReadsItsTypeNameOnce() {
+        CountedTypeUnit unit = new CountedTypeUnit();
+        assertFalse(FeedFilter.hideEdge(Category.ORGANIC, unit, true, true));
+        assertEquals(1, unit.reads);
     }
 
     /**

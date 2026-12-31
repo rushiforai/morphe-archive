@@ -158,6 +158,8 @@ export interface LearnedBatch {
   checkpoint: number;
   through: number;
   hash: string;
+  /** How many messages at the chat's start no request read for how the characters speak. */
+  unread: number;
   restart?: boolean;
 }
 
@@ -166,6 +168,8 @@ export interface Coverage {
   /** The last position covered, and the hash to continue from. */
   through: number;
   hash: string;
+  /** How many messages at the start no request read for how the characters speak: they were learned before that was kept, and no review has read them since. */
+  unread: number;
   /** The last batch that matches, or null when none does. */
   checkpoint: number | null;
   /** Whether every batch matches. */
@@ -186,6 +190,7 @@ export function coverage(
 ): Coverage {
   let through = 0;
   let hash = '';
+  let unread = 0;
   let checkpoint: number | null = null;
   const restarted = (batch: LearnedBatch) =>
     batch.restart &&
@@ -197,18 +202,18 @@ export function coverage(
   }
   for (const batch of learned.slice(Math.max(0, start - 1))) {
     if (batch.through > limit) {
-      return { through, hash, checkpoint, whole: false };
+      return { through, hash, unread, checkpoint, whole: false };
     }
     const next = batch.restart
       ? chainHash('', lines.slice(0, batch.through))
       : chainHash(hash, lines.slice(through, batch.through));
     if (next !== batch.hash) {
-      return { through, hash, checkpoint, whole: false };
+      return { through, hash, unread, checkpoint, whole: false };
     }
-    ({ through, checkpoint } = batch);
+    ({ through, unread, checkpoint } = batch);
     hash = next;
   }
-  return { through, hash, checkpoint, whole: true };
+  return { through, hash, unread, checkpoint, whole: true };
 }
 
 /**

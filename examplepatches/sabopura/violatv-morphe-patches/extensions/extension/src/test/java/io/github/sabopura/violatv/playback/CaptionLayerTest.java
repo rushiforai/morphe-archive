@@ -1,27 +1,5 @@
 package io.github.sabopura.violatv.playback;
 
-import android.content.Context;
-import android.content.res.Resources;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.PixelFormat;
-import android.graphics.RectF;
-import android.util.DisplayMetrics;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.ViewOverlay;
-
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import io.github.sabopura.violatv.core.Features;
-import io.github.sabopura.violatv.core.Guard;
-import io.github.sabopura.violatv.core.Switches;
-
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -34,6 +12,30 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import android.content.Context;
+import android.content.res.Resources;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.RectF;
+import android.util.DisplayMetrics;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOverlay;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.mockito.MockedConstruction;
+import org.mockito.Mockito;
+
+import io.github.sabopura.violatv.core.Features;
+import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.Switches;
 
 public class CaptionLayerTest {
     private Context ctx;
@@ -198,6 +200,9 @@ public class CaptionLayerTest {
             assertNotNull(layer.prevSlot);
             assertEquals("First ja", layer.prevSlot.primary);
             assertEquals("Second ja", layer.currSlot.primary);
+            layer.pushFinal("Second ja", "Second en");
+            assertEquals("First ja", layer.prevSlot.primary);
+            assertEquals("Second ja", layer.currSlot.primary);
             layer.draw(canvas);
             verify(overlay, atLeastOnce()).add(layer);
 
@@ -355,5 +360,18 @@ public class CaptionLayerTest {
         List<String> wrapped = CaptionLayer.wrapLines("alpha beta gamma delta epsilon", p, 200f, 2);
         assertEquals(2, wrapped.size());
         assertTrue(wrapped.get(1).endsWith("…"));
+    }
+
+    @Test public void captionBorderFollowsTheCurrentDensity() {
+        Canvas canvas = mock(Canvas.class);
+        try (MockedConstruction<Paint> ignored = Mockito.mockConstruction(Paint.class)) {
+            CaptionLayer.PaintSet paints = new CaptionLayer.PaintSet();
+            paints.border(canvas, 2f, 20f);
+            verify(paints.borderPaint).setStrokeWidth(2f);
+            verify(canvas).drawRoundRect(paints.boxRect, 20f, 20f, paints.borderPaint);
+            paints.border(canvas, .75f, 7.5f);
+            verify(paints.borderPaint).setStrokeWidth(1f);
+            verify(canvas).drawRoundRect(paints.boxRect, 7.5f, 7.5f, paints.borderPaint);
+        }
     }
 }

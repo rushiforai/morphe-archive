@@ -118,6 +118,21 @@ internal fun applyGboardPatchesSettings(
         activity.setAndroidAttribute("exported", "false")
     }
 
+    val quickAddActivity = application.childElements("activity").firstOrNull {
+        it.getAttributeNS(ANDROID_NS, "name") == GBOARD_TEXT_SHORTCUTS_QUICK_ADD_ACTIVITY_CLASS ||
+            it.getAttribute("android:name") == GBOARD_TEXT_SHORTCUTS_QUICK_ADD_ACTIVITY_CLASS
+    } ?: manifestDocument.createElement("activity").also { createdActivity ->
+        application.appendChild(createdActivity)
+    }
+
+    quickAddActivity.setAndroidAttribute("name", GBOARD_TEXT_SHORTCUTS_QUICK_ADD_ACTIVITY_CLASS)
+    quickAddActivity.setAndroidAttribute("exported", "false")
+    quickAddActivity.setAndroidAttribute("theme", "@android:style/Theme.Translucent.NoTitleBar")
+    quickAddActivity.setAndroidAttribute("excludeFromRecents", "true")
+    quickAddActivity.setAndroidAttribute("launchMode", "singleTask")
+    quickAddActivity.setAndroidAttribute("taskAffinity", "")
+    quickAddActivity.setAndroidAttribute("windowSoftInputMode", "stateAlwaysVisible|adjustResize")
+
     val provider = application.childElements("provider").firstOrNull {
         it.getAttributeNS(ANDROID_NS, "name") == GBOARD_PATCHES_SETTINGS_PROVIDER_CLASS ||
             it.getAttribute("android:name") == GBOARD_PATCHES_SETTINGS_PROVIDER_CLASS
@@ -213,6 +228,8 @@ private fun Element.setAndroidAttribute(localName: String, value: String) {
 
 internal const val GBOARD_PATCHES_SETTINGS_ACTIVITY_CLASS =
     "dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsActivity"
+internal const val GBOARD_TEXT_SHORTCUTS_QUICK_ADD_ACTIVITY_CLASS =
+    "dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddActivity"
 internal const val GBOARD_PATCHES_SETTINGS_PROVIDER_CLASS =
     "dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsProvider"
 internal const val GBOARD_PATCHES_SETTINGS_PROVIDER_AUTHORITY_SUFFIX = ".gboard_patches"

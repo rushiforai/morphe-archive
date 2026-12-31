@@ -41,6 +41,7 @@ import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.util.ReflectionHelpers;
 
@@ -50,7 +51,7 @@ import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
- * Instagram 457's newer tab bar, 64 dp tall, pads itself for the navigation bar and sets its 48 dp tabs at its
+ * Instagram's newer tab bar, 64 dp tall, pads itself for the navigation bar and sets its 48 dp tabs at its
  * own bottom (#997, #1015, #1019), and the icons on it under the glass (#987). The glass pill wraps the tabs, as
  * on the older bar, and leaves the empty room above them out. The numbers are the reporters' own: a 1080x2340
  * screen at 450 dpi, where that bar is 181 px with padding 135 under it over three-button navigation and 68 + 11
@@ -66,8 +67,8 @@ public class GlassPaddedTabBarTest {
     /** Instagram's newer bar at 450 dpi, 64 dp, and its older one, 48 dp. */
     private static final int NEW_BAR = 181;
     private static final int OLD_BAR = 135;
-    /** Instagram's newer bar on 459 at 450 dpi, 79 dp (#1256). */
-    private static final int BAR_459 = 222;
+    /** Instagram's taller newer bar at 450 dpi, 79 dp, as #1256 reported it. */
+    private static final int TALL_BAR = 222;
     /** The reporters' navigation bars at 450 dpi, and what Instagram's newer bar adds under its tabs over gestures. */
     private static final int THREE_BUTTON = 135;
     private static final int GESTURE = 68;
@@ -181,6 +182,58 @@ public class GlassPaddedTabBarTest {
             }
             GlassTabBar.resetForTests();
         }
+    }
+
+    /** Instagram 460's own enum for the bar's style, as MainTabUtil.applyTabBarStyle tags the bar with it. */
+    private enum BarStyle { FLOATING, FIXED }
+
+    /**
+     * #1024: the [TAB BAR] report names the bar Instagram's tag says and the one the layout was guessed as, with the glass
+     * on and with it off (a report with the glass off printed no kind at all), and a tag that disagrees goes in the log
+     * once. Instagram's older bar, unpadded, guesses older, here tagged FLOATING.
+     */
+    @Test
+    public void theReportNamesTheTagsKindAndTheGuessWithTheGlassOnAndOff() {
+        int styleId = 0x7f0b03f0;
+        String said = "Tab bar: guessed older but Instagram's tag says newer (FLOATING)";
+        try {
+            for (boolean on : new boolean[]{true, false}) {
+                if (on) glass(true, false);
+                else Settings.GLASS_TAB_BAR.save(false);
+                try (Bar host = new Bar(1080, OLD_BAR, false, THREE_BUTTON, 0, 24, TABS)) {
+                    GlassTabBar.idForTests(TabBarGeometry.STYLE_TAG, styleId);
+                    TabBarGeometry.resetInsetsForTests();
+                    host.bar.setTag(styleId, BarStyle.FLOATING);
+                    ShadowLog.reset();
+                    host.apply();
+                    List<String> lines = GlassTabBar.tabBarReport(host.activity);
+                    String text = String.join("\n", lines);
+                    assertEquals(text, "kind: Instagram's tag says newer (FLOATING), guessed older", lines.get(1));
+                    assertEquals(text, on, !lines.get(2).equals("glass: not on this bar"));
+                    GlassTabBar.tabBarReport(host.activity);
+                    assertEquals((on ? "glass on: " : "glass off: ") + text, 1, logged(said));
+
+                    host.bar.setTag(styleId, BarStyle.FIXED);
+                    lines = GlassTabBar.tabBarReport(host.activity);
+                    assertEquals("kind: Instagram's tag says older (FIXED), guessed older", lines.get(1));
+                    host.bar.setTag(styleId, null);
+                    lines = GlassTabBar.tabBarReport(host.activity);
+                    assertEquals("kind: Instagram's tag not on the bar, guessed older", lines.get(1));
+                }
+                GlassTabBar.resetForTests();
+            }
+        } finally {
+            GlassTabBar.idForTests(TabBarGeometry.STYLE_TAG, null);
+            TabBarGeometry.resetInsetsForTests();
+        }
+    }
+
+    private static int logged(String text) {
+        int count = 0;
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.contains(text)) count++;
+        }
+        return count;
     }
 
     /** #997: Instagram's older bar, 48 dp under a floating pill, keeps its tabs where they were. */
@@ -306,7 +359,7 @@ public class GlassPaddedTabBarTest {
     }
 
     /**
-     * #1062 again (459): back on Home a floating pill has Instagram answered 0 for the navigation bar, while
+     * #1062 again: back on Home a floating pill has Instagram answered 0 for the navigation bar, while
      * Instagram's newer bar keeps the height it took with the real one, and takes it again. Read from the 0, the
      * bar counted no navigation bar, so the cap took a Tall or Extra tall pill's extra away and only the standard
      * height ever showed.
@@ -336,7 +389,7 @@ public class GlassPaddedTabBarTest {
     }
 
     /**
-     * #1256: 459's newer bar is 79 dp round its 48 dp tabs, past the 72 dp cap on a tall bar by itself, so a Tall
+     * #1256: a newer bar of 79 dp round its 48 dp tabs is past the 72 dp cap on a tall bar by itself, so a Tall
      * or Extra tall pill came out Standard. The cap holds the tabs' part now, so each height adds its extra.
      */
     @Test
@@ -344,10 +397,10 @@ public class GlassPaddedTabBarTest {
         for (GlassHeight height : new GlassHeight[]{GlassHeight.STANDARD, GlassHeight.TALL, GlassHeight.EXTRA_TALL}) {
             glass(true, false);
             Settings.GLASS_TAB_BAR_HEIGHT.save(height);
-            try (Bar host = new Bar(1080, BAR_459, true, GESTURE, GESTURE_EXTRA, 24, TABS)) {
+            try (Bar host = new Bar(1080, TALL_BAR, true, GESTURE, GESTURE_EXTRA, 24, TABS)) {
                 host.apply();
                 assertEquals(height + ": the pill", TAB + extraPx(height, host.density), host.pill().height(), 1f);
-                assertEquals(height + ": the bar", BAR_459 + extraPx(height, host.density) + GESTURE, host.bar.getHeight());
+                assertEquals(height + ": the bar", TALL_BAR + extraPx(height, host.density) + GESTURE, host.bar.getHeight());
             }
             GlassTabBar.resetForTests();
         }
@@ -519,7 +572,7 @@ public class GlassPaddedTabBarTest {
     }
 
     /**
-     * A tab bar built the way Instagram 457 builds its newer one ([padded]): its tabs as tall as their content,
+     * A tab bar built the way Instagram builds its newer one (#997, [padded]): its tabs as tall as their content,
      * at least 48 dp, at the bottom of what its padding leaves, the padding covering the window's navigation bar
      * [nav] and [extra] more, and its height 64 dp plus the navigation bar it was answered. Or its older one: tabs
      * 48 dp tall in the middle of a bar of that height, no padding. Icons [iconDp] tall, Profile's picture a little

@@ -66,6 +66,8 @@ val hideUpdatePromptsPatch = patch(
         "update at startup. Updating from Zalo's About page still works.",
     default = true,
 ) {
+    category("Ads & clutter")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

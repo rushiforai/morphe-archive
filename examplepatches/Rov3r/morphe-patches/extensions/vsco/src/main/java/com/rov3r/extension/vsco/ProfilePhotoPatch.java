@@ -48,13 +48,35 @@ public final class ProfilePhotoPatch {
         bind(header, userModel);
     }
 
+    /**
+     * VSCO 508: called at the start of ProfileHeaderDelegate's view-holder bind
+     * method (the old setHeaderProfileImage was inlined into it).
+     */
+    public static void bindHeaderDelegate(Object delegate, Object holder) {
+        bind(holder, userModelFrom(delegate));
+    }
+
+    /**
+     * VSCO 508: called at the start of ProfileSpacesTabHeaderCardView's bind method
+     * (the old setHeaderProfileImage was inlined into it).
+     */
+    public static void bindSpacesCard(Object card) {
+        bind(card, userModelFrom(card));
+    }
+
+    /** owner -> ProfilePresenter -> ProfileModel -> UserModel, matched by type. */
+    private static Object userModelFrom(Object owner) {
+        Object presenter = Reflect.read(owner, null, ".ProfilePresenter");
+        Object profileModel = Reflect.read(presenter, null, ".ProfileModel");
+        return Reflect.read(profileModel, null, ".UserModel");
+    }
+
     private static void bind(Object owner, Object userModel) {
         if (owner == null || userModel == null) {
             return;
         }
         try {
-            Field imageField = findField(owner.getClass(), "userPhoto");
-            Object value = imageField.get(owner);
+            Object value = Reflect.read(owner, "userPhoto", ".VscoProfileImageView");
             if (!(value instanceof View)) {
                 return;
             }
@@ -64,37 +86,114 @@ public final class ProfilePhotoPatch {
                 sourceUrl = invokeString(userModel, "getProfileImageUrlOrDefaultUrl");
             }
             if (sourceUrl.isEmpty()) {
+                // VSCO 508 strips UserModel's getters. Field "c" holds the sized
+                // profile-image URL (built from profile_image); it is null when the
+                // user has no custom photo. The size query is removed below.
+                String sized = Reflect.readStringField(userModel, "c");
+                if (sized.startsWith("http")) {
+                    sourceUrl = stripSizeQuery(sized);
+                }
+            }
+            if (sourceUrl.isEmpty()) {
                 return;
             }
             String username = invokeString(userModel, "getSiteSubDomain");
             if (username.isEmpty()) {
                 username = invokeString(userModel, "getlookupNameForCache");
             }
-            username = DownloadPostsPatch.safeFilePartPublic(username);
             if (username.isEmpty()) {
-                username = "profile";
+                // VSCO 508: fields "i" and "l" both hold the site subdomain.
+                username = Reflect.readStringField(userModel, "i");
             }
-            String fullQualityUrl = DownloadPostsPatch.fullQualityUrl(sourceUrl, false);
-            ProfilePhoto photo = new ProfilePhoto(fullQualityUrl, username);
-            PHOTOS.put(photoView, photo);
-            photoView.setOnLongClickListener(view -> {
-                if (!PatchSettings.enabled(
-                    view.getContext(),
-                    PatchSettings.PROFILE_PHOTO_VIEWER,
-                    true
-                )) {
-                    return false;
-                }
-                ProfilePhoto current = PHOTOS.get(view);
-                if (current == null) {
-                    return false;
-                }
-                showViewer(view.getContext(), current);
-                return true;
-            });
+            if (username.isEmpty()) {
+                username = Reflect.readStringField(userModel, "l");
+            }
+            attachViewer(photoView, sourceUrl, username);
         } catch (Exception ignored) {
             // Profile headers without the expected image field are left untouched.
         }
+    }
+
+    /**
+     * VSCO 508: called at the start of PersonalProfileHeaderDelegate's bind method
+     * (your own profile). Its photo comes from the signed-in account, not a UserModel.
+     */
+    public static void bindPersonalHeader(Object holder) {
+        if (holder == null) {
+            return;
+        }
+        try {
+            Object value = Reflect.read(holder, "userPhoto", ".VscoProfileImageView");
+            if (!(value instanceof View)) {
+                return;
+            }
+            Class<?> repositoryClass =
+                Class.forName("com.vsco.cam.account.v2.VscoAccountRepository");
+            Class<?> accountClass = Class.forName("com.vsco.cam.account.v2.VscoAccount");
+            Object repository = Reflect.singleton(repositoryClass);
+            Method getAccount = Reflect.noArgMethodReturning(repositoryClass, accountClass);
+            if (repository == null || getAccount == null) {
+                return;
+            }
+            Object account = getAccount.invoke(repository);
+            if (account == null) {
+                return;
+            }
+            String sourceUrl = "";
+            try {
+                Object sized = account.getClass()
+                    .getMethod("getProfileImageIconUrl", int.class)
+                    .invoke(account, 2048);
+                if (sized instanceof String && ((String) sized).startsWith("http")) {
+                    sourceUrl = stripSizeQuery((String) sized);
+                }
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // Fall back to the stored URL below.
+            }
+            if (sourceUrl.isEmpty()) {
+                String stored = invokeString(account, "getProfileImageUrl");
+                if (stored.startsWith("http")) {
+                    sourceUrl = stripSizeQuery(stored);
+                }
+            }
+            if (sourceUrl.isEmpty()) {
+                return;
+            }
+            attachViewer((View) value, sourceUrl, invokeString(account, "getUsername"));
+        } catch (Exception ignored) {
+            // Your own profile keeps VSCO's normal behavior when the account can't be read.
+        }
+    }
+
+    private static void attachViewer(View photoView, String sourceUrl, String username) {
+        username = DownloadPostsPatch.safeFilePartPublic(username);
+        if (username.isEmpty()) {
+            username = "profile";
+        }
+        String fullQualityUrl = DownloadPostsPatch.fullQualityUrl(sourceUrl, false);
+        ProfilePhoto photo = new ProfilePhoto(fullQualityUrl, username);
+        PHOTOS.put(photoView, photo);
+        photoView.setOnLongClickListener(view -> {
+            if (!PatchSettings.enabled(
+                view.getContext(),
+                PatchSettings.PROFILE_PHOTO_VIEWER,
+                true
+            )) {
+                return false;
+            }
+            ProfilePhoto current = PHOTOS.get(view);
+            if (current == null) {
+                return false;
+            }
+            showViewer(view.getContext(), current);
+            return true;
+        });
+    }
+
+    /** Drops VSCO's ?w=..&c=1 resize parameters so the original upload is fetched. */
+    private static String stripSizeQuery(String url) {
+        int query = url.indexOf('?');
+        return query < 0 ? url : url.substring(0, query);
     }
 
     private static void showViewer(Context context, ProfilePhoto photo) {

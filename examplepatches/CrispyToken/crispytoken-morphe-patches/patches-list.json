@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "Fort mod loader",
@@ -18,7 +18,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.3.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -45,7 +45,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.3.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -82,7 +82,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.3.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -95,7 +95,7 @@
     },
     {
       "name": "Unlock all equipment",
-      "description": "Unlocks every weapon, utility and defense equipment and upgrades by pinning your player level to the maximum 60. (If the menus appear empty, relaunching the game once should fix it) Apply together with \"Unlock premium\" to include premium-gated content. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
+      "description": "Unlocks every weapon, utility and defense equipment and upgrades by pinning your player level to the maximum 60. Also adds the boss-only KRANZ CANNON to your weapons list as a new item. (If the menus appear empty, relaunching the game once should fix it) Apply together with \"Unlock premium\" to include premium-gated content. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -109,7 +109,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.3.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -122,7 +122,7 @@
     },
     {
       "name": "Unlock all perks",
-      "description": "Instantly marks all 102 perks in the game as owned, even normally unobtainable ones. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
+      "description": "Instantly marks every perk in the game catalog as owned, even normally unobtainable ones. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -136,7 +136,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.3.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -163,7 +163,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.0",
+              "version": "2.3.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

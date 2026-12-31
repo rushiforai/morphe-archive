@@ -87,7 +87,10 @@ public final class LocketVideoCrop {
             return;
         }
 
-        long durationMs = probeDurationMs(source);
+        long durationMs = LocketVideoUpload.galleryTrimDurationMs();
+        if (durationMs == 0L) {
+            durationMs = probeDurationMs(source);
+        }
         if (durationMs <= 0L) {
             return;
         }
@@ -109,7 +112,8 @@ public final class LocketVideoCrop {
     }
 
     public static boolean copyIfIdentity(File source, File output, File poster, int size) {
-        if (!LocketSettings.VIDEO_NO_CROP.isApplied() || LocketSettings.isPaused()) {
+        if (LocketVideoUpload.galleryTrimDurationMs() > 0L
+                || !LocketSettings.VIDEO_NO_CROP.isApplied() || LocketSettings.isPaused()) {
             return false;
         }
         try {

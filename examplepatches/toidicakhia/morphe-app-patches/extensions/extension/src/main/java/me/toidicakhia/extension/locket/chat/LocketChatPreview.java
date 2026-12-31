@@ -1,7 +1,6 @@
 package me.toidicakhia.extension.locket.chat;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -22,6 +21,7 @@ import me.toidicakhia.extension.locket.friends.LocketFriendInfo;
 import me.toidicakhia.extension.locket.friends.LocketFriendRows;
 import me.toidicakhia.extension.locket.friends.LocketPins;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
+import me.toidicakhia.extension.locket.ui.LocketModal;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
@@ -220,18 +220,16 @@ public final class LocketChatPreview {
                 ? LocketStrings.t("locket.status_unread_not_marked_as_seen")
                 : LocketStrings.t("locket.status_read"));
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
-                .setTitle(convo.peerName.isEmpty()
-                        ? LocketStrings.t("locket.chat_preview_title")
-                        : LocketStrings.t("locket.chat_preview_s", convo.peerName))
-                .setMessage(msg.toString())
-                .setPositiveButton(LocketStrings.t("locket.close"), null);
+        String title = convo.peerName.isEmpty() ? "locket.chat_preview_title"
+                : LocketStrings.t("locket.chat_preview_s", convo.peerName);
+        LocketModal modal = new LocketModal(activity, title, msg.toString());
         if (LocketSettings.PIN_FRIENDS.isActive() && !convo.peerUid.isEmpty()) {
-            builder.setNeutralButton(
-                    LocketStrings.t(LocketPins.isPinned(convo.peerUid) ? "locket.unpin" : "locket.pin_to_top"),
-                    (dialog, which) -> LocketFriendRows.togglePin(activity, convo.peerUid, convo.peerName));
+            modal.addAction(LocketPins.isPinned(convo.peerUid) ? "locket.unpin" : "locket.pin_to_top",
+                    LocketUiKit.BUTTON_OUTLINED,
+                    () -> LocketFriendRows.togglePin(activity, convo.peerUid, convo.peerName));
         }
-        LocketUiKit.showIfAlive(activity, builder.create());
+        modal.addAction("locket.close", LocketUiKit.BUTTON_TEXT_SECONDARY, null);
+        modal.show();
     }
 
     static String extractMessageText(Object mf4) {

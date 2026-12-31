@@ -251,7 +251,7 @@ class LocketFilmStyleTest {
     void unknownPresetFallsBackToOriginal() {
         assertEquals("original", LocketFilmStyle.presetFor("nope").id);
         assertEquals("Original", LocketFilmStyle.labelFor(null));
-        assertEquals(26, LocketFilmStyle.presets().length);
+        assertEquals(29, LocketFilmStyle.presets().length);
     }
 
     @Test
@@ -380,7 +380,7 @@ class LocketFilmStyleTest {
     }
 
     @Test
-    void zeroAllocGradeAndWarpMatchSinglePixelMathBitForBitAcrossAll26Presets() {
+    void zeroAllocGradeAndWarpMatchSinglePixelMathBitForBitAcrossPresets() {
         int width = 17;
         int height = 13;
         int[] base = new int[width * height];
@@ -395,8 +395,6 @@ class LocketFilmStyleTest {
         }
 
         LocketFilmStyle.Preset[] presets = LocketFilmStyle.presets();
-        assertEquals(26, presets.length);
-
         for (LocketFilmStyle.Preset preset : presets) {
             int[] actualGrade = base.clone();
             LocketFilmProcessor.gradePixelsInPlace(actualGrade, width, height, preset);

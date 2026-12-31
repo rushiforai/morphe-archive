@@ -3324,7 +3324,7 @@ How many fingers you hold down on a post or reel to save it.	Скількома 
 How long your fingers stay down before the save starts.	Скільки пальці мають лишатися на екрані, перш ніж почнеться збереження.
 How round the rounded corners are.	Наскільки заокруглені заокруглені кути.
 How far the glow reaches out from a post's photo or video.	Наскільки далеко сяйво розходиться від фото чи відео допису.
-How quickly the glow follows the colors of a playing video.	Як швидко сяйво стежить за кольорами відео, що грає.
+How quickly the glow follows the colors of a playing video. Fast uses the most battery.	Як швидко сяйво стежить за кольорами відео, що грає. Варіант Швидко витрачає найбільше заряду батареї.
 How thick the progress bar along the top of a story is.	Товщина смуги прогресу вгорі історії.
 Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	Які акаунти лишаються в ряду історій угорі «Головної», за значком підтвердження Instagram.
 What a swipe right on Home opens.	Що відкриває свайп праворуч на «Головній».
@@ -3515,6 +3515,10 @@ Saved %s	Збережено %s
 Open captions on the post	Відкривати підписи в дописі
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	Натискання на «ще» або на підпис допису у стрічці показує весь підпис просто там, а не відкриває коментарі. Кнопка коментарів і далі їх відкриває.
+# context: Reels settings: title of a switch that makes tapping "more" on a reel's cut caption open the whole caption on the reel instead of the caption and comments sheet (discussion #1168). The same words as Open captions on the post in Feed settings, for a reel
+Open captions on the reel	Відкривати підписи в Reels
+# context: Reels settings: help text for Open captions on the reel (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text over a reel
+Tapping "more" or the caption on a reel shows the whole caption right there instead of opening the comments. The comment button still opens them.	Натискання на «ще» або на підпис до Reels показує весь підпис просто там, а не відкриває коментарі. Кнопка коментарів і далі їх відкриває.
 # context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
 Zoom view once photos	Масштабувати одноразові фото
 # context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
@@ -3688,3 +3692,40 @@ How big the name on a shared post's card is. At the standard setting it's the si
 # context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
 Glass top bars on Explore, profiles and Messages	Скляні верхні панелі в «Цікавому», профілях і «Повідомленнях»
 The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	Верхні панелі в «Цікавому», профілях і списку чатів у «Повідомленнях» стають матовим склом, як напівпрозора верхня панель на Головній, а те, що прокручується під ними, просвічує розмитим. Для розмиття потрібен Android 12 або новіший.
+# context: Search comments, the box over a post's comments (#1292): three small toggles under the search field. Regex reads what's typed as a regular expression, Username (its own row) looks only at the name of who wrote each comment, Exact name makes that name match whole; Invalid pattern shows beside the field when the regular expression typed can't be used
+Regex	Regex
+Exact name	Точне ім'я
+Invalid pattern	Недійсний шаблон
+# context: Clear all button in notifications switch (#1291): its row under Notifications, the pill it puts on Instagram's Notifications page that hides every notification there on this phone alone (long press brings them back), the cover after a tap with Undo, and its toasts
+Clear all button in notifications	Кнопка «Очистити все» у сповіщеннях
+Puts a Clear all button on your notifications. A tap hides every notification there now, on this phone only, and new ones still show up. Hold the button to bring the cleared ones back. Instagram isn't told.	Додає кнопку «Очистити все» до сповіщень. Дотик приховує всі сповіщення, що там зараз, лише на цьому телефоні, а нові й далі з'являються. Утримуйте кнопку, щоб повернути приховані. Instagram про це не дізнається.
+Clear all	Очистити все
+Show cleared notifications	Показати приховані сповіщення
+All caught up	Усе переглянуто
+New notifications show up here as they come in.	Нові сповіщення з'являться тут, щойно надійдуть.
+Nothing new to clear.	Нових сповіщень немає.
+They come back when the page reloads.	Вони повернуться після перезавантаження сторінки.
+Nothing cleared to bring back.	Нічого повертати.
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	Зміна голосу у викликах
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	Змінює, як ваш голос звучить для співрозмовника в аудіо- чи відеовиклику. Самі ви чуєте себе як завжди. Діє з наступного виклику.
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	Голос у викликах
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	Нижчий голос
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	Вищий голос
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	Голос робота
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	Співрозмовник чує ваш голос нижчим.
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	Співрозмовник чує ваш голос вищим.
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	Співрозмовник чує ваш голос із дзижчанням, як у робота.
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	Увімкніть «Зміна голосу у викликах», щоб скористатися цим параметром.
+# context: Stories > title and summary of Save stories with their song, the switch after Links in the story menu (#1112): a photo story with a music sticker, saved from the story editor before posting, also gets a video copy in the gallery that plays the song's picked clip
+Save stories with their song	Зберігати історії з музикою
+Saving a photo story with a song from the story editor also saves a video copy that plays the clip you picked.	Під час збереження фото-історії з музикою з редактора історій також зберігається відеокопія, у якій грає вибраний вами фрагмент.

@@ -171,7 +171,7 @@ private object GroupTypeThresholdFingerprint : Fingerprint(
  * Static `fr4.S(fr4, zj4 row, hrs source)`: opens chat media (photo/video/file rows) in the viewer;
  * a chat video is streamed from there, never downloaded first. Evidence: zvault-video-targets.md (R1).
  */
-private object ChatMediaOpenFingerprint : Fingerprint(
+internal object ChatMediaOpenFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     parameters = listOf("L", "L", "L"),
@@ -415,6 +415,8 @@ val mediaVaultPatch = patch(
     description = "Experimental. Backs up chat media and files, encrypted, to your own S3 server and shows them again after Zalo deletes them. Requires S3 setup.",
     default = false,
 ) {
+    category("Backup & export")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",
@@ -423,7 +425,7 @@ val mediaVaultPatch = patch(
         targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
-    dependsOn(nativeSignaturePatch, vaultJobServicePatch, chatInfoRowsPatch)
+    dependsOn(nativeSignaturePatch, vaultJobServicePatch, chatInfoRowsPatch, myDocumentsExpiryPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

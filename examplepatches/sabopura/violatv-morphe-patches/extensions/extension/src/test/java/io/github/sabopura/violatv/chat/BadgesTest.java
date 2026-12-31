@@ -294,7 +294,7 @@ public class BadgesTest {
             badges.when(() -> Badges.build(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any(), any(), any(), anyBoolean()))
                     .thenAnswer(call -> new SpannedString("message"));
             badges.when(() -> Badges.loginOf(any())).thenAnswer(call -> call.getArgument(0));
-            badges.when(() -> Badges.userOf(any())).thenAnswer(call -> call.getArgument(0));
+            badges.when(() -> Badges.userOf(any())).thenAnswer(call -> "no-id".equals(call.getArgument(0)) ? null : call.getArgument(0));
             badges.when(() -> Badges.spadeId(any())).thenAnswer(call -> "broken".equals(call.getArgument(0)) ? fail() : (long) ((String) call.getArgument(0)).length() * 21);
             badges.when(() -> Badges.badge(anyString(), anyString())).thenAnswer(call -> call.getArgument(0) + "@" + call.getArgument(1));
             Badges.message("builder", null, "id", null, Collections.emptyList(), null, false, null, null, null, sender, false);
@@ -305,6 +305,16 @@ public class BadgesTest {
 
     private static long fail() {
         throw new IllegalStateException("a newer Twitch");
+    }
+
+    @Test
+    public void missingUserIdLeavesTwitchBadgesAndDoesNotDisableTheNextSender() {
+        Switches.set(Features.CHAT_THIRD_PARTY_BADGES, true);
+        answers.put(Badges.CHATTERINO, CHATTERINO);
+        assertEquals(List.of("sub"), line("no-id", List.of("sub")));
+        assertNull(Badges.SENDER.get());
+        assertFalse(Guard.failed(Features.CHAT_THIRD_PARTY_BADGES));
+        assertEquals(List.of("Chatterino Top Donator@https://fourtf.com/2.png"), line("xx", List.of()));
     }
 
     @Test

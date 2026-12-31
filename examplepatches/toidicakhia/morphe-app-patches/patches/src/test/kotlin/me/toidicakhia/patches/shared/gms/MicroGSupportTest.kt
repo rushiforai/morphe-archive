@@ -57,14 +57,30 @@ class MicroGSupportTest {
     @Test
     fun `vendor group ID validation accepts MicroG vendors and rejects Google`() {
         assertTrue(isValidVendorGroupId("app.revanced"))
+        assertTrue(isValidVendorGroupId("app.morphe"))
         assertTrue(isValidVendorGroupId("com.mgoogle"))
         assertTrue(isValidVendorGroupId("org.microg"))
         assertTrue(isValidVendorGroupId("  org.microg  "))
+        assertTrue(isValidVendorGroupId("app.revanced.android.gms"))
+        assertTrue(isValidVendorGroupId("app.morphe.android.gms"))
+        assertTrue(isValidVendorGroupId("  app.morphe.android.gms  "))
         assertFalse(isValidVendorGroupId("com.google"))
         assertFalse(isValidVendorGroupId("com.google.android.gms"))
         assertFalse(isValidVendorGroupId("orgmicrog"))
+        assertFalse(isValidVendorGroupId(".android.gms"))
         assertFalse(isValidVendorGroupId(""))
         assertFalse(isValidVendorGroupId(null))
+    }
+
+    @Test
+    fun `normalizeVendorGroupId accepts full GmsCore package names and keeps vendor IDs`() {
+        assertEquals("app.morphe", normalizeVendorGroupId("app.morphe"))
+        assertEquals("app.morphe", normalizeVendorGroupId("  app.morphe.android.gms  "))
+        assertEquals("app.morphe", normalizeVendorGroupId("app.morphe.android.gms.android.gms"))
+        assertEquals("app.revanced", normalizeVendorGroupId("app.revanced.android.gms"))
+        assertEquals("com.mgoogle", normalizeVendorGroupId("com.mgoogle.android.gms"))
+        assertEquals("org.microg", normalizeVendorGroupId("  org.microg  "))
+        assertEquals("", normalizeVendorGroupId(null))
     }
 
     @Test
@@ -111,6 +127,7 @@ class MicroGSupportTest {
         val pkgNames = (0 until manifest.getElementsByTagName("package").length)
             .map { (manifest.getElementsByTagName("package").item(it) as Element).getAttribute("android:name") }
         assertTrue("org.microg.android.gms" in pkgNames)
+        assertTrue("app.morphe.android.gms" in pkgNames)
         assertTrue("app.revanced.android.gms" in pkgNames)
         assertTrue("com.mgoogle.android.gms" in pkgNames)
         // Pre-existing query package must not be duplicated.
@@ -122,6 +139,47 @@ class MicroGSupportTest {
         assertEquals("com.example.app", meta["org.microg.android.gms.SPOOFED_PACKAGE_NAME"])
         assertEquals(sampleSha1, meta["org.microg.android.gms.SPOOFED_PACKAGE_SIGNATURE"])
         assertEquals("org.microg.android.gms", meta["org.microg.MICROG_PACKAGE_NAME"])
+    }
+
+    @Test
+    fun `manifest edits target Morphe MicroG 8 without legacy MicroG-RE markers`() {
+        val sampleSha1 = "a2fc9db5a6a9fe2e3694a33cf32aaa9941fd5a1d"
+        val manifest = parseXml(
+            """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE"/>
+                <application/>
+            </manifest>
+            """.trimIndent(),
+        )
+        // A full package name typed into the option is accepted and normalized.
+        val configuredVendor = "app.morphe.android.gms"
+        val vendor = normalizeVendorGroupId(configuredVendor)
+        val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", vendor) }
+        applyMicroGManifestEdits(manifest, configuredVendor, permReplacements, "com.example.app", sampleSha1)
+
+        val perms = (0 until manifest.getElementsByTagName("uses-permission").length)
+            .map { (manifest.getElementsByTagName("uses-permission").item(it) as Element).getAttribute("android:name") }
+        assertTrue("app.morphe.android.c2dm.permission.RECEIVE" in perms)
+        assertFalse(
+            perms.any { it.startsWith("app.revanced.") },
+            "Morphe MicroG 8 builds must not declare legacy MicroG-RE permissions",
+        )
+
+        val pkgNames = (0 until manifest.getElementsByTagName("package").length)
+            .map { (manifest.getElementsByTagName("package").item(it) as Element).getAttribute("android:name") }
+        assertTrue("app.morphe.android.gms" in pkgNames)
+        assertTrue("app.revanced.android.gms" in pkgNames)
+        assertTrue("com.mgoogle.android.gms" in pkgNames)
+        assertEquals(1, pkgNames.count { it == "app.morphe.android.gms" })
+
+        val meta = (0 until manifest.getElementsByTagName("meta-data").length)
+            .map { manifest.getElementsByTagName("meta-data").item(it) as Element }
+            .associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
+        assertEquals("com.example.app", meta["app.morphe.android.gms.SPOOFED_PACKAGE_NAME"])
+        assertEquals(sampleSha1, meta["app.morphe.android.gms.SPOOFED_PACKAGE_SIGNATURE"])
+        assertEquals("app.morphe.android.gms", meta["app.morphe.MICROG_PACKAGE_NAME"])
+        // LegacyMicroG treats this metadata entry as an old-MicroG dependency.
+        assertNull(meta["app.revanced.MICROG_PACKAGE_NAME"])
     }
 
     @Test
@@ -156,6 +214,19 @@ class MicroGSupportTest {
         assertNull(replacements["com.google.android.libraries.identity.googleid.BUNDLE_KEY_SERVER_CLIENT_ID"])
         assertNull(replacements["com.google.android.libraries.identity.googleid.siwg.BUNDLE_KEY_SERVER_CLIENT_ID"])
         assertNull(replacements["com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL"])
+
+        // Morphe MicroG 8 rewrites to the app.morphe vendor, including when a
+        // full GmsCore package name was configured.
+        val morphePerms = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "app.morphe") }
+        val morphe = microGExactStringReplacements("app.morphe", morphePerms)
+        assertEquals("app.morphe", morphe["com.google"])
+        assertEquals("app.morphe.android.gms", morphe["com.google.android.gms"])
+        assertEquals("app.morphe.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
+            morphe["com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"])
+        assertEquals("app.morphe.android.gms.auth.api.signin.service.START",
+            morphe["com.google.android.gms.auth.api.signin.service.START"])
+        assertEquals("app.morphe.android.gms",
+            microGExactStringReplacements("app.morphe.android.gms", morphePerms)["com.google.android.gms"])
     }
 
     @Test
@@ -271,6 +342,28 @@ class MicroGSupportTest {
             registerCount = 18,
         )
         assertFailsWith<PatchException> { injectGoogleSignatureVerifier(highParam, "app.revanced") }
+
+        // Morphe MicroG 8 is accepted by its full package name as well.
+        val morpheMethod = syntheticStaticMethod(
+            params = listOf("Landroid/content/pm/PackageInfo;", "Z"),
+            returnType = "Z",
+            registerCount = 14,
+            body = listOf(ImmutableInstruction11x(Opcode.RETURN, 0)),
+        )
+        injectGoogleSignatureVerifier(morpheMethod, "app.morphe.android.gms")
+        assertTrue(
+            morpheMethod.implementation!!.instructions.any {
+                it.opcode == Opcode.CONST_STRING &&
+                    ((it as ReferenceInstruction).reference as StringReference).string == "app.morphe.android.gms"
+            },
+        )
+        assertFalse(
+            morpheMethod.implementation!!.instructions.any {
+                it.opcode == Opcode.CONST_STRING &&
+                    ((it as ReferenceInstruction).reference as StringReference).string
+                        .contains("app.morphe.android.gms.android.gms")
+            },
+        )
     }
 
     @Test

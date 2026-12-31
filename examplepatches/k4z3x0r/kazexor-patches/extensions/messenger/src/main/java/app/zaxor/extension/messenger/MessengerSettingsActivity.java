@@ -1,194 +1,426 @@
-// Copyright (C) 2026 KazeXor contributors (https://github.com/k4z3x0r/kazexor-patches)
-// SPDX-License-Identifier: GPL-3.0-or-later
+/*
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 package app.zaxor.extension.messenger;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.KeyguardManager;
+import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
-import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.Gravity;
-import android.view.View;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.Switch;
-import android.widget.TextView;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.Toast;
 
-/** Settings screen for the Messenger patches, opened from its own launcher icon. */
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Full-screen edge-to-edge native Activity hosting the Messenger X0R Studio v5 Control Hub.
+ * Supports smooth Category Drill-Down back-stack navigation and 100% Non-Root SAF file imports
+ * (custom fonts, custom tab PNG icons, and custom chat sounds) without storage permissions.
+ */
 public final class MessengerSettingsActivity extends Activity {
-    private static final int PICK_SOUND = 1;
-    private static final String ALLOW_READ = "allowread";
-    private static final String[][] ROWS = {
-        {MessengerSettings.PLAIN_SEARCH, "Ô tìm kiếm không có Meta AI", "Đổi chữ gợi ý \"Hỏi Meta AI hoặc tìm kiếm\" về chữ mặc định."},
-        {MessengerSettings.OFFLINE, "Hiện offline", "Không hiện đang hoạt động. Có thể trễ một số thông báo. Áp dụng sau khi mở lại Messenger."},
-        {MessengerSettings.READ_RECEIPTS, "Ẩn trạng thái đã đọc", "Mở chat không tự đánh dấu đã đọc, người gửi không thấy Seen."},
-        {MessengerSettings.LANDSCAPE, "Cho phép xoay ngang", "Bỏ khóa dọc để màn hình xoay theo máy."},
-        {MessengerSettings.TYPING, "Không báo đang nhập", "Người khác không thấy bạn đang gõ."},
-        {MessengerSettings.TAB_BAR, "Ẩn thanh tab dưới", "Ẩn Chats, People, Meta AI, Thông báo, Menu."},
-        {MessengerSettings.STORIES, "Ẩn hàng stories", "Ẩn stories và ghi chú ở đầu danh sách chat."},
-        {MessengerSettings.FACEBOOK_BUTTON, "Ẩn nút Facebook", "Ẩn nút Facebook trên thanh đầu."},
-        {MessengerSettings.INBOX_SUBTABS, "Ẩn tab con hộp thư", "Ẩn hàng tab con phía trên danh sách chat."},
-        {MessengerSettings.INBOX_PROMOTIONS, "Ẩn quảng bá trong danh sách chat", "Ẩn thẻ gợi ý và quảng bá."},
-        {"ads", "Ẩn quảng cáo và quảng bá", "Quảng cáo doanh nghiệp, tin tiếp thị, banner quảng bá. Mở lại Messenger để áp dụng."},
-        {"metaai", "Ẩn Meta AI", "Nút nổi, nút thanh trên, tab và mục menu Meta AI."},
-        {"aistickers", "Ẩn sticker AI", "Tab sticker tạo bằng AI và hàng gợi ý."},
-        {"clutter", "Ẩn lời mời và gợi ý", "Gợi ý kết bạn, banner nâng cấp, nhắc sự kiện, gợi ý trả lời."},
-        {"extratabs", "Ẩn tab Danh bạ và Thông báo", "Mở lại Messenger để áp dụng."},
-        {MessengerFeatures.ANONYMOUS_STORIES, "Xem story ẩn danh", "Người đăng không thấy bạn đã xem."},
-        {MessengerFeatures.HOLD_STORIES, "Dừng ở cuối story", "Story không tự chuyển sang mục kế."},
-        {MessengerScreen.SCREENSHOTS, "Cho chụp màn hình", "Gỡ cờ bảo mật cửa sổ. Mở lại màn hình để áp dụng."},
-        {MessengerScreen.DETECTION, "Chặn phát hiện chụp màn hình", "Người kia không được báo khi bạn chụp hoặc quay."},
-        {MessengerMedia.NO_UPDATES, "Chặn nhắc cập nhật", "Không mở màn cập nhật trong app."},
-        {MessengerLinks.KEY, "Mở link bằng trình duyệt", "Gỡ lớp chuyển hướng và tham số theo dõi."},
-        {MessengerMedia.HD_PHOTOS, "Ảnh chất lượng cao nhất", "Tệp tải lên lớn hơn."},
-        {MessengerMedia.SAVE_VOICE, "Lưu tin thoại đã nghe", "Chép vào Music/Messenger voice."},
-        {"instants", "Ẩn Instants", "Nút, thông báo và mục Instants."},
-        {"games", "Ẩn trò chơi", "Lối vào trò chơi trong chat và danh sách."},
-        {"storycards", "Ẩn thẻ chen giữa story", "Thẻ kết bạn và đang hoạt động trong trình xem story."},
-        {"friendcards", "Ẩn thẻ kết bạn", "Lời mời và gợi ý kết bạn."},
-        {"qrcode", "Ẩn mã QR", "Nút và mục mã QR."},
-        {"newmessage", "Ẩn nút tin nhắn mới", "Ẩn nút soạn tin trên thanh đầu."},
-        {MessengerWindow.STATUS_BAR, "Ẩn thanh trạng thái", "Vuốt từ mép trên để xem tạm."},
-        {MessengerWindow.REFRESH_RATE, "Tần số quét cao nhất", "Tốn pin hơn."},
-        {MessengerNotifications.LOG, "Nhật ký tin nhắn", "Lưu chữ của tin đã báo, còn lại sau khi thu hồi. Chạm vào đây để xem, chia sẻ, xoá."},
-        {MessengerNotifications.QUIET, "Chế độ yên lặng", "Thông báo tin nhắn không kêu, không rung."},
-        {MessengerNotifications.OPEN_LIST, "Mở danh sách chat từ thông báo", "Chạm thông báo không vào thẳng đoạn chat."},
-        {MessengerSystem.BLUR, "Làm mờ sau menu", "Android 12 trở lên."},
-        {MessengerSystem.APP_LIST, "Giấu danh sách ứng dụng", "Chỉ cho thấy app hệ thống và app của Meta."},
-        {"markreaditem", "Ẩn mục Đánh dấu đã đọc", "Ẩn trong menu nhấn giữ đoạn chat."},
-        {MessengerStories.KEY, "Tự lưu story đã xem", "Lưu vào Pictures/Messenger stories."},
-        {"callbuttons", "Ẩn nút gọi video", "Tránh bấm gọi nhầm trong đoạn chat."},
-        {"avatarstickers", "Ẩn sticker avatar", "Tab và hàng gợi ý sticker avatar."},
-        {"quickreaction", "Ẩn nút thả nhanh", "Nút like cạnh ô nhập."},
-        {"menuitems", "Ẩn bớt mục trong thông tin chat", "Tuỳ chỉnh, Thêm bạn, Khoảnh khắc."},
-        {"communitysuggest", "Ẩn gợi ý chat cộng đồng", "Danh sách đoạn chat được gợi ý."},
-        {MessengerNotifications.AUTO_REPLY, "Tự trả lời", "Chạm để nhập câu trả lời. Để trống là không gửi gì."},
-        {MessengerNotifications.CUSTOM_SOUND, "Âm báo tin nhắn riêng", "Chạm để chọn âm."},
-        {MessengerNotifications.QUIET_GROUPS, "Tắt tiếng chat nhóm", "Thông báo nhóm không kêu."},
-        {MessengerNotifications.HIDE_WORDS, "Ẩn thông báo theo từ", "Chạm để nhập từ, cách nhau bằng dấu phẩy."},
-        {MessengerChat.UNSENT, "Xem tin đã thu hồi", "Chỉ với tin đã hiện trong đoạn chat trước khi bị thu hồi. Lưu chữ trên máy, không mã hoá."},
-        {MessengerChat.LOCKED, "Khoá đoạn chat", "Chạm để khoá đoạn chat vừa mở hoặc bỏ khoá. Thông báo vẫn hiện nội dung."},
-        {ALLOW_READ, "Đánh dấu đã đọc", "Chạm, rồi mở đoạn chat trong 60 giây để gửi Seen."},
-    };
+    private static final int REQ_SAF_IMPORT = 0x5A77;
+    private static final int REQ_VAULT_KEYGUARD = 0x5A78;
+    private static final String STATE_PENDING_SAF_DEST = "zaxor_state_saf_dest";
 
-    @Override protected void onCreate(Bundle state) {
-        super.onCreate(state);
+    private static final long MAX_FONT_BYTES = 20L * 1024 * 1024;
+    private static final long MAX_TAB_ICON_BYTES = 512L * 1024;
+    private static final long MAX_SOUND_BYTES = 2L * 1024 * 1024;
+
+    private static final Map<String, Long> ALLOWED_SAF_FILES;
+    static {
+        Map<String, Long> m = new HashMap<>();
+        m.put("zaxor-custom-font.ttf", MAX_FONT_BYTES);
+        m.put("zaxor-custom-font.otf", MAX_FONT_BYTES);
+        m.put("zaxor-tab-chats.png", MAX_TAB_ICON_BYTES);
+        m.put("zaxor-tab-stories.png", MAX_TAB_ICON_BYTES);
+        m.put("zaxor-tab-people.png", MAX_TAB_ICON_BYTES);
+        m.put("zaxor-tab-menu.png", MAX_TAB_ICON_BYTES);
+        m.put("zaxor-tab-settings.png", MAX_TAB_ICON_BYTES);
+        m.put("zaxor-sound-send", MAX_SOUND_BYTES);
+        m.put("zaxor-sound-sent", MAX_SOUND_BYTES);
+        m.put("zaxor-sound-in_app_message", MAX_SOUND_BYTES);
+        m.put("zaxor-sound-new_message", MAX_SOUND_BYTES);
+        ALLOWED_SAF_FILES = Collections.unmodifiableMap(m);
+    }
+
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final ExecutorService SAF_IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "zaxor-saf-import");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private static final class PendingSafRequest {
+        final String mimeType;
+        final String destFileName;
+        final long maxBytes;
+        final Runnable onImported;
+
+        PendingSafRequest(String mimeType, String destFileName, long maxBytes, Runnable onImported) {
+            this.mimeType = mimeType;
+            this.destFileName = destFileName;
+            this.maxBytes = maxBytes;
+            this.onImported = onImported;
+        }
+    }
+
+    private boolean mounted;
+    private String pendingVaultDeepLinkThread;
+    private Runnable pendingVaultKeyguardCallback;
+    private String pendingDestFile;
+    private long pendingMaxBytes;
+    private volatile Uri deferredSafUri;
+    private volatile String deferredSafDest;
+    private volatile long deferredSafMax;
+    private volatile Runnable deferredSafCallback;
+    private static volatile Runnable pendingCallback;
+    private static volatile PendingSafRequest inProcessSafRequest;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
         MessengerSettings.init(this);
-        // The host theme's title bar draws over edge-to-edge content; this screen has its own heading.
-        if (getActionBar() != null) getActionBar().hide();
-        getWindow().getDecorView().setBackgroundColor(Color.parseColor("#121212"));
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(16);
-        list.setPadding(pad, dp(48), pad, pad);
-        list.addView(text("Messenger Patches", 22, Color.WHITE, true));
-        list.addView(text("Thay đổi áp dụng cho các màn hình mở sau đó. Nếu chưa thấy, mở lại Messenger.", 13, Color.LTGRAY, false));
-        for (String[] row : ROWS) list.addView(row(row[0], row[1], row[2]));
-        list.addView(text("Không đổi được ở đây (đã gắn lúc vá): quyền, quảng cáo và các tweak manifest. Muốn đổi, vá lại APK.", 12, Color.GRAY, false));
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(list);
-        setContentView(scroll);
+        boolean light = MessengerSettings.resolveUiLight(this);
+        setTheme(light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
+        super.onCreate(savedInstanceState);
+        MessengerAppLock.applyPreMountSecurity(this);
+        if (savedInstanceState != null) {
+            String restored = savedInstanceState.getString(STATE_PENDING_SAF_DEST);
+            if (isSafeDestFileName(restored)) {
+                pendingDestFile = restored;
+                pendingMaxBytes = maxBytesForFile(restored);
+            }
+        }
+        captureDeepLinkIntent(getIntent());
     }
 
-    private View row(String key, String title, String summary) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(12), 0, dp(12));
-        LinearLayout labels = new LinearLayout(this);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        labels.addView(text(title, 16, Color.WHITE, false));
-        labels.addView(text(summary, 12, Color.GRAY, false));
-        row.addView(labels, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        if (MessengerNotifications.LOG.equals(key)) labels.setOnClickListener(view -> showLog());
-        if (MessengerNotifications.AUTO_REPLY.equals(key)) {
-            labels.setOnClickListener(view -> ask(title, MessengerNotifications.REPLY_TEXT));
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        captureDeepLinkIntent(intent);
+        if (mounted && pendingVaultDeepLinkThread != null && !MessengerAppLock.isLockedOrTimedOut()) {
+            openPendingVaultDeepLink();
         }
-        if (MessengerNotifications.HIDE_WORDS.equals(key)) {
-            labels.setOnClickListener(view -> ask(title, MessengerNotifications.WORD_LIST));
+    }
+
+    private void captureDeepLinkIntent(Intent intent) {
+        if (intent == null) return;
+        Uri data = intent.getData();
+        if (data != null && "zaxor-messenger".equalsIgnoreCase(data.getScheme())
+                && "recalled-vault".equalsIgnoreCase(data.getHost())) {
+            String t = data.getQueryParameter("thread");
+            pendingVaultDeepLinkThread = t != null ? t.trim() : "";
         }
-        if (MessengerNotifications.CUSTOM_SOUND.equals(key)) labels.setOnClickListener(view -> pickSound());
-        // These two are actions, not switches.
-        if (MessengerChat.LOCKED.equals(key)) {
-            labels.setOnClickListener(view -> MessengerChat.authenticate(this, this::editLocks, () -> {}));
-            return row;
+    }
+
+    private void openPendingVaultDeepLink() {
+        String threadFilter = pendingVaultDeepLinkThread;
+        if (threadFilter == null) return;
+        pendingVaultDeepLinkThread = null;
+        final MessengerSettingsUi ui = new MessengerSettingsUi(this, MessengerSettings.resolveUiLight(this));
+        MAIN.post(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+                MessengerRecalledVaultStudio.show(this, ui, null, threadFilter);
+            }
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    void requestLegacyVaultKeyguard(Runnable onUnlocked) {
+        try {
+            KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+            if (km == null || !km.isDeviceSecure()) {
+                if (onUnlocked != null) onUnlocked.run();
+                return;
+            }
+            Intent confirm = km.createConfirmDeviceCredentialIntent(
+                    MessengerI18n.t("Mở khóa Kho tin nhắn thu hồi", "Unlock Recalled Message Vault"),
+                    MessengerI18n.t("Nhập mã PIN hoặc mẫu hình của thiết bị", "Enter your device PIN or pattern"));
+            if (confirm == null) {
+                if (onUnlocked != null) onUnlocked.run();
+                return;
+            }
+            pendingVaultKeyguardCallback = onUnlocked;
+            startActivityForResult(confirm, REQ_VAULT_KEYGUARD);
+        } catch (Throwable t) {
+            pendingVaultKeyguardCallback = null;
+            MessengerLogger.w("requestLegacyVaultKeyguard failed: " + t.getMessage());
         }
-        if (ALLOW_READ.equals(key)) {
-            labels.setOnClickListener(view -> {
-                MessengerChat.allowRead();
-                Toast.makeText(this, "Mở đoạn chat trong 60 giây để gửi Seen.", Toast.LENGTH_LONG).show();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!MessengerAppLock.isLockedOrTimedOut()) {
+            ensureMounted();
+            processDeferredSafIfUnlocked();
+        }
+    }
+
+    /** Resets mounted state if MessengerAppLock dismissed the hub while locked so unlock re-mounts cleanly. */
+    void onDismissedWhileLocked() {
+        mounted = false;
+    }
+
+    /** Mounts the Settings Hub only once App Lock is verified unlocked (never exposes UI behind lock). */
+    void ensureMounted() {
+        if (mounted || isFinishing() || isDestroyed() || MessengerAppLock.isLockedOrTimedOut()) return;
+        mounted = true;
+        MessengerSettingsDialog.mountOnActivity(this);
+
+        PendingSafRequest req = inProcessSafRequest;
+        inProcessSafRequest = null;
+        if (req != null && !MessengerAppLock.isLockedOrTimedOut() && isSafeDestFileName(req.destFileName)) {
+            pendingCallback = req.onImported;
+            launchDocumentPicker(req.mimeType, req.destFileName, req.maxBytes);
+        }
+        if (pendingVaultDeepLinkThread != null && !MessengerAppLock.isLockedOrTimedOut()) {
+            openPendingVaultDeepLink();
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (isSafeDestFileName(pendingDestFile)) {
+            outState.putString(STATE_PENDING_SAF_DEST, pendingDestFile);
+        }
+    }
+
+    /** Validates a destination filename strictly against the explicit non-root SAF allowlist. */
+    static boolean isSafeDestFileName(String name) {
+        return name != null && ALLOWED_SAF_FILES.containsKey(name);
+    }
+
+    static long maxBytesForFile(String name) {
+        Long cap = name != null ? ALLOWED_SAF_FILES.get(name) : null;
+        return cap != null ? cap : MAX_SOUND_BYTES;
+    }
+
+    /** Launches Android's non-root SAF document picker to import a file into app-private filesDir. */
+    public static void requestSafImport(
+            Activity host,
+            String mimeType,
+            String destFileName,
+            long maxBytes,
+            Runnable onImported
+    ) {
+        if (host == null || !isSafeDestFileName(destFileName) || MessengerAppLock.isLockedOrTimedOut()) return;
+        long cap = maxBytesForFile(destFileName);
+        long safeMax = Math.min(Math.max(1024L, maxBytes), cap);
+        String safeMime = (mimeType != null && !mimeType.isEmpty()) ? mimeType : "*/*";
+        if (host instanceof MessengerSettingsActivity) {
+            pendingCallback = onImported;
+            ((MessengerSettingsActivity) host).launchDocumentPicker(safeMime, destFileName, safeMax);
+            return;
+        }
+        try {
+            inProcessSafRequest = new PendingSafRequest(safeMime, destFileName, safeMax, onImported);
+            Intent i = new Intent(host, MessengerSettingsActivity.class);
+            host.startActivity(i);
+        } catch (Throwable t) {
+            inProcessSafRequest = null;
+            pendingCallback = null;
+            MessengerLogger.w("requestSafImport fallback failed: " + t.getMessage());
+        }
+    }
+
+    public static boolean hasCustomFile(Context ctx, String destFileName) {
+        if (ctx == null || !isSafeDestFileName(destFileName)) return false;
+        File f = new File(ctx.getFilesDir(), destFileName);
+        return f.isFile() && f.length() > 0;
+    }
+
+    public static boolean deleteCustomFile(Context ctx, String destFileName) {
+        if (ctx == null || !isSafeDestFileName(destFileName)) return false;
+        File f = new File(ctx.getFilesDir(), destFileName);
+        return !f.exists() || f.delete();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void launchDocumentPicker(String mimeType, String destFileName, long maxBytes) {
+        if (!isSafeDestFileName(destFileName) || MessengerAppLock.isLockedOrTimedOut()) {
+            pendingCallback = null;
+            return;
+        }
+        pendingDestFile = destFileName;
+        pendingMaxBytes = Math.min(Math.max(1024L, maxBytes), maxBytesForFile(destFileName));
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType(mimeType != null && !mimeType.isEmpty() ? mimeType : "*/*");
+            startActivityForResult(intent, REQ_SAF_IMPORT);
+        } catch (Throwable t) {
+            pendingDestFile = null;
+            pendingCallback = null;
+            Toast.makeText(this, MessengerI18n.t(
+                    "Không tìm thấy trình chọn tệp trên máy.",
+                    "No document picker available on device."), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            processDeferredSafIfUnlocked();
+        }
+    }
+
+    static void onAppLockUnlocked(Activity activity) {
+        if (activity instanceof MessengerSettingsActivity) {
+            final MessengerSettingsActivity act = (MessengerSettingsActivity) activity;
+            MAIN.post(act::processDeferredSafIfUnlocked);
+        }
+    }
+
+    private void processDeferredSafIfUnlocked() {
+        if (MessengerAppLock.isLockedOrTimedOut()) return;
+        Uri uri = deferredSafUri;
+        String dest = deferredSafDest;
+        long max = deferredSafMax;
+        Runnable cb = deferredSafCallback;
+        if (uri == null || !isSafeDestFileName(dest)) return;
+        deferredSafUri = null;
+        deferredSafDest = null;
+        deferredSafMax = 0L;
+        deferredSafCallback = null;
+        executeSafImport(uri, dest, max, cb);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_VAULT_KEYGUARD) {
+            Runnable cb = pendingVaultKeyguardCallback;
+            pendingVaultKeyguardCallback = null;
+            if (resultCode == RESULT_OK && cb != null && !isFinishing() && !isDestroyed()) {
+                cb.run();
+            }
+            return;
+        }
+        if (requestCode != REQ_SAF_IMPORT) return;
+        final String dest = pendingDestFile;
+        final long max = pendingMaxBytes > 0L ? Math.min(pendingMaxBytes, maxBytesForFile(dest)) : maxBytesForFile(dest);
+        final Runnable cb = pendingCallback;
+        pendingDestFile = null;
+        pendingCallback = null;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null
+                || !isSafeDestFileName(dest)) {
+            return;
+        }
+        final Uri uri = data.getData();
+        if (MessengerAppLock.isLockedOrTimedOut()) {
+            // Defer SAF import until the user unlocks App Lock instead of silently dropping the picked file.
+            deferredSafUri = uri;
+            deferredSafDest = dest;
+            deferredSafMax = max;
+            deferredSafCallback = cb;
+            Toast.makeText(getApplicationContext(), MessengerI18n.t(
+                    "Mở khóa ứng dụng để hoàn tất nhập tệp.",
+                    "Unlock the app to finish importing the selected file."), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        executeSafImport(uri, dest, max, cb);
+    }
+
+    private void executeSafImport(final Uri uri, final String dest, final long max, final Runnable cb) {
+        final Context appCtx = getApplicationContext();
+        SAF_IO_EXECUTOR.execute(() -> {
+            final boolean ok = importSafUriToFilesDir(appCtx, uri, dest, max);
+            MAIN.post(() -> {
+                if (ok) {
+                    if (cb != null && !isFinishing() && !isDestroyed()) {
+                        try { cb.run(); } catch (Throwable ignored) {}
+                    }
+                    Toast.makeText(appCtx, MessengerI18n.t(
+                            "Đã nhập tệp thành công (" + dest + ")!",
+                            "Imported file successfully (" + dest + ")!"), Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(appCtx, MessengerI18n.t(
+                            "Tệp quá lớn hoặc không đọc được.",
+                            "File is too large or could not be read."), Toast.LENGTH_SHORT).show();
+                }
             });
-            return row;
+        });
+    }
+
+    static boolean importSafUriToFilesDir(Context ctx, Uri uri, String destFileName, long maxBytes) {
+        if (ctx == null || uri == null || !isSafeDestFileName(destFileName)) return false;
+        long effectiveMax = Math.min(Math.max(1024L, maxBytes), maxBytesForFile(destFileName));
+        File dir = ctx.getFilesDir();
+        if (dir == null) return false;
+        File tmp = new File(dir, destFileName + ".tmp");
+        File target = new File(dir, destFileName);
+        try (InputStream is = ctx.getContentResolver().openInputStream(uri)) {
+            if (is == null) return false;
+            long total = 0L;
+            try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = is.read(buf)) != -1) {
+                    if (n == 0) continue;
+                    total += n;
+                    if (total > effectiveMax) {
+                        //noinspection ResultOfMethodCallIgnored
+                        tmp.delete();
+                        return false;
+                    }
+                    fos.write(buf, 0, n);
+                }
+                fos.flush();
+            }
+            if (total <= 0L) {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+                return false;
+            }
+            if (tmp.renameTo(target)) {
+                return true;
+            }
+            if (target.exists() && !target.delete()) {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+                return false;
+            }
+            return tmp.renameTo(target);
+        } catch (Throwable t) {
+            MessengerLogger.w("importSafUriToFilesDir failed: " + t.getMessage());
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            return false;
         }
-        Switch toggle = new Switch(this);
-        toggle.setChecked(MessengerSettings.on(key));
-        toggle.setOnCheckedChangeListener((button, checked) -> MessengerSettings.set(key, checked));
-        row.addView(toggle);
-        return row;
     }
 
-    private void editLocks() {
-        new AlertDialog.Builder(this)
-                .setTitle("Khoá đoạn chat")
-                .setMessage("Đang khoá " + MessengerChat.locked().size() + " đoạn chat.")
-                .setPositiveButton("Khoá chat vừa mở", (dialog, which) -> MessengerChat.lockLast())
-                .setNeutralButton("Bỏ khoá tất cả", (dialog, which) -> MessengerChat.unlockAll())
-                .setNegativeButton("Đóng", null)
-                .show();
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (MessengerSettingsDialog.handleBackPress(this)) {
+            return;
+        }
+        super.onBackPressed();
     }
 
-    private void ask(String title, String key) {
-        EditText input = new EditText(this);
-        input.setText(MessengerSettings.text(key));
-        new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setView(input)
-                .setPositiveButton("Lưu", (dialog, which) -> MessengerSettings.setText(key, input.getText().toString()))
-                .setNegativeButton("Huỷ", null)
-                .show();
-    }
-
-    private void pickSound() {
-        startActivityForResult(new Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION), PICK_SOUND);
-    }
-
-    @Override protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data);
-        if (request != PICK_SOUND || result != RESULT_OK || data == null) return;
-        Uri picked = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
-        MessengerSettings.setText(MessengerNotifications.SOUND_URI, picked == null ? "" : picked.toString());
-    }
-
-    private void showLog() {
-        java.util.List<String> lines = new java.util.ArrayList<>(MessengerLog.read(this));
-        java.util.Collections.reverse(lines);
-        String body = lines.isEmpty() ? "Chưa có tin nào." : String.join("\n\n", lines);
-        new AlertDialog.Builder(this)
-                .setTitle("Nhật ký tin nhắn")
-                .setMessage(body)
-                .setPositiveButton("Đóng", null)
-                .setNeutralButton("Chia sẻ", (dialog, which) -> startActivity(Intent.createChooser(
-                        new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body), null)))
-                .setNegativeButton("Xoá", (dialog, which) -> MessengerLog.clear(this))
-                .show();
-    }
-
-    private TextView text(String value, int sp, int color, boolean bold) {
-        TextView view = new TextView(this);
-        view.setText(value);
-        view.setTextSize(sp);
-        view.setTextColor(color);
-        if (bold) view.setTypeface(view.getTypeface(), android.graphics.Typeface.BOLD);
-        view.setPadding(0, dp(4), 0, dp(4));
-        return view;
-    }
-
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+    @Override
+    protected void onDestroy() {
+        if (isFinishing()) {
+            pendingCallback = null;
+            inProcessSafRequest = null;
+        }
+        MessengerSettingsDialog.dismissForActivity(this);
+        MessengerSettingsDialog.refreshHostPolicies();
+        super.onDestroy();
     }
 }

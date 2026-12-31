@@ -129,6 +129,8 @@ import app.hushtumblr.extension.tumblr.ui.ReaderName;
 import app.hushtumblr.extension.tumblr.ui.ReplyKeyboard;
 import app.hushtumblr.extension.tumblr.ui.NameBadges;
 import app.hushtumblr.extension.tumblr.ui.FooterButtons;
+import app.hushtumblr.extension.tumblr.ui.SquareAvatars;
+import app.hushtumblr.extension.tumblr.ui.SquareAvatarsTest;
 import app.hushtumblr.extension.tumblr.ui.FilteredCoverTags;
 import app.hushtumblr.extension.tumblr.ui.SelectableTextForTests;
 import app.hushtumblr.extension.tumblr.ui.TagPress;
@@ -299,6 +301,9 @@ public class PausedHooksTest {
                 () -> !FeatureSwitches.isEnabled(FeatureSwitchesTest.flag("ANIMATED_AVATARS"), true)));
         // Tumblr's badge helper hears that a name has no badges.
         probes.put(Settings.HIDE_NAME_BADGES, Collections.singletonList(NameBadges::hidden));
+        // A circle avatar comes back square.
+        probes.put(Settings.SQUARE_AVATARS, Collections.singletonList(
+                () -> SquareAvatars.shape(SquareAvatarsTest.Shape.CIRCLE) == SquareAvatarsTest.Shape.SQUARE));
         probes.put(Settings.APP_FONT, Collections.singletonList(AppFontForTests::swapsAFont));
         // Tumblr's screenshot watcher answers off.
         probes.put(Settings.TURN_OFF_SCREENSHOT_SHARING, Collections.singletonList(

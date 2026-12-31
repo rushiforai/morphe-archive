@@ -4,15 +4,16 @@
 [![License](https://img.shields.io/github/license/l-Nuril-l/morphe-patches)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)](#)
 
-Набор патчей для [Morphe](https://github.com/MorpheApp) от Nuril. Сейчас поддерживается **PC Remote** (`com.monect.portable`, Monect).
+Набор патчей для [Morphe](https://github.com/MorpheApp) от Nuril. Поддерживаются **PC Remote** (`com.monect.portable`, Monect) и **ReWord** (`ru.poas.englishwords`, POAS Apps).
 
 ## Патчи
 
-| Патч | Версии PC Remote | Что делает |
-|---|---|---|
-| **Fix Remote Desktop codec crash** | 9.1.4, 9.1.5 | Снижает жёстко заданный `operating-rate` с 1000 до 360, чтобы Remote Desktop не закрывался на устройствах, где кодек не принимает 1000. |
-| **Fix Remote Desktop network stalls** | 9.1.5 | Отключает периодический опрос сетевых интерфейсов WebRTC, из-за которого видео замирает на 1–2 секунды. |
-| **Unlock Premium** | 9.1.5 | Открывает премиум-функции и убирает рекламу. |
+| Патч | Приложение | Версии | Что делает |
+|---|---|---|---|
+| **Fix Remote Desktop codec crash** | PC Remote | 9.1.4, 9.1.5 | Снижает жёстко заданный `operating-rate` с 1000 до 360, чтобы Remote Desktop не закрывался на устройствах, где кодек не принимает 1000. |
+| **Fix Remote Desktop network stalls** | PC Remote | 9.1.5 | Отключает периодический опрос сетевых интерфейсов WebRTC, из-за которого видео замирает на 1–2 секунды. |
+| **Unlock Premium** | PC Remote | 9.1.5 | Открывает премиум-функции и убирает рекламу. |
+| **Unlock Full Version** | ReWord | 4.5.0 | Открывает полную версию: премиум-функции, снятие лимитов и отключение рекламы. |
 
 ## Fix Remote Desktop codec crash
 
@@ -32,14 +33,26 @@
 
 В 9.1.5 премиум проверяется методом, который сравнивает `premium_expiration_date` и `reward_premium_expiration` с текущим временем. Патч находит класс по этим строковым ключам и заменяет проверку на `return true`. Результат: `AccountUiState.isPremium` и все премиум-гейты (реклама, лимиты хостов и т.д.) считают премиум активным.
 
+## Unlock Full Version (ReWord)
+
+В ReWord 4.5.0 состояние премиума хранится в `SharedPreferences` (`server_premium_plan` и `bought_product_id`). Патч находит класс премиум-состояния по строке `server_premium_plan` и меняет три места:
+
+- проверка «полная версия активна» (`boolean`) всегда возвращает `true` — снимаются лимиты на слова и картинки, отключается реклама;
+- метод текущего тарифа всегда возвращает `FOREVER` — интерфейс и провайдер `premium_status` видят пожизненный премиум;
+- маппер фонового обновления статуса всегда отдаёт `(FOREVER, SERVER)`, чтобы после синхронизации интерфейс не возвращался к экрану покупки.
+
+Патч не зависит от имён обфусцированных классов и применяется к базовому APK `ru.poas.englishwords.apk` из XAPK (нативные библиотеки не затрагиваются).
+
 ## Совместимость
 
 | Приложение | Пакет | Версия | Патчи |
 |---|---|---|---|
 | PC Remote (Monect) | `com.monect.portable` | 9.1.4 (154) | Fix Remote Desktop codec crash |
 | PC Remote (Monect) | `com.monect.portable` | 9.1.5 (155) | Fix Remote Desktop codec crash, Fix Remote Desktop network stalls, Unlock Premium |
+| ReWord (POAS Apps) | `ru.poas.englishwords` | 4.5.0 (480) | Unlock Full Version |
 
 - **Fix Remote Desktop network stalls** проверен на Xiaomi 12T Pro (HyperOS, Android 15) для `arm64-v8a` и `armeabi-v7a`.
+- **Unlock Full Version** проверен на Xiaomi 12T Pro (Android 15): `premium_status=forever`, в меню — «Full version is active», рекламный баннер скрыт.
 - Поиск в патчах идёт по строкам и инструкциям, а не по именам классов, поэтому патчи не зависят от обфускации и рассчитаны на будущие версии. В Morphe они помечены как экспериментальные — проверяйте после обновления приложения.
 
 ## Использование
@@ -48,7 +61,7 @@
 
 1. Скачайте `patches-*.mpp` из раздела [**Releases**](https://github.com/l-Nuril-l/morphe-patches/releases).
 2. В Morphe Manager откройте **Sources → Add source → выбрать файл** и импортируйте `.mpp`.
-3. Выберите **PC Remote** → нужные патчи → **Patch**.
+3. Выберите **PC Remote** или **ReWord** → нужные патчи → **Patch**.
 
 Для **Fix Remote Desktop network stalls** нужен APK с нативными библиотеками (merged APK из split-APK / APKM): в `base.apk` из раздельной установки `.so` нет.
 
@@ -63,7 +76,7 @@ https://github.com/l-Nuril-l/morphe-patches
 ## Установка и данные
 
 - **С root (рекомендуется):** Morphe Manager устанавливает пропатченный APK поверх оригинала, данные приложения сохраняются.
-- **Без root:** подпись APK меняется, поэтому оригинал придётся удалить. Данные Monect при удалении потеряются — сделайте резервную копию, если она нужна.
+- **Без root:** подпись APK меняется, поэтому оригинал придётся удалить. Данные приложения при удалении потеряются — сделайте резервную копию, если она нужна.
 - Обновление из Play Store заменит пропатченный APK и сбросит патч — после каждого обновления приложения патч нужно применять заново.
 
 ## Сборка

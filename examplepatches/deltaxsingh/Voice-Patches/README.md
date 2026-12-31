@@ -1,6 +1,6 @@
 # Google Voice Patches for Morphe
 
-Use Google Voice with **Morphe MicroG 8** (`app.morphe.android.gms`), as your default phone app with an always-on 4-tier 911 emergency call override, automatic call recording, and a zero-polling **Stock Voice relay** that piggybacks on stock Google Voice so incoming calls and notifications never miss.
+Use Google Voice natively with **Morphe MicroG 8.0.2+** (`app.morphe.android.gms`), as your default phone app with an always-on 4-tier 911 emergency call override, automatic call recording, and Shizuku-assisted **Call Reliability** setup so incoming calls ring and record reliably without battery-draining polling loops.
 
 ## Add to Morphe Manager
 
@@ -12,38 +12,42 @@ Add this patch source: `https://github.com/deltaxsingh/Voice-Patches`
 
 | Patch | What it does |
 | --- | --- |
-| **GmsCore support** | Targets **Morphe MicroG 8** (`app.morphe.android.gms`, [morphe.software/microg](https://morphe.software/microg)) instead of Google Play Services so the re-signed app can sign in and receive FCM pushes. Removes legacy `app.revanced.*` metadata/queries, ties Firebase's cached push-token version to Morphe MicroG 8's `firstInstallTime` (Morphe PR #7036) so upgrading or reinstalling MicroG refreshes tokens immediately, optionally spoofs GNP/Chime headers if present, and prompts once per 24h if Morphe MicroG 8 is missing. Installs as `app.morphe.googlevoice` (configurable via `packageName`), next to the original. |
-| **Stock Voice relay** *(default: on)* | Replaces legacy MicroG polling and overlay wake hacks with a zero-polling `NotificationListenerService` relay piggybacking on stock Google Voice (`com.google.android.apps.googlevoice`). Auto-activates whenever stock Voice is installed and Notification Access is granted. On an incoming call, it hides stock Voice immediately, wakes Patched Voice + nudges Morphe MicroG 8 so Patched Voice rings natively (preserving **Call recording**), and falls back after a configurable delay (**default 2s**; `Instant 0s / 1s / 2s / 3s`) to a looping `CallStyle` notification + full-screen lockscreen UI forwarding Answer/Decline to stock Voice. Texts, voicemails, and missed calls are mirrored at `0ms` as Patched Voice notifications and automatically removed if Patched Voice posts a native match. |
-| **Patch settings** | Adds an in-app **Patch settings** screen (inside Voice **≡ → Settings** and via long-pressing the Voice app icon) with the **Stock Voice Relay & Morphe MicroG 8 Health Card**, fallback delay picker, opt-in strict Shizuku audio mute, one-tap Shizuku Relay setup, **Restore Stock Voice defaults**, **Clean up old v1.0.11 / MicroG 7 exemptions**, test emergency number editor, live Call recording / Debug log switches, and permission status checks. |
+| **GmsCore support** | Targets **Morphe MicroG 8** (`app.morphe.android.gms`, [morphe.software/microg](https://morphe.software/microg)) instead of Google Play Services so the re-signed app can sign in and receive FCM pushes. Removes legacy `app.revanced.*` metadata/queries, ties Firebase's cached push-token version to Morphe MicroG 8's `firstInstallTime` (Morphe PR #7036) so upgrading or reinstalling MicroG refreshes tokens immediately, guards Android 14+ `CallStyle` foreground-service crashes, optionally spoofs GNP/Chime headers if present, and prompts once per 24h if Morphe MicroG 8 is missing. Installs as `app.morphe.googlevoice` (configurable via `packageName`), next to the original. |
+| **Patch settings** | Adds an in-app **Patch settings** screen (inside Voice **≡ → Settings** and via long-pressing the Voice app icon) with the **Call Reliability & Morphe MicroG 8 Health Dashboard**, **One-tap Call Reliability Setup (Shizuku)** (exempts both Patched Voice & Morphe MicroG 8, clears Google Voice's *"Check your settings"* banner, applies Xiaomi HyperOS `10008`/`10021`/`MILLET`/`aurogon` exemptions, and cleans up old v1.0.15/16 Stock Voice mutes), zero-polling **Native Force-Stop Watchdog**, passive **Auto-reapply drifted exemptions on open**, **Revert all reliability exemptions**, **Clean up old v1.0.11 / MicroG 7 exemptions**, test emergency number editor, live Call recording / Debug log switches, and permission status checks. |
 | **Default phone app** | Lets Voice be selected in **Settings > Apps > Default apps > Phone app**, opens Voice when tapping phone numbers, provides a basic in-call UI for carrier calls, and overrides 911 / emergency numbers with an **always-on** 4-tier escalation chain so emergency calls never loop back into Voice. Option: `testEmergencyNumber` (blank by default) — can also be set or cleared live anytime in **Patch settings**. |
-| **Call recording** | Automatically records incoming and outgoing Patched Voice calls (both sides) to `Recordings/Voice calls/` as `.m4a`, named with contact/number, timestamp, and direction. Works for Wi-Fi / mobile data VoIP calls (not carrier-routed calls or calls answered via the Stock Voice fallback) and can be toggled live in **Patch settings**. |
-| **Debug log** *(off until enabled in Patch settings)* | Live-toggleable logcat & push capture to `Downloads/morphe-voice-logcat-<time>.txt`. When Shizuku is running and authorized, captures unified logs across Voice, `MorpheStockRelay`, `MorpheMicroGSupport`, and Morphe MicroG 8 GCM (`Morphe`, `GmsGcm`, `googlevoice`, `VoipConnection`, `FirebaseMessaging`, `CallForeground`); otherwise falls back cleanly to own-UID logcat. Starts OFF by default (`startEnabled = false`). |
+| **Call recording** | Automatically records incoming and outgoing Patched Voice calls (both sides) to `Recordings/Voice calls/` as `.m4a`, named with contact/number, timestamp, and direction. Works for Wi-Fi / mobile data VoIP calls (not carrier-routed calls) and can be toggled live in **Patch settings**. |
+| **Debug log** *(off until enabled in Patch settings)* | Live-toggleable logcat & push capture to `Downloads/morphe-voice-logcat-<time>.txt`. When Shizuku is running and authorized (auto-upgrades from `own-uid` once Shizuku attaches after a cold start), captures unified logs across Voice, `MorpheReliability`, `MorpheMicroGSupport`, Morphe MicroG 8 GCM (`McsService`, `GmsGcmTrigger`), HyperOS freezer/autostart (`BroadcastQueueInjector`, `GreezeManager`, `SwipeUpClean`), and full crash stack traces with OEM UI noise filtered. Starts OFF by default (`startEnabled = false`). |
 | **Developer: Emergency tier controls** *(off by default)* | For developers/testers only. Unlocks master and per-tier (Tiers 1–3) switches inside **Patch settings** to test individual 911 fallback tiers. Leave off for normal daily use so all 4 emergency tiers stay hard-locked ON at all times. |
 
-> **Removed in this release:** `MicroG RE keep-alive` and `Incoming call fix` (`extensions/callfix/`). No periodic `AlarmManager` polling or `SYSTEM_ALERT_WINDOW` overlay prompts remain.
+> **Removed in v1.0.17:** `Stock Voice relay` (replaced by native-first **Call Reliability** for Patched Voice + Morphe MicroG `8.0.2+` and the simplified **Native Watchdog** inside **Patch settings**). Earlier removed: `MicroG RE keep-alive` and `Incoming call fix` (`extensions/callfix/`). No periodic `AlarmManager` polling or `SYSTEM_ALERT_WINDOW` overlay prompts remain.
 
 ## Compatibility & Testing
 
-- **Required GmsCore:** **Morphe MicroG 8** (`app.morphe.android.gms`) — download from [https://morphe.software/microg](https://morphe.software/microg)
+- **Required GmsCore:** **Morphe MicroG 8.0.2+** (`app.morphe.android.gms`) — download from [MorpheApp/morphe-microg releases](https://github.com/MorpheApp/morphe-microg/releases/latest) (recommended: `8.0.2` or newer for `McsService` `remoteMessaging` foreground-service fix, Xiaomi HyperOS support, and Voice GMS services).
 - **Target app:** Google Voice `2026.11.29.1036548152` and `2026.11.01.1014278023` (APKM from APKMirror, plus experimental universal target)
-- **Tested on:** Xiaomi 17, Android 17 *(original upstream patches also tested on Galaxy S25, Android 17)*
+- **Tested on:** Xiaomi 17 (HyperOS / Android 17) & Samsung Galaxy Tab S8 (One UI / Android 16)
+
+## Setting Up Native Call Reliability
+
+1. Install **Morphe MicroG 8.0.2+** (`app.morphe.android.gms`) from [MorpheApp/morphe-microg releases](https://github.com/MorpheApp/morphe-microg/releases/latest) and sign in to your Google account.
+2. Open **Patch settings** (Voice **≡ → Settings → Patch settings**, or long-press the Voice app icon).
+3. With **Shizuku** running and authorized, tap **One-tap Call Reliability Setup (Shizuku)**. In one tap this:
+   - Exempts **both** Patched Voice (`app.morphe.googlevoice`) and Morphe MicroG 8 (`app.morphe.android.gms`) from Doze, standby limits, hibernation, and permission auto-revoke; grants `POST_NOTIFICATIONS`, `WAKE_LOCK`, `START_FOREGROUND`, `USE_FULL_SCREEN_INTENT`, and `SCHEDULE_EXACT_ALARM`; and clears the *"Check your settings, you may not be receiving phone calls"* banner.
+   - On **Xiaomi HyperOS**, also sets appops `10008` (Background Autostart) and `10021` (background pop-up windows) for both packages and surgically adds them to `MILLET_NO_RESTRICT_APP`, `com.miui.game.allowlist`, and `aurogon_enable` (`broadcastctrl`).
+   - Reverts any leftover v1.0.15/16 Stock Voice mutes (`PLAY_AUDIO`, `VIBRATE`, `USE_FULL_SCREEN_INTENT`) and Notification Access listener.
+   - Starts the zero-polling **Native Force-Stop Watchdog** (watches `am_proc_died` only: revives Patched Voice if `stopped=true` and Morphe MicroG 8 if stopped or its `:persistent` process dies).
+   - Enables passive **Auto-reapply drifted exemptions on open** (zero background polling; checks only on app open or Shizuku reconnect).
+4. **Device-specific checklist:**
+   - **Xiaomi / HyperOS:** Confirm **Background autostart** is ON and **Battery** is **No restrictions** in App Info for both Patched Voice and Morphe MicroG 8, and lock Patched Voice in Recents.
+   - **Samsung One UI:** Keep both Patched Voice and Morphe MicroG 8 out of **Sleeping / Deep sleeping apps** (**Settings → Battery → Background usage limits**) and set Battery to **Unrestricted**.
+5. **Stock Google Voice:** Once native Patched Voice ringing is verified, sign out of or uninstall stock Google Voice so 100% of calls ring and record in Patched Voice.
+6. **Full reversibility:** Tap **Revert all reliability exemptions** anytime to stop the watchdog, disable auto-reapply, restore all overridden Android/HyperOS settings for both packages, and leave all other apps untouched.
 
 ## Migrating from v1.0.11 / MicroG 7
 
-1. Install **Morphe MicroG 8** (`app.morphe.android.gms`) from [https://morphe.software/microg](https://morphe.software/microg) and sign in to your Google account.
+1. Install **Morphe MicroG 8.0.2+** (`app.morphe.android.gms`) and sign in to your Google account.
 2. Patch and install the updated Google Voice APK (it automatically clears legacy `app.revanced.*` metadata and invalidates cached Firebase push tokens tied to MicroG 7).
-3. If you previously used `MicroG RE keep-alive` in v1.0.11, open **Patch settings** and tap **Clean up old v1.0.11 / MicroG 7 exemptions** (with Shizuku running) to revert old Doze, appops, standby-bucket, and Xiaomi HyperOS per-app whitelists for `app.revanced.android.gms` and `app.morphe.googlevoice` only.
-
-## Setting Up Stock Voice Relay
-
-1. Keep **stock Google Voice** (`com.google.android.apps.googlevoice`) installed and signed in alongside patched **Voice**.
-2. Open **Patch settings** (Voice **≡ → Settings → Patch settings**, or long-press the Voice app icon):
-   - Tap **One-tap Shizuku Relay setup** *(if Shizuku is running & authorized)* to grant Notification Access and apply safe `USE_FULL_SCREEN_INTENT` rules (`ignore` on stock Voice, `allow` on patched Voice) — or grant Notification Access manually when prompted.
-   - Tap **Stock Voice channels** and set stock Google Voice's incoming call, text, and voicemail notification channels to **Silent**. This safe-by-default silencing works across reboots even before Shizuku starts.
-   - *(Optional)* Enable **Strict Shizuku audio/vibration mute** if you also want `PLAY_AUDIO` and `VIBRATE` set to `ignore` on stock Voice (automatically restored to `allow` right before answering a fallback call and re-muted when the call ends).
-   - Tap **Test Relay call UI** to preview the lockscreen `CallStyle` ringtone and full-screen incoming call screen.
-3. Choose your **Fallback wait before Stock Voice ring** (`Instant 0s`, `1s`, `2s` default, or `3s`). Leaving it at `2s` gives Patched Voice + Morphe MicroG 8 a quick head start so answered calls stay inside Patched Voice with Call recording whenever possible, while guaranteeing zero missed calls via stock Voice's live Answer/Decline actions.
-4. To undo Stock Voice appops and Notification Access anytime, tap **Restore Stock Voice defaults** in **Patch settings**.
+3. If you previously used `MicroG RE keep-alive` in v1.0.11, open **Patch settings** and tap **Clean up old v1.0.11 / MicroG 7 exemptions** (with Shizuku running) to revert old Doze, appops, standby-bucket, and Xiaomi HyperOS per-app whitelists for `app.revanced.android.gms` and old keys while preserving current exemptions.
 
 ## How the 911 Emergency Call Override Works
 
@@ -65,5 +69,5 @@ Do **not** test with real `911`. Test safely in either of two ways:
 ## Credits & License
 
 - **Original project & idea:** Based on [gvoice-patches](https://github.com/abegumbo-ui/gvoice-patches) by **[abegumbo-ui](https://github.com/abegumbo-ui)**, who created the original Google Voice Morphe patches (`GmsCore support`, `Incoming call fix`, `Default phone app`, `Call recording`, and `Debug log`).
-- **Extensions & updates:** Maintained by **deltaxsingh** with **Google Gemini** (Morphe MicroG 8 cutover + PR #7036 push-token invalidation, zero-polling **Stock Voice relay** with `CallStyle` fallback & 0ms mirroring, unified Shizuku Debug log capture, in-app **Patch settings** health card & legacy v1.0.11 cleanup, always-on 4-tier 911 emergency call override + opt-in developer tier controls, zero-dependency Shizuku bridge, `app.morphe.googlevoice` package/log relabeling, and `2026.11.29.1036548152` support).
+- **Extensions & updates:** Maintained by **deltaxsingh** with **Google Gemini** (Morphe MicroG 8.0.2+ cutover + PR #7036 push-token invalidation, native-first **Call Reliability** setup with dual-package + HyperOS freezer/autostart exemptions and passive drift check, zero-polling **Native Force-Stop Watchdog**, `CallStyle` crash guard, auto-upgrading unified Shizuku Debug log capture, in-app **Patch settings** health dashboard & legacy v1.0.11 cleanup, always-on 4-tier 911 emergency call override + opt-in developer tier controls, zero-dependency Shizuku bridge, `app.morphe.googlevoice` package/log relabeling, and `2026.11.29.1036548152` support).
 - Licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) and [NOTICE](NOTICE).

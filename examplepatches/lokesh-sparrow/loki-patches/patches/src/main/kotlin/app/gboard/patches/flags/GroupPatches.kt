@@ -106,15 +106,47 @@ private val settingsRow = resourcePatch {
 private const val HEADER = "com.google.android.libraries.inputmethod.settings.widget.HeaderPreference"
 
 /**
+ * Gboard's LauncherIconVisibilityModule switches every launcher entry of the package on at startup, which undid the
+ * "Show in the app drawer" switch after each restart (issue #42). Its calls go through Loki instead.
+ */
+private val keepDrawerChoice = bytecodePatch {
+    execute {
+        val log = "updateLauncherIconVisibility"
+        var replaced = 0
+        classDefByStrings(log, app.morphe.patcher.StringComparisonType.EQUALS).forEach { def ->
+            mutableClassDefBy(def).methods.filter { it.loadsString(log) }.forEach { method ->
+                val calls = method.implementation!!.instructions.withIndex().filter { (_, insn) ->
+                    val ref = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
+                        as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
+                    insn.opcode == com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC && ref?.returnType == "V" &&
+                        ref.parameterTypes.map(CharSequence::toString) ==
+                        listOf("Landroid/content/Context;", "Landroid/content/ComponentName;", "Z")
+                }.map { it.index to (it.value as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction) }
+                calls.forEach { (index, call) ->
+                    method.replaceInstruction(
+                        index,
+                        "invoke-static { v${call.registerC}, v${call.registerD}, v${call.registerE} }, " +
+                            "Lapp/loki/extension/GboardDrawer;->apply(Landroid/content/Context;Landroid/content/ComponentName;Z)V",
+                    )
+                    replaced++
+                }
+            }
+        }
+        if (replaced == 0) throw app.morphe.patcher.patch.PatchException("Gboard: the launcher icon routine was not found")
+    }
+}
+
+/**
  * Gboard has no app icon in the launcher (a keyboard does not need one), so the Loki Patches screen would only be
  * reachable by long-pressing the app's own entry. This turns the screen's launcher entry on, so it sits in the app
  * list under "Loki Patches" like every other patched app.
  */
 internal val gboardMenuEntryPatch = bytecodePatch {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
-    dependsOn(gboardFlagHook, menuPatch, settingsRow, silentVoiceTone, autoBluetoothMic)
+    dependsOn(gboardFlagHook, menuPatch, settingsRow, silentVoiceTone, autoBluetoothMic, keepDrawerChoice)
     execute { }
 }
+
 
 /** Strings and types used to find Gboard's Writing Tools and voice code by what it does, not by obfuscated names. */
 private fun com.android.tools.smali.dexlib2.iface.Method.loadsString(text: String) =

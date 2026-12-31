@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "patches": [
     {
       "name": "Anytype custom font",
@@ -835,7 +835,7 @@
     },
     {
       "name": "Joplin pink themes",
-      "description": "Adds Blush Pink, Baby Pink, Baby Pink Night and Baby Pink OLED to Settings > Appearance > Theme.",
+      "description": "Adds Blush Pink and Baby Pink OLED to Settings > Appearance > Theme.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -849,20 +849,6 @@
           "appIconColor": null,
           "signatures": null,
           "targets": [
-            {
-              "version": "3.7.11",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "3.7.12",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
             {
               "version": "3.7.15",
               "versionCodes": null,
@@ -935,13 +921,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.4.15",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "1.4.18",
               "versionCodes": null,
               "isExperimental": false,
@@ -950,6 +929,13 @@
             },
             {
               "version": "1.4.19",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.4.20",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

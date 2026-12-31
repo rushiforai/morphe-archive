@@ -322,6 +322,8 @@ Only reels from accounts I follow	Само клипове от акаунти, �
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Разделът Reels показва само клипове от хора и страници, които следваш, като се започне от следващата порция, която Facebook зареди. Разделът може да се запълва по-бавно. По подразбиране е изключено.
 Filters ran out of reels, so these aren't filtered.	Филтрите нямат клипове. Тези са без филтър.
 Home ends here. Suggested posts past it are hidden.	Началото свършва тук. Предложенията са скрити.
+Home ends here. Posts past it are ones you've seen.	Началото свършва тук. Публикациите след това вече сте ги виждали.
+Home ends here. Suggested and seen posts past it are hidden.	Началото свършва тук. Предложенията и видяните публикации са скрити.
 Download quality	Качество на изтегляне
 Choose quality on each save	Избор на качество при всяко запазване
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Бутонът „Изтегляне“ на клипа и „Изтегляне на телефона“ на видеото първо показват качествата, а запазването е в това, което избереш. „Качество на изтегляне“ остава както е.
@@ -498,6 +500,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	Ред на коментарите по подразбиране
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	Използва се редът по-долу. Изборът, направен в публикация, важи до рестартиране. Връзките към коментари запазват реда на Facebook.
+Comment order in post menus	Ред на коментарите в менютата на публикации
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	Добавя „Ред на коментарите“ в менюто с три точки на публикация, за профили, чиито коментари не показват ред за избор. Редът, избран там, определя как се отварят коментарите на тази публикация до рестартиране.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Скриване на обобщенията на коментарите от Meta AI
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row
@@ -2810,6 +2814,8 @@ Block button on reaction lists	Бутон „Блокирай“ в списъц
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	В списъка с хората, реагирали на публикация, бутонът на всеки ред, например „Добави приятел“ или „Съобщение“, става „Блокирай“. Едно докосване отваря екрана на Facebook за блокиране.
 Hold a profile picture to see it bigger	Задръжте профилна снимка, за да я видите по-голяма
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	В списъка с хората, реагирали на публикация, задръжте снимката на човек, за да я видите голяма. Докосване или Назад я затваря, а обикновено докосване пак отваря профила му. Докато това е включено, списъкът зарежда по-големи снимки.
+Open the picture with a tap	Отваряне на снимката с докосване
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	При включено „Задръжте профилна снимка, за да я видите по-голяма“ едно докосване на снимката на човек също я отваря голяма. Докосване на името или другаде в реда все още отваря профила.
 Couldn't open Block for this person.	„Блокирай“ не можа да се отвори за този човек.
 this person	този човек
 Most viewed on profile Reels	Най-гледаните първо в Reels на профила
@@ -4142,3 +4148,14 @@ Reaction face size	Размер на иконите с реакции
 How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Колко големи са иконите с реакции под публикациите, в горната част на коментарите и върху коментарите, в проценти от размера на Facebook, от %1$s до %2$s. Оставете празно за %3$s. Промяната се вижда в публикациите, показани след нея.
 Reaction faces show at %1$s percent of Facebook's size.	Иконите с реакции се показват на %1$s процента от размера на Facebook.
 Full-screen videos and reels lose the count under their Like icon too.	Видеоклиповете на цял екран и клиповете също губят броя под иконата „Харесвам“.
+Mark as read	Отбележи като прочетено
+Marked as read. Home won't show it again.	Отбелязано като прочетено. Началото няма да го показва отново.
+Show seen posts until Facebook restarts	Показвай видяните публикации до рестарт на Facebook
+Seen posts are hidden again.	Видяните публикации отново са скрити.
+Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Видяните публикации се показват в Началото до рестарт на Facebook. Плъзнете Началото надолу, за да ги заредите.
+Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	Връща видяните публикации в Началото засега. Превключвателят и списъкът остават същите.
+Push notifications need %1$s	Насочените известия изискват %1$s
+This phone doesn't have it. Install it, then restart Facebook.	Този телефон го няма. Инсталирайте го, след това рестартирайте Facebook.
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Този телефон има %1$s вместо него. Инсталирайте посочения по-горе или пачнете Facebook отново с избран %1$s в %2$s.
+Ambient mode behind reels	Фонов режим зад клиповете
+The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Черните ленти около клип или видео на цял екран, което не запълва екрана, показват мек, приглушен отпечатък от цветовете му. Цялата картина остава.

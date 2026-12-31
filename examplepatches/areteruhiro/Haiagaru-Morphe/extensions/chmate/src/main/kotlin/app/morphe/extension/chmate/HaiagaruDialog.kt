@@ -22,6 +22,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 
@@ -224,12 +228,26 @@ class HaiagaruDialog private constructor(private val spec: Builder) :
                 if (heading.isNotBlank()) Text(heading, style =
                     if (spec.view?.tag == "haiagaru.thread-group-selection") MaterialTheme.typography.titleMedium
                     else MaterialTheme.typography.headlineSmall)
+                val scroll = rememberScrollState()
+                val thumbColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .65f)
+                val scrollbar = if (spec.settingsForm) Modifier.drawWithContent {
+                    drawContent()
+                    val maximum = scroll.maxValue
+                    if (maximum > 0 && maximum != Int.MAX_VALUE && size.height > 0f) {
+                        val height = (size.height * size.height / (size.height + maximum))
+                            .coerceIn(minOf(24.dp.toPx(), size.height), size.height)
+                        val top = (size.height - height) * scroll.value.toFloat() / maximum
+                        val width = 4.dp.toPx()
+                        drawRoundRect(thumbColor, Offset(size.width - width, top), Size(width, height),
+                            CornerRadius(width / 2))
+                    }
+                }.padding(end = 8.dp) else Modifier
                 val browser = spec.view?.takeIf { weightedSurface(it) != null } as? android.widget.LinearLayout
                 if (browser != null) {
                     BrowserModel(browser, version, Modifier.fillMaxWidth()
                         .height((context.resources.configuration.screenHeightDp * .55f).dp)) { refresh() }
-                } else Column(Modifier.fillMaxWidth().weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                } else Column(Modifier.fillMaxWidth().weight(1f, fill = false).then(scrollbar)
+                    .verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     spec.customTitle?.let { ModelContent(it, version) { refresh() } }
                     if (spec.progress) Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -272,7 +290,11 @@ class HaiagaruDialog private constructor(private val spec: Builder) :
                         }
                     }
                     spec.view?.let {
-                        CompositionLocalProvider(LocalSettingHighlight provides spec.settingHighlight) {
+                        val customized = if (spec.settingsForm) remember(version, it) {
+                            SettingsProfiles.customizedKeys(spec.activity)
+                        } else emptySet()
+                        CompositionLocalProvider(LocalSettingHighlight provides spec.settingHighlight,
+                            LocalCustomizedSettings provides customized) {
                             ModelContent(it, version, insideScroll = true) { refresh() }
                         }
                     }
@@ -299,6 +321,7 @@ class HaiagaruDialog private constructor(private val spec: Builder) :
         internal var title = ""
         internal var message = ""
         internal var settingHighlight = ""
+        internal var settingsForm = false
         internal var view: View? = null
         internal var items: Array<out CharSequence>? = null
         internal var checked: BooleanArray? = null
@@ -320,6 +343,7 @@ class HaiagaruDialog private constructor(private val spec: Builder) :
         }
         fun setTitle(value: CharSequence) = apply { title = value.toString() }
         fun setSettingHighlight(value: String) = apply { settingHighlight = value }
+        fun setSettingsForm(value: Boolean) = apply { settingsForm = value }
         fun setMessage(value: CharSequence) = apply { message = value.toString() }
         fun setView(value: View) = apply {
             if (value is ViewGroup) prepareNativeSurfaces(value)

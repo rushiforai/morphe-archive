@@ -17,6 +17,7 @@ public class SearchBarTest {
         Settings.preferences.edit().clear().commit();
         Settings.activeAt.clear();
         Settings.keptSearchBar = null;
+        Settings.bottomTabs.clear();
         CrashGuard.resetForTests();
     }
 
@@ -60,6 +61,32 @@ public class SearchBarTest {
         Settings.keptSearchBar = null;
         assertTrue(Settings.searchIcon(true));
         assertNull(Settings.heldUntilRestart(Settings.SEARCH_BAR));
+    }
+
+    // #435: Messenger's own layout with Search in the bar at the bottom is the icon answer's yes, which also takes the bar off.
+    @Test public void showSearchTabTurnsANoIntoAYesAndKeepTheSearchBarStillKeepsTheBar() {
+        Settings.bottomTabs.clear();
+        try {
+            Settings.preferences.edit().putBoolean(Settings.SHOW_SEARCH_TAB, true).commit();
+            assertTrue(Settings.searchIcon(false));
+            assertTrue(Settings.searchIcon(true));
+            assertTrue(Settings.lastActive(Settings.SHOW_SEARCH_TAB) > 0);
+            assertEquals(0, Settings.lastActive(Settings.SEARCH_BAR));
+            Settings.preferences.edit().putBoolean(Settings.SHOW_SEARCH_TAB, false).commit();
+            assertTrue("The tab list and the bar hold the same answer until a restart", Settings.searchIcon(false));
+
+            Settings.bottomTabs.clear();
+            Settings.keptSearchBar = null;
+            Settings.activeAt.clear();
+            Settings.preferences.edit().putBoolean(Settings.SHOW_SEARCH_TAB, true).putBoolean(Settings.SEARCH_BAR, true).commit();
+            assertFalse("With both on the bar stays, and the tab shows too", Settings.searchIcon(false));
+            assertEquals("Messenger's own no kept nothing", 0, Settings.lastActive(Settings.SEARCH_BAR));
+            assertEquals(Boolean.TRUE, Settings.keptSearchBar);
+            assertFalse(Settings.searchIcon(true));
+            assertTrue(Settings.lastActive(Settings.SEARCH_BAR) > 0);
+        } finally {
+            Settings.bottomTabs.clear();
+        }
     }
 
     @Test public void theUnpatchedStubAnswersNoIcon() {

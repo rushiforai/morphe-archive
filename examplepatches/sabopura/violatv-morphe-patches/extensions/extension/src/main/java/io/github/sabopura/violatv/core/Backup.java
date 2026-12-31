@@ -10,16 +10,17 @@ import android.os.Looper;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.UUID;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
@@ -34,119 +35,169 @@ public final class Backup {
     static final int VERSION = 1;
     /** The most bytes of a backup read: one with every setting is about 20 kB. */
     static final int MOST = 1 << 20;
-    /** Lists a backup never carries (every secret or token list in the registry). */
-    static final int[] LEFT_OUT = secretLists();
-    /**
-     * The left-out lists as they were at each of the last [UNDOS] snapshots taken for Undo, by the snapshot's mark:
-     * kept in memory only, never in a file, and put back when that snapshot is (QA 1.1.0, Q6-R3-6: Reset everything,
-     * then Undo, left the proxy's address and the DeepL key empty). One goes once its Undo was used, [UNDO_MILLIS]
-     * after it was taken (its Undo is long gone), or when the settings close ([forgetUndos]) (QA 1.1.0, Q13b).
-     */
-    static final int UNDOS = 4;
     static final long UNDO_MILLIS = 60_000;
     static BiConsumer<Runnable, Long> later = (work, millis) -> new Handler(Looper.getMainLooper()).postDelayed(work, millis);
-    static final String MARK = "undo";
-    static final Map<String, String[]> SECRETS = new LinkedHashMap<String, String[]>(8, 0.75f, false) {
-        @Override protected boolean removeEldestEntry(Map.Entry<String, String[]> eldest) {
-            return size() > UNDOS;
-        }
-    };
 
     private Backup() {
     }
 
-    /**
-     * This app's settings as a backup's text, to put back with Undo, or "" when a stored value isn't of its setting's
-     * type. Its mark finds the left-out lists of the moment in memory.
-     */
-    public static String current(Context context) {
-        try {
-            SharedPreferences stored = Settings.stored(context);
-            String[] secrets = new String[LEFT_OUT.length];
-            for (int i = 0; i < LEFT_OUT.length; i++) secrets[i] = stored.getString(Features.LIST_KEYS[LEFT_OUT[i]], "");
-            String mark = UUID.randomUUID().toString();
-            JSONObject snapshot = export(stored).put(MARK, mark);
-            synchronized (SECRETS) {
-                SECRETS.put(mark, secrets);
+    // All settings writes are serialized on Settings.class. An old Undo must never replace a newer edit,
+    // including one made from a different screen or before the file worker's result reached the UI.
+    private static WeakReference<Change> latest = new WeakReference<>(null);
+
+    static void edited() {
+        Change previous = latest.get();
+        if (previous != null) previous.forget();
+    }
+
+    /** One successful operation owns its Undo. No key or handle for it is ever read from a file or written to one. */
+    public static final class Change {
+        public final int count;
+        private volatile Map<String, ?> before;
+
+        private Change(int count, Map<String, ?> before) {
+            this.count = count;
+            this.before = before;
+            if (before != null) {
+                edited();
+                // Replacing a message can make Undo unreachable well before the timeout.
+                WeakReference<Change> held = new WeakReference<>(this);
+                latest = held;
+                later.accept(() -> {
+                    Change change = held.get();
+                    if (change != null) change.forget();
+                }, UNDO_MILLIS);
             }
-            later.accept(() -> forget(mark), UNDO_MILLIS);
-            return snapshot.toString(2);
-        } catch (JSONException | ClassCastException unreadable) {
-            return "";
+        }
+
+        public void forget() {
+            before = null;
+        }
+
+        public boolean available() {
+            return before != null;
+        }
+
+        public boolean undo(Context context) {
+            synchronized (Settings.class) {
+                Map<String, ?> saved = before;
+                if (saved == null) return false;
+                SharedPreferences store = Settings.stored(context);
+                Map<String, ?> current = store.getAll();
+                if (!putBack(store, saved).commit()) {
+                    rollback(store, current);
+                    return false;
+                }
+                forget();
+                Settings.reread();
+                return true;
+            }
+        }
+    }
+
+    private static final Change FAILED = new Change(-1, null);
+
+    /** Restore the exact preference types, including settings that this version no longer writes. */
+    @SuppressWarnings("unchecked")
+    private static SharedPreferences.Editor putBack(SharedPreferences store, Map<String, ?> saved) {
+        SharedPreferences.Editor editor = store.edit().clear();
+        for (Map.Entry<String, ?> entry : saved.entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+            if (value instanceof Boolean) editor.putBoolean(key, (Boolean) value);
+            else if (value instanceof String) editor.putString(key, (String) value);
+            else if (value instanceof Integer) editor.putInt(key, (Integer) value);
+            else if (value instanceof Long) editor.putLong(key, (Long) value);
+            else if (value instanceof Float) editor.putFloat(key, (Float) value);
+            else if (value instanceof Set) editor.putStringSet(key, (Set<String>) value);
+        }
+        return editor;
+    }
+
+    /** Android can change the in-memory preferences even when the disk write fails. */
+    private static void rollback(SharedPreferences store, Map<String, ?> saved) {
+        if (!store.getAll().equals(saved)) putBack(store, saved).apply();
+    }
+
+    public static Change reset(Context context) {
+        synchronized (Settings.class) {
+            SharedPreferences store = Settings.stored(context);
+            Map<String, ?> before = store.getAll();
+            if (Settings.reset(context)) return new Change(0, before);
+            rollback(store, before);
+            return FAILED;
         }
     }
 
     /** Writes this app's settings to the file the viewer picked (without what it leaves out); false when it couldn't. */
     public static boolean save(Context context, Uri file) {
         try {
-            return write(context, file, export(Settings.stored(context)).toString(2));
-        } catch (JSONException | ClassCastException unreadable) {
-            return write(context, file, "");
+            JSONObject snapshot;
+            synchronized (Settings.class) {
+                snapshot = export(Settings.stored(context));
+            }
+            byte[] bytes = snapshot.toString(2).getBytes(StandardCharsets.UTF_8);
+            return bytes.length <= MOST && write(context, file, bytes);
+        } catch (Exception unreadable) {
+            return false;
         }
     }
 
-    /** Writes [text] to the file the viewer picked; false when it couldn't. */
-    public static boolean write(Context context, Uri file, String text) {
-        try (OutputStream out = context.getContentResolver().openOutputStream(file)) {
-            out.write(text.getBytes(StandardCharsets.UTF_8));
+    /** Truncate an existing document so a shorter export leaves no data from the previous one. */
+    public static boolean write(Context context, Uri file, byte[] bytes) {
+        try (OutputStream out = context.getContentResolver().openOutputStream(file, "wt")) {
+            out.write(bytes);
             return true;
         } catch (IOException | RuntimeException failed) {
             return false;
         }
     }
 
-    /** Restores the settings from the file the viewer picked; the number of settings set, or -1 when it couldn't. */
-    public static int load(Context context, Uri file) {
+    /** Read and close the whole document before changing settings. An empty result is never a backup. */
+    public static String read(Context context, Uri file) {
         try (InputStream in = context.getContentResolver().openInputStream(file)) {
             ByteArrayOutputStream read = new ByteArrayOutputStream();
             byte[] chunk = new byte[8192];
             for (int n = in.read(chunk); n > 0; n = in.read(chunk)) {
                 read.write(chunk, 0, n);
-                // A file picked by mistake (a video) is not read whole on the main thread (QA 1.1.0, R3-7).
-                if (read.size() > MOST) return -1;
+                // A file picked by mistake (a video) is not read whole (QA 1.1.0, R3-7).
+                if (read.size() > MOST || Thread.currentThread().isInterrupted()) return "";
             }
-            return restore(context, read.toString("UTF-8"));
+            return read.toString("UTF-8");
         } catch (IOException | RuntimeException failed) {
-            return -1;
+            return "";
         }
     }
 
-    /** Restores the backup [text] into this app's settings; the number of settings set, or -1 for a text that isn't one. */
-    public static int restore(Context context, String text) {
+    /** Validate the whole document first. Only the snapshot and commit share the lock used by settings edits. */
+    public static Change restore(Context context, String text) {
         try {
-            SharedPreferences.Editor editor = Settings.stored(context).edit();
-            JSONObject backup = new JSONObject(text);
+            JSONTokener reader = new JSONTokener(text);
+            JSONObject backup = new JSONObject(reader);
+            if (reader.nextClean() != 0) return FAILED;
+            SharedPreferences store = Settings.stored(context);
+            SharedPreferences.Editor editor = store.edit();
             int set = restore(backup, editor);
-            String[] secrets;
-            synchronized (SECRETS) {
-                secrets = SECRETS.remove(backup.optString(MARK, ""));
+            if (set == 0) return FAILED;
+            synchronized (Settings.class) {
+                Map<String, ?> before = store.getAll();
+                if (!editor.commit()) {
+                    rollback(store, before);
+                    return FAILED;
+                }
+                Settings.reread();
+                return new Change(set, before);
             }
-            // A snapshot of this app's own, put back with Undo: the left-out lists of its moment come back too.
-            for (int i = 0; secrets != null && i < LEFT_OUT.length; i++) editor.putString(Features.LIST_KEYS[LEFT_OUT[i]], secrets[i]);
-            editor.commit();
-            Settings.reread();
-            return set;
-        } catch (JSONException notABackup) {
-            return -1;
-        }
-    }
-
-    /** The left-out lists of the snapshot [mark] are let go. */
-    static void forget(String mark) {
-        synchronized (SECRETS) {
-            SECRETS.remove(mark);
-        }
-    }
-
-    /** The settings closed: no Undo is left, and the left-out lists of every snapshot are let go. */
-    public static void forgetUndos() {
-        synchronized (SECRETS) {
-            SECRETS.clear();
+        } catch (Exception | StackOverflowError notABackup) {
+            // Some JSON readers use recursion for nested arrays and objects in an incorrectly picked file.
+            return FAILED;
         }
     }
 
     static JSONObject export(SharedPreferences stored) throws JSONException {
         JSONObject backup = new JSONObject().put("app", APP).put("version", VERSION).put("paused", stored.getBoolean(Settings.PAUSED, false));
+        String favorites = Settings.text(stored, Settings.FAVORITES, null);
+        if (favorites != null) backup.put("favorites", Settings.encodeFavorites(Settings.decodeFavorites(favorites)));
         JSONObject switches = new JSONObject();
         for (int i = 0; i < Features.COUNT; i++) if (Features.SWITCH[i]) switches.put(Features.KEYS[i], stored.getBoolean(Features.KEYS[i], Features.DEFAULT_ON[i]));
         JSONObject choices = new JSONObject();
@@ -167,7 +218,15 @@ public final class Backup {
     static int restore(JSONObject backup, SharedPreferences.Editor editor) throws JSONException {
         if (!APP.equals(backup.optString("app"))) throw new JSONException("not a ViolaTV backup");
         int set = 0;
-        editor.putBoolean(Settings.PAUSED, backup.optBoolean("paused", false));
+        if (backup.opt("paused") instanceof Boolean) {
+            editor.putBoolean(Settings.PAUSED, backup.getBoolean("paused"));
+            set++;
+        }
+        Object favorites = backup.opt("favorites");
+        if (favorites instanceof String && ((String) favorites).length() <= 16384) {
+            editor.putString(Settings.FAVORITES, Settings.encodeFavorites(Settings.decodeFavorites((String) favorites)));
+            set++;
+        }
         JSONObject switches = backup.optJSONObject("switches");
         for (int i = 0; switches != null && i < Features.COUNT; i++) {
             if (Features.SWITCH[i] && switches.opt(Features.KEYS[i]) instanceof Boolean) {
@@ -201,15 +260,6 @@ public final class Backup {
             set++;
         }
         return set;
-    }
-
-    private static int[] secretLists() {
-        int count = 0;
-        for (boolean secret : Features.LIST_SECRET) if (secret) count++;
-        int[] out = new int[count];
-        int at = 0;
-        for (int i = 0; i < Features.LIST_SECRET.length; i++) if (Features.LIST_SECRET[i]) out[at++] = i;
-        return out;
     }
 
     static boolean leftOut(int list) {

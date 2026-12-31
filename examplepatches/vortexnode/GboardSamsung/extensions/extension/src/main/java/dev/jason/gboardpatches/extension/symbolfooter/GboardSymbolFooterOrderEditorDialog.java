@@ -17,11 +17,18 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+
+import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
 final class GboardSymbolFooterOrderEditorDialog {
     private static final String TAG = "GboardPatches";
@@ -30,19 +37,15 @@ final class GboardSymbolFooterOrderEditorDialog {
     }
 
     interface SaveCallback {
-        void onSave(List<String> reorderedVisibleOrder);
+        void onSave(List<String> reorderedVisibleOrder, Set<String> hiddenTabs);
     }
-
-    private static final String DIALOG_TITLE = "Reorder tabs";
-    private static final String DIALOG_MESSAGE = "Drag the handle to move tabs.";
-    private static final String SAVE_LABEL = "Save";
-    private static final String CANCEL_LABEL = "Cancel";
 
     private GboardSymbolFooterOrderEditorDialog() {
     }
 
     static boolean show(Activity activity,
             List<String> currentOrder,
+            Set<String> initialHiddenTabs,
             LabelResolver labelResolver,
             SaveCallback saveCallback,
             Runnable onDismiss) {
@@ -51,14 +54,22 @@ final class GboardSymbolFooterOrderEditorDialog {
         }
         Controller controller = null;
         try {
-            controller = new Controller(activity, currentOrder, labelResolver);
+            controller = new Controller(activity, currentOrder, initialHiddenTabs, labelResolver);
             AlertDialog dialog = new AlertDialog.Builder(activity)
-                    .setTitle(DIALOG_TITLE)
+                    .setTitle(GboardSettingsText.get(
+                            activity,
+                            R.string.gboard_patches_symbol_footer_dialog_title))
                     .setView(controller.buildContentView())
                     .setPositiveButton(
-                            SAVE_LABEL,
+                            GboardSettingsText.get(
+                                    activity,
+                                    R.string.gboard_text_shortcuts_save),
                             new SaveDialogClickListener(controller, saveCallback))
-                    .setNegativeButton(CANCEL_LABEL, null)
+                    .setNegativeButton(
+                            GboardSettingsText.get(
+                                    activity,
+                                    R.string.gboard_patches_dialog_cancel),
+                            null)
                     .create();
             Controller finalController = controller;
             dialog.setOnDismissListener(ignored -> {
@@ -87,6 +98,7 @@ final class GboardSymbolFooterOrderEditorDialog {
         private final Activity activity;
         private final LabelResolver labelResolver;
         private final ArrayList<String> currentOrder = new ArrayList<String>();
+        private final LinkedHashSet<String> hiddenTabs = new LinkedHashSet<String>();
         private final ArrayList<RowBinding> rowBindings = new ArrayList<RowBinding>();
         private final GboardSymbolFooterOrderReorderAnimator reorderAnimator;
         private final int touchSlop;
@@ -96,11 +108,17 @@ final class GboardSymbolFooterOrderEditorDialog {
         private GboardSymbolFooterOrderDragOverlay dragOverlay;
         private RowBinding draggingRow;
 
-        Controller(Activity activity, List<String> currentOrder, LabelResolver labelResolver) {
+        Controller(Activity activity,
+                List<String> currentOrder,
+                Set<String> initialHiddenTabs,
+                LabelResolver labelResolver) {
             this.activity = activity;
             this.labelResolver = labelResolver;
             if (currentOrder != null) {
                 this.currentOrder.addAll(currentOrder);
+            }
+            if (initialHiddenTabs != null) {
+                this.hiddenTabs.addAll(initialHiddenTabs);
             }
             this.reorderAnimator = new GboardSymbolFooterOrderReorderAnimator(activity);
             this.touchSlop = ViewConfiguration.get(activity).getScaledTouchSlop();
@@ -116,7 +134,9 @@ final class GboardSymbolFooterOrderEditorDialog {
             content.setPadding(dp(24), dp(8), dp(24), 0);
 
             TextView messageView = new TextView(activity);
-            messageView.setText(DIALOG_MESSAGE);
+            messageView.setText(GboardSettingsText.get(
+                    activity,
+                    R.string.gboard_patches_symbol_footer_dialog_message));
             messageView.setTextColor(resolveColor(android.R.attr.textColorSecondary, 0xFF5F6B7A));
             messageView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
             content.addView(messageView);
@@ -136,6 +156,10 @@ final class GboardSymbolFooterOrderEditorDialog {
 
         List<String> currentOrder() {
             return new ArrayList<String>(currentOrder);
+        }
+
+        Set<String> hiddenTabs() {
+            return new LinkedHashSet<String>(hiddenTabs);
         }
 
         void release() {
@@ -168,6 +192,8 @@ final class GboardSymbolFooterOrderEditorDialog {
         }
 
         private RowBinding buildRow(String tabType) {
+            boolean isVisible = !hiddenTabs.contains(tabType);
+
             LinearLayout root = new LinearLayout(activity);
             root.setOrientation(LinearLayout.HORIZONTAL);
             root.setGravity(Gravity.CENTER_VERTICAL);
@@ -187,7 +213,40 @@ final class GboardSymbolFooterOrderEditorDialog {
             titleView.setTextColor(resolveColor(android.R.attr.textColorPrimary, 0xFF101828));
             titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
             titleView.setTypeface(Typeface.DEFAULT_BOLD);
+            titleView.setAlpha(isVisible ? 1f : 0.45f);
             textColumn.addView(titleView);
+
+            Switch visibilitySwitch = new Switch(activity);
+            visibilitySwitch.setChecked(isVisible);
+            LinearLayout.LayoutParams switchParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            switchParams.setMarginStart(dp(8));
+            root.addView(visibilitySwitch, switchParams);
+            visibilitySwitch.setOnCheckedChangeListener((buttonView, checked) -> {
+                if (!checked) {
+                    int remainingVisible = 0;
+                    for (String candidate : currentOrder) {
+                        if (!candidate.equals(tabType) && !hiddenTabs.contains(candidate)) {
+                            remainingVisible++;
+                        }
+                    }
+                    if (remainingVisible == 0) {
+                        buttonView.setChecked(true);
+                        Toast.makeText(
+                                activity,
+                                GboardSettingsText.get(
+                                        activity,
+                                        R.string.gboard_patches_symbol_footer_min_one_visible),
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    hiddenTabs.add(tabType);
+                } else {
+                    hiddenTabs.remove(tabType);
+                }
+                titleView.setAlpha(checked ? 1f : 0.45f);
+            });
 
             TextView handleView = new TextView(activity);
             handleView.setText("\u2630");
@@ -200,7 +259,7 @@ final class GboardSymbolFooterOrderEditorDialog {
             LinearLayout.LayoutParams handleParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
-            handleParams.setMarginStart(dp(12));
+            handleParams.setMarginStart(dp(8));
             root.addView(handleView, handleParams);
 
             RowBinding binding = new RowBinding(root, tabType);
@@ -484,7 +543,7 @@ final class GboardSymbolFooterOrderEditorDialog {
                 return;
             }
             try {
-                saveCallback.onSave(controller.currentOrder());
+                saveCallback.onSave(controller.currentOrder(), controller.hiddenTabs());
             } catch (Throwable throwable) {
                 Log.w(TAG, "Failed to save expression footer reorder result", throwable);
             }

@@ -228,6 +228,8 @@ private fun testResetAndClearAndModifiedCount(loader: ClassLoader) {
     check((cfgCls.getMethod("getFontFamily").invoke(null) as Int) == 0)
     check((cfgCls.getMethod("getCustomFontPath").invoke(null) as String) == "")
     check(cfgCls.getMethod("isFontPreserveMonospace").invoke(null) as Boolean)
+    setInt.invoke(null, optFontFamily, 6)
+    check((cfgCls.getMethod("getFontFamily").invoke(null) as Int) == 6)
     setInt.invoke(null, optFontFamily, 5)
     setString.invoke(null, optFontPath, "/sdcard/Download/Test.ttf")
     setBool.invoke(null, optFontMono, false)

@@ -442,19 +442,34 @@ public final class ExpressiveSubpageStyler {
             stripOpaqueNeutralBackground(child);
             View artworkContainer = find(child, ctx, "artworkContainer");
             if (artworkContainer != null) {
-                artworkContainer.setBackgroundColor(palette.surfaceContainer);
+                artworkContainer.setBackgroundColor(Color.TRANSPARENT);
+                artworkContainer.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
+            }
+            View artwork = find(child, ctx, "artwork");
+            if (artwork != null) {
+                GradientDrawable scrim = new GradientDrawable(
+                        GradientDrawable.Orientation.BOTTOM_TOP,
+                        new int[]{
+                                palette.surfaceBase,
+                                MaterialYouColorEngine.withAlpha(palette.surfaceBase, 0xD8),
+                                0x00000000
+                        });
+                artwork.setForeground(scrim);
+                artwork.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
             }
             View progress = find(child, ctx, "remainingDaysProgress");
             if (progress != null) {
                 ExpressiveMediaStyleKit.tintCircularProgressIndicator(
-                        progress, palette.primaryAccent, 0x38FFFFFF);
+                        progress,
+                        palette.primaryAccent,
+                        MaterialYouColorEngine.withAlpha(palette.outlineVariant, 0x66));
                 progress.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
             }
             styleActivitySharePill(shareBtn, palette, density);
-            markOverlayText(find(child, ctx, "preTitle"), 0xE6FFFFFF, false);
-            markOverlayText(find(child, ctx, "title"), 0xFFFFFFFF, true);
-            markOverlayText(find(child, ctx, "subTitle"), 0xE0FFFFFF, false);
-            markOverlayText(find(child, ctx, "remainingDaysText"), 0xD9FFFFFF, false);
+            markOverlayText(find(child, ctx, "preTitle"), palette.onSurfaceVariant, false);
+            markOverlayText(find(child, ctx, "title"), palette.onSurface, true);
+            markOverlayText(find(child, ctx, "subTitle"), palette.onSurfaceVariant, false);
+            markOverlayText(find(child, ctx, "remainingDaysText"), palette.onSurfaceVariant, false);
             child.setTag(MaterialYouColorEngine.TAG_EXPRESSIVE_STYLED, Boolean.TRUE);
             return;
         }

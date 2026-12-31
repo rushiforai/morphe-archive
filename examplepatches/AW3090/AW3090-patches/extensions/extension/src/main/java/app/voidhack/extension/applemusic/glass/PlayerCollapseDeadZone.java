@@ -4,6 +4,7 @@ import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.view.View;
 
+import app.voidhack.extension.applemusic.immersive.ImmersivePlayerController;
 import app.voidhack.extension.applemusic.tablet.SplitControls;
 import app.voidhack.extension.applemusic.tablet.SplitControlsPolicy;
 
@@ -59,6 +60,6 @@ public final class PlayerCollapseDeadZone {
     }
 
     private static boolean visibleBounds(View view, Rect hit) {
-        return view != null && view.isShown() && view.getGlobalVisibleRect(hit);
+        return view != null && view.isShown() && !ImmersivePlayerController.hidesChrome(view) && view.getGlobalVisibleRect(hit);
     }
 }

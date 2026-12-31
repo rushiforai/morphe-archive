@@ -79,6 +79,23 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source, K
         return chats;
     }
 
+    /** Every message the chat holds on this phone, the ones Telegram's clearing of its history would delete. */
+    @Override public ArrayList<Integer> inDialog(long dialogId) throws Exception {
+        String sql = "SELECT mid FROM messages_v2 WHERE uid = " + dialogId;
+        Object database = HostNames.getterOrField(storage, "getDatabase", "database");
+        Object cursor = method(database.getClass(), "queryFinalized", String.class, Object[].class).invoke(database, sql, new Object[0]);
+        ArrayList<Integer> ids = new ArrayList<>();
+        try {
+            Class<?> type = cursor.getClass();
+            Method next = method(type, "next");
+            Method intValue = method(type, "intValue", int.class);
+            while (Boolean.TRUE.equals(next.invoke(cursor))) ids.add((Integer) intValue.invoke(cursor, 0));
+        } finally {
+            method(cursor.getClass(), "dispose").invoke(cursor);
+        }
+        return ids;
+    }
+
     /** Each account slot Telegram has whose user is signed in, the way Telegram walks them itself. */
     static List<KeepDeleted.Source> signedIn() throws Exception {
         ClassLoader loader = KeepDeletedBridge.class.getClassLoader();

@@ -51,6 +51,23 @@ val yooseeModSettingsPatch = patch(
                 move-result-object p0
             """
         )
+
+        // Localize CommonDialogX prompts inside Debug activities (e.g., Restart/Relogin on back press).
+        // These setters have .locals 0 (p0 = v0, p1 = v1), so only p1 is touched.
+        listOf(
+            DialogXSetTitleFingerprint,
+            DialogXSetMessageFingerprint,
+            DialogXSetConfirmTextFingerprint,
+            DialogXSetCancelTextFingerprint
+        ).forEach { fp ->
+            fp.method.addInstructions(
+                0,
+                """
+                    invoke-static { p1 }, $EXTENSION_CLASS->translateDebugText(Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object p1
+                """
+            )
+        }
     }
 }
 

@@ -138,7 +138,7 @@ internal val FeHostnameVerifierFingerprint = hostnameVerifier("Ltd/__\$_;")
 
 internal val QdHostnameVerifierFingerprint = hostnameVerifier("Lie/__\$_;")
 
-internal val HttpDnsHostnameVerifierFingerprint = hostnameVerifier("Lgu/n\$_;")
+internal val HttpDnsHostnameVerifierFingerprint = hostnameVerifier("Lhu/n\$_;")
 
 internal val MintegralHostnameVerifierFingerprint =
     hostnameVerifier("Lcom/mbridge/msdk/foundation/same/net/MBridgeHostnameVerifier;")

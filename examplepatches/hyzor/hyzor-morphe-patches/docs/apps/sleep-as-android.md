@@ -1,6 +1,6 @@
 # Sleep as Android
 
-Package `com.urbandroid.sleep`, supported target `20261206` (versionCode 2311760, minSdk 24,
+Package `com.urbandroid.sleep`, supported target `20261226` (versionCode 2311777, minSdk 24,
 targetSdk 36, single APK for `arm64-v8a` + `armeabi-v7a`).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/sleep/`](../../patches/src/main/kotlin/dev/hyzor/patches/sleep/).
 
@@ -56,7 +56,7 @@ canEnableAnalyticsGlobally(context)
 - Outside the EU the gate returns `true` on the first run, so the stock build enables collection
   at startup. In the EU the `AlarmClock` consent snackbar (`lambda$showEuConsent$9`) calls
   `setAnalyticsCollectionEnabled(true)` when the user agrees.
-- `20261206` already declares `firebase_analytics_collection_enabled=false`,
+- `20261226` already declares `firebase_analytics_collection_enabled=false`,
   `google_analytics_ssaid_collection_enabled=false` and
   `google_analytics_default_allow_ad_personalization_signals=false`, but the runtime call above
   overrides the first one.
@@ -98,14 +98,14 @@ Fingerprint anchors worth remembering:
 
 The premium and cloud fingerprints have resolved unchanged since `20261006`, and the tracking ones since
 they were added in `20261125`. `TrialFilter`, `PreferencesUtils` and the `TVF` keys (`BS`, `UNLKACK`, `CP`)
-are the same in `20261206`, and its manifest has the same tracking surface.
+are the same in `20261226`, and its manifest has the same tracking surface.
 
 ## Known issues and limits
 
 - **Client-side only.** Anything that authenticates against Urbandroid's backend still sees the
   real account. Sleep Cloud Premium is reported as active locally; the cloud service may still
   refuse requests.
-- **The analytics consent screen still appears.** In `20261206` a clean install shows it as the
+- **The analytics consent screen still appears.** In `20261226` a clean install shows it as the
   *Analytics* page of the onboarding carousel (also on a US-default emulator, not only in the
   EU). Tapping *Agree* now has no effect: the patched `setAnalyticsCollectionEnabled` is a
   no-op and collection stays at the manifest default `false`. This is intentional; removing the
@@ -117,7 +117,8 @@ are the same in `20261206`, and its manifest has the same tracking surface.
 
 ## First-run onboarding
 
-Recorded for `20261206` (clean install, emulator, 2026-12-12). The flow is the
+Recorded for `20261206` (clean install, emulator, 2026-12-12); the fast path was re-verified on
+`20261226` (clean install, emulator, 2026-12-30). The flow is the
 `FirstUsePreviewActivity` carousel; every carousel page has *Skip* (bottom-left) and either
 *Next* or *I like it* / *Not interested* (bottom-right).
 
@@ -150,7 +151,7 @@ Full walk, in order:
     edge-swipe triggers the system back gesture instead. Drawer header reads “Sleep as
     Android” with the crown badge; *Graphs* opens the premium graphs screen directly.
 
-Fast path (verified 2026-12-12): *Skip* on page 1 → “Really want to skip the tutorial?” →
+Fast path (verified 2026-12-12 on `20261206`, and 2026-12-30 on `20261226`): *Skip* on page 1 → “Really want to skip the tutorial?” →
 *I know the app* jumps straight to the Terms page (step 10); *Agree* → *Agree* (Analytics) →
 *Wait, I already paid!* lands on `AlarmClock`. Granting the three runtime permissions up front
 means the fast path needs no system dialogs (verified), and the full-walk pages that prompt for
@@ -171,21 +172,19 @@ onboarding has completed once.
 
 ## Verification
 
-`tools/device_test.py` (2026-12-27, physical Pixel 9, Android 17, clean installs): the patched build passes every
-check. The stock build fails the sale and trial card, Analytics and ad permission checks.
+`tools/device_test.py` (2026-12-30, Android 16 emulator, x86_64, clean install): the patched build passes
+every check, and the same flow passes after installing the Cloud variant over it. The stock build keeps the
+sale/trial card, Analytics and the ad permissions, so the flow fails without the patch.
 
-`20261206`, 2026-12-12, Morphe Desktop 2.6.3, bundle `patches-1.22.2.mpp`. The default set and the Cloud
-variant both applied with `--validate` (4 of 35,915 classes mutable), and every hook was confirmed in the
-patched DEX and manifest. Clean install on an emulator (Android 16, x86_64):
+`20261226` (2026-12-30), Morphe Desktop CLI v2.9.0 (Patcher 2.9.0), bundle `patches-1.28.4-dev.1.mpp`. The
+default set and the Cloud variant both applied with `--validate` (4 of 35,959 classes mutable), and the four
+hooked class names are the same as `20261206`. Clean install on an Android 16 emulator (API 36, x86_64):
 
-- The full onboarding and the fast path both end on `AlarmClock` with no fatal exception.
-- With the analytics consent answered **Agree**, a cold start still logs `FA: App measurement deactivated
-  via the manifest` and no event or upload lines.
-- The drawer shows the crown badge and no pirate icon; there is no sale, trial-days or unknown-signature
-  banner. `logcat` still says `TrialFilter: Package: unknown`, which is expected on a re-signed build.
-- **Graphs** opens directly instead of a subscription page.
-- `dumpsys package` shows none of the removed ad permissions.
-
-Not exercised: a real sleep-tracking session, a Sleep Cloud upload (the Cloud variant is static-only), the
-purchase/restore flow, premium lullabies or charts with real data, ads on a free build, and push/App Check
-traffic.
+- The onboarding fast path ends on `AlarmClock` with no fatal exception.
+- With the analytics consent answered **Don't allow**, a cold start still logs `FA: App measurement
+  deactivated via the manifest`; no fatal exception appears in `logcat`.
+- `dumpsys package` shows none of the removed ad permissions, and the home screen has no sale or trial card.
+- **Not exercised on `20261226`:** the full onboarding walk (last run on `20261206`, 2026-12-12), the drawer
+  crown badge, **Graphs**, a real sleep-tracking session, a Sleep Cloud upload (the Cloud variant is
+  static-only), the purchase/restore flow, premium lullabies or charts with real data, ads on a free build,
+  and push/App Check traffic.

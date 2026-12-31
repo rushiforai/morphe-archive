@@ -89,9 +89,10 @@ internal fun requireMinMatches(groupName: String, matched: Int, minRequired: Int
 
 internal data class MethodLiveness(val liveIn: Array<Set<Int>>, val liveOut: Array<Set<Int>>)
 
-internal fun computeLiveness(insns: List<Instruction>, tryBlocks: List<TryBlock<*>> = emptyList()): MethodLiveness {
+internal fun computeInstructionSuccessors(insns: List<Instruction>,
+    tryBlocks: List<TryBlock<*>> = emptyList()): List<List<Int>> {
     val count = insns.size
-    if (count == 0) return MethodLiveness(emptyArray(), emptyArray())
+    if (count == 0) return emptyList()
 
     val codeOffsets = IntArray(count + 1)
     val offsetToIdx = HashMap<Int, Int>(count * 2)
@@ -100,9 +101,6 @@ internal fun computeLiveness(insns: List<Instruction>, tryBlocks: List<TryBlock<
         codeOffsets[i + 1] = codeOffsets[i] + insns[i].codeUnits
     }
 
-    val readRegs = Array(count) { i -> instructionReadRegisters(insns[i]) }
-    val writtenRegs = Array(count) { i -> instructionWrittenRegisters(insns[i]) }
-
     val tryHandlersByAddr = tryBlocks.map { tb ->
         val start = tb.startCodeAddress
         val end = start + tb.codeUnitCount
@@ -110,11 +108,11 @@ internal fun computeLiveness(insns: List<Instruction>, tryBlocks: List<TryBlock<
         Triple(start, end, handlers)
     }
 
-    val succs = Array(count) { i ->
+    return List(count) { i ->
         val insn = insns[i]
         val op = insn.opcode
         if (op == Opcode.PACKED_SWITCH_PAYLOAD || op == Opcode.SPARSE_SWITCH_PAYLOAD || op == Opcode.ARRAY_PAYLOAD) {
-            return@Array emptyList<Int>()
+            return@List emptyList<Int>()
         }
         buildList {
             when (op) {
@@ -154,6 +152,63 @@ internal fun computeLiveness(insns: List<Instruction>, tryBlocks: List<TryBlock<
             }
         }
     }
+}
+
+/**
+ * Returns registers written on any path starting at [fromIdx] that reaches [targetIdx],
+ * excluding the target instruction itself. Used to find a scratch register whose written value
+ * survives until the injected use point.
+ */
+internal fun registersWrittenOnPathsTo(insns: List<Instruction>, tryBlocks: List<TryBlock<*>> = emptyList(),
+    fromIdx: Int, targetIdx: Int): Set<Int> {
+    val count = insns.size
+    if (count == 0 || fromIdx !in 0 until count || targetIdx !in 0 until count) return emptySet()
+    val succs = computeInstructionSuccessors(insns, tryBlocks)
+
+    val forward = BooleanArray(count)
+    val stack = ArrayDeque<Int>()
+    stack.add(fromIdx)
+    forward[fromIdx] = true
+    while (stack.isNotEmpty()) {
+        val idx = stack.removeLast()
+        for (next in succs[idx]) {
+            if (!forward[next]) {
+                forward[next] = true
+                stack.add(next)
+            }
+        }
+    }
+
+    val backward = BooleanArray(count)
+    val reverse = List(count) { mutableListOf<Int>() }
+    for (i in 0 until count) for (next in succs[i]) reverse[next].add(i)
+    stack.add(targetIdx)
+    backward[targetIdx] = true
+    while (stack.isNotEmpty()) {
+        val idx = stack.removeLast()
+        for (prev in reverse[idx]) {
+            if (!backward[prev]) {
+                backward[prev] = true
+                stack.add(prev)
+            }
+        }
+    }
+
+    val written = HashSet<Int>()
+    for (i in 0 until count) {
+        if (i == targetIdx) continue
+        if (forward[i] && backward[i]) written.addAll(instructionWrittenRegisters(insns[i]))
+    }
+    return written
+}
+
+internal fun computeLiveness(insns: List<Instruction>, tryBlocks: List<TryBlock<*>> = emptyList()): MethodLiveness {
+    val count = insns.size
+    if (count == 0) return MethodLiveness(emptyArray(), emptyArray())
+
+    val readRegs = Array(count) { i -> instructionReadRegisters(insns[i]) }
+    val writtenRegs = Array(count) { i -> instructionWrittenRegisters(insns[i]) }
+    val succs = computeInstructionSuccessors(insns, tryBlocks)
 
     val liveIn = Array(count) { mutableSetOf<Int>() }
     val liveOut = Array(count) { mutableSetOf<Int>() }

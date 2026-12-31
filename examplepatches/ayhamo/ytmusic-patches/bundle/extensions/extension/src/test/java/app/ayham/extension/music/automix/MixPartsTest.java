@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Assume;
@@ -11,10 +12,12 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import java.io.EOFException;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -65,6 +68,73 @@ public class MixPartsTest {
         assertEquals(-2f, x[1], 1e-4);
         assertEquals(1f, x[3], 1e-3);
         assertNull(r.in);
+    }
+
+    /** [frames] of one sample value, left and right. */
+    private static byte[] pcm(int frames, int value) {
+        byte[] b = new byte[4 * frames];
+        for (int i = 0; i < b.length; i += 2) {
+            b[i] = (byte) value;
+            b[i + 1] = (byte) (value >> 8);
+        }
+        return b;
+    }
+
+    @Test
+    public void aKeptMixKeepsItsPartsAndTheOthersGetTheFiles() throws IOException {
+        File dir = new File(tmp.getRoot(), "kept"), stage = new File(tmp.getRoot(), "stage");
+        String key = A + ">" + B, other = B + ">" + A;
+        MixParts.keep(zip(index(2), pcm(2, 16384)), dir, new int[1]);
+        String changed = index(3).replace("\"bars\":8", "\"bars\":4");
+        MixParts.keep(zip(changed, pcm(3, 8192)), stage, new int[1]);
+        MixParts.keep(zip(changed.replace("\"from\":\"" + A + "\",\"to\":\"" + B, "\"from\":\"" + B + "\",\"to\":\"" + A), pcm(3, 8192)), stage, new int[1]);
+
+        // the saved mix stays: so do its parts; the other pair's come in
+        assertEquals(1, MixParts.take(stage, dir, Collections.singleton(key)));
+        assertFalse(stage.exists());
+        Map<String, MixParts.Row> kept = MixParts.kept(dir);
+        assertEquals(2, kept.size());
+        assertEquals(8, kept.get(key).whole.bars);
+        assertEquals(4, MixParts.load(kept.get(key), kept.get(key).out.tape).length);
+        assertEquals(1f, MixParts.load(kept.get(key), kept.get(key).out.tape)[0], 1e-3);
+        assertEquals(4, kept.get(other).whole.bars);
+
+        // refused: none is taken
+        MixParts.keep(zip(changed, pcm(3, 8192)), stage, new int[1]);
+        assertEquals(0, MixParts.take(stage, dir, null));
+        assertFalse(stage.exists());
+        assertEquals(8, MixParts.kept(dir).get(key).whole.bars);
+
+        // replaced: the file's
+        MixParts.keep(zip(changed, pcm(3, 8192)), stage, new int[1]);
+        assertEquals(1, MixParts.take(stage, dir, Collections.emptySet()));
+        MixParts.Row r = MixParts.kept(dir).get(key);
+        assertEquals(4, r.whole.bars);
+        float[] x = MixParts.load(r, r.out.tape);
+        assertEquals(6, x.length);
+        assertEquals(0.5f, x[0], 1e-3);
+    }
+
+    @Test
+    public void aLongPartIsReadWholeAndACutOneIsRefused() throws IOException {
+        int frames = 40_001;
+        byte[] pcm = new byte[4 * frames];
+        new java.util.Random(1).nextBytes(pcm);
+        File dir = new File(tmp.getRoot(), "long");
+        MixParts.keep(zip(index(frames), pcm), dir, new int[1]);
+        MixParts.Row r = MixParts.kept(dir).get(A + ">" + B);
+        java.nio.ShortBuffer s = java.nio.ByteBuffer.wrap(pcm).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer();
+        float[] x = MixParts.load(r, r.out.tape);
+        assertEquals(2 * frames, x.length);
+        float g = 2f / 32767f;
+        for (int i = 0; i < x.length; i++) assertEquals("at " + i, s.get(i) * g, x[i], 0);
+        r.out.tape.frames++;
+        try {
+            MixParts.load(r, r.out.tape);
+        } catch (EOFException e) {
+            return;
+        }
+        throw new AssertionError("read past its end");
     }
 
     @Test
@@ -132,7 +202,11 @@ public class MixPartsTest {
         s.to = 3;
         s.rate = 1;
         Engine.Region b = line(20), a = line(2.5);
+        float[] left = b.left, right = b.right;
         assertTrue(MixParts.lay(mix(1), mix(1).in, b, s, tape(2), true));
+        // written in place: a line of minutes isn't held twice
+        assertSame(left, b.left);
+        assertSame(right, b.right);
         int sr = Engine.SR;
         assertEquals(0.25f, b.left[sr - 10], 0);
         assertEquals(0.5f, b.left[2 * sr], 0);

@@ -1,3 +1,72 @@
+hxreborn NOTICE
+===============
+
+https://github.com/hxreborn/morphe-patches
+
+Additional term under GPLv3 Section 7(b) for material hxreborn adds to
+this work: files whose header points to this NOTICE, and hxreborn's
+changes to ported files. Code by the authors listed under Credits gets
+no new term from it.
+
+When conveying this material or modified versions of it:
+
+  1. Preserve the file headers and this NOTICE.
+
+  2. If the work has interactive user interfaces, the Appropriate
+     Legal Notices they display must include either the copyright
+     notice "© hxreborn", with or without a year, or the attribution
+     "Contains material by hxreborn".
+
+Morphe NOTICE texts
+===================
+
+Two Morphe NOTICE texts apply here, each reproduced as published between
+the rulers below.
+
+Part 1: MorpheApp/morphe-patches,
+https://github.com/MorpheApp/morphe-patches/blob/main/NOTICE
+Covers the GmsCore support code ported from that repository, listed under Credits.
+
+----
+
+Morphe NOTICE
+
+https://github.com/MorpheApp/morphe-patches
+
+=============
+
+GPLv3 Section 7b: Preservation of User Notices
+
+All derivative works (source code and binaries) must include this
+NOTICE text and provide it to the software user.
+
+Portions of this software are provided "AS IS" by the Morphe software project.
+Any express or implied warranties, including the implied warranties of
+merchantability and fitness for a particular purpose, are disclaimed.
+
+
+GPLv3 Section 7c: Prohibiting Misrepresentation of Origin
+
+You are prohibited from misrepresenting the origin of the Program,
+and modified versions of the Program must be identified and marked in
+reasonable ways as different from the original version so as not to cause
+confusion regarding their origin.
+
+
+GPLv3 Section 7e: Declining Grant of Trademark Rights
+
+This License does not grant any rights or permission under trademark law
+to use the name "Morphe" or any of the Program's trade names, trademarks,
+service marks, or logos.
+
+----
+
+Part 2: MorpheApp/morphe-patches-template,
+https://github.com/MorpheApp/morphe-patches-template/blob/main/NOTICE
+Covers the build and release scaffolding this repository started from.
+
+----
+
 Morphe NOTICE
 =============
 
@@ -19,3 +88,20 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+----
+
+Credits
+=======
+
+- hxreborn/morphe-patches (GPLv3), https://github.com/hxreborn/morphe-patches
+  Contains material by hxreborn: PairIP license check patch and shared MicroG/GmsCore support patches and extensions.
+- hoo-dles/morphe-patches (GPLv3), https://codeberg.org/hoodles/morphe-patches
+  VMRunner fingerprints in shared PairIP license check patch.
+- MorpheApp/morphe-patches (GPLv3), https://github.com/MorpheApp/morphe-patches
+  GmsCore support base code.
+  Their NOTICE text is part 1 of the Morphe NOTICE texts above.
+- madkarma-patches (AGPL-3.0-or-later), https://git.reseam.app/reseam-community/madkarma-patches
+  Copyright (C) 2026 MadKarma <me@madkarma.top>
+  PairIP VM integrity bypass patch (`shared/misc/pairip/vmintegrity/`) and native library/extension (`extensions/pairip-vm/`).
+  Licensed under AGPL-3.0-or-later; full license text in LICENSES/AGPL-3.0-or-later.txt.

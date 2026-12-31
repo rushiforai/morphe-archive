@@ -1,17 +1,47 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
 public class MusicGlassNavigationBarGeometryTest {
     private static final int MARGIN = 48;
+
+    @Test
+    public void stockSpacingDoesNotAccumulateOrRestoreAStaleSystemInset() {
+        var bottom = new MusicGlassNavigationBarGeometry.Padding();
+        assertEquals(56, bottom.update(48, 8));
+        assertEquals(56, bottom.update(56, 8));
+        assertEquals(64, bottom.update(56, 16));
+        assertEquals(0, bottom.applied(24));
+        assertEquals(40, bottom.update(24, 16));
+        assertEquals(24, bottom.update(40, 0));
+    }
+
+    @Test
+    public void narrowBarRemainsHorizontalAfterBothEdgesGrowButRailDoesNot() {
+        assertTrue(MusicGlassNavigationBarGeometry.isHorizontal(300, 164, 64));
+        assertFalse(MusicGlassNavigationBarGeometry.isHorizontal(100, 300, 64));
+        assertFalse(MusicGlassNavigationBarGeometry.isHorizontal(300, 0, 0));
+    }
+
+    @Test
+    public void glassSpacingIsAdditionalToInsetsAndIndependentOfTheGap() {
+        assertEquals(32, MusicGlassNavigationBarGeometry.glassBottomPadding(48, 8, 8, 0));
+        assertEquals(44, MusicGlassNavigationBarGeometry.glassBottomPadding(48, 8, 8, 12));
+        assertEquals(12, MusicGlassNavigationBarGeometry.glassBottomPadding(24, 8, 48, 12));
+        assertEquals(34, MusicGlassNavigationBarGeometry.glassTopPadding(2, 32, false));
+        assertEquals(2, MusicGlassNavigationBarGeometry.glassTopPadding(2, 32, true));
+    }
 
     @Test
     public void capsuleCornersAreLikeTheMiniplayerUnlessRoundEndsAreChosen() {

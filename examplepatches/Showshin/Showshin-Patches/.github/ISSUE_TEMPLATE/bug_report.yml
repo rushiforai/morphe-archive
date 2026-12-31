@@ -1,0 +1,63 @@
+name: Bug Report
+description: Report a crash, patch failure, or unexpected behavior
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Tip: You can also use **More → Showshin's Patches → Report a bug** inside the app to pre-fill recent logs automatically.
+
+  - type: input
+    id: patch-version
+    attributes:
+      label: Patch version
+      placeholder: "e.g. v1.26.1"
+    validations:
+      required: true
+
+  - type: input
+    id: chess-version
+    attributes:
+      label: Chess.com version & build
+      placeholder: "e.g. 4.10.40-googleplay (280191)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install-type
+    attributes:
+      label: Install method
+      options:
+        - Non-root patched (com.chess)
+        - Non-root Clone (com.chess.showshin)
+        - Root mount
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device & Android version
+      placeholder: "e.g. Galaxy S9+ · Android 10 (arm64-v8a)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened & steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. Expected vs actual behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: App logs / screenshots
+      description: Paste logs from **More → Showshin's Patches → App logs** or drop screenshots below.
+      render: text
+    validations:
+      required: false

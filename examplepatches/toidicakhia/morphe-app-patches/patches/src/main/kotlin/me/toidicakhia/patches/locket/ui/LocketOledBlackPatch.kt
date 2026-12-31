@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -16,6 +17,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val OLED_THEME = "Lme/toidicakhia/extension/locket/ui/LocketOledTheme;"
+private const val THEME_STUDIO = "Lme/toidicakhia/extension/locket/theme/LocketThemeStudio;"
 internal const val COMPOSE_COLOR_FACTORY_REF = "Lzs2;->d(J)J"
 
 private val EXCLUDED_OLED_PACKAGES = listOf("Lme/toidicakhia/", "Landroidx/", "Lkotlin/", "Lkotlinx/", "Landroid/",
@@ -68,6 +70,14 @@ val locketOledBlackPatch = patch(
                     val instruction = originalInstructions[index]
                     val register = (instruction as? OneRegisterInstruction)?.registerA ?: continue
                     val nextRegister = register + 1
+                    val next = originalInstructions.getOrNull(index + 1) as? ReferenceInstruction
+                    if (next?.reference?.toString() == "$THEME_STUDIO->resolveComposeColor(J)J") {
+                        // Theme Studio ran first and would overwrite the darkened value while it is off.
+                        method.replaceInstruction(index + 1,
+                            "invoke-static/range {v$register .. v$nextRegister}, " +
+                                "$THEME_STUDIO->resolveComposeAfterOled(J)J")
+                        continue
+                    }
                     method.addInstructions(
                         index + 1,
                         "invoke-static/range {v$register .. v$nextRegister}, $OLED_THEME->darken(J)J\n" +

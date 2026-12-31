@@ -3,6 +3,7 @@
 controls	การควบคุม
 app	แอปพลิเคชัน
 inbox	กล่องข้อความ
+stories_notes	สตอรี่และโน้ต
 search	การค้นหา
 chat_menu	เมนูของแชท
 chat_previews	ตัวอย่างแชท
@@ -40,6 +41,9 @@ quick_access	การเข้าถึงด่วน
 access_help	กดค้างที่ไอคอน Messenger บนหน้าจอหลักเพื่อเลือก "Patch controls" หรือ "Restart Messenger" หรือเปิดการตั้งค่า HushMessenger จากหน้ารวมแอป
 hide_drawer_icon	ซ่อนไอคอนในหน้ารวมแอป
 hide_drawer_icon_help	ยังคงเข้าถึงได้ผ่านเมนูของ Messenger หรือปุ่มลัดไอคอนบนหน้าจอหลัก
+second_icon_title	เกี่ยวกับไอคอนที่สอง
+second_icon_text	คุณอาจเห็นไอคอน Messenger อันที่สองในหน้ารวมแอป ไอคอนนี้เปิดการตั้งค่า HushMessenger ไม่ใช่ Messenger อีกชุดหนึ่ง หากต้องการเอาออก ให้เปิด "ซ่อนไอคอนในหน้ารวมแอป"
+second_icon_open	เปิดการตั้งค่านี้
 settings_in_recents	การตั้งค่าในแอปล่าสุด
 settings_in_recents_help	ออกจากการตั้งค่าด้วยปุ่มหน้าหลักหรือปุ่มแอปล่าสุด แล้วการ์ดจะยังอยู่ในแอปล่าสุด ให้คุณกลับมาที่เดิมได้ ถ้าปิดด้วยปุ่มย้อนกลับ จะไม่มีการ์ดเหลืออยู่ เมื่อปิดตัวเลือกนี้ การ์ดจะหายไปทันทีที่คุณออก
 hide_menu_row	ซ่อนแถวเมนูการตั้งค่า
@@ -187,6 +191,21 @@ call_recording_saved_channel	ไฟล์บันทึกเสียงกา
 call_recording_saved_title	บันทึกเสียงการโทรแล้ว
 call_recording_share	แชร์
 call_recording_send	ส่งในแชท
+call_recording_lists	หาไฟล์บันทึกในการโทรและแชท
+call_recording_lists_help	แตะการโทรที่คุณบันทึกไว้ในรายการการโทร แล้วแผงของการโทรนั้นจะมีปุ่มเล่นไฟล์บันทึก แชทที่มีไฟล์บันทึกจะมีไฟล์บันทึกการโทรในหน้ารายละเอียดและในเมนูที่ขึ้นเมื่อกดแชทค้างไว้ในรายการแชท ข้อมูลว่าการโทรแต่ละครั้งเป็นกับใครจะเก็บไว้ในรายการบนโทรศัพท์เครื่องนี้เท่านั้น ไฟล์บันทึกที่ทำก่อนเปิดตัวเลือกนี้จะจับคู่จากชื่อไฟล์
+call_recording_see_all	ดูไฟล์บันทึก
+call_recording_play	เล่นไฟล์บันทึก
+call_recording_list_row	ไฟล์บันทึกการโทร
+call_recording_list_count	ไฟล์บันทึกการโทร (%d)
+call_recording_list_for	การโทรกับ %s ใหม่สุดก่อน
+call_recording_list_all	ทุกการโทรที่บันทึกในโทรศัพท์เครื่องนี้ ใหม่สุดก่อน
+call_recording_list_empty	ไม่มีไฟล์บันทึกให้แสดง
+call_recording_list_play	เล่น
+call_recording_list_delete	ลบ
+call_recording_list_deleted	ลบไฟล์บันทึกแล้ว
+call_recording_list_gone	ไม่มีไฟล์บันทึกนั้นแล้ว
+call_recording_list_cant_open	เปิดไฟล์บันทึกนั้นไม่ได้
+call_recording_list_cant_delete	ลบไฟล์บันทึกนั้นไม่ได้
 call_captions_unsupported	ฟังก์ชันนี้ต้องใช้ Android 13 ขึ้นไป ตัวเลือกของคุณได้รับการบันทึกแล้ว
 call_captions_speak	อ่านคำบรรยายออกเสียง
 call_captions_speak_help	อ่านคำบรรยายแต่ละบรรทัดออกเสียงด้วยเสียงของโทรศัพท์เมื่อจบประโยค ใช้หูฟังเพื่อไม่ให้คู่สนทนาได้ยินด้วย
@@ -232,6 +251,9 @@ pinned_chats_by_activity	เรียงแชทที่ปักหมุด�
 pinned_chats_by_activity_help	เรียงแชทที่ปักหมุดไว้ตามข้อความล่าสุด โดยแชทล่าสุดอยู่บนสุด ทั้งแชทที่ Messenger ปักหมุดไว้และแชทที่ปักหมุดไว้ในโทรศัพท์เครื่องนี้ แชทอื่นๆ อยู่ที่เดิม ใช้ได้แม้ปิดปักหมุดแชทได้มากขึ้นไว้ และจะเรียงเฉพาะแชทที่ Messenger ปักหมุดไว้
 exact_time_full	แสดงวันที่และเวลาเสมอ
 exact_time_full_help	ทุกแชทในรายการจะแสดงวันที่พร้อมปีและเวลาของข้อความล่าสุด ตามลำดับวันที่ของโทรศัพท์ แทนที่จะแสดงแค่เวลาสำหรับวันนี้และชื่อวันสำหรับสัปดาห์นี้ ซึ่งใช้พื้นที่มากขึ้น จึงเห็นข้อความล่าสุดได้น้อยลง
+instant_gallery_button	ปุ่มคลังภาพข้างปุ่มชัตเตอร์
+instant_gallery_button_help	ปุ่มชัตเตอร์กลับมาถ่ายรูปตามปกติ และปุ่มคลังภาพข้าง ๆ จะเปิดคลังภาพของคุณ รูปที่คุณเลือกจะถูกส่งเป็น Instant ถ้าออกจากคลังภาพ จะไม่มีอะไรถูกส่ง
+instant_gallery_button_label	ส่ง Instant จากคลังภาพ
 hidden_chats_hide	ซ่อนจากรายการแชท
 hidden_chats_show	แสดงในรายการแชท
 hidden_chats_hidden	ซ่อนจากรายการแชทของคุณแล้ว
@@ -403,6 +425,9 @@ chat_folders_name_taken	มีโฟลเดอร์ชื่อนี้อ�
 chat_folders_full	มีโฟลเดอร์ครบจำนวนสูงสุดแล้ว
 # context: chat_folders_failed, the toast when a folder change couldn't be saved, mostly because HushMessenger doesn't know yet which account is signed in. Opening the chat list once tells it.
 chat_folders_failed	บันทึกไม่ได้ เปิดรายการแชทก่อน
+# context: chat_folder_chips, chat_folder_chips_help, a switch under Chat folders and its help. It adds a tab for each folder to Messenger's own All / Unread / Groups row above the chat list. Hide inbox tabs is the subtabs switch, so use its translated name.
+chat_folder_chips	แสดงโฟลเดอร์ในแท็บกล่องข้อความ
+chat_folder_chips_help	แต่ละโฟลเดอร์จะมีแท็บของตัวเองต่อจากแท็บ ทั้งหมด, ยังไม่ได้อ่าน และ กลุ่ม ของ Messenger เหนือรายการแชท แตะครั้งเดียวก็แสดงโฟลเดอร์นั้น การแตะแท็บของ Messenger เองจะแสดงทุกแชทอีกครั้ง ถ้าเปิด ซ่อนแท็บในกล่องข้อความ อยู่จะไม่มีแท็บ ให้กดค้างที่โลโก้แทน
 # context: chat_folders, the Chat menu switch that adds Add to folder to the menu you get when you press and hold a chat, and lets a long press on the Messenger logo at the top of the chat list show one folder. Use the same words for Add to folder, All chats, Family and Work as the rows above.
 chat_folders.title	โฟลเดอร์แชท
 chat_folders.description	เพิ่มตัวเลือก "เพิ่มลงโฟลเดอร์" ในเมนูที่ขึ้นเมื่อกดแชทค้างไว้ เพื่อให้คุณจัดแชทลงโฟลเดอร์ของคุณเอง เช่น ครอบครัว หรือ งาน กดค้างที่โลโก้ Messenger ด้านบนของรายการแชทเพื่อแสดงโฟลเดอร์เดียว แล้วชื่อโฟลเดอร์จะแสดงแทนโลโก้จนกว่าคุณจะเลือก "แชททั้งหมด" โฟลเดอร์จะอยู่เฉพาะในโทรศัพท์เครื่องนี้ ส่วนการค้นหาและการแจ้งเตือนยังครอบคลุมทุกแชท สร้าง เปลี่ยนชื่อ และลบโฟลเดอร์ได้ด้านล่าง
@@ -477,6 +502,14 @@ see_through_tab_bar_picked	%1$s จะแสดงหลังจาก Messenge
 see_through_tab_bar_help	ฝ้าจะเบลอแชทที่อยู่หลังแถบบน Android 12 ขึ้นไป และโปร่งใสที่สุดให้เห็นแชทมากที่สุด
 story_row_size_picked	แถวสตอรี่แสดงที่ %1$s
 story_row_size_help	%1$s ใกล้เคียงขนาดเดิมของ Messenger ที่สุด และ %2$s เล็กที่สุด
+message_effect_none	ไม่มี
+message_effect_love	ความรัก
+message_effect_celebration	ฉลอง
+message_effect_fire	ไฟ
+message_effect_gift	ของขวัญ
+message_effect_picked	ข้อความจะส่งพร้อมเอฟเฟกต์ %1$s
+message_effect_picked_none	ข้อความจะส่งโดยไม่มีเอฟเฟกต์
+message_effect_help	นี่คือเอฟเฟกต์ที่แถวเอฟเฟกต์ของ Messenger เองมีให้ ถ้าเลือกไม่มี ข้อความจะส่งไปตามปกติ
 thin_story_rings_picked	วงแหวนสตอรี่แสดงที่ %1$s
 thin_story_rings_help	%1$s ใกล้เคียงวงแหวนเดิมของ Messenger ที่สุด และ %2$s บางที่สุด
 hidden_words_words	คำที่ต้องการซ่อน
@@ -561,7 +594,7 @@ tab_icons_tab_mesetting	โปรไฟล์ของคุณ
 tab_icons_size	ขนาดไอคอน
 tab_icons_size_help	รูปของคุณและไอคอนลายเส้นจะวาดตามขนาดนี้ %1$s เต็มพื้นที่ที่ Messenger ให้กับไอคอน และ %2$s ใกล้เคียงกับไอคอนเดิมของ Messenger มีผลหลังจากเริ่มต้น Messenger ใหม่
 tab_icons_size_picked	ไอคอนจะเป็น %1$s หลังจาก Messenger รีสตาร์ท
-own_chat_sounds_help	กำลังส่ง จะดังตอนข้อความของคุณกำลังออกไป ส่งแล้ว จะดังเมื่อข้อความส่งถึง และ ข้อความในแอป จะดังเมื่อมีข้อความเข้ามาขณะเปิด Messenger อยู่ เห็นแล้ว จะดังเมื่อมีคนเห็นข้อความของคุณ และ กำลังพิมพ์ จะดังเมื่อเขาเริ่มพิมพ์ ทั้งสองเสียงดังเฉพาะในแชทที่คุณเปิดอยู่และเฉพาะตอนที่ Messenger จะเล่นเสียงของตัวเอง ส่งถึงแล้ว จะดังเมื่อข้อความของคุณส่งถึงในแชทที่คุณเปิดอยู่ Messenger ไม่มีเสียงสำหรับเรื่องนี้ จึงเงียบไว้จนกว่าคุณจะเลือกไฟล์ เลือกไฟล์ .ogg, .mp3, .m4a หรือ .wav ขนาดไม่เกิน %1$d MB ให้เสียงไหนก็ได้ หรือเลือก ไม่มีเสียง เพื่อให้เงียบ การแจ้งเตือนข้อความใหม่จะดังเมื่อมีการแจ้งเตือนข้อความเข้ามา ตามระดับเสียงการแจ้งเตือน จากช่องของตัวเองในการตั้งค่าการแจ้งเตือนของ Android เสียงที่เหลือดังตามระดับเสียงที่เลือกไว้ด้านบน ถ้าไม่เปลี่ยนก็คือระดับเสียงระบบของโทรศัพท์ และใช้กับเสียงของ Messenger ด้วย
+own_chat_sounds_help	กำลังส่ง จะดังตอนข้อความของคุณกำลังออกไป ส่งแล้ว จะดังเมื่อข้อความส่งถึง และ ข้อความในแอป จะดังเมื่อมีข้อความเข้ามาขณะเปิด Messenger อยู่ เห็นแล้ว จะดังเมื่อมีคนเห็นข้อความของคุณ และ กำลังพิมพ์ จะดังเมื่อเขาเริ่มพิมพ์ ทั้งสองเสียงดังเฉพาะในแชทที่คุณเปิดอยู่และเฉพาะตอนที่ Messenger จะเล่นเสียงของตัวเอง ส่งถึงแล้ว จะดังเมื่อข้อความของคุณส่งถึงในแชทที่คุณเปิดอยู่ Messenger ไม่มีเสียงสำหรับเรื่องนี้ จึงเงียบไว้จนกว่าคุณจะเลือกไฟล์ แป้นพิมพ์ จะดังเมื่อคุณแตะช่องข้อความและแป้นพิมพ์เปิดขึ้น เลือกไฟล์ .ogg, .mp3, .m4a หรือ .wav ขนาดไม่เกิน %1$d MB ให้เสียงไหนก็ได้ หรือเลือก ไม่มีเสียง เพื่อให้เงียบ การแจ้งเตือนข้อความใหม่จะดังเมื่อมีการแจ้งเตือนข้อความเข้ามา ตามระดับเสียงการแจ้งเตือน จากช่องของตัวเองในการตั้งค่าการแจ้งเตือนของ Android เสียงที่เหลือดังตามระดับเสียงที่เลือกไว้ด้านบน ถ้าไม่เปลี่ยนก็คือระดับเสียงระบบของโทรศัพท์ และใช้กับเสียงของ Messenger ด้วย ความดังของเสียง จะลดเสียงลงจากระดับนั้นเหลือสามในสี่ ครึ่งหนึ่ง หรือหนึ่งในสี่
 own_chat_sounds_sound_send	กำลังส่ง
 own_chat_sounds_sound_sent	ส่งแล้ว
 own_chat_sounds_sound_in_app	ข้อความในแอป
@@ -570,11 +603,18 @@ own_chat_sounds_sound_typing	กำลังพิมพ์
 own_chat_sounds_sound_new_message	การแจ้งเตือนข้อความใหม่
 own_chat_sounds_channel	%1$s (เสียงของคุณ)
 own_chat_sounds_sound_delivered	ส่งถึงแล้ว
+own_chat_sounds_sound_keyboard	แป้นพิมพ์
 own_chat_sounds_volume_title	ระดับเสียงที่ใช้
 own_chat_sounds_volume_system	ระดับเสียงระบบ
 own_chat_sounds_volume_notification	ระดับเสียงการแจ้งเตือน
 own_chat_sounds_volume_media	ระดับเสียงสื่อ
 own_chat_sounds_volume_picked	เสียงแชท: %1$s
+own_chat_sounds_level_title	ความดังของเสียง
+own_chat_sounds_level_100	เต็มที่
+own_chat_sounds_level_75	สามในสี่
+own_chat_sounds_level_50	ครึ่งหนึ่ง
+own_chat_sounds_level_25	หนึ่งในสี่
+own_chat_sounds_level_picked	ระดับเสียงแชท: %1$s
 own_chat_sounds_choose	เลือก
 own_chat_sounds_remove	เอาออก
 own_chat_sounds_silent	ไม่มีเสียง
@@ -633,6 +673,8 @@ choice_off	ปิดใช้งาน "%s"
 appearance	หน้าตาและการแสดงผล
 material_you_black	โหมดมืดดำสนิท (Pure black)
 material_you_black_help	ใช้พื้นหลังสีดำสนิทร่วมกับ Material You ใน Messenger โดยโหมดสว่างจะไม่ได้รับผลกระทบ
+material_you_black_surfaces	เมนูและแถบสีดำสนิท
+material_you_black_surfaces_help	เมื่อเปิดโหมดมืดดำสนิท เมนู แผ่นเมนู หน้าโปรไฟล์ และแถบค้นหาสีเทาของ Messenger จะกลายเป็นสีดำด้วย
 material_you_light	สีเน้นสำหรับโหมดสว่าง
 material_you_light_help	เปลี่ยนสีฟ้าในโหมดสว่างของ Messenger ให้เป็นสีเน้นของคุณด้วย สีเทาและสีขาวจะคงเดิม
 material_you_light_grays	สีเทาสำหรับโหมดสว่าง
@@ -808,6 +850,8 @@ tab_instants_show_pending_on	แท็บ Instants จะแสดงขึ้�
 tab_instants_show_pending_off	แท็บ Instants จะหายไปหลังจากเริ่มต้น Messenger ใหม่
 tab_menu_show_pending_on	แท็บเมนูจะแสดงขึ้นหลังจากเริ่มต้น Messenger ใหม่
 tab_menu_show_pending_off	แท็บเมนูจะหายไปหลังจากเริ่มต้น Messenger ใหม่
+tab_search_show_pending_on	แท็บค้นหาจะแสดงขึ้นหลังจากเริ่มต้น Messenger ใหม่
+tab_search_show_pending_off	แท็บค้นหาจะหายไปหลังจากเริ่มต้น Messenger ใหม่
 tab_notifications_pending_on	แท็บการแจ้งเตือนจะถูกซ่อนหลังจากเริ่มต้น Messenger ใหม่
 tab_notifications_pending_off	แท็บการแจ้งเตือนจะกลับมาแสดงหลังจากเริ่มต้น Messenger ใหม่
 tab_stories_pending_on	แท็บสตอรี่จะถูกซ่อนหลังจากเริ่มต้น Messenger ใหม่
@@ -881,6 +925,15 @@ message_log_now	เมื่อสักครู่
 message_log_ago	%s ที่แล้ว
 message_log_quiet_chats	บันทึกแชทที่ไม่แจ้งเตือน
 message_log_quiet_chats_help	บันทึกข้อความจากแชทที่คุณปิดเสียงและแชทที่คุณจำกัดไว้ด้วยโดยไม่มีการแจ้งเตือน ถ้าปิดการแจ้งเตือนของ Messenger ในการตั้งค่า Android ไว้ จะบอก Facebook ว่าเปิดอยู่ ข้อความจึงยังส่งมาถึงโทรศัพท์เพื่อบันทึก และ Android ก็ยังไม่แสดงอะไร แชทที่ถูกจำกัดและเข้ารหัสจะไม่ส่งข้อมูลมายังเครื่องของคุณ จึงจะแสดงเฉพาะเมื่อคุณค้นหาชื่อบุคคลนั้นเท่านั้น
+message_log_own	บันทึกข้อความที่คุณส่ง
+message_log_own_help	บันทึกข้อความที่คุณส่งจากโทรศัพท์เครื่องนี้ด้วย โดยแสดงเป็น คุณ เพื่อให้ประวัติของแชทเห็นทั้งสองฝ่าย รูปภาพ วิดีโอ และไฟล์แนบอื่นๆ จะบันทึกตามประเภท โดยไม่เก็บไฟล์ ข้อความของคุณที่ยกเลิกการส่งจะไม่ถูกทำเครื่องหมาย
+message_log_you	คุณ
+message_log_you_to	คุณ ถึง %s
+message_log_sent_voice	ข้อความเสียง
+message_log_sent_sticker	สติกเกอร์
+message_log_sent_file	ไฟล์
+message_log_sent_gif	GIF
+message_log_sent_other	ไฟล์แนบ
 message_log_save_expiring	บันทึกข้อความก่อนถูกลบออก
 message_log_save_expiring_help	ก่อนที่ประวัติจะลบข้อความออก ข้อความจะถูกเพิ่มลงในไฟล์ข้อความในโฟลเดอร์ Download/Messenger เดือนละหนึ่งไฟล์ ไฟล์นี้ไม่มีการเข้ารหัส แอปที่สามารถอ่านไฟล์ในเครื่องได้จะสามารถอ่านได้
 message_log_search	ค้นหาข้อความและชื่อ
@@ -1050,6 +1103,19 @@ hide_read_receipts_chats_unlisted	เวอร์ชันนี้อ่าน�
 mark_read	ทำเครื่องหมายว่าอ่านแล้ว
 mark_read_done	ทำเครื่องหมายว่าอ่านแล้วเรียบร้อย
 mark_read_nothing	ไม่มีข้อความใหม่ให้ทำเครื่องหมายว่าอ่านแล้ว
+mark_all_read_row	ทำเครื่องหมายทั้งหมดว่าอ่านแล้ว
+mark_all_read_row_seen	ผู้ส่งเห็นว่าอ่านแล้ว เหมือนกับแชทเดียว
+mark_all_read_row_here	เฉพาะบนเครื่องนี้ ไม่มีใครเห็นว่าอ่านแล้ว
+mark_all_read_clear_row	ล้างตัวเลขยังไม่ได้อ่าน
+mark_all_read_clear_row_detail	เอาตัวเลขตอนนี้ออกจากแท็บแชทและไอคอน ข้อความใหม่ยังนับอยู่
+mark_all_read_done_one	อ่านแล้ว %d แชท ผู้ส่งเห็นว่าอ่านแล้ว
+mark_all_read_done_many	อ่านแล้ว %d แชท ผู้ส่งเห็นว่าอ่านแล้ว
+mark_all_read_here_one	อ่านแล้ว %d แชท เฉพาะบนเครื่องนี้
+mark_all_read_here_many	อ่านแล้ว %d แชท เฉพาะบนเครื่องนี้
+mark_all_read_none	ไม่มีแชทที่ยังไม่ได้อ่าน
+mark_all_read_failed	ทำเครื่องหมายแชทไม่ได้
+mark_all_read_cleared	ล้างตัวเลขแล้ว
+mark_all_read_nothing_counted	ไม่มีตัวเลขให้ล้าง
 save_view_once	ปุ่มบันทึกสำหรับสื่อแบบดูครั้งเดียว
 save_view_once_help	เพิ่มปุ่มบันทึกบนรูปแบบดูครั้งเดียวและ Quicksnap ขณะที่อนุญาตภาพหน้าจอเปิดอยู่ แตะครั้งเดียวเพื่อเก็บตัวรูปเอง โดยไม่มีปุ่มและช่องข้อความของ Messenger ไว้ในรูปภาพของคุณที่ Pictures/Messenger คุณจึงไม่เสียมันไปเมื่อรูปปิดลงหรือถูกยกเลิกการส่ง สำหรับวิดีโอจะเก็บเฟรมที่คุณกำลังดูอยู่
 save_view_once_button	บันทึก
@@ -1122,6 +1188,8 @@ stories.title	ซ่อนสตอรี่และโน้ต
 stories.description	ซ่อนแถวสตอรี่และโน้ตเหนือรายการแชท รวมถึงวงแหวนสตอรี่รอบรูปโปรไฟล์
 story_create_tile.title	ซ่อนสร้างสตอรี่
 story_create_tile.description	นำช่องสร้างสตอรี่ออกจากต้นแถวสตอรี่และโน้ตเหนือรายการแชท สตอรี่และโน้ตของคุณเองอยู่บนช่องนั้น จึงหายไปด้วย
+story_others.title	เฉพาะสตอรี่และโน้ตของคุณ
+story_others.description	เก็บไว้เฉพาะช่องของคุณเองที่มีสตอรี่และโน้ตของคุณในแถวสตอรี่และโน้ตเหนือรายการแชท และนำช่องของคนอื่นทั้งหมดออก
 instants_button.title	ซ่อนปุ่ม Instants
 instants_button.description	ซ่อนปุ่ม + ที่เลื่อนเข้ามาทางขอบขวาของรายการแชท และปุ่มใต้ฟองสบู่แชท ซึ่งทั้งสองปุ่มใช้เปิด Instants
 subtabs.title	ซ่อนแท็บในกล่องข้อความ
@@ -1130,6 +1198,8 @@ inbox_typing.title	กำลังพิมพ์ในรายการแช�
 inbox_typing.description	แสดงคำว่ากำลังพิมพ์ทับข้อความล่าสุดของแชทในรายการของคุณขณะที่อีกฝ่ายกำลังพิมพ์ แทนที่จะเห็นเฉพาะตอนที่เข้าไปในแชทแล้ว Messenger มีส่วนนี้อยู่แล้วและเซิร์ฟเวอร์ของ Meta ปิดไว้ รีสตาร์ท Messenger เพื่อให้เริ่มทำงาน
 inbox_search_bar.title	คงแถบค้นหาไว้
 inbox_search_bar.description	นำแถบค้นหาเหนือรายการแชทกลับมา หาก Messenger เปลี่ยนเป็นไอคอนค้นหา มีผลหลังจากเริ่มต้น Messenger ใหม่ และจะไม่มีการเปลี่ยนแปลงหากบัญชีของคุณไม่เคยได้ไอคอนค้นหา (ทดลอง)
+tab_search_show.title	แสดงแท็บค้นหา
+tab_search_show.description	วางแท็บค้นหาไว้ในแถบด้านล่าง ตรงที่ Messenger วางไว้ในบางบัญชี และเอาแถบค้นหาหรือไอคอนค้นหาออกจากด้านบนของรายการแชท เปิด คงแถบค้นหาไว้ ด้วยเพื่อเก็บไว้ทั้งสองอย่าง เริ่มต้น Messenger ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง
 search_suggested.title	ซ่อนรายการแนะนำในการค้นหา
 search_suggested.description	ซ่อนคนที่แนะนำด้านบนของการค้นหาก่อนที่คุณจะพิมพ์ คนเหล่านั้นยังขึ้นมาเมื่อคุณค้นหาพวกเขา
 search_reels.title	ซ่อนรีลล่าสุดในการค้นหา
@@ -1227,6 +1297,8 @@ emoji_drawer.title	คืนค่าแผงอิโมจิแบบเด�
 emoji_drawer.description	คงเลย์เอาต์แป้นพิมพ์อิโมจิแบบก่อนหน้าไว้ มีผลหลังจากเริ่มต้น Messenger ใหม่อีกครั้ง
 emoji_search.title	ล็อกการค้นหาให้อยู่ที่อิโมจิ
 emoji_search.description	การพิมพ์ขณะเปิดแป้นพิมพ์อิโมจิจะไม่สลับไปเป็นการค้นหาสติกเกอร์โดยอัตโนมัติอีกต่อไป
+message_effect.title	ส่งทุกข้อความพร้อมเอฟเฟกต์
+message_effect.description	ข้อความที่คุณพิมพ์ในแชทจะส่งไปพร้อมเอฟเฟกต์ที่คุณเลือกด้านล่าง เช่น ความรักหรือไฟ เหมือนคุณเลือกจากแถวเอฟเฟกต์ของ Messenger เอง ข้อความที่คุณใส่เอฟเฟกต์เองจะใช้เอฟเฟกต์ของคุณ ส่วนรูปภาพ สติกเกอร์ และการกดถูกใจจะส่งไปตามปกติ
 chat_promotions.title	ซ่อนโปรโมชันในการสนทนา
 chat_promotions.description	ซ่อนแบนเนอร์โปรโมชันภายในห้องสนทนา
 ad_context_banner.title	ซ่อนแบนเนอร์โฆษณาในแชทธุรกิจ
@@ -1338,6 +1410,8 @@ external_browser.title	เปิดเว็บลิงก์ด้วยเบ
 external_browser.description	เปิดลิงก์ http และ https ด้วยเว็บเบราว์เซอร์เริ่มต้นของเครื่องแทนเบราว์เซอร์ภายในแอป
 link_player.title	เล่นลิงก์วิดีโอในแชท
 link_player.description	วิดีโอจาก YouTube, TikTok, Instagram หรือ Facebook ที่มีคนแชร์มาจะเล่นในหน้าต่างเหนือแชท แทนที่จะพาคุณไปยังแอปหรือเบราว์เซอร์ วิดีโอมาจากตัวเล่นของเว็บไซต์เอง และหน้าต่างนี้ไม่เก็บคุกกี้ ลิงก์แบบย่อ (ยกเว้น youtu.be) สตอรี่ของ Facebook และลิงก์ที่ไม่ใช่หน้าวิดีโอจะเปิดเหมือนเดิม
+facebook_links_app.title	เปิดลิงก์ Facebook ในแอป Facebook
+facebook_links_app.description	เปิดลิงก์ Facebook (facebook.com, fb.com และ fb.watch) ในแอป Facebook แทนเบราว์เซอร์ในตัวของ Messenger เพราะ Messenger ที่แพตช์แล้วไม่รู้ว่าแอป Facebook ลงชื่อเข้าใช้บัญชีของคุณอยู่ จึงเปิดลิงก์ Facebook ทุกลิงก์ในเบราว์เซอร์ของตัวเอง หากไม่มีแอป Facebook ลิงก์จะเปิดแบบที่เคยเป็นมา
 bubbles.title	อนุญาตฟองสบู่แชท (Chat bubbles)
 bubbles.description	เลือกรูปแบบฟองสบู่แชท: ตามมาตรฐานของ Messenger, Chat heads หรือ บับเบิลของ Android (Android 11 ขึ้นไป)
 analytics_uploads.title	หยุดการอัปโหลดข้อมูลวิเคราะห์
@@ -1429,6 +1503,10 @@ hide_status_bar.title	ซ่อนแถบสถานะ
 hide_status_bar.description	ซ่อนแถบสถานะของ Android ที่มีนาฬิกาและแบตเตอรี่บนหน้าจอของ Messenger รวมถึงแชท การโทร และการตั้งค่านี้ ปัดลงจากขอบบนของหน้าจอเพื่อดูแถบสถานะสักครู่ แถบนำทางของ Android ด้านล่างยังคงเหมือนเดิม
 enter_sends.title	ส่งด้วยปุ่ม Enter บนแป้นพิมพ์
 enter_sends.description	ในแชท ปุ่ม Enter ของแป้นพิมพ์ที่เสียบสายหรือจับคู่ไว้จะส่งข้อความ และ Shift+Enter จะขึ้นบรรทัดใหม่ ปุ่ม Enter ของแป้นพิมพ์บนหน้าจอยังคงเหมือนเดิม
+hide_keyboard_on_send.title	ซ่อนแป้นพิมพ์หลังส่ง
+hide_keyboard_on_send.description	ปิดแป้นพิมพ์บนหน้าจอทันทีที่คุณส่งข้อความจากกล่องข้อความของแชท เพื่อให้เห็นแชทได้มากขึ้น แตะกล่องข้อความเพื่อเปิดแป้นพิมพ์อีกครั้ง
+thick_cursor.title	เคอร์เซอร์หนาขึ้นในกล่องข้อความ
+thick_cursor.description	วาดเคอร์เซอร์ที่กะพริบในกล่องข้อความของแชทให้หนาขึ้น เป็นสีน้ำเงินของ Messenger หรือสี Material You ของคุณเมื่อเปิดใช้ เพื่อให้มองเห็นง่ายขึ้น ต้องใช้ Android 10 ขึ้นไป
 keep_old_icons.title	ใช้ไอคอนแบบเดิม
 keep_old_icons.description	คงไอคอนที่คุณคุ้นเคยไว้ในแถบแท็บ แชท และเมนู เมื่อ Meta ทดลองไอคอนที่ออกแบบใหม่กับบัญชีของคุณ หาก Messenger ไม่เคยแสดงไอคอนใหม่ให้คุณ จะไม่มีอะไรเปลี่ยนแปลง เริ่มต้น Messenger ใหม่หลังจากเปลี่ยน
 # context: group_content, a small-caps label over a group of settings pages on the main page (chats, notifications, calls, links). Keep it short.
@@ -1545,6 +1623,8 @@ chats_background.description	วางรูปภาพที่คุณเล
 # context: exact_time, a switch for the chat list. The example time follows the language's own clock style.
 exact_time.title	เวลาที่แน่นอนในรายการแชท
 exact_time.description	แสดงเวลาที่ข้อความล่าสุดของแต่ละแชทมาถึงในรายการแชท เช่น 15:42 แทนการบอกว่าผ่านมานานเท่าไร แชทในสัปดาห์ที่ผ่านมาจะมีวันด้วย ส่วนแชทที่เก่ากว่าจะมีวันที่
+mark_all_read.title	ทำเครื่องหมายทั้งหมดว่าอ่านแล้ว
+mark_all_read.description	กดค้างที่แท็บแชทในแถบด้านล่างเพื่อเปิดเมนู ทำเครื่องหมายทั้งหมดว่าอ่านแล้วจะทำเครื่องหมายแชทที่ยังไม่ได้อ่านทุกแชทในรายการว่าอ่านแล้ว แบบเดียวกับทำเครื่องหมายว่าอ่านแล้วในแชทเดียว ผู้ส่งจึงเห็นว่าอ่านแล้ว (Seen) เว้นแต่จะเปิดทำเครื่องหมายว่าอ่านแล้วเฉพาะบนเครื่องนี้ไว้ ล้างตัวเลขยังไม่ได้อ่านจะเอาตัวเลขที่ค้างออกจากแท็บแชทและไอคอนแอป และข้อความใหม่จะเริ่มนับจากตรงนั้น เปิดใช้งานแล้วต้องเริ่มต้น Messenger ใหม่อีกครั้ง
 # context: chat_lock, a switch that adds Lock this chat to Messenger's chat long-press menu; Pause all changes and Lock these settings are HushMessenger's own rows
 chat_lock.title	ล็อกแชทที่เลือก
 chat_lock.description	เพิ่ม ล็อกแชทนี้ ในเมนูที่ขึ้นเมื่อกดค้างที่แชท แชทที่ล็อกจะว่างเปล่าจนกว่าลายนิ้วมือ ใบหน้า หรือการล็อกหน้าจอจะเปิด และจะล็อกอีกครั้งเมื่อคุณออกจาก Messenger การแจ้งเตือนของแชทนั้นจะบอกแค่ ข้อความใหม่ โดยไม่มีเนื้อความหรือชื่อผู้ส่ง ต้องใช้ Android 11 ขึ้นไปและการล็อกหน้าจอ หยุดการเปลี่ยนแปลงทั้งหมดชั่วคราว จะปิดสิ่งนี้ด้วย จึงควรล็อกการตั้งค่าของ HushMessenger ไว้ด้วย
@@ -1576,3 +1656,54 @@ forward_several_stopped	หยุดที่ %1$d จาก %2$d
 risk_short	Meta มองเห็นสวิตช์ที่มีเครื่องหมาย ! สีแดงได้ ถ้ากังวลก็ปิดไว้
 # context: see_them, a button on that card, before Got it, that searches the settings for the switches marked with a red !
 see_them	ดูรายการ
+# context: chat_tags_row, the row Chat tags adds to the menu you get when you press and hold a chat in the chat list. It opens a sheet where you pick that chat's tags. Keep the trailing three dots.
+chat_tags_row	แท็ก…
+# context: chat_tags_title, the title of that sheet
+chat_tags_title	แท็ก
+# context: chat_tags_for, the line under that sheet's title. %1$s is the chat's name.
+chat_tags_for	แท็กของ %1$s
+# context: chat_tags_none, shown in settings under the Chat tags switch while there are no tags. Tags is the menu row's name.
+chat_tags_none	ยังไม่มีแท็ก สร้างได้ที่นี่ หรือกดค้างที่แชทในรายการแชทแล้วแตะ "แท็ก"
+# context: chat_tags_none_yet, shown in the Tags sheet while there are no tags yet
+chat_tags_none_yet	ยังไม่มีแท็ก ตั้งชื่อแท็กด้านล่าง แล้วแชทนี้จะได้แท็กนั้น
+# context: chat_tags_new_hint, the placeholder in the field where you type a tag's name. Work and Family are only examples: use common ones.
+chat_tags_new_hint	ชื่อแท็ก เช่น งาน หรือ ครอบครัว
+# context: chat_tags_new, the button next to that field that makes a new tag with the name typed
+chat_tags_new	แท็กใหม่
+# context: chat_tags_made, the toast after a new tag was made
+chat_tags_made	สร้างแท็กแล้ว
+# context: chat_tags_count_one, the line under a tag in settings: how many chats have it, when %d is 1
+chat_tags_count_one	%d แชท
+# context: chat_tags_count_many, the same line for any other number (%d)
+chat_tags_count_many	%d แชท
+# context: chat_tags_color, a button under a tag in settings that gives the tag the next of a few colors. It shares a row with two other buttons: keep it short.
+chat_tags_color	สี
+# context: chat_tags_recolored, the toast after that button. %1$s is the tag's name.
+chat_tags_recolored	เปลี่ยนสี %1$s แล้ว
+# context: chat_tags_rename, a button under a tag in settings that opens the Rename tag sheet. Keep it short.
+chat_tags_rename	เปลี่ยนชื่อ
+# context: chat_tags_rename_title, the title of the sheet that renames a tag
+chat_tags_rename_title	เปลี่ยนชื่อแท็ก
+# context: chat_tags_delete, a button under a tag in settings that deletes the tag at once and takes it off every chat. Keep it short.
+chat_tags_delete	ลบ
+# context: chat_tags_deleted, the toast after a tag was deleted. %1$s is the tag's name.
+chat_tags_deleted	ลบ %1$s แล้ว
+# context: chat_tags_name_blank, a toast when New tag or Save is tapped with no name typed
+chat_tags_name_blank	พิมพ์ชื่อแท็ก
+# context: chat_tags_name_taken, a toast when the name typed is another tag's already
+chat_tags_name_taken	มีแท็กชื่อนี้อยู่แล้ว
+# context: chat_tags_full, a toast when there are as many tags as there can be
+chat_tags_full	มีแท็กครบจำนวนสูงสุดแล้ว
+# context: chat_tags_failed, a toast when a tag couldn't be saved because Messenger hasn't shown which account is signed in yet
+chat_tags_failed	บันทึกไม่ได้ เปิดรายการแชทก่อน
+# context: chat_tags_in_place, a switch under Chat tags. The preview is the last message's text a chat shows under its name in the chat list.
+chat_tags_in_place	แสดงแท็กแทนตัวอย่างข้อความ
+# context: chat_tags_in_place_help, the line under that switch
+chat_tags_in_place_help	แชทที่มีแท็กจะแสดงเฉพาะแท็กในบรรทัดใต้ชื่อ โดยไม่แสดงข้อความล่าสุด แชทที่ไม่มีแท็กยังแสดงข้อความล่าสุดตามเดิม
+# context: chat_tags_folders, a switch under Chat tags that lists the tags next to the folders Chat folders makes
+chat_tags_folders	ใช้แท็กเป็นโฟลเดอร์
+# context: chat_tags_folders_help, the line under that switch. Chat folders is the name of that other switch: use its translated name.
+chat_tags_folders_help	เมื่อกดโลโก้ Messenger ค้างไว้ แท็กของคุณจะแสดงถัดจากโฟลเดอร์ แตะครั้งเดียวก็แสดงเฉพาะแชทที่มีแท็กนั้น ต้องเปิด "โฟลเดอร์แชท" ไว้
+# context: chat_tags, the switch that lets you put your own colored labels on chats in the chat list
+chat_tags.title	แท็กแชท
+chat_tags.description	เพิ่มตัวเลือก "แท็ก" ในเมนูที่ขึ้นเมื่อกดแชทค้างไว้ เพื่อให้คุณติดป้ายแชทในแบบของคุณเอง เช่น งาน หรือ ครอบครัว แต่ละแท็กมีสีของตัวเอง แท็กของแชทจะแสดงเป็นป้ายสีเล็กๆ หน้าข้อความล่าสุดในรายการแชท แท็กจะอยู่เฉพาะในโทรศัพท์เครื่องนี้ สร้าง เปลี่ยนชื่อ เปลี่ยนสี และลบแท็กได้ด้านล่าง

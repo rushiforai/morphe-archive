@@ -35,6 +35,13 @@ class AppPasscodeFixtureTest {
             val check = body("passcodeMatches")
             assertEquals("$name: check", listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN), check.map { it.opcode })
             assertEquals("$name: Telegram's check", CHECK_PASSCODE, (check[0] as ReferenceInstruction).reference.origString())
+            // Telegram's own count of wrong tries and its wait, shared with the lock screen.
+            assertEquals("$name: wait", listOf(PASSCODE_RETRY), refs("retryMillis"))
+            assertEquals("$name: counted", listOf(PASSCODE_COUNTED), refs("retryCounted"))
+            assertEquals("$name: wait left", listOf(PASSCODE_RETRY, PASSCODE_COUNTED, SAVE_CONFIG), refs("retryLeft"))
+            assertEquals("$name: wrong try", listOf(MISSED_PASSCODE), refs("missedTry"))
+            assertEquals("$name: right try", listOf(BAD_PASSCODE_TRIES, SAVE_CONFIG), refs("matchedTry"))
+            assertEquals("$name: the count starts at nothing", Opcode.CONST_4, body("matchedTry").first().opcode)
         }
     }
 }

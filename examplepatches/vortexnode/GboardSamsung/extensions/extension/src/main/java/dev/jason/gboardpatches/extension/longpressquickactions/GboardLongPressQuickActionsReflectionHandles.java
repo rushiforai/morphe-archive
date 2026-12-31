@@ -41,6 +41,7 @@ public final class GboardLongPressQuickActionsReflectionHandles {
     private final Field popupLabelsField;
     private final Field popupIconsField;
     private final Field entryKeycodeField;
+    private final Field entryIntentionField;
     private final Field entryPayloadField;
     private final Constructor<?> entryConstructor;
     private final Constructor<?> actionBuilderConstructor;
@@ -98,6 +99,7 @@ public final class GboardLongPressQuickActionsReflectionHandles {
         popupLabelsField = actionDefClass.getDeclaredField("n");
         popupIconsField = actionDefClass.getDeclaredField("o");
         entryKeycodeField = actionEntryClass.getDeclaredField("c");
+        entryIntentionField = findFieldByType(actionEntryClass, intentionClass);
         entryPayloadField = actionEntryClass.getDeclaredField("e");
         entryConstructor = actionEntryClass.getDeclaredConstructor(
                 int.class, intentionClass, Object.class, int.class);
@@ -412,6 +414,38 @@ public final class GboardLongPressQuickActionsReflectionHandles {
             return null;
         }
         return entryPayloadField.get(entries[0]);
+    }
+
+    public String extractSelectedEventIntentionName(Object event) {
+        try {
+            if (event == null || entryIntentionField == null) {
+                return null;
+            }
+            Object value = eventEntriesField.get(event);
+            if (!(value instanceof Object[] entries) || entries.length == 0 || entries[0] == null) {
+                return null;
+            }
+            Object intention = entryIntentionField.get(entries[0]);
+            return intention instanceof Enum<?> ? ((Enum<?>) intention).name() : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Field findFieldByType(Class<?> owner, Class<?> fieldType) {
+        if (owner == null || fieldType == null) {
+            return null;
+        }
+        try {
+            for (Field f : owner.getDeclaredFields()) {
+                if (f.getType() == fieldType) {
+                    f.setAccessible(true);
+                    return f;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     public int extractEventSubtype(Object event) throws IllegalAccessException {

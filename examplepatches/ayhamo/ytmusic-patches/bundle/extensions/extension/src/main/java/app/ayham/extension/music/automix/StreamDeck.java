@@ -40,7 +40,10 @@ final class StreamDeck {
     private static final double SEEK_ERROR = 0.12, LOCK = 0.012, DEADBAND = 0.03, FADE = 0.025;
     private static final int TRIM_EVERY = 333;                 // one frame in 333: 0.3%
     private static final long START_TIMEOUT_MS = 8000;
-    private static final int MAX_SEEKS_PER_10S = 4, KEEP_FILES = 4;
+    private static final int MAX_SEEKS_PER_10S = 4;
+    /** YouTube's copies kept on disk: the newest up to this size, KEEP_FILES of them whatever theirs. */
+    static final long KEEP_BYTES = 200L << 20;
+    static final int KEEP_FILES = 4;
     /** How late a seek of the deck lands (learnt, kept for the next song's deck). */
     private static double startLag;
 
@@ -121,7 +124,7 @@ final class StreamDeck {
         return new File(c.getCacheDir(), "automix/deck");
     }
 
-    /** YouTube's copies are kept for the stream deck or for the addons' fit. */
+    /** The stream deck or the addons' fit reads YouTube's copy too: one the analysis could not decode stays for them. */
     static boolean keeps() {
         return on() || app.ayham.extension.music.addons.AddonSettings.on();
     }
@@ -130,8 +133,8 @@ final class StreamDeck {
 
     /**
      * YouTube's copy of a song, downloaded once for the analysis, the stream deck and the addons'
-     * fit: a second caller for the same song waits for the first one's download. Kept (the last
-     * few songs) when keeps(), else the caller deletes it after use.
+     * fit: a second caller for the same song waits for the first one's download. Kept, so a song
+     * played again is not downloaded again (keep()).
      */
     public static File youtubeCopy(Context c, String id) throws Exception {
         Object lock;
@@ -148,11 +151,6 @@ final class StreamDeck {
                     return f;
                 }
                 File dl = app.ayham.extension.music.features.AudioStream.download(new File(c.getCacheDir(), "automix/dl"), id);
-                if (!keeps()) {
-                    String n = dl.getName();
-                    File own = new File(dl.getParentFile(), n.replace(".", "." + System.nanoTime() + "."));
-                    return dl.renameTo(own) ? own : dl;
-                }
                 keep(c, id, dl);
                 f = fileOf(c, id);
                 if (f == null) throw new java.io.IOException("YouTube's copy could not be kept");
@@ -165,13 +163,8 @@ final class StreamDeck {
         }
     }
 
-    /** A download kept for the deck and the fit (the last few songs), else deleted. */
+    /** A download put with the kept copies, the oldest over KEEP_BYTES deleted (never this one, the deck's, or the playing and next song's). */
     static void keep(Context c, String id, File download) {
-        if (!keeps()) {
-            //noinspection ResultOfMethodCallIgnored
-            download.delete();
-            return;
-        }
         File d = dir(c);
         //noinspection ResultOfMethodCallIgnored
         d.mkdirs();
@@ -184,11 +177,29 @@ final class StreamDeck {
         }
         File[] all = d.listFiles();
         if (all == null) return;
-        Arrays.sort(all, (x, y) -> Long.compare(y.lastModified(), x.lastModified()));
+        // the dates read once: another thread touching a copy meanwhile must not change the order being sorted
+        java.util.Map<File, Long> at = new java.util.HashMap<>();
+        for (File f : all) at.put(f, f.lastModified());
+        Arrays.sort(all, (x, y) -> Long.compare(at.get(y), at.get(x)));
         StreamDeck cur = current;
-        for (int i = KEEP_FILES; i < all.length; i++)
-            if (cur == null || !all[i].equals(cur.file)) //noinspection ResultOfMethodCallIgnored
-                all[i].delete();
+        String playing = Automix.currentId(), next = Automix.nextIdNow();
+        long bytes = 0;
+        for (int i = 0; i < all.length; i++) {
+            bytes += all[i].length();
+            if (i < KEEP_FILES || bytes <= KEEP_BYTES || all[i].equals(to) || cur != null && all[i].equals(cur.file)
+                    || playing != null && all[i].getName().startsWith(playing + ".") || next != null && all[i].getName().startsWith(next + ".")) continue;
+            //noinspection ResultOfMethodCallIgnored
+            all[i].delete();
+        }
+    }
+
+    /** The settings' "Clear": every kept copy but the one the deck plays from. */
+    static void clearKept(Context c) {
+        File[] all = dir(c).listFiles();
+        if (all == null) return;
+        StreamDeck cur = current;
+        for (File f : all) if (cur == null || !f.equals(cur.file)) //noinspection ResultOfMethodCallIgnored
+            f.delete();
     }
 
     static File fileOf(Context c, String id) {

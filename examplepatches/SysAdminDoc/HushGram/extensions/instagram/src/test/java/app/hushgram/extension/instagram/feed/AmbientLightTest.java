@@ -35,7 +35,10 @@ import android.widget.LinearLayout;
 import com.instagram.common.ui.widget.reboundviewpager.ReboundViewPager;
 import com.instagram.ui.widget.framelayout.MediaFrameLayout;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import org.junit.After;
 import org.junit.Before;
@@ -47,8 +50,10 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.util.ReflectionHelpers;
 
+import app.hushgram.extension.instagram.media.VideoSurface;
 import app.hushgram.extension.instagram.reels.ReelCover;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -73,7 +78,7 @@ public class AmbientLightTest {
     private Activity activity;
     private FrameLayout root;
     /** The list of posts: the header, the row holding the picture, the buttons. */
-    private LinearLayout list;
+    private Stage list;
     private FrameLayout row;
     private MediaFrameLayout media;
     private final ColorDrawable black = new ColorDrawable(Color.BLACK);
@@ -99,7 +104,7 @@ public class AmbientLightTest {
         });
 
         root = new FrameLayout(activity);
-        list = new LinearLayout(activity);
+        list = new Stage(activity);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setBackground(black);
         list.setPadding(0, 3, 0, 5);
@@ -138,6 +143,21 @@ public class AmbientLightTest {
         PauseForTests.resume();
         HookStatus.clear();
         controller.pause().stop().destroy();
+    }
+
+    /** The list, counting each time its glow asks it to draw again. */
+    static final class Stage extends LinearLayout {
+        int redraws;
+
+        Stage(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void invalidateDrawable(Drawable who) {
+            if (who instanceof AmbientLight.Glow) redraws++;
+            super.invalidateDrawable(who);
+        }
     }
 
     private void frame() {
@@ -294,6 +314,118 @@ public class AmbientLightTest {
             advance(AmbientSpeed.MEDIUM.sampleMillis);
             assertEquals("no rest for a video", first + i, asked);
         }
+    }
+
+    @Test
+    public void aCopyStillOnItsWayHoldsTheNextOneBack() {
+        List<Consumer<Boolean>> out = new ArrayList<>();
+        AmbientLight.samplerForTests((owner, source, inWindow, into, done) -> {
+            asked++;
+            out.add(done);
+        });
+        on();
+        assertEquals(1, asked);
+
+        advance(AmbientSpeed.MEDIUM.sampleMillis * 4);
+        assertEquals("nothing more is asked while the first copy is out", 1, asked);
+
+        out.get(0).accept(false);
+        advance(AmbientSpeed.MEDIUM.sampleMillis);
+        assertEquals("the next is asked once it's back", 2, asked);
+    }
+
+    /** A paused reel's copies came at full speed, and a TextureView's copy holds up Instagram's drawing (#1201). */
+    @Test
+    public void aPausedVideoIsntCopiedAgainUntilItPlays() {
+        long sample = AmbientSpeed.MEDIUM.sampleMillis;
+        media.addView(new TextureView(activity), match());
+        shadowOf(Looper.getMainLooper()).idle();
+        long[] shown = {1000};
+        AmbientLight.framesForTests(view -> shown[0]);
+        on();
+        shown[0] = 2000;
+        advance(sample);
+        assertEquals("a playing video is copied at its speed", 2, asked);
+
+        int ticks = AmbientLight.ticksForTests();
+        advance(sample * 10);
+        assertEquals("not again on the same frame", 2, asked);
+        assertTrue("and the tick rests: " + (AmbientLight.ticksForTests() - ticks), AmbientLight.ticksForTests() - ticks <= 1);
+
+        shown[0] = 3000;
+        frame();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("the frame after it plays again brings a copy", 3, asked);
+    }
+
+    /** Plays [media]'s video for [millis] at 60 frames a second, and answers how often the glow had the list draw it again. */
+    private int play(long[] shown, long millis) {
+        int before = list.redraws;
+        for (long waited = 0; waited < millis; waited += 16) {
+            shown[0]++;
+            frame();
+            advance(16);
+        }
+        return list.redraws - before;
+    }
+
+    /**
+     * A playing video's fade took a step in each of its frames, and each step had the glow drawn again,
+     * so every Glow speed cost the same (#1201). A step now comes once it shows, no more often than the
+     * speed says, so Slow draws the glow far less often than Fast, and Fast less often than the video,
+     * even with each copy a new color all over.
+     */
+    @Test
+    public void aPlayingVideosFadeStepsAsOftenAsItsSpeedSays() {
+        media.addView(new TextureView(activity), match());
+        shadowOf(Looper.getMainLooper()).idle();
+        long[] shown = {1};
+        AmbientLight.framesForTests(view -> shown[0]);
+        AmbientLight.samplerForTests((owner, source, inWindow, into, done) -> {
+            asked++;
+            into.eraseColor(asked % 2 == 0 ? Color.BLUE : Color.GREEN);
+            done.accept(true);
+        });
+        on();
+        long played = 1800;
+        int[] redraws = new int[AmbientSpeed.values().length];
+        for (AmbientSpeed speed : AmbientSpeed.values()) {
+            Settings.AMBIENT_LIGHT_SPEED.save(speed);
+            // Long enough for the copies and fades to come at this speed.
+            play(shown, AmbientSpeed.SLOW.fadeMillis);
+            redraws[speed.ordinal()] = play(shown, played);
+        }
+        int slow = redraws[AmbientSpeed.SLOW.ordinal()], fast = redraws[AmbientSpeed.FAST.ordinal()];
+        assertTrue("Slow steps no more often than it says: " + slow, slow <= played / AmbientSpeed.SLOW.stepMillis + 2);
+        assertTrue("and far less often than Fast: " + slow + " against " + fast, 2 * slow < fast);
+        assertTrue("Fast steps less often than the video's frames come: " + fast, fast < played / 16);
+    }
+
+    /** A video that stops mid-fade has its glow finish in steps of its own, and then draws nothing more (#1201). */
+    @Test
+    public void aStoppedVideosGlowFinishesItsFadeAndThenRests() {
+        media.addView(new TextureView(activity), match());
+        shadowOf(Looper.getMainLooper()).idle();
+        long[] shown = {1};
+        AmbientLight.framesForTests(view -> shown[0]);
+        on();
+        play(shown, AmbientSpeed.MEDIUM.fadeMillis + AmbientSpeed.MEDIUM.sampleMillis);
+        top = Color.GREEN;
+        int taken = AmbientLight.copiesTakenForTests(media);
+        for (int i = 0; i < 40 && AmbientLight.copiesTakenForTests(media) == taken; i++) play(shown, 16);
+        assertEquals("the new picture starts a fade", taken + 1, AmbientLight.copiesTakenForTests(media));
+
+        int stopped = list.redraws;
+        advance(AmbientSpeed.MEDIUM.fadeMillis + AmbientLight.VIDEO_GAP);
+        int steps = list.redraws - stopped;
+        assertTrue("once the video stops the glow takes steps of its own", steps > 0);
+        assertTrue("a few, not one a frame: " + steps, steps <= AmbientSpeed.MEDIUM.fadeMillis / AmbientSpeed.MEDIUM.stepMillis + 1);
+        int edge = AmbientLight.faceForTests(media, AmbientLight.SIDE / 2, AmbientLight.RING - 1);
+        assertEquals("and fades all the way: " + hex(edge), Color.GREEN & 0xFFFFFF, edge & 0xFFFFFF);
+
+        int done = list.redraws;
+        advance(AmbientSpeed.MEDIUM.fadeMillis * 3);
+        assertEquals("and none once the fade is done", done, list.redraws);
     }
 
     /** With Instagram in the background nothing was copied, but the tick still woke the app every few hundred ms (#341). */
@@ -1111,17 +1243,8 @@ public class AmbientLightTest {
      */
     @Test
     public void aReelOnASurfaceViewGlowsInItsBands() {
-        FrameLayout reelRoot = new FrameLayout(activity);
-        FrameLayout frame = new FrameLayout(activity);
-        frame.setId(frameId);
-        FrameLayout container = new FrameLayout(activity);
-        SurfaceView video = new SurfaceView(activity);
-        container.addView(video, new FrameLayout.LayoutParams(WIDTH, REEL / 2, Gravity.CENTER));
-        frame.addView(container, match());
-        reelRoot.addView(frame, new FrameLayout.LayoutParams(WIDTH, REEL));
-        activity.setContentView(reelRoot);
-        root = reelRoot;
-        shadowOf(Looper.getMainLooper()).idle();
+        SurfaceView video = surfaceReel();
+        ViewGroup container = (ViewGroup) video.getParent();
         View[] asked = new View[1];
         AmbientLight.samplerForTests((owner, source, inWindow, into, done) -> {
             asked[0] = source;
@@ -1138,6 +1261,85 @@ public class AmbientLightTest {
         assertGlowsAboveAndBelow(container, video);
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains(AmbientLight.COUNT_SURFACE_REELS + " 1"));
+        assertFalse(report, report.contains(AmbientLight.COUNT_REELS_MOVED));
+    }
+
+    /** A reel playing on a SurfaceView half its frame's height, its frame filling the window. */
+    private SurfaceView surfaceReel() {
+        FrameLayout reelRoot = new FrameLayout(activity);
+        FrameLayout frame = new FrameLayout(activity);
+        frame.setId(frameId);
+        FrameLayout container = new FrameLayout(activity);
+        SurfaceView video = new SurfaceView(activity);
+        container.addView(video, new FrameLayout.LayoutParams(WIDTH, REEL / 2, Gravity.CENTER));
+        frame.addView(container, match());
+        reelRoot.addView(frame, new FrameLayout.LayoutParams(WIDTH, REEL));
+        activity.setContentView(reelRoot);
+        root = reelRoot;
+        shadowOf(Looper.getMainLooper()).idle();
+        return video;
+    }
+
+    /** The lines Ambient light logged since the last {@link ShadowLog#reset()} about giving up on a reel's SurfaceView. */
+    private static List<String> gaveUpLines() {
+        List<String> lines = new ArrayList<>();
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.startsWith("Ambient light: a reel's SurfaceView gave ")) lines.add(item.msg);
+        }
+        return lines;
+    }
+
+    /**
+     * #1201: Ambient light leaves a reel in the Reels viewers on Instagram's SurfaceView and reads it there. Where those
+     * copies fail or come back clear, the shapes #583 and #796 met, the glow gives up on the reel after
+     * {@link AmbientLight#MOST_SURFACE_MISSES} misses in a row over {@link AmbientLight#SURFACE_MISSING_MS} or more:
+     * Ambient light takes the Reels viewers' reels to a TextureView again, its player's the next time it sets up its
+     * view. That's counted once for the reel and logged once, and a clear copy never becomes the glow. Misses that stop
+     * sooner, as a reel still loading gives, start over at the next copy that lands.
+     */
+    @Test
+    public void aReelWhoseSurfaceCopiesKeepFailingGoesBackToATexture() {
+        SurfaceView video = surfaceReel();
+        String tab = new String("clips_viewer_clips_tab");
+        int[] tries = {0};
+        boolean[] lands = {false};
+        AmbientLight.samplerForTests((owner, source, inWindow, into, done) -> {
+            tries[0]++;
+            if (lands[0]) {
+                into.eraseColor(top);
+                done.accept(true);
+                return;
+            }
+            // Every other copy fails outright, and the rest say they worked but leave the copy as they found it.
+            done.accept(tries[0] % 2 == 0);
+        });
+        ShadowLog.reset();
+        on();
+        long sample = AmbientSpeed.MEDIUM.sampleMillis;
+        assertFalse("the glow reads the reel where Instagram put it", VideoSurface.textureOnly(tab));
+
+        advance(AmbientLight.SURFACE_MISSING_MS - sample);
+        lands[0] = true;
+        advance(sample);
+        lands[0] = false;
+        assertEquals("a copy that lands is taken", 1, AmbientLight.copiesTakenForTests(video));
+        advance(AmbientLight.SURFACE_MISSING_MS - sample);
+        assertFalse("misses that a copy broke off start over", VideoSurface.textureOnly(tab));
+        assertTrue(gaveUpLines().toString(), gaveUpLines().isEmpty());
+
+        int before = tries[0];
+        advance(2 * sample);
+        assertTrue("misses since the last copy: " + (tries[0] - before), tries[0] - before >= 1);
+        assertTrue("given up on, the Reels viewers' reels go back to a TextureView", VideoSurface.textureOnly(tab));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(AmbientLight.COUNT_REELS_MOVED + " 1"));
+        assertEquals(gaveUpLines().toString(), 1, gaveUpLines().size());
+
+        advance(10 * sample);
+        report = HookStatus.report().toString();
+        assertTrue("counted once: " + report, report.contains(AmbientLight.COUNT_REELS_MOVED + " 1"));
+        assertEquals("logged once", 1, gaveUpLines().size());
+        assertEquals("no clear copy became the glow", 1, AmbientLight.copiesTakenForTests(video));
     }
 
     /** A video starting over the photo it showed first takes the glow, and the photo's goes out. */

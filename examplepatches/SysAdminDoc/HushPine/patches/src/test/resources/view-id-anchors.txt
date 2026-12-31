@@ -66,3 +66,4 @@ captions/CaptionStyle.java|TEXT_IDS|48.3.4:d9m|app|layout-method-string:caption_
 captions/CaptionStyle.java|BACKGROUND_IDS|48.3.4:d9j|app|layout-method-string:caption_balancer|tag:ConstraintLayout
 feed/AuthorRegion.java|NAME_ID|title|app|com.ss.android.ugc.aweme.feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem|on:TuxTextView#2
 feed/FeedOverlayControls.java|inline|view_rootview|app|com.by.andInflater.common_feed_item_feed|on:VideoViewCellRootView
+feed/HashtagPageButton.java|SHOOT_BUTTON_ID|48.3.4:l_c|app|com.ss.android.ugc.aweme.detail.prefab.ShootAssem|at:3

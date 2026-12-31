@@ -1,0 +1,78 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.3.0",
+  "patches": [
+    {
+      "name": "Change app name",
+      "description": "Changes the name shown under the app icon.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "appName",
+          "title": "New app name",
+          "description": "The name to show under the icon. Leave blank to change nothing.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Change package name",
+      "description": "Changes the package name (the app's unique ID), which lets you install a copy next to the original. Does not work with every app: apps that check their own package name or signature may crash.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "packageName",
+          "title": "New package name",
+          "description": "For example com.example.myapp. Leave blank to change nothing.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "updatePermissions",
+          "title": "Update custom permissions",
+          "description": "Renames permissions the app declares itself. Prevents install conflicts with the original, but can break features in some apps.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "updateProviders",
+          "title": "Update content providers",
+          "description": "Renames provider authorities. Prevents install conflicts with the original, but can break features in some apps.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Strip permissions",
+      "description": "Removes the permissions you enter from AndroidManifest.xml. May cause crashes.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "permissionsToRemove",
+          "title": "Permissions to remove",
+          "description": "Enter permission names separated by commas. Suggested internet / ads permissions: android.permission.INTERNET, android.permission.ACCESS_NETWORK_STATE, android.permission.ACCESS_WIFI_STATE, android.permission.CHANGE_NETWORK_STATE, android.permission.CHANGE_WIFI_STATE, android.permission.ACCESS_LOCAL_NETWORK, android.permission.CHANGE_WIFI_MULTICAST_STATE, com.google.android.gms.permission.AD_ID",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    }
+  ]
+}

@@ -26,7 +26,7 @@ import app.morphe.patcher.patch.resourcePatch
 val backupDoctorPatch = resourcePatch(
     name = "Backup doctor (Google Photos)",
     description = "Lists every photo and video on the phone that is not backed up and why, with Retry and Back up now.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_GPHOTOS)
     category("Library tools")
@@ -37,7 +37,7 @@ val backupDoctorPatch = resourcePatch(
 val storageAuditPatch = resourcePatch(
     name = "Storage audit (Google Photos)",
     description = "Shows what is free or charged in your library and moves charged items you pick to free storage.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_GPHOTOS)
     category("Library tools")

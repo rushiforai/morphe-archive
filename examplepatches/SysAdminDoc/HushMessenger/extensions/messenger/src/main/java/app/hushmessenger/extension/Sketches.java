@@ -70,6 +70,7 @@ final class Sketches {
         SKETCHES.put("story_create_tile", (p, on) -> home(p, h -> { h.create = !on; h.createColor = p.palette.accent; }));
         SKETCHES.put("subtabs", (p, on) -> home(p, h -> { h.subtabs = !on; h.subtabColor = p.palette.accent; }));
         SKETCHES.put("inbox_search_bar", Sketches::searchBar);
+        SKETCHES.put(Settings.SHOW_SEARCH_TAB, Sketches::searchTab);
         SKETCHES.put("inbox_typing", Sketches::inboxTyping);
         SKETCHES.put("reels_badge", Sketches::reelsBadge);
         // Chats and their menus.
@@ -400,6 +401,19 @@ final class Sketches {
         p.stories(top + 8, 8, 1.6f, p.palette.line, true, p.palette.block);
         p.chats(top + 22, PicturePair.Phone.TAB_BAR, false, 0, p.palette.block);
         p.tabBar(PicturePair.Phone.TAB_BAR, 4, -1, 0, true);
+    }
+
+    private static void searchTab(PicturePair.Phone p, boolean on) {
+        p.circle(9, 16, 4, p.palette.block);
+        p.text(17, 16, 24, p.palette.line);
+        p.circle(76, 16, 4, p.palette.block);
+        // The search bar under the header moves to a tab near the end of the bar at the bottom.
+        if (!on) p.search(25, p.palette.line);
+        float top = on ? 26 : 38;
+        p.stories(top + 8, 8, 1.6f, p.palette.line, true, p.palette.block);
+        p.chats(top + 22, PicturePair.Phone.TAB_BAR, false, 0, p.palette.block);
+        if (on) p.tabBar(PicturePair.Phone.TAB_BAR, 5, 3, p.palette.accent, true);
+        else p.tabBar(PicturePair.Phone.TAB_BAR, 4, -1, 0, true);
     }
 
     private static void inboxTyping(PicturePair.Phone p, boolean on) {

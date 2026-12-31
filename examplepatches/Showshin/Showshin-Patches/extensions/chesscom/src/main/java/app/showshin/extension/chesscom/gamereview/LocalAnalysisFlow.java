@@ -372,7 +372,7 @@ final class LocalAnalysisFlow {
             String previousLink = data.link;
             String[] marks = new String[totalMoves];
             for (int i = 0; i < totalMoves; i++) {
-                marks[i] = classify(data.plies[i], i, bookPlies, lichess, fens[i],
+                marks[i] = classify(data.plies[i], i > 0 ? data.plies[i - 1] : null, i, bookPlies, lichess, fens[i],
                     boards[i], i > 0 ? boards[i - 1] : null, captures, playedLans, whiteElo, blackElo);
             }
             data.marks = marks;
@@ -758,14 +758,26 @@ final class LocalAnalysisFlow {
             }
         }
         final boolean[] trickyFlags = new boolean[total];
+        final java.util.concurrent.atomic.AtomicInteger nextBril =
+            new java.util.concurrent.atomic.AtomicInteger(Math.max(0, bookPlies));
         final java.util.concurrent.atomic.AtomicInteger nextTricky =
             new java.util.concurrent.atomic.AtomicInteger(Math.max(0, bookPlies));
-        FishnetSearch.PostPass trickyPass = (!lichess && GameReview.trickyMoves())
-            ? (engine, results, stop) -> probeTricky(engine, results, fens, playedLans, boards, captures,
-                whiteElo, blackElo, nextTricky, trickyFlags, stop)
+        boolean confirmBril = !lichess && GameReview.marksMoves() && nodesPerMove < BRILLIANT_CONFIRM_NODES;
+        boolean runTricky = !lichess && GameReview.trickyMoves();
+        FishnetSearch.PostPass postPass = (confirmBril || runTricky)
+            ? (engine, results, stop) -> {
+                if (confirmBril) {
+                    confirmBrilliants(engine, results, fens, playedLans, boards, captures, forcedMoves,
+                        whiteElo, blackElo, lines, nextBril, stop);
+                }
+                if (runTricky) {
+                    probeTricky(engine, results, fens, playedLans, boards, captures,
+                        whiteElo, blackElo, nextTricky, trickyFlags, stop);
+                }
+            }
             : null;
         Engine.Result[] results = FishnetSearch.search(context, startingFen, engineMoves, fens, nodesPerMove,
-            lines, engines, remote, lite, bookPlies, forcedMoves, step::progress, trickyPass);
+            lines, engines, remote, lite, bookPlies, forcedMoves, step::progress, postPass);
 
         ReviewData data = new ReviewData();
         int[] depths = new int[total + 1];
@@ -827,11 +839,14 @@ final class LocalAnalysisFlow {
                     ? LichessMath.judgment(before.score, before.mate, after.score, after.mate, isWhite)
                     : chesscomJudgment(ply, isWhite);
             // Lichess's Miss is a lost forced mate. chess.com's Miss is failing to capitalize on a
-            // winning chance or forced mate while staying equal/playable (not blundering into a loss).
+            // winning chance, opponent blunder, or forced mate while staying equal/playable.
+            ReviewData.Ply prevPly = i > 0 ? data.plies[i - 1] : null;
+            double oppLoss = oppWpLoss(prevPly, isWhite);
+            boolean quietEqCap = isQuietOppEqualCapture(boards[i], played, captures[i], oppLoss);
             ply.miss = lichess
                 ? ply.judgment != null
                     && LichessMath.lostMate(before.score, before.mate, after.score, after.mate, isWhite)
-                : missed(ply, isWhite);
+                : missed(ply, isWhite, oppLoss, quietEqCap);
             if (bestLan != null) {
                 ply.bestMove = bestLan;
                 ply.bestLine = linePv(before.pv, bestLan);
@@ -882,6 +897,8 @@ final class LocalAnalysisFlow {
     /** chess.com's Tricky ("!?"), a Good/Inaccuracy move that creates a concrete tactical trap. */
     private static final String TRICKY = "tricky";
     private static final long TRICKY_PROBE_NODES = 40_000;
+    /** Pass-2 confirmation depth for Brilliant sacrifice candidates on Fast/Standard (Lite 300k). */
+    private static final long BRILLIANT_CONFIRM_NODES = 600_000;
 
     /** chess.com's Expected Points cutoffs for Excellent / Good / Inaccuracy / Mistake / Blunder. */
     private static final double CHESSCOM_EXCELLENT = 0.02;
@@ -902,6 +919,13 @@ final class LocalAnalysisFlow {
     static String classify(ReviewData.Ply ply, int i, int bookPlies, boolean lichess,
                            String fen, char[] boardBefore, char[] boardBeforeOpp,
                            char[] captures, String[] playedLans, int whiteElo, int blackElo) {
+        return classify(ply, null, i, bookPlies, lichess, fen, boardBefore, boardBeforeOpp,
+            captures, playedLans, whiteElo, blackElo);
+    }
+
+    static String classify(ReviewData.Ply ply, ReviewData.Ply prevPly, int i, int bookPlies, boolean lichess,
+                           String fen, char[] boardBefore, char[] boardBeforeOpp,
+                           char[] captures, String[] playedLans, int whiteElo, int blackElo) {
         String playedLan = playedLans[i];
         boolean isWhite = fen == null || fen.indexOf(" b ") < 0;
         int elo = Math.max(400, Math.min(2600, isWhite ? whiteElo : blackElo));
@@ -915,10 +939,12 @@ final class LocalAnalysisFlow {
         boolean simpleRetreat = captures[i] == '.' && boardBefore != null && playedLan != null
             && isSimpleRetreat(boardBefore, isWhite, playedLan);
         boolean marks = GameReview.marksMoves();
+        double oppLoss = oppWpLoss(prevPly, isWhite);
+        boolean quietEqCap = isQuietOppEqualCapture(boardBefore, playedLan, captures[i], oppLoss);
 
         if (i < bookPlies) return LichessMath.BOOK;
         String judgment = lichess ? ply.judgment : chesscomJudgment(ply, isWhite);
-        boolean isMiss = lichess ? ply.miss : missed(ply, isWhite);
+        boolean isMiss = lichess ? ply.miss : missed(ply, isWhite, oppLoss, quietEqCap);
 
         // Brilliant & Great: only on non-forced, non-error moves (loss <= 0.02 / 0.025).
         if (!forced && !isMiss && judgment == null && (ply.best || !lichess)) {
@@ -933,9 +959,15 @@ final class LocalAnalysisFlow {
                     alternative(ply, isWhite, before), after, forcingMate, ply.lineAfter, elo)) {
                 return BRILLIANT;
             }
-            if (ply.best && marks && GameReview.greatMoves()
-                && great(ply, isWhite, recapture, simpleRetreat, freeHangCapture, elo)) {
-                return GREAT;
+            if (ply.best && marks && GameReview.greatMoves()) {
+                boolean uniqueCheckEscape = false;
+                if (captures[i] == '.' && boardBefore != null && BoardUtil.givesCheck(boardBefore, !isWhite)) {
+                    int legal = BoardUtil.countLegalMovesCap(boardBefore, fen, isWhite, 5);
+                    uniqueCheckEscape = legal >= 2 && legal <= 4;
+                }
+                if (great(ply, isWhite, recapture, simpleRetreat, freeHangCapture, oppLoss, uniqueCheckEscape, elo)) {
+                    return GREAT;
+                }
             }
         }
 
@@ -1113,15 +1145,79 @@ final class LocalAnalysisFlow {
 
     static boolean great(ReviewData.Ply ply, boolean isWhite, boolean recapture,
                          boolean simpleRetreat, boolean freeHangCapture, int elo) {
+        return great(ply, isWhite, recapture, simpleRetreat, freeHangCapture, 0, false, elo);
+    }
+
+    static boolean great(ReviewData.Ply ply, boolean isWhite, boolean recapture,
+                         boolean simpleRetreat, boolean freeHangCapture,
+                         double oppWpLoss, boolean uniqueCheckEscape, int elo) {
         if (!ply.hasSecond() || recapture || simpleRetreat) return false;
+        // Never reward an obvious Mate-in-1 delivery as a Great Move.
+        if (ply.mateBefore != 0 && Math.abs(ply.mateBefore) == 1) return false;
         double best = winExpPov(ply.scoreBefore, ply.mateBefore, isWhite);
         double after = winExpPov(ply.scoreAfter, ply.mateAfter, isWhite);
         double second = winExpPov(ply.secondScore, 0, isWhite);
         double gap = best - second;
         double minGap = elo < 1200 ? 0.14 : 0.15;
+        if (uniqueCheckEscape && after >= 0.44) minGap = Math.min(minGap, 0.09);
         boolean outcomeFlip = second < 0.42 && after >= 0.52 && gap >= 0.12;
-        if (freeHangCapture && !outcomeFlip) return false;
-        return (gap >= minGap || outcomeFlip) && after >= 0.35 && second <= 0.75;
+        boolean isOnlyRefutation = oppWpLoss >= 0.15 && gap >= 0.24 && second < 0.62 && best < 0.90;
+        if (freeHangCapture && !outcomeFlip && !isOnlyRefutation) return false;
+        return (gap >= minGap || outcomeFlip || isOnlyRefutation) && after >= 0.35 && second <= 0.75;
+    }
+
+    /**
+     * Pass-2 deep confirmation (600k nodes) for Brilliant sacrifice candidates on Fast/Standard
+     * reviews: runs on already-warm workers, costing 0 ms on games without sacrifice candidates and
+     * eliminating horizon-noise false Brilliants on Lite 300k.
+     */
+    private static void confirmBrilliants(Engine engine, Engine.Result[] results, String[] fens,
+                                          String[] playedLans, char[][] boards, char[] captures,
+                                          String[] forcedMoves, int whiteElo, int blackElo, int lines,
+                                          java.util.concurrent.atomic.AtomicInteger nextPly,
+                                          java.util.concurrent.atomic.AtomicBoolean stop) {
+        int total = playedLans.length;
+        for (int i; !stop.get() && (i = nextPly.getAndIncrement()) < total; ) {
+            if (forcedMoves[i] != null || fens[i] == null || fens[i + 1] == null) continue;
+            Engine.Result before, after;
+            synchronized (results) {
+                before = results[i];
+                after = results[i + 1];
+            }
+            if (before == null || after == null || before.moves.isEmpty() || after.over) continue;
+            String played = playedLans[i];
+            if (played == null || boards[i] == null) continue;
+            boolean isWhite = fens[i].indexOf(" b ") < 0;
+            String prevLan = i > 0 ? playedLans[i - 1] : null;
+            boolean prevCap = i > 0 && captures[i - 1] != '.';
+            if (BoardUtil.isRecapture(prevLan, prevCap, played)) continue;
+
+            String playedNorm = BoardUtil.normalizeCastling(boards[i], played);
+            String bestLan = before.moves.get(0);
+            boolean isBest = bestLan.equals(playedNorm) || bestLan.equals(played);
+            double epBefore = winExpPov(before.score, before.mate, isWhite);
+            double epAfter = winExpPov(after.score, after.mate, isWhite);
+            double loss = Math.max(0, epBefore - epAfter);
+            int elo = Math.max(400, Math.min(2600, isWhite ? whiteElo : blackElo));
+            double brilMaxLoss = elo < 1200 ? 0.025 : CHESSCOM_EXCELLENT;
+            if (!isBest && loss > brilMaxLoss) continue;
+            int sign = isWhite ? 1 : -1;
+            boolean forcingMate = LichessMath.mate(after.score, after.mate) * sign > 0;
+            double alt = (isBest && before.lineScores.length > 1 && before.moves.size() > 1)
+                ? winExpPov(before.lineScores[1], 0, isWhite) : epBefore;
+            if (!brilliant(boards[i], i > 0 ? boards[i - 1] : null, isWhite, played, false,
+                alt, epAfter, forcingMate, after.pv, elo)) {
+                continue;
+            }
+
+            Engine.Result rBefore = engine.analyseGame(null, null, fens[i], 0, BRILLIANT_CONFIRM_NODES, lines);
+            if (stop.get()) return;
+            Engine.Result rAfter = engine.analyseGame(null, null, fens[i + 1], 0, BRILLIANT_CONFIRM_NODES, lines);
+            synchronized (results) {
+                if (rBefore != null && rBefore.valid()) results[i] = rBefore;
+                if (rAfter != null && rAfter.valid()) results[i + 1] = rAfter;
+            }
+        }
     }
 
     /** True when a quiet move simply retreats an attacked non-king piece without creating a fork. */
@@ -1312,24 +1408,56 @@ final class LocalAnalysisFlow {
         return Math.max(0, isWhite ? before - after : after - before);
     }
 
+    /** Opponent's Expected Points loss on the immediately preceding ply, or 0 if unavailable. */
+    private static double oppWpLoss(ReviewData.Ply prevPly, boolean currIsWhite) {
+        if (prevPly == null) return 0;
+        boolean oppWhite = !currIsWhite;
+        double oppBefore = winExpPov(prevPly.scoreBefore, prevPly.mateBefore, oppWhite);
+        double oppAfter = winExpPov(prevPly.scoreAfter, prevPly.mateAfter, oppWhite);
+        return Math.max(0, oppBefore - oppAfter);
+    }
+
+    /** True when the player made an ordinary equal-or-favorable trade after a quiet opponent move. */
+    private static boolean isQuietOppEqualCapture(char[] boardBefore, String playedLan, char captured, double oppLoss) {
+        if (captured == '.' || oppLoss >= 0.05 || boardBefore == null || playedLan == null || playedLan.length() < 4) {
+            return false;
+        }
+        int from = BoardUtil.square(playedLan, 0);
+        if (from < 0) return false;
+        return BoardUtil.pieceValue(captured) >= BoardUtil.pieceValue(boardBefore[from]);
+    }
+
     /**
-     * chess.com's Miss: failing to capitalize on a forced mate or clear winning advantage (>= 0.80)
-     * so the position slips below winning (< 0.68) while still staying playable (>= 0.42). Throwing
-     * a winning position into a lost one (< 0.42) or allowing opponent mate is a Blunder, not a Miss.
+     * chess.com's Miss: failing to capitalize on a forced mate, a clear winning advantage (>= 0.80),
+     * an opponent's blunder, or a unique winning tactic while still staying playable (>= 0.42).
+     * Throwing a winning position into a lost one (< 0.42) or allowing opponent mate is a Blunder.
      */
     static boolean missed(ReviewData.Ply ply, boolean isWhite) {
+        return missed(ply, isWhite, 0, false);
+    }
+
+    static boolean missed(ReviewData.Ply ply, boolean isWhite, double oppWpLoss, boolean quietOppEqualCapture) {
         if (ply.best) return false;
         int sign = isWhite ? 1 : -1;
         int povMateBefore = LichessMath.mate(ply.scoreBefore, ply.mateBefore) * sign;
         int povMateAfter = LichessMath.mate(ply.scoreAfter, ply.mateAfter) * sign;
         double best = winExpPov(ply.scoreBefore, ply.mateBefore, isWhite);
         double played = winExpPov(ply.scoreAfter, ply.mateAfter, isWhite);
+        double loss = Math.max(0, best - played);
         if (povMateAfter < 0 || played < MISS_PLAYABLE) return false;
         if (povMateBefore > 0 && povMateAfter == 0) {
             double mateCeiling = (ply.mateBefore != 0 && Math.abs(ply.mateBefore) <= 2) ? 0.86 : 0.80;
             return played < mateCeiling;
         }
-        return best >= MISS_WINNING && played < MISS_DROPPED && (best - played) >= MISS_MIN_LOSS;
+        if (best >= MISS_WINNING && played < MISS_DROPPED && loss >= MISS_MIN_LOSS) return true;
+        // Missed punishment of opponent's blunder.
+        if (oppWpLoss >= 0.095 && best >= 0.70 && loss >= 0.095) return true;
+        // Missed unique winning move (sharp gap to 2nd-best line, not a routine equal trade).
+        if (!quietOppEqualCapture && ply.hasSecond() && best >= 0.65 && played < 0.65 && loss >= 0.08) {
+            double second = winExpPov(ply.secondScore, 0, isWhite);
+            if ((best - second) >= 0.15) return true;
+        }
+        return false;
     }
 
     /**

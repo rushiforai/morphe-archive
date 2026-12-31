@@ -34,7 +34,9 @@ import app.hushtelegram.extension.telegram.settings.FamilyNames;
  *
  * <p>It's a file of its own in the folder Android leaves out of its backups and phone-to-phone
  * transfers, not a setting and not a preferences file, so a key never reaches a settings file, a
- * backup, the diagnostic report or a log. There's no service until the person types one in.
+ * backup, the diagnostic report or a log. In the file each key is sealed with a key in Android's
+ * Keystore ({@link SecretPrefs}), so a copy of the file alone doesn't give it away. There's no
+ * service until the person types one in.
  *
  * <p>Every change is written first and shown after, so what's on screen is what a restart finds.
  */
@@ -64,17 +66,34 @@ public final class AssistantStore {
         public final String key;
         /** The model that writes voice messages out, or empty. Without one no sound ever goes there. */
         public final String voiceModel;
+        /** The key as the file held it, sealed or from before sealing, or null for one typed in since. */
+        @Nullable final String saved;
 
         public Service(String name, String address, String model, String key) {
             this(name, address, model, key, "");
         }
 
         public Service(String name, String address, String model, String key, String voiceModel) {
+            this(name, address, model, key, voiceModel, null);
+        }
+
+        private Service(String name, String address, String model, String key, String voiceModel, @Nullable String saved) {
             this.name = name.trim();
             this.address = address.trim();
             this.model = model.trim();
             this.key = key.trim();
             this.voiceModel = voiceModel.trim();
+            this.saved = saved;
+        }
+
+        /**
+         * [edited], keeping what the file holds for this one's key when the key wasn't changed. A
+         * sealed key that wouldn't open reads as empty, and saving the rest of the service mustn't
+         * write that empty over it.
+         */
+        Service keepingKeyIn(Service edited) {
+            if (saved == null || !key.equals(edited.key)) return edited;
+            return new Service(edited.name, edited.address, edited.model, edited.key, edited.voiceModel, saved);
         }
 
         /** The host the messages go to. Never the key. */
@@ -116,6 +135,8 @@ public final class AssistantStore {
         /** Null until the person changes a prompt, so the starters follow the app's language. */
         @Nullable List<Prompt> prompts;
         final Set<String> told = new LinkedHashSet<>();
+        /** Whether the file held a key from before sealing, which is sealed as soon as it's read. */
+        boolean unsealed;
 
         State copy() {
             State copy = new State();
@@ -171,7 +192,7 @@ public final class AssistantStore {
                 next.using = next.services.size() - 1;
             } else {
                 if (at >= next.services.size()) return false;
-                next.services.set(at, service);
+                next.services.set(at, next.services.get(at).keepingKeyIn(service));
                 next.using = at;
             }
             return true;
@@ -306,6 +327,8 @@ public final class AssistantStore {
                 // Without a context yet there's nothing to remember, so the next call reads again.
                 if (read == null) return new State();
                 state = read;
+                // A key kept in the clear by an older build is sealed now, not at the next change.
+                if (read.unsealed) write(read);
             }
             return state;
         }
@@ -352,7 +375,7 @@ public final class AssistantStore {
         JSONArray services = new JSONArray();
         for (Service each : from.services) {
             JSONObject service = new JSONObject().put("name", each.name).put("address", each.address)
-                    .put("model", each.model).put(KEY, each.key);
+                    .put("model", each.model).put(KEY, savedKey(each));
             if (!each.voiceModel.isEmpty()) service.put(VOICE_MODEL, each.voiceModel);
             services.put(service);
         }
@@ -366,14 +389,25 @@ public final class AssistantStore {
         return json.toString();
     }
 
+    /**
+     * The key as the file keeps it: sealed with the Keystore key {@link SecretPrefs} holds, or the
+     * sealed text it was read as, which stays as it is even when it won't open.
+     */
+    private static String savedKey(Service each) {
+        if (each.saved != null && each.saved.startsWith(SecretPrefs.PREFIX)) return each.saved;
+        return SecretPrefs.seal(each.key);
+    }
+
     private static State parse(String text) throws JSONException {
         JSONObject json = new JSONObject(text);
         State read = new State();
         JSONArray services = json.optJSONArray("services");
         for (int i = 0; services != null && i < services.length() && i < MAX_SERVICES; i++) {
             JSONObject each = services.getJSONObject(i);
-            read.services.add(new Service(each.optString("name"), each.optString("address"), each.optString("model"), each.optString(KEY),
-                    each.optString(VOICE_MODEL)));
+            String saved = each.optString(KEY);
+            read.services.add(new Service(each.optString("name"), each.optString("address"), each.optString("model"),
+                    SecretPrefs.open(saved), each.optString(VOICE_MODEL), saved));
+            read.unsealed |= !saved.isEmpty() && !saved.startsWith(SecretPrefs.PREFIX);
         }
         read.using = json.optInt("using");
         JSONArray told = json.optJSONArray("told");

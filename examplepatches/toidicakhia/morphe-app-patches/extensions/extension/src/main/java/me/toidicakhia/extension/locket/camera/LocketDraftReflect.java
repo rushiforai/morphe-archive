@@ -184,13 +184,47 @@ final class LocketDraftReflect {
         return new Object[] {stateFlow, current};
     }
 
+    /** The draft and the unfinished capture on the camera screen, for {@link #hasNewerCapture}. */
+    static Object[] currentCapture(Object captureVm) throws Exception {
+        return captureOf(findStateFlow(captureVm, Class.forName("um2"))[1]);
+    }
+
+    private static Object[] captureOf(Object state) throws Exception {
+        return new Object[] {readField(state, "d"), readField(state, "m")};
+    }
+
+    static boolean hasNewerCapture(Object[] before, Object[] now) {
+        for (int i = 0; i < now.length; i++) {
+            if (now[i] != null && now[i] != before[i]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     static void installDraft(Object captureVm, Object draft, Bitmap preview, long durationMs) throws Exception {
+        installDraft(captureVm, draft, preview, durationMs, null);
+    }
+
+    /** With {@code before}, fails instead of replacing a capture made since then. */
+    static void installDraft(Object captureVm, Object draft, Bitmap preview, long durationMs, Object[] before)
+            throws Exception {
+        while (!tryInstallDraft(captureVm, draft, preview, durationMs, before)) {
+            // The state changed between reading and writing it.
+        }
+    }
+
+    private static boolean tryInstallDraft(Object captureVm, Object draft, Bitmap preview, long durationMs,
+            Object[] before) throws Exception {
         Class<?> captureStateClass = Class.forName("um2");
         Object[] flowAndState = findStateFlow(captureVm, captureStateClass);
         Object stateFlow = flowAndState[0];
         Object current = flowAndState[1];
         if (stateFlow == null || current == null) {
             throw new IllegalStateException("CaptureState MutableStateFlow unavailable");
+        }
+        if (before != null && hasNewerCapture(before, captureOf(current))) {
+            throw new IllegalStateException("A newer capture is on screen");
         }
 
         Class<?> draftClass = Class.forName("sb9");
@@ -212,7 +246,8 @@ final class LocketDraftReflect {
                 false,
                 keepMask);
         Method set = stateFlow.getClass().getMethod("m", Object.class, Object.class);
-        set.invoke(stateFlow, null, next);
+        // Compare-and-set; a null expected value always writes.
+        return !Boolean.FALSE.equals(set.invoke(stateFlow, before == null ? null : current, next));
     }
 
     static long probeDurationMs(File video) {

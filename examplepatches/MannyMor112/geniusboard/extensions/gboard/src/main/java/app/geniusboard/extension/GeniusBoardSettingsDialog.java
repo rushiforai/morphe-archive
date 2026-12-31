@@ -36,6 +36,10 @@ public final class GeniusBoardSettingsDialog {
     private static final String[] PROVIDER_LABELS = {"OpenAI", "Gemini", "Claude"};
     private static final String[] AC_MODES = {"auto", "suggest", "off"};
     private static final String[] AC_LABELS = {"Auto", "Suggest", "Off"};
+    private static final int[] WORDS = {1, 2, 3, SuggestionStore.WHOLE_PHRASE};
+    private static final String[] WORDS_LABELS = {"1", "2", "3", "Phrase"};
+    private static final int[] MEMORY_MINUTES = {0, 60, 240, 1440};
+    private static final String[] MEMORY_LABELS = {"Off", "1 hour", "4 hours", "1 day"};
     private static final String[] CONN_MODES = {"direct", "local"};
     private static final String[] CONN_LABELS = {"Direct (Built-in)", "Local Termux"};
 
@@ -105,6 +109,8 @@ public final class GeniusBoardSettingsDialog {
         final String[] selectedProvider = {GeniusBoardConfig.getProvider(appCtx)};
         final String[] selectedAcMode = {GeniusBoardConfig.getAutocorrectMode(appCtx)};
         final String[] selectedConnMode = {GeniusBoardConfig.getConnectionMode(appCtx)};
+        final int[] selectedWords = {GeniusBoardConfig.getMaxWords(appCtx)};
+        final int[] selectedMemory = {GeniusBoardConfig.getMemoryMinutes(appCtx)};
         final boolean[] advancedOpen = {false};
         final String[] pendingAuthUrl = {""};
 
@@ -120,6 +126,10 @@ public final class GeniusBoardSettingsDialog {
         Switch badgeSwitch = makeSwitch(context, "Show ✦ badge on AI suggestions",
                 GeniusBoardConfig.isShowAiBadge(appCtx), textPrimary, accent, bgPillOff);
         togglesCard.addView(badgeSwitch);
+
+        togglesCard.addView(makeDivider(context, strokeColor));
+        togglesCard.addView(makeText(context, "Most words per suggestion", 14f, textPrimary, false));
+        final TextView[] wordsPills = addPillRow(context, togglesCard, WORDS_LABELS);
         body.addView(togglesCard, cardLp(context));
 
         // --- Card 2: Provider & Account ---
@@ -250,18 +260,7 @@ public final class GeniusBoardSettingsDialog {
         LinearLayout acCard = makeCard(context, bgCard, strokeColor);
         acCard.addView(makeSectionTitle(context, "AUTOCORRECT", textSecondary));
 
-        LinearLayout acRow = new LinearLayout(context);
-        acRow.setOrientation(LinearLayout.HORIZONTAL);
-        acRow.setPadding(0, dp(context, 8), 0, 0);
-        final TextView[] acPills = new TextView[AC_MODES.length];
-        for (int i = 0; i < AC_MODES.length; i++) {
-            TextView pill = makePill(context, AC_LABELS[i], 13f);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(context, 38), 1f);
-            if (i < AC_MODES.length - 1) lp.rightMargin = dp(context, 8);
-            acPills[i] = pill;
-            acRow.addView(pill, lp);
-        }
-        acCard.addView(acRow);
+        final TextView[] acPills = addPillRow(context, acCard, AC_LABELS);
         body.addView(acCard, cardLp(context));
 
         // --- Card: Screen context ---
@@ -286,16 +285,6 @@ public final class GeniusBoardSettingsDialog {
         screenCard.addView(screenPermissionPill, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 42)));
 
-        TextView screenPreviewPill = makePill(context, "Show What the AI Last Saw", 13f);
-        screenPreviewPill.setBackground(roundRect(bgPillOff, dp(context, 12), strokeColor, dp(context, 1)));
-        screenPreviewPill.setTextColor(textPrimary);
-        screenCard.addView(screenPreviewPill, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 38)));
-        TextView screenPreview = makeText(context, "", 12.5f, textPrimary, false);
-        screenPreview.setPadding(0, dp(context, 8), 0, 0);
-        screenPreview.setVisibility(View.GONE);
-        screenCard.addView(screenPreview);
-
         TextView blockLabel = makeText(context, "Never read these apps (names, separated by commas)",
                 12f, textSecondary, false);
         blockLabel.setPadding(0, dp(context, 10), 0, 0);
@@ -304,6 +293,38 @@ public final class GeniusBoardSettingsDialog {
                 "e.g. Health, Notes", false, bgInput, strokeColor, textPrimary, textSecondary);
         screenCard.addView(blockInput, inputLp(context));
         body.addView(screenCard, cardLp(context));
+
+        // --- Card: Memory & privacy ---
+        LinearLayout privacyCard = makeCard(context, bgCard, strokeColor);
+        privacyCard.addView(makeSectionTitle(context, "MEMORY & PRIVACY", textSecondary));
+        TextView memoryLabel = makeText(context, "Remember earlier messages for", 14f, textPrimary, false);
+        memoryLabel.setPadding(0, dp(context, 8), 0, 0);
+        privacyCard.addView(memoryLabel);
+        final TextView[] memoryPills = addPillRow(context, privacyCard, MEMORY_LABELS);
+
+        TextView privacyNote = makeText(context,
+                "Kept in the phone's memory only, and used as context for the same app.\n\n"
+                        + "Keys, codes, card and phone numbers, email addresses and passwords are replaced before anything "
+                        + "is sent. A password made of ordinary words can be missed. Before typing one, open the "
+                        + "keyboard's panel and tap AI on to turn the AI off.",
+                12.5f, textSecondary, false);
+        privacyNote.setPadding(0, dp(context, 10), 0, dp(context, 10));
+        privacyCard.addView(privacyNote);
+
+        TextView sentPill = makePill(context, "Show What Was Last Sent", 13f);
+        TextView forgetPill = makePill(context, "Forget Everything Now", 13f);
+        for (TextView pill : new TextView[]{sentPill, forgetPill}) {
+            pill.setBackground(roundRect(bgPillOff, dp(context, 12), strokeColor, dp(context, 1)));
+            pill.setTextColor(textPrimary);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 38));
+            lp.bottomMargin = dp(context, 8);
+            privacyCard.addView(pill, lp);
+        }
+        TextView sentPreview = makeText(context, "", 12.5f, textPrimary, false);
+        sentPreview.setVisibility(View.GONE);
+        privacyCard.addView(sentPreview);
+        body.addView(privacyCard, cardLp(context));
 
         // --- Card 5: Live Test ---
         LinearLayout testCard = makeCard(context, bgCard, strokeColor);
@@ -391,8 +412,6 @@ public final class GeniusBoardSettingsDialog {
             followSwitch.setEnabled(on);
             followSwitch.setAlpha(on ? 1f : 0.45f);
             screenPermissionPill.setVisibility(on && !allowed ? View.VISIBLE : View.GONE);
-            screenPreviewPill.setVisibility(on && allowed ? View.VISIBLE : View.GONE);
-            if (!on) screenPreview.setVisibility(View.GONE);
             String text;
             if (!on) {
                 text = "Off. When on, visible text from the app you're typing in is sent to your AI provider.";
@@ -401,7 +420,7 @@ public final class GeniusBoardSettingsDialog {
                         + "Android refuses, open Gboard's App info, tap ⋮, then Allow restricted settings.";
             } else {
                 text = "✓ On. Visible text goes to your AI provider while you type. Password screens, incognito, banking, "
-                        + "wallet and password apps are skipped, and long numbers are hidden.";
+                        + "wallet and password apps are skipped.";
             }
             screenStatus.setText(text);
             screenStatus.setTextColor(on ? (allowed ? okColor : warnColor) : textSecondary);
@@ -506,6 +525,17 @@ public final class GeniusBoardSettingsDialog {
             }
         };
 
+        final Runnable refreshNumberPills = () -> {
+            for (int i = 0; i < WORDS.length; i++) {
+                stylePill(wordsPills[i], WORDS[i] == selectedWords[0],
+                        accent, accentText, bgPillOff, textPrimary, strokeColor);
+            }
+            for (int i = 0; i < MEMORY_MINUTES.length; i++) {
+                stylePill(memoryPills[i], MEMORY_MINUTES[i] == selectedMemory[0],
+                        accent, accentText, bgPillOff, textPrimary, strokeColor);
+            }
+        };
+
         final Runnable refreshConnPills = () -> {
             for (int i = 0; i < CONN_MODES.length; i++) {
                 stylePill(connPills[i], CONN_MODES[i].equals(selectedConnMode[0]),
@@ -515,9 +545,15 @@ public final class GeniusBoardSettingsDialog {
         };
 
         final Runnable persistForm = () -> {
-            GeniusBoardConfig.setEnabled(appCtx, enabledSwitch.isChecked());
             GeniusBoardConfig.setShowAiBadge(appCtx, badgeSwitch.isChecked());
-            GeniusBoardConfig.setScreenBlockList(appCtx, blockInput.getText().toString());
+            GeniusBoardConfig.setMaxWords(appCtx, selectedWords[0]);
+            GeniusBoardConfig.setMemoryMinutes(appCtx, selectedMemory[0]);
+            String blocked = blockInput.getText().toString().trim();
+            // Newly listed apps may have been read already.
+            if (selectedMemory[0] == 0 || !blocked.equals(GeniusBoardConfig.getScreenBlockList(appCtx))) {
+                ScreenContext.clear();
+            }
+            GeniusBoardConfig.setScreenBlockList(appCtx, blocked);
             GeniusBoardConfig.setConnectionMode(appCtx, selectedConnMode[0]);
             String prov = selectedProvider[0];
             GeniusBoardConfig.setProvider(appCtx, prov);
@@ -537,9 +573,11 @@ public final class GeniusBoardSettingsDialog {
         };
 
         // --- Wire listeners ---
-        enabledSwitch.setOnCheckedChangeListener((b, c) -> refreshHeaderBadge.run());
-
-        // Saved at once: turning this off must stop screen reading even if the sheet is then dismissed.
+        // These switches are saved at once: turning one off must work even if the sheet is then dismissed.
+        enabledSwitch.setOnCheckedChangeListener((b, on) -> {
+            GeniusBoardConfig.setEnabled(appCtx, on);
+            refreshHeaderBadge.run();
+        });
         screenSwitch.setOnCheckedChangeListener((b, on) -> {
             GeniusBoardConfig.setScreenContext(appCtx, on);
             if (!on) ScreenContext.clear();
@@ -549,23 +587,44 @@ public final class GeniusBoardSettingsDialog {
             GeniusBoardConfig.setScreenFollow(appCtx, on);
             if (!on) ScreenContext.clear();
         });
-        screenPreviewPill.setOnClickListener(v -> {
-            String shared = ScreenContext.lastShared();
-            if (!shared.isEmpty()) {
-                screenPreview.setText(shared);
-                screenPreview.setVisibility(View.VISIBLE);
+        sentPill.setOnClickListener(v -> {
+            sentPreview.setVisibility(View.VISIBLE);
+            String sent = GeniusBoardClient.lastSent();
+            if (!sent.isEmpty()) {
+                sentPreview.setText(sent);
                 return;
             }
+            sentPreview.setText("Nothing sent yet.");
+            if (!screenSwitch.isChecked() || !ScreenContext.isServiceOn()) return;
             IO_EXECUTOR.execute(() -> {
                 String own = ScreenContext.readOwnScreen(appCtx);
-                MAIN_HANDLER.post(() -> {
-                    screenPreview.setText(own.isEmpty()
-                            ? "Nothing sent yet, and this screen could not be read. Try turning screen reading off and on."
-                            : "Nothing sent yet. Screen reading works; for example, it can see this page:\n\n" + own);
-                    screenPreview.setVisibility(View.VISIBLE);
-                });
+                MAIN_HANDLER.post(() -> sentPreview.setText(own.isEmpty()
+                        ? "Nothing sent yet, and this screen could not be read. Try turning screen reading off and on."
+                        : "Nothing sent yet. Screen reading works; for example, it can see this page:\n\n" + own));
             });
         });
+        forgetPill.setOnClickListener(v -> {
+            ScreenContext.clear();
+            GeniusBoardClient.forget();
+            sentPreview.setText("Forgotten. Nothing is remembered now.");
+            sentPreview.setVisibility(View.VISIBLE);
+        });
+
+        for (int i = 0; i < WORDS.length; i++) {
+            final int words = WORDS[i];
+            wordsPills[i].setOnClickListener(v -> {
+                selectedWords[0] = words;
+                refreshNumberPills.run();
+            });
+        }
+
+        for (int i = 0; i < MEMORY_MINUTES.length; i++) {
+            final int minutes = MEMORY_MINUTES[i];
+            memoryPills[i].setOnClickListener(v -> {
+                selectedMemory[0] = minutes;
+                refreshNumberPills.run();
+            });
+        }
 
         for (int i = 0; i < PROVIDERS.length; i++) {
             final String nextProv = PROVIDERS[i];
@@ -756,6 +815,7 @@ public final class GeniusBoardSettingsDialog {
         refreshAuthSection.run();
         refreshModelChips.run();
         refreshAcPills.run();
+        refreshNumberPills.run();
         refreshConnPills.run();
 
         dialog.setContentView(shell);
@@ -850,6 +910,22 @@ public final class GeniusBoardSettingsDialog {
         tv.setSingleLine(true);
         tv.setEllipsize(TextUtils.TruncateAt.END);
         return tv;
+    }
+
+    /** Adds a row of equally wide choices to {@code parent}. */
+    private static TextView[] addPillRow(Context ctx, LinearLayout parent, String[] labels) {
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(ctx, 8), 0, 0);
+        TextView[] pills = new TextView[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            pills[i] = makePill(ctx, labels[i], 13f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(ctx, 38), 1f);
+            if (i < labels.length - 1) lp.rightMargin = dp(ctx, 8);
+            row.addView(pills[i], lp);
+        }
+        parent.addView(row);
+        return pills;
     }
 
     private static void stylePill(TextView pill, boolean selected, int accent, int accentText,

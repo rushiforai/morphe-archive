@@ -56,42 +56,51 @@ public final class PositionArrow {
     }
 
     /** Why [feature] cannot switch here, or null. */
-    private static String unavailable(Context context, String feature, boolean thai) {
+    private static String unavailable(Context context, String feature, AppLanguage.Language language) {
         if (!SafeMode.on(context, feature)) {
-            return (thai ? "ปิดชั่วคราว (เปิดคืนใน " : "Off for now (back on in ") + ReportPatch.reportPlace(context, thai) + ")";
+            return language.choose("Off for now (back on in ", "ปิดชั่วคราว (เปิดคืนใน ", "Desactivado por ahora (se reactiva en ")
+                    + ReportPatch.reportPlace(context, language) + ")";
         }
         if (SafeMode.LOCATION_KEEPER.equals(feature) && Build.VERSION.SDK_INT != ANDROID_10) {
-            return thai ? "ใช้ได้เฉพาะ Android 10" : "Android 10 only";
+            return language.choose("Android 10 only", "ใช้ได้เฉพาะ Android 10", "Solo Android 10");
         }
         return null;
     }
 
-    private static String title(String feature, boolean thai) {
+    private static String title(String feature, AppLanguage.Language language) {
         switch (feature) {
-            case SafeMode.SMOOTH_ARROW: return thai ? "ลูกศรไม่กระตุกถอยหลัง" : "Smooth arrow";
-            case SafeMode.TUNNEL_ARROW: return thai ? "ลูกศรปกติในอุโมงค์" : "Normal arrow in tunnels";
-            case SafeMode.TUNNEL_RHYTHM: return thai ? "ตำแหน่งทุกวินาทีในอุโมงค์" : "A position every second in tunnels";
-            case SafeMode.PIPELINE_PRIORITY: return thai ? "ให้ตำแหน่งได้ CPU ก่อน" : "Position first on a busy head unit";
-            default: return thai ? "ตำแหน่งเมื่อแอปอื่นบัง Maps" : "Location while another app covers Maps";
+            case SafeMode.SMOOTH_ARROW: return language.choose("Smooth arrow", "ลูกศรไม่กระตุกถอยหลัง", "Flecha suave");
+            case SafeMode.TUNNEL_ARROW: return language.choose("Normal arrow in tunnels", "ลูกศรปกติในอุโมงค์", "Flecha normal en túneles");
+            case SafeMode.TUNNEL_RHYTHM: return language.choose("A position every second in tunnels", "ตำแหน่งทุกวินาทีในอุโมงค์",
+                    "Una posición por segundo en túneles");
+            case SafeMode.PIPELINE_PRIORITY: return language.choose("Position first on a busy head unit", "ให้ตำแหน่งได้ CPU ก่อน",
+                    "Posición primero en una unidad ocupada");
+            default: return language.choose("Location while another app covers Maps", "ตำแหน่งเมื่อแอปอื่นบัง Maps",
+                    "Ubicación mientras otra app cubre Maps");
         }
     }
 
-    private static String explanation(String feature, boolean thai) {
+    private static String explanation(String feature, AppLanguage.Language language) {
         switch (feature) {
             case SafeMode.SMOOTH_ARROW:
-                return thai ? "ลูกศรวิ่งตามรถ ไม่เด้งถอยหลังตอนขับหรือตอนหยุด"
-                        : "The arrow follows the car without jumping back while driving or stopping";
+                return language.choose("The arrow follows the car without jumping back while driving or stopping",
+                        "ลูกศรวิ่งตามรถ ไม่เด้งถอยหลังตอนขับหรือตอนหยุด",
+                        "La flecha sigue al coche sin retroceder al conducir o detenerse");
             case SafeMode.TUNNEL_ARROW:
-                return thai ? "เมื่อ Maps ได้ความเร็วจากรถ ลูกศรไม่เป็นสีเทาและไม่ขึ้นค้นหา GPS นานสูงสุด 3 นาที"
-                        : "While Maps gets the car's speed: no grey arrow or GPS search, for up to 3 minutes";
+                return language.choose("While Maps gets the car's speed: no grey arrow or GPS search, for up to 3 minutes",
+                        "เมื่อ Maps ได้ความเร็วจากรถ ลูกศรไม่เป็นสีเทาและไม่ขึ้นค้นหา GPS นานสูงสุด 3 นาที",
+                        "Mientras Maps obtiene la velocidad del coche: sin flecha gris ni búsqueda de GPS, hasta 3 minutos");
             case SafeMode.TUNNEL_RHYTHM:
-                return thai ? "เมื่อไม่มี GPS ลูกศรขยับถี่เท่าตอนมี GPS" : "Without GPS the arrow moves as often as with GPS";
+                return language.choose("Without GPS the arrow moves as often as with GPS", "เมื่อไม่มี GPS ลูกศรขยับถี่เท่าตอนมี GPS",
+                        "Sin GPS, la flecha se mueve con la misma frecuencia que con GPS");
             case SafeMode.PIPELINE_PRIORITY:
-                return thai ? "ลูกศรไม่ช้ากว่ารถเมื่อแอปอื่นใช้เครื่องหนัก มีผลเมื่อเปิด Maps ครั้งถัดไป"
-                        : "The arrow keeps up while another app keeps the head unit busy. Applies the next time Maps starts";
+                return language.choose("The arrow keeps up while another app keeps the head unit busy. Applies the next time Maps starts",
+                        "ลูกศรไม่ช้ากว่ารถเมื่อแอปอื่นใช้เครื่องหนัก มีผลเมื่อเปิด Maps ครั้งถัดไป",
+                        "La flecha sigue el ritmo aunque otra app sature la unidad. Se aplica la próxima vez que se inicie Maps");
             default:
-                return thai ? "GPS ทำงานต่อระหว่างนำทาง หรือเมื่อ Maps อยู่ในกรอบของ launcher"
-                        : "GPS keeps working during guidance, or with Maps in a launcher's frame";
+                return language.choose("GPS keeps working during guidance, or with Maps in a launcher's frame",
+                        "GPS ทำงานต่อระหว่างนำทาง หรือเมื่อ Maps อยู่ในกรอบของ launcher",
+                        "El GPS sigue funcionando durante la navegación, o con Maps en un marco del lanzador");
         }
     }
 
@@ -99,22 +108,23 @@ public final class PositionArrow {
 
     /** Injection point: the row title. */
     public static String getSettingsTitle(Context context) {
-        return UiDensityPatch.isThai(context) ? "ตำแหน่งและลูกศร" : "Position and arrow";
+        return UiDensityPatch.language(context).choose("Position and arrow", "ตำแหน่งและลูกศร", "Posición y flecha");
     }
 
     /** Injection point: the row subtitle, how many of the switches are on. */
     public static String getSettingsSummary(Context context) {
-        return summary(context, UiDensityPatch.isThai(context));
+        return summary(context, UiDensityPatch.language(context));
     }
 
     // The row's own text (the row is found by it to change it in place).
-    private static String summary(Context context, boolean thai) {
+    private static String summary(Context context, AppLanguage.Language language) {
         List<String> features = included();
         int on = 0;
         for (String feature : features) {
-            if (unavailable(context, feature, thai) == null && chosen(context, feature)) on++;
+            if (unavailable(context, feature, language) == null && chosen(context, feature)) on++;
         }
-        return thai ? "เปิด " + on + " จาก " + features.size() : on + " of " + features.size() + " on";
+        return language.choose(on + " of " + features.size() + " on", "เปิด " + on + " จาก " + features.size(),
+                on + " de " + features.size() + " activadas");
     }
 
     /** Injection point: the row's click action. */
@@ -130,8 +140,8 @@ public final class PositionArrow {
             return;
         }
         Activity host = activity;
-        boolean thai = UiDensityPatch.isThai(host);
-        String before = summary(host, thai);
+        AppLanguage.Language language = UiDensityPatch.language(host);
+        String before = summary(host, language);
         M3.Builder builder = new M3.Builder(host).setTitle(getSettingsTitle(host));
         // The builder's context and colors (Maps' night or day), so the views match the dialog.
         Context themed = builder.getContext();
@@ -141,18 +151,18 @@ public final class PositionArrow {
         content.setPadding(M3.px(themed, 24), M3.px(themed, 8), M3.px(themed, 24), M3.px(themed, 8));
         ScrollView root = new ScrollView(themed);
         root.addView(content);
-        for (String feature : included()) content.addView(switchRow(host, themed, colors, feature, thai));
+        for (String feature : included()) content.addView(switchRow(host, themed, colors, feature, language));
         builder.setView(root)
-                .setPositiveButton(thai ? "ปิดหน้าต่าง" : "Close", null)
+                .setPositiveButton(language.choose("Close", "ปิดหน้าต่าง", "Cerrar"), null)
                 .setOnDismissListener(dialog -> {
                     TextView row = findText(container != null ? container : host.getWindow().getDecorView(), before);
-                    if (row != null) row.setText(summary(host, thai));
+                    if (row != null) row.setText(summary(host, language));
                 })
                 .show();
     }
 
     // One feature: its title, what it does (or why it cannot switch) and a switch; the whole row is the touch target.
-    private static View switchRow(Activity host, Context themed, M3.Colors colors, String feature, boolean thai) {
+    private static View switchRow(Activity host, Context themed, M3.Colors colors, String feature, AppLanguage.Language language) {
         LinearLayout row = new LinearLayout(themed);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -162,7 +172,7 @@ public final class PositionArrow {
         LinearLayout texts = new LinearLayout(themed);
         texts.setOrientation(LinearLayout.VERTICAL);
         TextView title = M3.text(themed, 18, colors.onSurface, false);
-        title.setText(title(feature, thai));
+        title.setText(title(feature, language));
         texts.addView(title);
         TextView status = M3.text(themed, 14, colors.onSurfaceVariant, false);
         status.setLineSpacing(0, 1.2f);
@@ -172,11 +182,11 @@ public final class PositionArrow {
         toggle.setClickable(false);
         toggle.setFocusable(false);
         row.addView(toggle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        String why = unavailable(host, feature, thai);
+        String why = unavailable(host, feature, language);
         row.setEnabled(why == null);
         toggle.setEnabled(why == null);
         toggle.setChecked(why == null && chosen(host, feature));
-        status.setText(why != null ? why : explanation(feature, thai));
+        status.setText(why != null ? why : explanation(feature, language));
         row.setOnClickListener(view -> {
             if (!row.isEnabled()) return;
             boolean on = !chosen(host, feature);

@@ -4,13 +4,13 @@ import android.content.Context
 import android.location.Location
 import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.Utils
+import app.morphe.extension.shared.patches.GmsCoreSupportPatch
 
 /**
  * Makes Photos' maps work on microG: guards the info-panel map when microG lacks map styles, keeps
  * the Places grid from jumping, and serves the "my location" button from the device's own location.
  */
 object PhotosMapHelper {
-    private const val GMS_CORE_PACKAGE = "app.revanced.android.gms"
     private const val MAP_POLL_ATTEMPTS = 8
     private const val MAP_POLL_INTERVAL_MILLIS = 300L
 
@@ -111,7 +111,7 @@ object PhotosMapHelper {
         return runCatching {
                 val gms =
                     context.createPackageContext(
-                        GMS_CORE_PACKAGE,
+                        GmsCoreSupportPatch.gmsCorePackage(),
                         Context.CONTEXT_INCLUDE_CODE or Context.CONTEXT_IGNORE_SECURITY,
                     )
                 styleAssets.any { asset ->

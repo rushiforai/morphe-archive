@@ -1,3 +1,9 @@
+## [2.4.0](https://github.com/saneclacibos19/Anixart-patches/compare/v2.3.1...v2.4.0) (2026-12-30)
+
+### ✨ New Features
+
+* **anixart:** support 11.3 while retaining 11.1 and watch history sync ([909ce48](https://github.com/saneclacibos19/Anixart-patches/commit/909ce48f8161b237ddc955632ca11f30a3f3a128))
+
 ## [2.3.1](https://github.com/saneclacibos19/Anixart-patches/compare/v2.3.0...v2.3.1) (2026-12-24)
 
 ### 🐛 Bug Fixes

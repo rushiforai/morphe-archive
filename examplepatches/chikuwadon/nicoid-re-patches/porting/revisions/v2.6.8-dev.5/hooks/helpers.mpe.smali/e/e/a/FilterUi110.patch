@@ -1,0 +1,20 @@
+--- a/e/e/a/FilterUi110.smali
++++ b/e/e/a/FilterUi110.smali
+@@ -547,14 +547,9 @@
+ .end method
+ 
+ .method static show(Landroid/preference/PreferenceActivity;)V
+-    .registers 2
+-
+-    .line 9
+-    new-instance v0, Le/e/a/FilterUi110$Page;
+-
+-    invoke-direct {v0, p0}, Le/e/a/FilterUi110$Page;-><init>(Landroid/preference/PreferenceActivity;)V
+-
+-    invoke-virtual {v0}, Le/e/a/FilterUi110$Page;->show()V
++    .locals 0
++
++    invoke-static {p0}, Le/e/a/FilterUi269;->show(Landroid/preference/PreferenceActivity;)V
+ 
+     return-void
+ .end method

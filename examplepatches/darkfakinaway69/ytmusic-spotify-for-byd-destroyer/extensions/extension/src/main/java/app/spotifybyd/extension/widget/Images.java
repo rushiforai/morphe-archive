@@ -3,6 +3,7 @@ package app.spotifybyd.extension.widget;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.SystemClock;
 import android.util.Log;
 import android.util.LruCache;
@@ -31,6 +32,7 @@ final class Images implements Now.Covers {
     private static final int SIZE = 320, MOST_BYTES = 3_000_000, MOST_FILES = 120;
     private static final long RETRY_MS = 30_000;
 
+    private final Context context;
     private final File folder;
     private final Runnable loaded;
     private final ExecutorService threads = Executors.newFixedThreadPool(2, r -> new Thread(r, "BydCovers"));
@@ -45,8 +47,14 @@ final class Images implements Now.Covers {
 
     /** [loaded] is called (on any thread) after a cover arrived. */
     Images(Context context, Runnable loaded) {
+        this.context = context.getApplicationContext() == null ? context : context.getApplicationContext();
         folder = new File(context.getCacheDir(), "byd-widgets");
         this.loaded = loaded;
+    }
+
+    /** A picture the app keeps itself. */
+    private static boolean own(String art) {
+        return art.startsWith("content://") || art.startsWith("android.resource://");
     }
 
     /** Google's picture addresses end with the size: a larger one than the small ones in lists. */
@@ -56,7 +64,7 @@ final class Images implements Now.Covers {
 
     @Override
     public Bitmap get(String art) {
-        if (art == null || !art.startsWith("https://")) return null;
+        if (art == null || !art.startsWith("https://") && !own(art)) return null;
         String address = sized(art);
         Bitmap b = memory.get(address);
         if (b != null) return b;
@@ -86,6 +94,10 @@ final class Images implements Now.Covers {
     }
 
     private Bitmap load(String address) throws Exception {
+        if (own(address)) {
+            InputStream in = context.getContentResolver().openInputStream(Uri.parse(address));
+            return in == null ? null : decode(read(in));
+        }
         File file = new File(folder, Integer.toHexString(address.hashCode()) + "-" + address.length());
         if (file.isFile()) {
             Bitmap b = decode(read(new FileInputStream(file)));

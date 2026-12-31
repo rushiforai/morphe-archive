@@ -13,8 +13,11 @@ import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.Shader;
 import android.os.Build;
+import android.view.SurfaceView;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.webkit.WebView;
 
 import java.lang.ref.WeakReference;
 
@@ -324,6 +327,24 @@ public class M3eBackdropBlurView extends View {
         if (!dirty) {
             return;
         }
+        if (containsUnsafeBackdropChild(source)) {
+            boolean hadNode = hasCapturedNode;
+            hasCapturedNode = false;
+            discardApi31Engine();
+            lastGen = curGen;
+            lastRelX = relX;
+            lastRelY = relY;
+            lastW = viewW;
+            lastH = viewH;
+            lastLevel = spec.level;
+            lastBg = fallbackBgColor;
+            forceRecapture = false;
+            if (hadNode) {
+                rebuildPaints(spec);
+                invalidate();
+            }
+            return;
+        }
 
         float radiusPx = dpF(spec.backdropRadiusDp);
         isCapturing = true;
@@ -467,6 +488,24 @@ public class M3eBackdropBlurView extends View {
             } catch (Throwable ignored) {
             }
         }
+    }
+
+    static boolean containsUnsafeBackdropChild(View root) {
+        if (root == null || root.getVisibility() != View.VISIBLE) {
+            return false;
+        }
+        if (root instanceof WebView || root instanceof SurfaceView) {
+            return true;
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) root;
+            for (int i = 0, n = vg.getChildCount(); i < n; i++) {
+                if (containsUnsafeBackdropChild(vg.getChildAt(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private View getSourceView() {

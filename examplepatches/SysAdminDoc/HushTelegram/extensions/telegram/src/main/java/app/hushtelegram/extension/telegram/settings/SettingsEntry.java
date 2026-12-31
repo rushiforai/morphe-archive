@@ -50,6 +50,7 @@ import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.settings.preference.ReopenSettingsAfterRestart;
 import app.hushtelegram.extension.telegram.misc.BackgroundVideo;
 import app.hushtelegram.extension.telegram.misc.BlackTheme;
+import app.hushtelegram.extension.telegram.misc.ChatLock;
 import app.hushtelegram.extension.telegram.misc.DecoyAccounts;
 import app.hushtelegram.extension.telegram.misc.DynamicColors;
 import app.hushtelegram.extension.telegram.misc.DuressWipe;
@@ -180,6 +181,7 @@ public final class SettingsEntry {
         UnifiedPush.onTelegramStart(context);
         DuressWipe.onTelegramStart(context);
         SecureWindows.onTelegramStart(context);
+        ChatLock.onTelegramStart(context);
         DecoyAccounts.onTelegramStart();
         GhostMode.onTelegramStart();
         publishShortcut(context);
@@ -618,6 +620,7 @@ public final class SettingsEntry {
             // Android allows a foreground start again while a Telegram screen is in front.
             KeepAlive.telegramShown(activity.getApplicationContext());
             DecoyAccounts.onScreenShown(activity);
+            GhostMode.onScreenShown(activity);
             if (openPending) openWhenSettled(activity);
             relabelIfStale(activity);
         }

@@ -8,18 +8,18 @@
 
 <br>
 
-Morphe 向けの個人パッチ集です。広告を消したり、細かい使い勝手を整えたりしています。
+A personal Morphe patch collection — ad removal and small quality-of-life tweaks for everyday Android apps.
 
 <br>
 
 <a href="https://morphe.software/add-source?github=Ayufa/ayufa-patches">
-  <img src=".github/assets/add-to-morphe.svg" alt="Morphe に追加" height="48">
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
 <br>
 <br>
 
-**日本語** &nbsp;/&nbsp; [English](README.en.md) &nbsp;·&nbsp; [Releases](https://github.com/Ayufa/ayufa-patches/releases) &nbsp;·&nbsp; [Changelog](CHANGELOG.md) &nbsp;·&nbsp; [Issues](https://github.com/Ayufa/ayufa-patches/issues) &nbsp;·&nbsp; [Sponsors](https://github.com/sponsors/Ayufa)
+**English** &nbsp;/&nbsp; [日本語](README.ja.md) &nbsp;·&nbsp; [Releases](https://github.com/Ayufa/ayufa-patches/releases) &nbsp;·&nbsp; [Changelog](CHANGELOG.md) &nbsp;·&nbsp; [Issues](https://github.com/Ayufa/ayufa-patches/issues) &nbsp;·&nbsp; [Sponsors](https://github.com/sponsors/Ayufa)
 
 </div>
 
@@ -31,46 +31,47 @@ Morphe 向けの個人パッチ集です。広告を消したり、細かい使�
   </picture>
 </p>
 
-> 公式の [Morphe パッチ](https://github.com/MorpheApp/morphe-patches) ではなく、個人が趣味で作っているものです。自分の端末で動作確認していますが、すべての環境での動作は保証できません。
+> Not an official [Morphe](https://github.com/MorpheApp/morphe-patches) repository. Patches are tested on personal devices only; use at your own risk.
 
-## 使い方
+## Getting Started
 
-1. 上の **Add to Morphe** から、このリポジトリを Morphe のパッチソースに追加する
-2. 下の表にある**対応バージョンの APK** を用意する（バージョン違いは非対応）
-3. 使いたいパッチを選んで適用する（本家パッチは不要・単体で動作）
+1. Tap **Add to Morphe** above to add this repository as a patch source.
+2. Grab the **exact target APK version** listed below (other versions are not supported).
+3. Select the patches you want and build — works standalone without upstream patches.
 
-## 対応アプリ
+## Supported Apps
 
-| アプリ | バージョン | パッチ数 |
+| App | Version | Patches |
 | :--- | :---: | :---: |
 | **Simeji** | `24.0.1` | 15 |
 | **Kakao Talk** | `26.10.1` | 79 |
-| **Twitch** | `32.5.0` | 26 |
-| **Yahoo!乗換案内** | `8.5.8` | 2 |
+| **Twitch** | `32.5.0` | 31 |
+| **Yahoo! Transit** | `8.5.8` | 2 |
 
-<sub>※ ほかに汎用パッチ（Disable Sentry telemetry）を 1 件含みます。</sub>
+<sub>Also includes 1 universal patch (Disable Sentry telemetry).</sub>
 
-<sub>バージョンは「対応アプリ数.新機能.不具合」の形式です（4 アプリなら `4.0.0`、新機能は真ん中、不具合は末尾、新アプリは先頭が増えます）。</sub>
+<sub>Versions use `major.minor.patch`: major = number of supported apps (4 apps → `4.0.0`), minor = new features, patch = bug fixes; adding an app bumps the major version.</sub>
 
-### メモ・注意点
+### Notes
 
 **Simeji (`24.0.1`)**
-- 「アプリ内設定画面を追加」を当てると、Simeji の **設定タブ一番下** に「Ayufaパッチ設定」が出て、再パッチなしでオン／オフできます（初期値は VIP 偽装のみオフ）。
-- 24.0.1 では「変換エンジンの署名検証を回避」を有効にしてください（オフだと変換候補が出ません）。
-- Google アカウントでログインするには、MicroG RE 8.0 以降をインストールし、「MicroG で Google ログイン」を有効にしてパッチしてください（このパッチは初期状態でオンです）。Baidu アカウント（ID／パスワード）はそのまま使えます。
-- 「VIPを偽装」で動くのは端末内で完結する機能だけです（クラウドきせかえ・バックアップ・翻訳・AI 枠などサーバー判定の特典は使えません）。
+- With 「アプリ内設定画面を追加」 applied, "Ayufaパッチ設定" appears at the bottom of Simeji's **Settings** tab to toggle every patch without re-patching (all on by default except VIP spoofing).
+- Keep 「変換エンジンの署名検証を回避」 enabled on 24.0.1, otherwise conversion candidates will not initialize in re-signed builds.
+- Google Sign-In requires installing MicroG RE 8.0 or later and enabling 「MicroG で Google ログイン」 (on by default) when patching. Baidu account (ID/password) login is unaffected.
+- VIP spoofing only unlocks on-device features (toolbar customization, VIP parts in custom skins). Server-side perks (cloud skins, backup, translation, AI quota) remain unavailable.
 
 **Kakao Talk (`26.10.1`)**
-- チャット・オープンチャット・プロフィール・広告／テレメトリ周りなど 79 件。詳細は下のパッチ一覧から確認できます。
+- 79 patches covering chats, Open Chat, profile media, ads, and telemetry. See the full list in the [Patches](#patches) section below.
 
 **Twitch (`32.5.0`)**
-- `Ayufa Twitch settings` を当てると、Twitch の設定画面に独自デザインの「Ayufa設定」が追加され、端末のシステム言語に応じて 10 言語へ自動切替されます（アプリ内からの手動切替にも対応）。
-- `Turbo playlist proxy` は、既定では外部プロキシサーバーを使わず、端末内リレーで広告を検知・差し替えして広告なしのライブプレイリストを再生する仕組みです（映像本体は Twitch CDN から直接配信）。通常は VideoAdBlockForTwitch v6.1 方式のマルチセッション広告スワップを使い、広告を検知すると GQL で取得した別セッションの同じ画質のセグメントへ `EXT-X-DISCONTINUITY` 付きで差し替えるため、画質を落とさずに広告を回避できます（未ログイン向けのセッション種別のみ使用し、録画は対象外）。別セッションを取得できない場合は従来の 360p リレー（picture-by-picture スプライス）へフォールバックします。任意で自前の Turbo 共有サーバー URL を設定した場合はサーバー経由の `/health` 監視を行い、`Auto fallback relay` と組み合わせることで、障害時は端末内の広告スワップへ自動切替し、プライマリ復旧後は自動でプライマリへ戻ります。現在の経路と状態は Ayufa 設定画面またはリロードボタン長押しで確認できます（サーバー URL はパッチオプションまたはアプリ内設定からいつでも変更可能）。
-- 機能ごとに個別選択できる全 26 件を収録しています。Turbo プレイリストプロキシ／自動フォールバックリレー、ディスプレイ＆クライアント広告ブロック、チャンネルポイント・Drops 自動受け取り、チャット制限通知・削除済みメッセージ表示・チャットタイムスタンプ、ネイティブプレイヤー、バックグラウンド音声再生、アーカイブ長押し 2 倍速再生、配信リロードボタン、共有／クリップ／キャスト／各種プロモーション非表示、起動時の初期タブ選択、正確な視聴者数表示、更新ポップアップ抑止など（配布形式は APKM）。
-- デフォルト機能として、チャット下部の状態表示（重複不可・スローモード・フォロワー限定など）は配信を開いた直後だけ表示され、情報アイコンから詳細を確認できます。表示はしばらくするとチャット入力欄へ滑らかに潜り込んで非表示になります。
+- With `Ayufa Twitch settings` applied, a custom-designed "Ayufa Settings" screen is added to Twitch Settings with automatic 10-language detection (plus in-app language picker), live `/health` status & latency checks, and runtime toggles for all features.
+- `Turbo playlist proxy` blocks live ads on-device by default through the built-in relay and ad swap, without any external proxy server (video segments stream directly from Twitch CDN). Normally it uses the VideoAdBlockForTwitch v6.1-style multi-session ad swap: when an ad is detected, it fetches another session's playback via GQL and splices in segments of the same quality with `EXT-X-DISCONTINUITY`, hiding the ad at full quality (only logged-out session kinds are used; VOD/archive is not handled). If no other session can be obtained, it falls back to the classic 360p relay (picture-by-picture splice). An optional self-hosted Turbo sharing server URL can be configured instead, with `/health` monitoring; paired with `Auto fallback relay`, it fails over to the on-device ad swap when the server is unavailable or loses Turbo and returns to the primary once it recovers. The current route and status are visible in Ayufa Settings and by long-pressing the reload button.
+- Includes 31 individually selectable patches covering Turbo playlist proxy, automatic fallback relay, display & client ad blocking, auto-claim channel points & Drops, 7TV emotes, chat restriction notices, deleted chat messages with optional red highlight, revealing the original text of censored messages, ignoring chat clears, chat timestamps, native player for live streams, background audio, hold-for-2x VOD playback speed, visible reload stream button, hiding share/clip/cast buttons, content classification notices, gift & Turbo promotions, Bits buttons, leaderboards, empty chat header band, the Home create (+) button, player tooltips, startup tab selection, exact counts, and update prompt blocking (distributed as APKM).
+- New chat/UI toggles in Ayufa Settings: highlight deleted messages, reveal censored messages, hide the empty gray band above chat when the leaderboards header has no visible content, and hide the center '+' create button in the Home bottom navigation bar.
+- By default, the chat room-state notice (unique chat, slow mode, followers-only, etc.) is shown when opening a stream with a tappable info icon for details and a longer display time, then smoothly slides down into the chat input bar.
 
-**Yahoo!乗換案内 (`8.5.8`)**
-- バナー・ネイティブ広告、全画面オーバーレイ広告、LY 連携モーダルを消します。動画広告は対象外です（配布形式は分割 APK）。
+**Yahoo! Transit (`8.5.8`)**
+- Removes banner/native ads, full-screen overlay ads, and the LY linkage modal. Video ads are out of scope (distributed as split APKs).
 
 <p align="center">
   <picture>
@@ -80,10 +81,57 @@ Morphe 向けの個人パッチ集です。広告を消したり、細かい使�
   </picture>
 </p>
 
-## パッチ一覧
+## Patches
 
 <!-- PATCHES_START -->
-> **[v4.2.0](https://github.com/Ayufa/ayufa-patches/releases/tag/v4.2.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;123 patches total
+> **[v4.3.0](https://github.com/Ayufa/ayufa-patches/releases/tag/v4.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;128 patches total
+<details>
+<summary>📦 Twitch&nbsp;&nbsp;•&nbsp;&nbsp;31 patches</summary>
+<br>
+
+**Package name:** `tv.twitch.android.app`
+
+**🎯 Supported versions:**
+
+| 32.5.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [7TV emotes](#7tv-emotes) | Replaces 7TV global and channel emote names in live chat messages with inline emote images. |  |
+| [Auto fallback relay](#auto-fallback-relay) | Adds the built-in on-device fallback relay and ad guard for the Turbo playlist proxy. When the primary proxy is unreachable or loses Turbo, live playlists are relayed automatically and playback returns to the primary once it recovers. If the primary playlist is about to serve an ad (ad marker or ad segment), playback switches to the alternate proxy path and the ad is swapped out on-device so it is never shown. |  |
+| [Auto-claim Drops](#auto-claim-drops) | Automatically claims eligible Drops from channel notifications. |  |
+| [Auto-claim channel points](#auto-claim-channel-points) | Automatically claims bonus channel point chests when they appear in chat. |  |
+| [Ayufa Twitch settings](#ayufa-twitch-settings) | Adds a custom-designed Ayufa Settings screen to Twitch Settings with automatic multi-language support (10 languages), live Turbo playlist proxy status/health display, server URL configuration, and runtime toggles for all Twitch features. |  |
+| [Background audio](#background-audio) | Changes the default background audio playback mode when leaving a stream (Always, Headphones/Speaker, or Never). |  |
+| [Block display & tracker ads](#block-display-tracker-ads) | Blocks display, feed, audio, and tracker ad requests by wrapping native ad API services and filtering React Native ad/tracker hosts. |  |
+| [Block update prompts](#block-update-prompts) | Hides optional and forced in-app update dialogs. |  |
+| [Chat restriction notices](#chat-restriction-notices) | Shows a chat-native notice above the chat input with active channel restrictions (followers-only, subscribers-only, emote-only, unique chat, slow mode) and an info button with setting details. Twitch's native chat restriction labels are hidden because this notice replaces them. |  |
+| [Chat timestamps](#chat-timestamps) | Displays the send time in front of each live chat message. |  |
+| [Decline client-side ads](#decline-client-side-ads) | Declines native client-side ad eligibility requests so Twitch does not request or insert client-side video ads. |  |
+| [Hide Bits buttons](#hide-bits-buttons) | Hides Bits purchase buttons ('Get Bits' / ビッツを購入) in the chat header, input bar, and Bits picker. |  |
+| [Hide Cast button](#hide-cast-button) | Hides the Chromecast/Cast button on player screens. |  |
+| [Hide Clip button](#hide-clip-button) | Hides the Clip button on live streams, VODs/clips, and vertical theatre. |  |
+| [Hide Share button](#hide-share-button) | Hides the Share button in the player overlay, VOD/clip overlay, and vertical theatre. |  |
+| [Hide content classification notices](#hide-content-classification-notices) | Hides content classification labels ('Intended for certain audiences') and mature content warnings. |  |
+| [Hide empty chat header band](#hide-empty-chat-header-band) | Hides the empty gray band above chat that remains when the leaderboards header has no visible content (for example with pinned/paid comments, Drops, or hidden leaderboards). |  |
+| [Hide gift & Turbo promotions](#hide-gift-turbo-promotions) | Hides Gift a Sub, Upgrade, and Turbo / Try Ad-Free upsells, Turbo signup prompts, and Turbo start dialogs on stream screens while keeping the Subscribe button visible. |  |
+| [Hide home create button](#hide-home-create-button) | Hides the center '+' create button in Twitch's bottom navigation bar on the Home screen (and its tablet navigation rail equivalent). |  |
+| [Hide leaderboards](#hide-leaderboards) | Hides Gift, Cheer, and Clip leaderboards above chat. |  |
+| [Highlight deleted messages](#highlight-deleted-messages) | Adds a subtle red background highlight to moderated chat messages shown by the Show deleted messages patch. |  |
+| [Hold for 2x speed](#hold-for-2x-speed) | Plays archived videos (VODs) and clips at 2x speed while holding a finger on the player, restoring the original speed on release. |  |
+| [Ignore chat clears](#ignore-chat-clears) | Ignores whole-chat CLEARCHAT clear events so the visible chat history is kept instead of being wiped. |  |
+| [Native player for live streams](#native-player-for-live-streams) | Routes live streams to Twitch's native Android player so native player controls, chat features, and the other Twitch patches work on live content. |  |
+| [Reveal censored messages](#reveal-censored-messages) | Shows the original text of chat messages masked by Twitch's chat filters instead of asterisks. |  |
+| [Show deleted messages](#show-deleted-messages) | Keeps moderated chat messages struck through instead of hiding them. |  |
+| [Show exact counts](#show-exact-counts) | Displays full viewer and follower counts (e.g. 24,213) instead of abbreviated numbers (e.g. 24.2K). |  |
+| [Show reload stream button](#show-reload-stream-button) | Adds a visible reload button beside the player's speaker (mute/unmute) button to refresh live streams and VODs with one tap. |  |
+| [Startup tab](#startup-tab) | Lets you choose which screen opens when launching Twitch (Home, Browse, Following, or Activity) via patch options and in-app settings. | • Startup Tab |
+| [Suppress player tooltips](#suppress-player-tooltips) | Suppresses Twitch's recurring player tap tooltips and onboarding bubbles (such as the chat mode/display customization hint). |  |
+| [Turbo playlist proxy](#turbo-playlist-proxy) | Blocks live HLS ads on-device by default via the built-in relay. Uses a VideoAdBlockForTwitch v6.1-style multi-session ad swap at full quality and falls back to a 360p relay when needed. Optional /health-monitored Turbo proxy server support. Video segments stream directly from Twitch CDN. | • Turbo Proxy Server URL |
+
+</details>
+
 <details>
 <summary>📦 Simeji&nbsp;&nbsp;•&nbsp;&nbsp;15 patches</summary>
 <br>
@@ -211,48 +259,6 @@ Morphe 向けの個人パッチ集です。広告を消したり、細かい使�
 </details>
 
 <details>
-<summary>📦 Twitch&nbsp;&nbsp;•&nbsp;&nbsp;26 patches</summary>
-<br>
-
-**Package name:** `tv.twitch.android.app`
-
-**🎯 Supported versions:**
-
-| 32.5.0 |
-| :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Auto fallback relay](#auto-fallback-relay) | プライマリのプロキシサーバーが利用できない、または Turbo を失った場合に、端末内の予備リレーへ自動で切り替えます。プライマリ復旧後は自動でプライマリへ戻り、現在の経路と状態は Ayufa 設定画面やリロードボタン長押しで確認できます。 |  |
-| [Auto-claim Drops](#auto-claim-drops) | チャンネル通知に受け取り可能な Drops が表示されたら自動で受け取ります。 |  |
-| [Auto-claim channel points](#auto-claim-channel-points) | チャット欄にボーナス宝箱が表示された際、チャンネルポイントを自動で受け取ります。 |  |
-| [Ayufa Twitch settings](#ayufa-twitch-settings) | Twitch の設定画面に独自デザインの「Ayufa設定」を追加します。端末のシステム言語に自動で対応（10言語）し、Turbo プレイリストプロキシの現在の経路・接続状態確認、サーバーURL変更、各種機能のオン/オフをアプリ内からリアルタイムで切り替えられます。 |  |
-| [Background audio](#background-audio) | 配信を離れた際のバックグラウンド音声再生の既定値（常に再生／ヘッドホン・スピーカー接続時／オフ）を変更します。 |  |
-| [Block display & tracker ads](#block-display-tracker-ads) | ディスプレイ広告・フィード広告・音声広告・トラッカーおよびネイティブプレイヤーの広告関連リクエストをブロックします。 |  |
-| [Block update prompts](#block-update-prompts) | 任意および必須のアプリ更新通知ダイアログを非表示にします。 |  |
-| [Chat restriction notices](#chat-restriction-notices) | フォロワー限定・サブスク限定・エモート限定・重複コメント禁止・スローモードなどのチャット制限を、チャット入力欄の上にチャット風の通知で表示します。情報アイコンから詳細を確認でき、表示時間も長めです。 |  |
-| [Chat timestamps](#chat-timestamps) | ライブチャットの各メッセージの前に送信時刻を表示します。 |  |
-| [Decline client-side ads](#decline-client-side-ads) | クライアント側の動画広告リクエストを拒否し、Twitch が広告を挿入しないようにします。 |  |
-| [Hide Bits buttons](#hide-bits-buttons) | チャットヘッダー・入力欄・Bits ピッカーの「ビッツを購入」ボタンを非表示にします。 |  |
-| [Hide Cast button](#hide-cast-button) | プレイヤー画面のキャストボタンを非表示にします。 |  |
-| [Hide Clip button](#hide-clip-button) | ライブ配信・VOD／クリップ・縦画面シアターのクリップボタンを非表示にします。 |  |
-| [Hide Share button](#hide-share-button) | プレイヤーオーバーレイ・VOD／クリップ・縦画面シアターの共有ボタンを非表示にします。 |  |
-| [Hide content classification notices](#hide-content-classification-notices) | コンテンツ分類ラベル（「一部の視聴者向け」など）や成熟したコンテンツの警告を非表示にします。 |  |
-| [Hide gift & Turbo promotions](#hide-gift-turbo-promotions) | 配信画面のギフト・アップグレード・Turbo／広告なし案内などのプロモーション表示を非表示にします（Subscribe ボタンは残します）。 |  |
-| [Hide leaderboards](#hide-leaderboards) | チャット上のギフト・チア・クリップのランキングを非表示にします。 |  |
-| [Hold for 2x speed](#hold-for-2x-speed) | アーカイブ動画（VOD）やクリップを長押ししている間だけ 2 倍速で再生し、指を離すと元の速度に戻します（ライブ配信はそのまま）。 |  |
-| [Ignore chat clears](#ignore-chat-clears) | チャット一括消去（CLEARCHAT）後も表示中のチャット履歴を保持します。 |  |
-| [Native player for live streams](#native-player-for-live-streams) | ライブ配信を Twitch のネイティブプレイヤーで再生するようになり、ネイティブプレイヤーの操作や各種 Twitch パッチがライブ配信でも動作します。 |  |
-| [Show deleted messages](#show-deleted-messages) | モデレーションで削除されたチャットメッセージに取り消し線を付けて残します。 |  |
-| [Show exact counts](#show-exact-counts) | 「24.2K」のような省略表記ではなく「24,213」のように正確な視聴者数・フォロワー数を表示します。 |  |
-| [Show reload stream button](#show-reload-stream-button) | プレイヤーのスピーカー（ミュート）ボタンの横にリロードボタンを表示し、ワンタップで配信・VOD を再読み込みできるようにします。 |  |
-| [Startup tab](#startup-tab) | Twitch 起動時に最初に開く画面（ホーム／ブラウズ／フォロー中／アクティビティ）をパッチオプションおよびアプリ内設定から選択できます。 | • Startup Tab |
-| [Suppress player tooltips](#suppress-player-tooltips) | プレイヤーをタップした際のツールチップやオンボーディングのヒント（チャット表示カスタマイズ案内など）を非表示にします。 |  |
-| [Turbo playlist proxy](#turbo-playlist-proxy) | アプリ内で広告を遮断するのではなく、プロキシサーバー経由で広告なしのライブ HLS プレイリストを取得します。映像本体は Twitch CDN から直接配信され、/health 監視と Auto fallback relay による自動フォールバックに対応しています。 | • Turbo Proxy Server URL |
-
-</details>
-
-<details>
 <summary>📦 Yahoo!乗換案内&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
@@ -290,51 +296,51 @@ Morphe 向けの個人パッチ集です。広告を消したり、細かい使�
   </picture>
 </p>
 
-## よくある質問
+## FAQ
 
 <details>
-<summary>対応バージョン以外の APK にも当てられますか？</summary>
+<summary>Can I apply these patches to other app versions?</summary>
 <br>
 
-当てられません。バージョンごとに動作を確認しているため、対応バージョンの APK を用意してください。
+No. Each patch is verified against the exact target version's bytecode.
 
 </details>
 
 <details>
-<summary>Simeji で Google ログインが失敗します</summary>
+<summary>Why does Google Sign-In fail on Simeji?</summary>
 <br>
 
-再署名されたアプリは Google Play サービスの署名照合（パッケージ名＋証明書）を通りません。Google アカウントでログインするには、MicroG RE 8.0 以降をインストールし、「MicroG で Google ログイン」を有効にしてパッチしてください（初期状態ではオンです）。Baidu アカウント（ID／パスワード）でのログインは、このパッチなしでも使えます。
+Re-signed APKs cannot pass Google Play services' package + certificate check. To use Google Sign-In, install MicroG RE 8.0 or later and enable 「MicroG で Google ログイン」 (on by default) when patching. Baidu account (ID/password) login works without it.
 
 </details>
 
 <details>
-<summary>「VIPを偽装」をオンにしてもクラウドきせかえが使えません</summary>
+<summary>Does VIP spoofing unlock cloud skins or AI features?</summary>
 <br>
 
-端末内で完結する判定（ツールバーカスタマイズ、自作きせかえの VIP パーツなど）のみ対象です。クラウドきせかえ・バックアップ・翻訳・AI 枠などサーバー側で管理される特典は使えません。
+No. Only on-device checks are affected; server-verified perks remain unavailable.
 
 </details>
 
 <details>
-<summary>本家の Morphe パッチと一緒に使う必要がありますか？</summary>
+<summary>Do I need the official Morphe patches alongside these?</summary>
 <br>
 
-不要です。このリポジトリのパッチは単体で動作します。
+No. These patches work standalone.
 
 </details>
 
-## 不具合の報告・ビルド
+## Bug Reports & Building
 
-不具合は [Issues](https://github.com/Ayufa/ayufa-patches/issues) へどうぞ。**アプリ名とバージョン / 使ったリリース（例: `v1.8.1`） / APK の形式（単一 APK・XAPK 等） / 可能ならログ** を添えてもらえると助かります。
+Please report bugs in [Issues](https://github.com/Ayufa/ayufa-patches/issues) with the **app name & version**, **release tag** (e.g. `v1.8.1`), **APK format** (single APK / XAPK), and **logs** if available.
 
-自分でビルドする場合は次を実行すると `patches/build/libs/` に `.mpp` が生成されます。
+To build locally (outputs `.mpp` to `patches/build/libs/`):
 
 ```bash
 ./gradlew :patches:buildAndroid
 ```
 
-<sub>開発は `dev` ブランチで行い、`main` へのマージで安定版リリースが作られます（[docs/UPSTREAM.md](docs/UPSTREAM.md)）。</sub>
+<sub>Development happens on `dev`; merging to `main` cuts a stable release ([docs/UPSTREAM.md](docs/UPSTREAM.md)).</sub>
 
 <p align="center">
   <picture>

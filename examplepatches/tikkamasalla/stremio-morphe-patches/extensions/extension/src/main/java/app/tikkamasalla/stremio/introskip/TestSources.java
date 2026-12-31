@@ -74,7 +74,7 @@ public final class TestSources {
         if (OneAheadResult.THEME.equals(source)) return PART_THEME;
         if (ListenerSource.SOURCE.equals(source)) return PART_LISTENER;
         String s = source.toLowerCase(Locale.US);
-        if (s.startsWith("subtitle-cue") || s.startsWith("live-cue")) return PART_CUE;
+        if (s.startsWith("subtitle-cue") || s.startsWith("live-cue") || "sub-recap".equals(s)) return PART_CUE;
         return PART_DETECTOR;
     }
 
@@ -88,7 +88,7 @@ public final class TestSources {
         if (source.startsWith("chapter ") || s.startsWith("tail-chapter")) return CHAPTER;
         if (OneAheadResult.BORROWED.equals(source)) return BORROWED;
         if (OneAheadShow.isOneAhead(source) || s.startsWith("subtitle-cue") || s.startsWith("live-cue")
-                || ListenerSource.SOURCE.equals(source)) {
+                || "sub-recap".equals(s) || ListenerSource.SOURCE.equals(source)) {
             return DEVICE;
         }
         return OTHER;

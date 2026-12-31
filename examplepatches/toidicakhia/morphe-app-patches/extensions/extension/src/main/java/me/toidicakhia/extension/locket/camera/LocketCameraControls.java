@@ -520,6 +520,21 @@ public final class LocketCameraControls {
         return findPreviewView(root, exclude, out) != null ? out : null;
     }
 
+    /**
+     * Visible rect of a named camera preview host only ({@code PreviewView}, {@code CameraView} or
+     * the obfuscated {@code pvb} host). Unlike {@link #findPreviewRect(View, View)} this never
+     * accepts a raw {@code TextureView}/{@code SurfaceView} fallback: chat screens render moment
+     * photos in a raw TextureView, so the generic fallback mistook them for the camera preview
+     * (issue L117).
+     */
+    public static Rect findNamedPreviewRect(View root, View exclude) {
+        if (root == null) {
+            return null;
+        }
+        Rect out = new Rect();
+        return findPreviewView(root, exclude, out, 1L, Long.MAX_VALUE) != null ? out : null;
+    }
+
     public static View findPreviewView(View root, View exclude, Rect outRect) {
         return findPreviewView(root, exclude, outRect, 0L, 0L);
     }

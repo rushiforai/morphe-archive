@@ -625,6 +625,11 @@ public final class ThemeLiveStage {
                 if (af != null) af.cancel();
             } catch (Throwable ignored) { }
             try {
+                StandInAheadProbe p = standInAheadProbe;
+                if (p != null) p.cancelled = true;
+                standInAheadProbe = null;
+            } catch (Throwable ignored) { }
+            try {
                 Ahead a = ahead;
                 if (a != null) a.close();
             } catch (Throwable ignored) { }
@@ -1000,13 +1005,16 @@ public final class ThemeLiveStage {
                 // confirmed, so it does not wait for the player: it falls through to the drop.)
                 // SP-197: the file has ONE audio track and the player does not contradict it: the same track
                 boolean sole = !w.standIn() && w.readTotal() == 1 && (playing.isEmpty() || playing.equals(read));
-                if (lineUp >= 0 && !sole && !preTrackOk && playing.isEmpty() && !read.isEmpty()) return;
+                // On Compose builds without LiveEar/track-lang reporting (playing=""), stand-in
+                // waveform line-up via AheadReader already proved acoustic match against the playing file.
+                boolean aheadOk = w.standIn() && lineUp > 0 && standInAlignedViaAhead && playing.isEmpty() && !read.isEmpty();
+                if (lineUp >= 0 && !sole && !aheadOk && !preTrackOk && playing.isEmpty() && !read.isEmpty()) return;
                 // SP-197: the language alone (the channels are logged, no longer asked)
-                boolean same = (w.standIn() ? lineUp > 0 : lineUp >= 0) && (sole || (!read.isEmpty() && playing.equals(read)));
+                boolean same = (w.standIn() ? lineUp > 0 : lineUp >= 0) && (sole || aheadOk || (!read.isEmpty() && playing.equals(read)));
                 String dropWhy = lineUp < 0 ? "line-up" : "track-differs";
                 if (same) {
                     if (!preTrackOk) {
-                        log.line("theme-live vid=" + vid + " head start confirmed why=" + (sole ? "sole-track" : "language") + " read="
+                        log.line("theme-live vid=" + vid + " head start confirmed why=" + (sole ? "sole-track" : aheadOk ? "ahead-lineup" : "language") + " read="
                                 + (read.isEmpty() ? "-" : read) + "/" + w.readChannels() + " playing=" + (playing.isEmpty() ? "-" : playing)
                                 + "/" + audioChannels);
                     }
@@ -1534,6 +1542,57 @@ public final class ThemeLiveStage {
                 if (lock == null) { standInWaits("no-lock"); return; } // the copy's song is not located yet: nothing to line up
                 double songFrom = Math.max(0.0, lock.startS), len = OneAheadThemeConfirm.CONFIRM_LEN_SEC, from = songFrom;
                 ThemeLiveFeed.Source live = heard.source(false);
+                boolean liveHasSpans = live != null && !live.spans().isEmpty();
+                boolean usingAhead = false;
+                if (!liveHasSpans && ahead != null) {
+                    boolean anyLiveHeard = false;
+                    for (Kind k : kinds) if (k.heard) { anyLiveHeard = true; break; }
+                    if (standInNoLiveSinceMs < 0) standInNoLiveSinceMs = pollNowMs > 0 ? pollNowMs : System.currentTimeMillis();
+                    long waitedMs = (pollNowMs > 0 ? pollNowMs : System.currentTimeMillis()) - standInNoLiveSinceMs;
+                    if (!anyLiveHeard && (posSec >= 2.0 || waitedMs >= 2500L) && songFrom + len <= lock.endS) {
+                        StandInAheadProbe pr = standInAheadProbe;
+                        if (pr != null && Math.abs(pr.from - songFrom) > PLACE_SAME_S) {
+                            pr.cancelled = true;
+                            pr = null;
+                        }
+                        if (pr == null) {
+                            final double pFrom = songFrom;
+                            final double pTo = Math.min(durSec > 0 ? durSec : lock.endS, songFrom + len + 0.5);
+                            final StandInAheadProbe np = new StandInAheadProbe(pFrom);
+                            standInAheadProbe = np;
+                            final Ahead aRef = ahead;
+                            Runnable task = () -> {
+                                try {
+                                    try { OneAheadAndroid.lowerPriority(); } catch (Throwable ignored) { }
+                                    np.src = aRef.readOp(pFrom, pTo, () -> stopped || np.cancelled || lineUp != 0);
+                                } catch (Throwable ignored) {
+                                    np.src = null;
+                                } finally {
+                                    np.done = true;
+                                }
+                            };
+                            if (probeInline) task.run();
+                            else {
+                                Thread th = new Thread(task, "theme-live-standin-ahead");
+                                th.setDaemon(true);
+                                th.setPriority(Thread.MIN_PRIORITY);
+                                th.start();
+                            }
+                            pr = np;
+                        }
+                        if (!pr.done) {
+                            standInWaits("ahead-reading");
+                            return;
+                        }
+                        if (pr.src != null && !pr.src.spans().isEmpty()) {
+                            live = pr.src;
+                            usingAhead = true;
+                        } else {
+                            lineUp(-1, "ahead-failed");
+                            return;
+                        }
+                    }
+                }
                 boolean covered = false;
                 // SP-278: the first CONFIRM_LEN_SEC the listener heard without a break INSIDE the song, not only the song's
                 // first seconds. A play whose first picture comes a few seconds in never hears those (TV 12-11, Apothecary
@@ -1583,9 +1642,13 @@ public final class ThemeLiveStage {
                 // SP-347: log only: the two lengths against the offset found at the song (playing = copy + offset)
                 double unexplained = w.standInDurS() - durSec + l.offset;
                 boolean moved = l.ok && !low && Math.abs(l.offset) > OneAheadProxy.CONST_TOL_S; // SP-355
-                String no = moved ? offsetVerdict(l.offset, unexplained, lock.startS, own) : null;
+                String no = moved
+                        ? (usingAhead && Math.abs(l.offset) <= OneAheadProxy.DURATION_GATE_S
+                                && unexplained <= OneAheadProxy.CONST_TOL_S ? null
+                                : offsetVerdict(l.offset, unexplained, lock.startS, own))
+                        : null;
                 // SP-359: an offset, or a peak from 0.90 to 0.95: a second place of the song decides. A song too short for one: as before.
-                boolean second = l.ok && l.peak >= PLACE_PEAK && (low || moved && !"song-elsewhere".equals(no)) && Math.abs(l.offset) <= OneAheadProxy.DURATION_GATE_S
+                boolean second = !usingAhead && l.ok && l.peak >= PLACE_PEAK && (low || moved && !"song-elsewhere".equals(no)) && Math.abs(l.offset) <= OneAheadProxy.DURATION_GATE_S
                         && unexplained <= PLACE_LONGER_MAX_S && from + PLACE_APART_S + len <= lock.coreEndS + l.offset
                         && (w.edgeS() + l.offset >= from + PLACE_APART_S + len || !w.stopped() && !w.full());
                 place1Cut = second && unexplained > OneAheadProxy.CONST_TOL_S ? unexplained : 0; // the end cut secondPlace will make
@@ -1607,14 +1670,30 @@ public final class ThemeLiveStage {
                     preShiftS = l.offset;
                     for (Kind k : kinds) if (!k.tail) for (ThemeLiveFeed f : k.own.keySet()) f.shiftBy(preShiftS);
                     if (!at.isEmpty()) lineUpFrom = from;
-                    lineUp(1, "sp355 offset applied=" + round(l.offset) + " peak=" + round(l.peak) + at);
-                } else if (l.ok && !moved && !low) {
+                    if (usingAhead) standInAlignedViaAhead = true;
+                    lineUp(1, "sp355 offset applied=" + round(l.offset) + " peak=" + round(l.peak) + (usingAhead ? " via=ahead" : "") + at);
+                } else if (l.ok && !moved && (!low || (usingAhead && l.peak >= PLACE_PEAK && unexplained <= OneAheadProxy.CONST_TOL_S))) {
                     if (!at.isEmpty()) lineUpFrom = from; // SP-278 (review): only what was compared is used
-                    lineUp(1, "offset=" + round(l.offset) + " peak=" + round(l.peak) + at);
+                    if (usingAhead) standInAlignedViaAhead = true;
+                    lineUp(1, "offset=" + round(l.offset) + " peak=" + round(l.peak) + (usingAhead ? " via=ahead" : "") + at);
                 } else lineUp(-1, (low ? "peak=" + round(l.peak) : l.ok ? "offset=" + round(l.offset) + " " + no : "no-lock") + at);
             } catch (Throwable ignored) {
                 // judged again next round
             }
+        }
+
+        /** Fallback playing-file 6 s read for stand-in line-up when LiveEar tap is unavailable (Compose 2.5.0+/1.12.0+). */
+        private long standInNoLiveSinceMs = -1L;
+        private volatile boolean standInAlignedViaAhead;
+        private volatile StandInAheadProbe standInAheadProbe;
+
+        private static final class StandInAheadProbe {
+            final double from;
+            volatile boolean done;
+            volatile boolean cancelled;
+            volatile ThemeLiveFeed.Source src;
+
+            StandInAheadProbe(double from) { this.from = from; }
         }
 
         /** SP-361: true in the app: the comparison at the song's start runs on a thread of its own (TV 12-22: 2.6 s of a round of The Glory, its song's matcher standing still). */
@@ -4214,6 +4293,44 @@ public final class ThemeLiveStage {
             this.audioLang = audioLang == null ? "" : audioLang; this.audioChannels = audioChannels;
         }
 
+        /**
+         * Resolves the audio-track request for ahead reads of the playing file.
+         * When the player did not report a language (e.g. Stremio Compose 2.5.0/2.7.1),
+         * fall back to the stand-in's verified language (job.pre.readLang()), then the
+         * show's remembered language in PlayedLangStore so multi-track files pick the
+         * matching language track instead of an arbitrary foreign voiceover track.
+         */
+        app.tikkamasalla.stremio.oneahead.demux.TrackChooser.Request effectiveTrackRequest() {
+            String lang = audioLang;
+            int ch = audioChannels;
+            if (lang == null || lang.length() == 0) {
+                ch = 0;
+                ThemeLivePrelisten.Window w = job != null ? job.pre : null;
+                if (w != null) {
+                    try {
+                        String preLang = w.readLang();
+                        if (preLang != null && preLang.length() > 0) lang = preLang;
+                    } catch (Throwable ignored) { }
+                }
+                if ((lang == null || lang.length() == 0) && storeDir != null && vid != null) {
+                    try {
+                        int colon = vid.indexOf(':');
+                        String show = colon > 0 ? vid.substring(0, colon) : "";
+                        if (show.length() > 0) {
+                            OneAheadStores.PlayedLangStore.Entry e =
+                                    new OneAheadStores.PlayedLangStore(storeDir).loadEntry(show);
+                            if (e != null && e.lang != null && e.lang.length() > 0) {
+                                lang = e.lang;
+                                ch = e.channels;
+                            }
+                        }
+                    } catch (Throwable ignored) { }
+                }
+            }
+            return new app.tikkamasalla.stremio.oneahead.demux.TrackChooser.Request(
+                    lang == null ? "" : lang, ch);
+        }
+
         @Override public ThemeLiveFeed.Source read(double fromSec, double toSec) { return read(fromSec, toSec, false, null); }
 
         /**
@@ -4251,7 +4368,7 @@ public final class ThemeLiveStage {
                         new app.tikkamasalla.stremio.oneahead.demux.ByteBudget(Long.MAX_VALUE), ThemeLiveFeed.RAW_SR, dlog);
                 reader.setFastDecimation(true);
                 reader.tracks();
-                reader.prepare(new app.tikkamasalla.stremio.oneahead.demux.TrackChooser.Request(audioLang, audioChannels));
+                reader.prepare(effectiveTrackRequest());
                 src.idle(); // no connection stays open meanwhile
                 final app.tikkamasalla.stremio.oneahead.demux.AudioWindowReader r = reader;
                 double[] early = ask.between(), s = early == null || !Double.isNaN(ask.endS()) ? null : endStretch(early, (x, y) -> r.plannedRead(x, y)); // SP-361
@@ -4342,7 +4459,7 @@ public final class ThemeLiveStage {
                 reader.setFastDecimation(true);
                 reader.tracks();
                 try {
-                    reader.prepare(new app.tikkamasalla.stremio.oneahead.demux.TrackChooser.Request(audioLang, audioChannels));
+                    reader.prepare(effectiveTrackRequest());
                 } catch (Throwable bad) { return null; }
                 double toC = toSec;
                 try {

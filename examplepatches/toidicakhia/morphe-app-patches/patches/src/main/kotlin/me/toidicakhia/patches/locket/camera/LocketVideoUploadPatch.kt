@@ -22,15 +22,20 @@ package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.patch.*
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketLibraryImportLaunchFingerprint
 import me.toidicakhia.patches.locket.LocketLibraryPickResultFingerprint
+import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketVideoTransformFingerprint
 import me.toidicakhia.patches.locket.findDeadLowLocalRegister
 import me.toidicakhia.patches.locket.locketSettingsInitPatch
 import me.toidicakhia.patches.locket.requireLocalRegisters
@@ -42,7 +47,7 @@ private const val VIDEO_UPLOAD =
 @Suppress("unused")
 val locketVideoUploadPatch = patch(
     name = "Upload videos from camera roll",
-    description = "Lets Locket's gallery button pick videos and sends them through the " +
+    description = "Lets Locket's gallery button pick and trim videos and sends them through the " +
         "recorded-video crop, preview and upload pipeline.",
     default = true,
 ) {
@@ -52,6 +57,28 @@ val locketVideoUploadPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        LocketMainActivityOnCreateFingerprint.matchSingle().method.addInstruction(
+            0,
+            "invoke-static/range {p0 .. p0}, " +
+                "Lme/toidicakhia/extension/locket/ui/LocketComposeBridge;->trackActivity(Landroid/app/Activity;)V",
+        )
+
+        val transform = LocketVideoTransformFingerprint.matchSingle().method
+        val transformBody = transform.implementation?.instructions?.toList()
+            ?: throw PatchException("Video transformer has no mutable implementation.")
+        val clippingBuilders = transformBody.withIndex().filter { (_, instruction) ->
+            instruction.opcode == Opcode.INVOKE_DIRECT &&
+                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lsu9;-><init>()V"
+        }
+        val (clippingIndex, clippingCall) = clippingBuilders.singleOrNull()
+            ?: throw PatchException("Could not locate the video transformer's clipping builder.")
+        val builderRegister = clippingBuilderRegister(clippingCall)
+        transform.addInstruction(
+            clippingIndex + 1,
+            "invoke-static/range {v$builderRegister .. v$builderRegister}, " +
+                "$VIDEO_UPLOAD->applyGalleryTrim(Ljava/lang/Object;)V",
+        )
+
         val launchMethod = LocketLibraryImportLaunchFingerprint.matchSingle().method
         val launchImplementation = launchMethod.implementation
             ?: throw PatchException("Library import launch has no mutable implementation.")
@@ -119,4 +146,11 @@ val locketVideoUploadPatch = patch(
             """.trimIndent(),
         )
     }
+}
+
+/** Returns the receiver register for either legal dex invoke encoding. */
+internal fun clippingBuilderRegister(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction): Int = when (instruction) {
+    is Instruction35c -> instruction.registerC
+    is RegisterRangeInstruction -> instruction.startRegister
+    else -> throw PatchException("Unsupported encoding for the video clipping builder constructor.")
 }

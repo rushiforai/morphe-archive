@@ -13,7 +13,7 @@ object Constants {
         targets = listOf(
             // Added automatically when a new release appeared (not hand-tested).
             AppTarget(version = "1.42.2"),
-            // Added automatically when a new release appeared (not hand-tested).
+            // Verified on device: all three patches apply and work (fixes 1.42.0's unscrollable assistant search and blank icons).
             AppTarget(version = "1.42.1"),
             // Added automatically when a new release appeared (not hand-tested).
             AppTarget(version = "1.42.0"),
@@ -32,10 +32,25 @@ object Constants {
         appIconColor = 0xC62828,
         targets = listOf(
             // Added automatically when a new release appeared (not hand-tested).
+            AppTarget(version = "15.6"),
+            // Added automatically when a new release appeared (not hand-tested).
             AppTarget(version = "15.4"),
             // Developed and verified against this version.
             AppTarget(version = "14.32"),
             // The patched classes are unobfuscated; likely fine on nearby versions.
+            AppTarget(version = null, isExperimental = true),
+        )
+    )
+
+    val COMPATIBILITY_OPENLUMEN = Compatibility(
+        name = "OpenLumen",
+        packageName = "com.openlumen",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x6750A4,
+        targets = listOf(
+            // Verified on device (Android 17) against the official GitHub release.
+            AppTarget(version = "0.9.0"),
+            // Class names are obfuscated, but the fingerprint keys on a log message; may survive other versions.
             AppTarget(version = null, isExperimental = true),
         )
     )

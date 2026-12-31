@@ -11,10 +11,15 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.transition.ChangeBounds;
+import android.transition.Fade;
+import android.transition.TransitionManager;
+import android.transition.TransitionSet;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.ImageView;
 
 import java.lang.reflect.Constructor;
@@ -131,17 +136,36 @@ public final class ScreenTweaks {
             View added = more;
             added.setOnClickListener(view -> {
                 EXPANDED.add(buttons);
+                animateHeaderTransition(buttons);
                 syncHeader(buttons, true, seconds);
                 new Handler(Looper.getMainLooper()).postDelayed(() -> {
                     EXPANDED.remove(buttons);
                     // Turned off meanwhile: the ⋮ is gone and there is nothing to fold back.
-                    if (added.getParent() == buttons) syncHeader(buttons, true, seconds);
+                    if (added.getParent() == buttons) {
+                        animateHeaderTransition(buttons);
+                        syncHeader(buttons, true, seconds);
+                    }
                 }, seconds * 1000L);
             });
             buttons.addView(added);
         }
         int wanted = folded && hasHidden ? View.VISIBLE : View.GONE;
         if (more.getVisibility() != wanted) more.setVisibility(wanted);
+    }
+
+    /** Smoothly animates header button expand/collapse without touching regular layout passes. */
+    private static void animateHeaderTransition(ViewGroup buttons) {
+        if (!buttons.isAttachedToWindow()) return;
+        try {
+            TransitionSet transition = new TransitionSet()
+                .setOrdering(TransitionSet.ORDERING_TOGETHER)
+                .addTransition(new ChangeBounds())
+                .addTransition(new Fade(Fade.OUT))
+                .addTransition(new Fade(Fade.IN))
+                .setDuration(220L)
+                .setInterpolator(new DecelerateInterpolator());
+            TransitionManager.beginDelayedTransition(buttons, transition);
+        } catch (RuntimeException ignored) { }
     }
 
     /** Zalo's own header button, so size and tint match; a plain image view if it moved. */

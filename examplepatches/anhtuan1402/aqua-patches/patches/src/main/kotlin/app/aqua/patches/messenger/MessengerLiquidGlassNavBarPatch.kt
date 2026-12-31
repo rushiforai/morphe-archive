@@ -31,19 +31,23 @@ private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 
 // Verified MobileConfig flags for Messenger 589.x and 591.1.0.72.94.
 private val FLOATING_TAB_BAR_FLAGS = setOf(
+    0x0101054000014a08L, // 593.0.0.0.56
     0x0101055000014a46L, // 591.1.0.72.94
     0x01010555000147beL, // 589.0.0.118.98
     0x0101055400014977L, // newer 589
 )
 private val FLOATING_OVERLAY_FLAGS = setOf(
+    0x0101054000004a07L, // 593.0.0.0.56
     0x0101055000004a45L, // 591.1.0.72.94
 )
 private val CHATS_SCROLL_AWAY_FLAGS = setOf(
+    0x0101037c00033350L, // 593.0.0.0.56
     0x0101038800033443L, // 591.1.0.72.94
     0x0101038b000333fbL, // 589.0.0.118.98
     0x0101038a0003344cL, // newer 589
 )
 private val CHATS_SLIDE_FLAGS = setOf(
+    0x0101037c0000334fL, // 593.0.0.0.56
     0x0101038800003442L, // 591.1.0.72.94
     0x0101038b000033faL, // 589.0.0.118.98
     0x0101038a0000344bL, // newer 589

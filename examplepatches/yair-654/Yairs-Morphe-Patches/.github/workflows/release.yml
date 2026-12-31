@@ -1,5 +1,5 @@
 # Builds the patches when a release is published on GitHub, and attaches the .mpp to it.
-# The version comes from the release's tag: v1.5.0 makes version 1.5.0.
+# The version comes from the release's tag: v1.6 makes version 1.6.0, and v1.6.1 makes version 1.6.1.
 # Morphe Manager finds the newest version in patches-bundle.json, so that is updated last.
 name: Release
 
@@ -35,8 +35,11 @@ jobs:
       - name: Set the version
         run: |
           VERSION="${TAG#v}"
+          if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+$ ]]; then
+            VERSION="$VERSION.0"
+          fi
           if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::The tag must look like v1.5.0, but it is $TAG"
+            echo "::error::The tag must look like v1.6 or v1.6.1, but it is $TAG"
             exit 1
           fi
           sed -i "s/^version = .*/version = $VERSION/" gradle.properties

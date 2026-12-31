@@ -29,7 +29,8 @@ import io.github.sabopura.violatv.layout.ScreenWatch;
  * Part of Nocturne: Twitch's texts that Twitch sized for Roobert keep their letters in Inter, which is a little wider
  * (a single-line text of a width fixed for Roobert ran into an ellipsis: "2:52:…", the player's time live, 2026-11-30).
  * gates/inter_fit.py reads the layouts of the Twitch versions ViolaTV supports and writes InterFitTable: the views (by
- * id) that cut one of Twitch's own texts in Inter, and what fixes each one's width. Only those are touched, only while
+ * id) that cut one of Twitch's own texts in Inter, and what fixes each one's width. Profile links share their row's
+ * width and are measured as a group. Both checks apply only while
  * their text is in one of Nocturne's Inters (Nocturne.FONTS), after each layout (ScreenWatch) and as their text changes
  * (a Chronometer's tick, else a text watcher: a fixed width lays nothing out again for a new text). The room is read
  * from what fixes the width, never from the width given, so a view as wide as its text doesn't feed its spacing back.
@@ -58,6 +59,8 @@ public final class NocturneFit {
     private static float[] inters;
     /** The table's view ids in this app, in the table's order (0 for a name it lacks; null before the first look). */
     private static int[] ids;
+    private static int socialLinks;
+    private static int overlay, messageBar, navigation;
 
     private NocturneFit() {
     }
@@ -79,6 +82,10 @@ public final class NocturneFit {
                 String owner = resources.getResourcePackageName(activity.getApplicationInfo().icon);
                 int[] found = new int[InterFitTable.VIEWS.length / 2];
                 for (int i = 0; i < found.length; i++) found[i] = resources.getIdentifier(InterFitTable.VIEWS[2 * i], "id", owner);
+                socialLinks = resources.getIdentifier("social_media_link_container", "id", owner);
+                overlay = resources.getIdentifier("player_overlay_container", "id", owner);
+                messageBar = resources.getIdentifier("chat_message_input_view_container", "id", owner);
+                navigation = resources.getIdentifier("viewer_landing_bottom_navigation", "id", owner);
                 ids = found;
             }
             walk(decor);
@@ -92,7 +99,7 @@ public final class NocturneFit {
         }
     }
 
-    /** Finds the table's views under [view] by id: one look at each text view's id, nothing measured. */
+    /** Match the table's text views and the profile's link container by id before measuring. */
     static void walk(View view) {
         if (view.getVisibility() == View.GONE) return;
         if (view instanceof TextView) {
@@ -102,7 +109,66 @@ public final class NocturneFit {
             }
         } else if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
+            if (overlay != 0 && group.getId() == overlay) PlayerStyle.finish(group, true);
+            if (messageBar != 0 && group.getId() == messageBar) PlayerStyle.finish(group, false);
+            if (navigation != 0 && group.getId() == navigation) TabIndicator.style(group);
+            if (socialLinks != 0 && group.getId() == socialLinks) fitLinks(group);
             for (int i = 0; i < group.getChildCount(); i++) walk(group.getChildAt(i));
+        }
+    }
+
+    // Twitch measures the profile's links in order. Earlier labels get their full width,
+    // leaving only "r…" for the last one. Keep Twitch's icons, margins and click handlers.
+    // Never use a label's assigned width to calculate its share.
+    private static void fitLinks(ViewGroup row) {
+        int count = row.getChildCount();
+        if (count < 2 || row.getWidth() <= 0) return;
+        int room = row.getWidth() - row.getPaddingLeft() - row.getPaddingRight();
+        TextView[] labels = new TextView[count];
+        for (int i = 0; i < count; i++) {
+            View link = row.getChildAt(i);
+            if (!(link instanceof ViewGroup) || !(link.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
+            ViewGroup item = (ViewGroup) link;
+            if (item.getChildCount() != 2 || !(item.getChildAt(1) instanceof TextView)) return;
+            TextView label = (TextView) item.getChildAt(1);
+            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) link.getLayoutParams();
+            room -= margins.leftMargin + margins.rightMargin + label.getLeft() + item.getPaddingRight()
+                    + label.getCompoundPaddingLeft() + label.getCompoundPaddingRight();
+            labels[i] = label;
+        }
+        String[] forms = new String[count];
+        float[] original = new float[count];
+        boolean cached = true;
+        for (int i = 0; i < count; i++) {
+            TextView label = labels[i];
+            if (!qualifies(label)) return;
+            forms[i] = form(label);
+            if (forms[i] == null) return;
+            Fit prior = FITS.get(label);
+            float now = label.getLetterSpacing();
+            if (prior != null && prior.set != now) prior = null;
+            original[i] = prior == null ? now : prior.twitch;
+            if (prior == null || prior.room != room || prior.size != label.getTextSize()
+                    || prior.type != label.getPaint().getTypeface() || !forms[i].equals(prior.form)) cached = false;
+        }
+        if (cached) return;
+        // Find the least tightening that fits, rounding each view up to a whole pixel.
+        int low = 0, high = MOST_STEPS + 1;
+        while (low < high) {
+            int steps = (low + high) / 2;
+            int needed = 0;
+            for (int i = 0; i < count; i++) {
+                needed += (int) Math.ceil(width(labels[i].getPaint(), forms[i], original[i] - steps * STEP));
+            }
+            if (needed <= room) high = steps;
+            else low = steps + 1;
+        }
+        float tighten = low <= MOST_STEPS ? low * STEP : 0f;
+        for (int i = 0; i < count; i++) {
+            TextView label = labels[i];
+            float wanted = original[i] - tighten;
+            FITS.put(label, new Fit(original[i], wanted, room, label.getTextSize(), label.getPaint().getTypeface(), forms[i]));
+            if (label.getLetterSpacing() != wanted) label.setLetterSpacing(wanted);
         }
     }
 

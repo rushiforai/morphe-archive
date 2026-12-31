@@ -4,6 +4,9 @@
 
 Based on [Nich87 Patches](https://github.com/Nich87/nich87-patches).
 
+> **Modified by AW3090 starting December 2026.** This repository contains
+> modifications to the original work by [Nich87](https://github.com/Nich87).
+
 
 
 
@@ -12,7 +15,6 @@ Based on [Nich87 Patches](https://github.com/Nich87/nich87-patches).
 <p align="center">
   <a href="https://github.com/AW3090/AW3090-patches/releases/latest"><img src="https://img.shields.io/github/v/release/AW3090/AW3090-patches?style=flat-square&color=blue" alt="GitHub Release"></a>
   <a href="https://github.com/AW3090/AW3090-patches/releases"><img src="https://img.shields.io/github/v/release/AW3090/AW3090-patches?include_prereleases&style=flat-square&color=orange&label=dev" alt="Latest dev build"></a>
-  <a href="https://github.com/AW3090/AW3090-patches/compare/main...dev"><img src="https://img.shields.io/github/commits-difference/AW3090/AW3090-patches?base=main&head=dev&style=flat-square&label=dev%20ahead%20of%20main" alt="Commits on dev not yet in main"></a>
   <a href="https://github.com/AW3090/AW3090-patches/actions"><img src="https://img.shields.io/github/actions/workflow/status/AW3090/AW3090-patches/release.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/AW3090/AW3090-patches?style=flat-square" alt="License"></a>
   <a href="https://morphe.software"><img src="https://img.shields.io/badge/Morphe-compatible-00D26A?style=flat-square" alt="Morphe Compatibility"></a>
@@ -22,7 +24,7 @@ Based on [Nich87 Patches](https://github.com/Nich87/nich87-patches).
 <p align="center">
   <strong>Custom patches by Nich87 and AW3090 for use with <a href="https://morphe.software">Morphe</a>.</strong><br>
   This is an independent project based on the <a href="https://github.com/MorpheApp/morphe-patches-template">Morphe patches template</a>.<br>
-  Customize playback quality and fading, lyrics, Spotify Canvas, Now Playing gestures and your library in Apple Music for Android, download through Mornye, and check version info and logs in AW3090 Patches settings.
+  Customize playback quality, lyrics, Spotify Canvas, Support Mornye redirect for download, Now Playing and your library in Apple Music for Android, or share what you're listening to on Discord.
 </p>
 
 </div>
@@ -39,9 +41,9 @@ Add the source to Morphe Manager with this button below or find on release page 
 **Package name:** `com.apple.android.music`
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.2.0](https://github.com/AW3090/AW3090-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;46 patches total
+> **[v1.2.2](https://github.com/AW3090/AW3090-patches/releases/tag/v1.2.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;48 patches total
 <details open>
-<summary>📦 Apple Music&nbsp;&nbsp;•&nbsp;&nbsp;46 patches</summary>
+<summary>📦 Apple Music&nbsp;&nbsp;•&nbsp;&nbsp;48 patches</summary>
 <br>
 
 **Package name:** `com.apple.android.music`
@@ -65,6 +67,7 @@ Add the source to Morphe Manager with this button below or find on release page 
 | [Classic playlist collage artwork](#classic-playlist-collage-artwork) | Creates new playlists with the classic 4-up track collage artwork instead of auto-generated title-gradient covers, while keeping custom photo uploads and manual cover style selection. |  |
 | [Custom font](#custom-font) | Replaces Apple Music's font across views, Compose screens, and lyrics using imported .ttf/.otf/.ttc files or system fonts, with optional SF Pro Latin preservation and per-scope settings. |  |
 | [Custom launcher icon](#custom-launcher-icon) | Recreates the classic white music note on a pink-to-red gradient, or uses your own PNG launcher icon. | • Custom icon<br>• Themed icon |
+| [Discord Rich Presence](#discord-rich-presence) | Shares playback on Discord using local IPC or OAuth, with optional song and project buttons. | • Discord Application ID |
 | [Download via Mornye](#download-via-mornye) | Adds Download via Mornye to song menus and the album download button. It opens the Mornye app on its search screen with the song or album and artist. |  |
 | [Fade on pause and resume](#fade-on-pause-and-resume) | Fades the volume out when playback pauses and back in when it resumes. |  |
 | [Fix Wear OS media controls](#fix-wear-os-media-controls) | Lets watch companion apps with notification access control playback and select upcoming songs. |  |
@@ -72,6 +75,7 @@ Add the source to Morphe Manager with this button below or find on release page 
 | [Fix playlist header metadata](#fix-playlist-header-metadata) | Keeps audio badges and the updated date when a playlist refresh omits them from the catalog response. |  |
 | [Fix search history download icon flicker](#fix-search-history-download-icon-flicker) | Keeps the downloaded icon stable for songs in Recently Searched. |  |
 | [Hide bottom bar tabs](#hide-bottom-bar-tabs) | Choose which tabs appear in the phone bottom bar and tablet navigation in Apple Music settings. |  |
+| [Immersive player](#immersive-player) | Expand Now Playing artwork edge to edge, hide system bars and fade controls after inactivity. |  |
 | [Keep playback controls visible in lyrics](#keep-playback-controls-visible-in-lyrics) | Adds a switch in Lyrics settings to keep playback controls visible during playback and scrolling. Off by default. |  |
 | [Keep playing after closing](#keep-playing-after-closing) | Keeps music playing after Apple Music is swiped away from recent apps. |  |
 | [LRCLIB lyrics](#lrclib-lyrics) | Loads synced and unsynced lyrics from LRCLIB (lrclib.net) with automatic matching, manual search, per-song overrides, timing offsets, LRC export, and a source indicator. Can be used standalone or alongside Local LRC lyrics. |  |
@@ -103,6 +107,10 @@ Add the source to Morphe Manager with this button below or find on release page 
 </details>
 
 <!-- PATCHES_END -->
+
+## Credits
+
+- **Discord Rich Presence** was added to [Nich87 Patches](https://github.com/Nich87/nich87-patches) by **ysr9029** ([196937c](https://github.com/Nich87/nich87-patches/commit/196937c9e40c93630fa753bed4b9c2fbf4b8ccb0)).
 
 
 The Android bundle is written to `patches/build/libs/patches-*.mpp`.
@@ -144,7 +152,11 @@ For setup, validation and release rules, see [DEVELOPMENT.md](DEVELOPMENT.md). C
 
 ## Contributors
 
-[![Contributors to AW3090 Patches](https://contrib.rocks/image?repo=AW3090/AW3090-patches)](https://github.com/AW3090/AW3090-patches/graphs/contributors)(https://github.com/AW3090)
+Original project and most patches by [Nich87](https://github.com/Nich87) ([nich87-patches](https://github.com/Nich87/nich87-patches)).
+
+[![Contributors to AW3090 Patches](https://contrib.rocks/image?repo=AW3090/AW3090-patches)](https://github.com/AW3090/AW3090-patches/graphs/contributors)
+<a href="https://github.com/Nich87"><img src="https://wsrv.nl/?url=github.com/Nich87.png&w=64&h=64&mask=circle" width="64" height="64" alt="Nich87"></a>
+<a href="https://github.com/hiraginoyuki"><img src="https://wsrv.nl/?url=github.com/hiraginoyuki.png&w=64&h=64&mask=circle" width="64" height="64" alt="hiraginoyuki"></a>
 
 For bug reports and patch contributions, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -154,4 +166,4 @@ For bug reports and patch contributions, see [CONTRIBUTING.md](CONTRIBUTING.md).
 Licensed under [GPLv3](LICENSE), with the name restrictions in [NOTICE](NOTICE).
 
 See [Third-party licenses and credits](THIRD_PARTY_LICENSES.md) for bundled components and optional downloads.
-In Apple Music, open **Settings → AW3090 Patches settings → Third-party licenses** to see the notices for the patches you applied.
+In Apple Music, open **Settings → AW3090 Patches → Third-party licenses** to see the notices for the patches you applied.

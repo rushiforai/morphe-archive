@@ -1,5 +1,92 @@
 # Changelog
 
+## 1.5.4
+
+### New
+
+- **BYD Settings, the live cards and their messages follow the car's language:** English, Español, Русский, 简体中文, Português (Brasil), ไทย and Bahasa Indonesia.
+
+## 1.5.3
+
+### New
+
+- **Faster Maps:** less work for the processor, and Maps opens faster. The first starts after an install are slow. Map flashes black? Turn off **BYD Settings → Performance → Lighter map drawing**.
+- **Live card: Now playing** works with any music app and the car's radio. **Allow ADB access** on its settings page for the radio and for unpatched apps, such as YouTube Music and Spotify.
+- **Voice volume** in **BYD Settings → Voice**: **Navigation volume** (default) or **Media volume**. **Test voice** uses it too.
+
+### Changed
+
+- **Patch log** is now in **BYD Settings**, without an icon in the app list, and shares its log as a text file. The patch is selected by default and records nothing until you turn it on.
+- **Live cards** close in **BYD Destroyer Launcher's** split screen and open again when Maps has the whole screen.
+- **Saved Home and Work** handle requests more reliably while Maps starts.
+- Clearer texts in **BYD Settings**.
+
+### Removed
+
+- **BYD vehicle icon.** Maps shows its own arrow while navigating.
+
+## 1.5.3-dev.9
+
+Test version.
+
+### Fixed
+
+- Maps' voice and **Test voice** now play on the car's navigation volume the same way as BYD Destroyer Assistant.
+
+### Changed
+
+- **Speak from** is now **Voice volume**, with **Navigation volume** (default) and **Media volume**.
+
+## 1.5.3-dev.8
+
+Test version.
+
+### New
+
+- **Speak from:** choose the **driver's side** (default, the car's navigation volume) or **all speakers** (the media volume) in **BYD Settings → Voice**.
+
+### Changed
+
+- **Test voice** comes from the same speakers as the directions.
+- **Faster Maps** says that the first starts after an install are slow.
+
+## 1.5.3-dev.7
+
+Test version.
+
+### Changed
+
+- **Saved Home and Work** handle requests more reliably while Maps starts.
+- Clearer texts in **Display size**, **GPS** and the restart question.
+
+## 1.5.3-dev.3
+
+Test version.
+
+### Fixed
+
+- **Live cards** close in **BYD Destroyer Launcher's** split screen and open again when Maps has the whole screen.
+
+## 1.5.3-dev.2
+
+Test version.
+
+### Removed
+
+- **BYD vehicle icon.** Maps shows its own arrow while navigating.
+
+## 1.5.3-dev.1
+
+Test version.
+
+### New
+
+- **Faster Maps:** draws the map with less work for the processor, and has Android prepare Maps once after each install, so it opens faster. Map flashes black? Turn off **BYD Settings → Performance → Lighter map drawing**.
+
+### Changed
+
+- **Live card: Now playing** redraws its progress bar only when it moves.
+
 ## 1.5.2
 
 Small update. No need to patch again unless you want these.

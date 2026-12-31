@@ -208,6 +208,60 @@ class Ellipsis(unittest.TestCase):
         problems = check.layout_problems(self.bar("streamer: thank you all"), "stream.after_pip", 420, width, (), image)
         self.assertEqual(["cut stream.after_pip StreamerNotes$Bar$Card/TextView"], [check.signature(p) for p in problems])
 
+    def test_dots_in_full_screen_video_are_not_the_landing_page_s_ellipsis(self):
+        import numpy
+        image = numpy.zeros((60, 200, 3), numpy.uint8)
+        for x in (12, 19, 26, 33):
+            image[24:32, x:x + 5] = 220
+        page = view(1, "android.widget.FrameLayout", w=200, h=60, mid="id/viewer_landing_layout")
+        label = view(2, "android.widget.TextView", w=119, h=39, mid="id/navigation_bar_item_small_label_view",
+                     **{"text:mText": "Activity", "getEllipsize()": "END", "text:getTextSize()": 32, "text:mCurTextColor": -1184527})
+        overlay = view(1, "android.widget.FrameLayout", w=200, h=60, mid="id/fullscreen_layout")
+
+        def player(w=200, opaque="true", mid="id/theatre_root_container"):
+            return view(2, "android.widget.FrameLayout", w=w, h=60, mid=mid,
+                        **{"drawing:isOpaque()": opaque})
+
+        def cuts(*lines):
+            problems = check.layout_problems(tree(ROOT, *lines), "stream.landscape", 420, width, (), image)
+            return [check.signature(p) for p in problems]
+
+        reported = ["cut stream.landscape navigation_bar_item_small_label_view"]
+        self.assertEqual([], cuts(page, label, overlay, player()))
+        self.assertEqual([], cuts(page, label, overlay, player(mid="id/player_wrapper")))
+        self.assertEqual(reported, cuts(page, label, overlay, player(mid="id/player_wrapper", opaque="false")))
+        self.assertEqual(reported, cuts(page, label, overlay, player(mid="id/player_wrapper", w=100)))
+        self.assertEqual(reported, cuts(page, label, overlay, player(mid="id/other")))
+        self.assertEqual(reported, cuts(page, label, overlay, player(w=100)))
+        self.assertEqual(reported, cuts(page, label, overlay, player(opaque="false")))
+        self.assertEqual(reported, cuts(overlay, player(), page, label))
+        for prop, value in (("getAlpha()", 0.5), ("getTransitionAlpha()", 0.5), ("getScaleX()", 0.5),
+                            ("getScaleY()", 0.5), ("getZ()", -1)):
+            with self.subTest(prop=prop):
+                moving = view(1, "android.widget.FrameLayout", w=200, h=60, mid="id/fullscreen_layout",
+                              **{"drawing:" + prop: value})
+                self.assertEqual(reported, cuts(page, label, moving, player()))
+        # A label in front of the player is still checked.
+        self.assertEqual(reported, cuts(page, overlay, player(), label))
+
+    def test_an_opaque_fullscreen_host_covers_only_the_landing_labels_behind_it(self):
+        page = view(1, "android.widget.FrameLayout", w=200, h=60, mid="id/viewer_landing_layout")
+        label = view(2, "android.widget.TextView", w=119, h=39, mid="id/0x42", **{"text:mText": "Log in"})
+
+        def hidden(w=200, **props):
+            frame = view(1, "androidx.fragment.app.FragmentContainerView", w=w, h=60, mid="id/fullscreen_layout",
+                         **{"drawing:isOpaque()": "true", **props})
+            surface = view(2, "com.facebook.react.runtime.ReactSurfaceView", w=200, h=60)
+            views = tree(ROOT, page, label, frame, surface)
+            return check._behind_player(views, views[2])
+
+        self.assertTrue(hidden())
+        self.assertFalse(hidden(w=118))
+        self.assertFalse(hidden(**{"drawing:isOpaque()": "false"}))
+        self.assertFalse(hidden(**{"drawing:getScaleX()": 0.8}))
+        self.assertFalse(hidden(**{"drawing:getAlpha()": 0.5}))
+        self.assertFalse(hidden(**{"drawing:getZ()": -1}))
+
     def test_dots_that_are_not_evenly_spaced_are_not(self):
         self.assertFalse(check.ellipsis_drawn(self.picture([100, 108, 150]), self.label()[1]))
 
@@ -313,6 +367,18 @@ class Purple(unittest.TestCase):
         image[1600:2000, 100:900] = (0xBF, 0x94, 0xFF)
         self.assertEqual([], self.find(image))
 
+    def test_a_small_avatar_photo_is_content_but_a_matching_control_is_not(self):
+        # 40 dp at 420 dpi. Only the photo inside Twitch's Avatar contains channel artwork.
+        views = tree(ROOT,
+                     view(1, "tv.twitch.android.core.ui.kit.primitives.avatar.Avatar", 21, 1370, 105, 105, mid="id/streamer_avatar"),
+                     view(2, "androidx.appcompat.widget.AppCompatImageView", 21, 1370, 105, 105),
+                     view(1, "androidx.appcompat.widget.AppCompatImageView", 160, 1370, 105, 105, mid="id/follow_button"))
+        image = self.image()
+        image[1370:1475, 21:126] = (0x91, 0x47, 0xFF)
+        image[1370:1475, 160:265] = (0x91, 0x47, 0xFF)
+        issues = check.purple_problems(views, "category", image, 420)
+        self.assertEqual(["purple category follow_button"], [check.signature(p) for p in issues])
+
     def test_a_few_stray_pixels_are_not_a_part(self):
         image = self.image()
         image[700:710, 700:710] = (0x91, 0x47, 0xFF)
@@ -345,6 +411,27 @@ class Hidden(unittest.TestCase):
     def test_a_longer_text_that_only_mentions_it_is_not_the_button(self):
         self.assertEqual([], self.find([node(text="Hides Get Bits and the Bits picker")]))
 
+    def test_a_ranked_react_leaderboard_has_no_offer_text_or_resource_name(self):
+        table = check.load_table(GATES / "tour_hidden.json")
+        tag = "channel-leaderboard-strip-pressable"
+
+        def found(nodes, enabled=True):
+            on = {"chat.hide_highlights"} if enabled else set()
+            problems = check.hidden_problems(nodes, "stream.portrait", on, set(), table, {})
+            return [check.signature(p) for p in problems]
+
+        button = view(1, "jwv", mid="id/0x22E", **{"getTag()": tag})
+        nodes = check.view_nodes(tree(ROOT, button))
+        expected = ["hidden stream.portrait chat.hide_highlights/leaderboard"]
+        self.assertEqual(expected, found(nodes))
+        self.assertEqual(expected, found(check.ui_nodes(
+            f'<hierarchy><node resource-id="{tag}" bounds="[0,120][1080,267]"/></hierarchy>')))
+        self.assertEqual([], found(nodes, enabled=False))
+        hidden = view(1, "jwv", visibility="GONE", **{"getTag()": tag})
+        pinned = view(1, "jwv", **{"getTag()": "highlight-pinned-chat"})
+        self.assertEqual([], found(check.view_nodes(tree(ROOT, hidden, pinned))))
+        self.assertEqual([], found([node(text=tag)]))
+
     def test_a_placeholder_matches_any_number(self):
         table = {"chat.hide_highlights": {"rules": [{"name": "leaderboard", "strings": ["gift"]}]}}
         found = check.hidden_problems([node(text="Gift a Sub now to be #1!")], "stream.portrait", {"chat.hide_highlights"}, set(),
@@ -371,7 +458,7 @@ class Table(unittest.TestCase):
         for feature, entry in check.load_table(GATES / "tour_hidden.json").items():
             for rule in entry.get("rules", []):
                 with self.subTest(feature=feature, rule=rule["name"]):
-                    self.assertTrue(rule.get("ids") or rule.get("strings") or rule.get("texts"))
+                    self.assertTrue(any(rule.get(k) for k in ("ids", "testIds", "strings", "texts")))
                     if rule.get("when"):
                         self.assertIn(f'Check("{rule["when"]}"', text)
 
@@ -451,6 +538,80 @@ class Frames(unittest.TestCase):
             frame[(120 - 3 * step):(132 - 3 * step), 40:260] = 220  # a line of light text, moving up
             frames.append(frame)
         self.assertEqual([], check.transient_bands(frames, fps=20))
+
+    @staticmethod
+    def scrolling():
+        # The streamer scrolls their chat past a highlighted row. A gap between lines can be
+        # much darker than the pixels at the same screen coordinates a moment either side.
+        import numpy
+        picture = numpy.random.default_rng(12).integers(80, 190, (300, 320, 3), dtype=numpy.uint8)
+        picture[140:150, :216] = 18
+        return [numpy.roll(picture, dy, axis=0) for dy in (21, 0, -16)]
+
+    def test_a_gap_scrolling_past_a_highlight_in_the_video_is_not_a_tap_flash(self):
+        import numpy
+        frames = self.scrolling()
+        self.assertEqual([], check.transient_bands(frames))
+        self.assertEqual([], check.transient_bands(frames[::-1]))
+        # A new line replaces the content after the scroll. The frame before it still shows the gap.
+        frames[2] = numpy.full_like(frames[2], 110)
+        self.assertEqual([], check.transient_bands(frames))
+        self.assertEqual([], check.transient_bands(frames[::-1]))
+
+    def test_a_new_dark_strip_over_scrolling_content_is_still_a_tap_flash(self):
+        frames = self.scrolling()
+        frames[1][193:205, 0:224] = 18
+        self.assertEqual([(1, (0, 193, 224, 205))], check.transient_bands(frames))
+
+    def test_reencoding_noise_at_the_scroll_limit_and_a_real_darker_gap(self):
+        for loss in (5, 6):
+            with self.subTest(loss=loss):
+                frames = self.scrolling()
+                frames[1][140:150, :216] -= loss
+                expected = [] if loss == 5 else [(1, (0, 140, 216, 150))]
+                self.assertEqual(expected, check.transient_bands(frames))
+
+    def test_a_single_scroll_match_may_span_adjacent_pixel_rows(self):
+        import numpy
+        # The same details occupy several adjacent rows in a scaled video.
+        picture = self.scrolling()[1].astype("float32")
+        picture = sum(numpy.roll(picture, dy, axis=0) for dy in range(4)) / 4
+        picture[140:150, :216] = 18
+        frames = [numpy.roll(picture, dy, axis=0) for dy in (21, 0, -16)]
+        self.assertEqual([], check.transient_bands(frames))
+
+    def test_motion_alone_cannot_clear_a_dark_strip_over_the_moving_gap(self):
+        frames = self.scrolling()
+        frames[1][140:150, :216] = 0
+        self.assertEqual([(1, (0, 140, 216, 150))], check.transient_bands(frames))
+
+    def test_both_sides_must_scroll_by_the_same_distance(self):
+        import numpy
+        frames = self.scrolling()
+        # Different motion above and below the suspect row. Neither reference reconstructs it.
+        for j in (0, 2):
+            frames[j][150:] = numpy.roll(frames[1], -3, axis=0)[150:]
+            frames[j][140:150] = 120
+        self.assertTrue(check.transient_bands(frames))
+
+    def test_a_tap_flash_does_not_follow_just_one_neighbour_or_ambiguous_repeats(self):
+        import numpy
+        frames = self.scrolling()
+        # Only the rows above the candidate still scroll.
+        frames[0][171:] = frames[2][134:] = 120
+        self.assertTrue(check.transient_bands(frames))
+        # Several offsets explain the same pattern, including another dark gap. Keep the finding.
+        repeated = numpy.tile(self.scrolling()[1][130:160], (10, 1, 1))
+        matches = check.transient_bands([numpy.roll(repeated, dy, axis=0) for dy in (15, 0, -15)])
+        self.assertIn((1, (0, 130, 216, 140)), matches)
+
+    def test_scroll_needs_a_full_row_sample_on_both_sides_even_at_the_player_edge(self):
+        import numpy
+        for top in (29, 30, 260, 261):
+            with self.subTest(top=top):
+                frames = [numpy.roll(f, top - 140, axis=0) for f in self.scrolling()]
+                expected = [] if top in (30, 260) else [(1, (0, top, 216, top + 10))]
+                self.assertEqual(expected, check.transient_bands(frames))
 
     def test_a_see_through_bar_running_up_over_a_screen_as_the_controls_come(self):
         # 2026-11-30, the user's recording at 120 fps: a near-black bar at about 80% rose up the player and shrank

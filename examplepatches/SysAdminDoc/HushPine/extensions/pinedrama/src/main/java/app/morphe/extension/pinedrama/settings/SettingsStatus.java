@@ -56,6 +56,8 @@ public class SettingsStatus {
     public static void enableBlockAuthor() { blockAuthorEnabled = true; }
     public static boolean feedMuteEnabled;
     public static void enableFeedMute() { feedMuteEnabled = true; }
+    public static boolean pausedVideoButtonsEnabled;
+    public static void enablePausedVideoButtons() { pausedVideoButtonsEnabled = true; }
     public static boolean notInterestedEnabled;
     public static void enableNotInterested() { notInterestedEnabled = true; }
     public static boolean seenVideoFilterEnabled;
@@ -101,6 +103,7 @@ public class SettingsStatus {
     public static boolean alwaysShowPublishDateEnabled = false;
     public static boolean systemFontEnabled = false;
     public static boolean uiScaleEnabled = false;
+    public static boolean smallerTextSizesEnabled = false;
     public static boolean turnOffHapticsEnabled = false;
     public static boolean screenTransitionsEnabled = false;
     public static boolean diagnosticsEnabled = false;
@@ -133,7 +136,10 @@ public class SettingsStatus {
     public static boolean hideSuggestedAccountsEnabled = false;
     public static boolean chatDeclutterEnabled = false;
     public static boolean expandActivityListEnabled = false;
+    public static boolean splitActivityListEnabled = false;
+    public static boolean bundleActivityLikesEnabled = false;
     public static boolean hideCommentEggsEnabled = false;
+    public static boolean hideTikTokStickerSetsEnabled = false;
     public static boolean commentSortControlsEnabled = false;
     public static boolean commentsFullHeightEnabled = false;
     public static boolean ghostModeEnabled = false;
@@ -144,6 +150,8 @@ public class SettingsStatus {
     public static boolean hideFeedSaveButtonEnabled = false;
     public static boolean keepFavoritesTabEnabled = false;
     public static boolean hideFeedSearchButtonEnabled = false;
+    public static boolean hideHashtagButtonEnabled = false;
+    public static boolean hideCaptionExtrasEnabled = false;
     public static boolean keepSearchButtonEnabled = false;
     public static boolean showSeekbarEnabled = false;
     /** Show the progress bar's extras, which a build other than the declared one can leave out
@@ -164,6 +172,7 @@ public class SettingsStatus {
     public static boolean cameraMicIndicatorEnabled = false;
     public static boolean storeIdentityEnabled = false;
     public static boolean appLockEnabled = false;
+    public static boolean accountCleanupEnabled = false;
 
     public static void enableContactListBlocker() {
         contactListBlockerEnabled = true;
@@ -209,6 +218,10 @@ public class SettingsStatus {
         appLockEnabled = true;
     }
 
+    public static void enableAccountCleanup() {
+        accountCleanupEnabled = true;
+    }
+
     public static void enableFeedFilter() {
         feedFilterEnabled = true;
     }
@@ -233,6 +246,13 @@ public class SettingsStatus {
 
     public static void enableTranslateInto() {
         translateIntoEnabled = true;
+    }
+
+    /** Translate one comment added Translate under each comment and copied PineDrama's request for one. */
+    public static boolean commentLanguagesEnabled = false;
+
+    public static void enableCommentLanguages() {
+        commentLanguagesEnabled = true;
     }
 
     /** Translate comments hooked the gates and toggle behind PineDrama's translate button in the comment header. */
@@ -416,6 +436,10 @@ public class SettingsStatus {
         uiScaleEnabled = true;
     }
 
+    public static void enableSmallerTextSizes() {
+        smallerTextSizesEnabled = true;
+    }
+
     public static void enableTurnOffHaptics() {
         turnOffHapticsEnabled = true;
     }
@@ -454,6 +478,14 @@ public class SettingsStatus {
 
     public static void enableExpandActivityList() {
         expandActivityListEnabled = true;
+    }
+
+    public static void enableSplitActivityList() {
+        splitActivityListEnabled = true;
+    }
+
+    public static void enableBundleActivityLikes() {
+        bundleActivityLikesEnabled = true;
     }
 
     public static void enableDuetStitch() {
@@ -520,6 +552,10 @@ public class SettingsStatus {
         hideCommentEggsEnabled = true;
     }
 
+    public static void enableHideTikTokStickerSets() {
+        hideTikTokStickerSetsEnabled = true;
+    }
+
     public static void enableCommentSortControls() {
         commentSortControlsEnabled = true;
     }
@@ -565,6 +601,14 @@ public class SettingsStatus {
 
     public static void enableHideFeedSearchButton() {
         hideFeedSearchButtonEnabled = true;
+    }
+
+    public static void enableHideHashtagButton() {
+        hideHashtagButtonEnabled = true;
+    }
+
+    public static void enableHideCaptionExtras() {
+        hideCaptionExtrasEnabled = true;
     }
 
     public static void enableKeepSearchButton() {
@@ -750,6 +794,8 @@ public class SettingsStatus {
     public static void enableSettings() { settingsEnabled = true; }
     public static boolean noScreenCaptureDetectionEnabled = false;
     public static void enableNoScreenCaptureDetection() { noScreenCaptureDetectionEnabled = true; }
+    public static boolean tabletRotationEnabled = false;
+    public static void enableTabletRotation() { tabletRotationEnabled = true; }
     public static boolean noLoginRequirementEnabled = false;
     public static void enableNoLoginRequirement() { noLoginRequirementEnabled = true; }
     public static boolean googleLoginFixEnabled = false;

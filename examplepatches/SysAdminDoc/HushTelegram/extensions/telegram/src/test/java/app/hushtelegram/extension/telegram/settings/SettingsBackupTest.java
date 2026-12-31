@@ -257,15 +257,15 @@ public class SettingsBackupTest {
                 Settings.KEEP_EDIT_KINDS_LEFT_OUT, Settings.DELETED_MARK, Settings.EDITED_MARK, Settings.IP_FIRST), SettingsBackup.TEXTS);
         assertEquals(Arrays.asList(Settings.HIDE_ADS, Settings.HIDE_STORIES, Settings.STORIES_JOINED_ONLY, Settings.HIDE_RECOMMENDATIONS, Settings.HIDE_KEYBOARD_FEATURED, Settings.HIDE_COMMERCE, Settings.HIDE_EMOJI_STATUS, Settings.MOVING_EMOJI_STATUS,
                         Settings.HIDE_PROMOTIONAL_BANNERS, Settings.HIDE_SPONSORED_PROXY, Settings.HIDE_POPULAR_APPS, Settings.SEARCH_ONLY_MY_CHATS, Settings.SEARCH_STYLED_NAMES, Settings.BLOCK_NEW_CHATS, Settings.DISABLE_SECRET_CHATS, Settings.HIDE_CONTACTS_BLOCK,
-                        Settings.HIDE_GREETING_STICKERS, Settings.DISABLE_CHAT_SWIPE, Settings.CHAT_PREVIEW_BUTTONS, Settings.DISABLE_CHANNEL_PULL, Settings.DISABLE_TOPIC_PULL, Settings.PINNED_RETURN, Settings.NORMAL_PASTE, Settings.MENTION_BY_ID, Settings.TEXT_REPLACEMENTS, Settings.LENGTH_COUNTER, Settings.MESSAGE_UNDO, Settings.SHOW_LOCAL_IDS, Settings.PROFILE_DATA_CENTER, Settings.REGISTRATION_DATE, Settings.MEMBER_JOIN_DATES, Settings.FORWARD_DATES, Settings.MEDIA_SIZES, Settings.STICKER_SIZES,
-                        Settings.SPECIAL_CONTACTS, Settings.LOCAL_NAMES, Settings.HIDE_PROFILE_PICTURES, Settings.COPY_PROFILE_NAME, Settings.ADMIN_LIST, Settings.SHOW_PACK_CREATOR, Settings.DISABLE_DOUBLE_TAP_REACTIONS, Settings.HIDE_REACTION_ROWS, Settings.HIDE_REACTION_PICKER, Settings.HIDE_EMOJI_PACK_NOTE, Settings.QUIET_CONTACTS_NAG, Settings.HOLIDAY_LOOK, Settings.CHAT_LIST_TITLE, Settings.USE_SYSTEM_FONT, Settings.AMOLED_BLACK, Settings.LIST_BACKGROUND, Settings.IGNORE_CHAT_WALLPAPERS, Settings.PLAIN_REPLIES, Settings.DYNAMIC_COLORS,
-                        Settings.HIDE_TRANSLATE_BAR, Settings.HIDE_PINNED_BAR, Settings.ALWAYS_SHOW_TRANSLATE_BAR, Settings.EXACT_NUMBERS, Settings.REVEAL_SPOILERS, Settings.REVEAL_MENU, Settings.SEARCH_OPENS_QUOTES, Settings.REVEAL_TIMED_MEDIA, Settings.FILTER_ZALGO, Settings.HIDE_KEYBOARD_ON_SCROLL, Settings.KEEP_VIDEOS_MUTED, Settings.VIDEO_EITHER_LANDSCAPE, Settings.VIDEO_ONLY_FROM_BUTTON, Settings.VIDEO_STARTS_SILENT, Settings.VIDEO_TRACKS, Settings.VIDEO_MUTE_BUTTON, Settings.EXTERNAL_PLAYER, Settings.VIDEO_FILES, Settings.PAUSE_BACKGROUND_VIDEO, Settings.SWIPE_BACK_ON_PROFILES,
-                        Settings.HIDE_PHONE_NUMBER, Settings.SHARE_NUMBER_UNTICKED, Settings.MESSAGE_SECONDS, Settings.ALLOW_CHAT_BLUR, Settings.SLOWER_PHONE, Settings.LIMIT_60_HZ, Settings.PHONE_LAYOUT, Settings.VOICE_ONE_AT_A_TIME, Settings.LOCKED_VOICE_GUARD, Settings.NO_HAPTICS, Settings.REACTION_EFFECTS_OFF,
-                        Settings.HIDE_FOLDER_COUNTERS, Settings.LAUNCH_FOLDER, Settings.HIDE_ALL_CHATS, Settings.HIDDEN_CHATS, Settings.SORT_BY_DATE, Settings.SORT_OLDEST_FIRST, Settings.HIDDEN_CHATS_PASSCODE,
+                        Settings.HIDE_GREETING_STICKERS, Settings.DISABLE_CHAT_SWIPE, Settings.CHAT_PREVIEW_BUTTONS, Settings.DISABLE_CHANNEL_PULL, Settings.DISABLE_TOPIC_PULL, Settings.PINNED_RETURN, Settings.NORMAL_PASTE, Settings.MENTION_BY_ID, Settings.TEXT_REPLACEMENTS, Settings.LENGTH_COUNTER, Settings.MESSAGE_UNDO, Settings.SHOW_LOCAL_IDS, Settings.PROFILE_DATA_CENTER, Settings.REGISTRATION_DATE, Settings.MEMBER_JOIN_DATES, Settings.FORWARD_DATES, Settings.FORWARD_COUNTS, Settings.MEDIA_SIZES, Settings.STICKER_SIZES,
+                        Settings.SPECIAL_CONTACTS, Settings.LOCAL_NAMES, Settings.HIDE_PROFILE_PICTURES, Settings.COPY_PROFILE_NAME, Settings.ADMIN_LIST, Settings.SHOW_PACK_CREATOR, Settings.DISABLE_DOUBLE_TAP_REACTIONS, Settings.HIDE_REACTION_ROWS, Settings.HIDE_REACTION_PICKER, Settings.HIDE_EMOJI_PACK_NOTE, Settings.QUIET_CONTACTS_NAG, Settings.HOLIDAY_LOOK, Settings.CHAT_LIST_TITLE, Settings.CENTERED_TITLES, Settings.USE_SYSTEM_FONT, Settings.USE_SYSTEM_EMOJI, Settings.AMOLED_BLACK, Settings.LIST_BACKGROUND, Settings.IGNORE_CHAT_WALLPAPERS, Settings.PLAIN_REPLIES, Settings.DYNAMIC_COLORS,
+                        Settings.HIDE_TRANSLATE_BAR, Settings.HIDE_PINNED_BAR, Settings.ALWAYS_SHOW_TRANSLATE_BAR, Settings.EXACT_NUMBERS, Settings.REVEAL_SPOILERS, Settings.REVEAL_MENU, Settings.SEARCH_OPENS_QUOTES, Settings.REVEAL_TIMED_MEDIA, Settings.FILTER_ZALGO, Settings.HIDE_KEYBOARD_ON_SCROLL, Settings.KEEP_VIDEOS_MUTED, Settings.VIDEO_EITHER_LANDSCAPE, Settings.VIDEO_ONLY_FROM_BUTTON, Settings.VIDEO_STARTS_SILENT, Settings.VIDEO_TRACKS, Settings.VIDEO_MUTE_BUTTON, Settings.EXTERNAL_PLAYER, Settings.VIDEO_FILES, Settings.PAUSE_BACKGROUND_VIDEO, Settings.STOP_VIDEO_DOWNLOADS, Settings.SWIPE_BACK_ON_PROFILES,
+                        Settings.HIDE_PHONE_NUMBER, Settings.SHARE_NUMBER_UNTICKED, Settings.MESSAGE_SECONDS, Settings.ALLOW_CHAT_BLUR, Settings.SLOWER_PHONE, Settings.LIMIT_60_HZ, Settings.PHONE_LAYOUT, Settings.VOICE_ONE_AT_A_TIME, Settings.LOCKED_VOICE_GUARD, Settings.PROFILE_MUSIC_KEEPS_PLAYING, Settings.NO_HAPTICS, Settings.REACTION_EFFECTS_OFF,
+                        Settings.HIDE_FOLDER_COUNTERS, Settings.LAUNCH_FOLDER, Settings.HIDE_ALL_CHATS, Settings.HIDDEN_CHATS, Settings.SORT_BY_DATE, Settings.SORT_OLDEST_FIRST, Settings.HIDDEN_CHATS_PASSCODE, Settings.CHAT_LOCK,
                         Settings.ADMIN_CHATS, Settings.HIDE_ACCOUNTS, Settings.HIDDEN_ACCOUNTS_LOCK, Settings.FIT_ALL_TABS, Settings.FOLDER_TABS_BOTTOM, Settings.FOLDER_TAB_ICONS, Settings.CHAT_LIST_AVATAR, Settings.SAVED_MEDIA_FIRST, Settings.FORWARD_HIDE_SENDER, Settings.VOICE_MUSIC_PLAYER, Settings.PLAYBACK_POSITION, Settings.VOICE_SKIP, Settings.LYRICS, Settings.SONG_DATES, Settings.SLEEP_TIMER, Settings.SELECT_BETWEEN, Settings.SELECTION_SCREENSHOT, Settings.SELECTION_REDACTION, Settings.SELECT_ALL, Settings.SELECTION_HIDE,
                         Settings.SILENCE_NON_CONTACTS, Settings.READ_NOTICES, Settings.READ_NOTICES_GROUPS, Settings.READ_NOTICES_PICKED, Settings.REACTION_ALERTS, Settings.REACTION_SOUND, Settings.DISABLE_ARCHIVE_PULL, Settings.REAR_CAMERA_FIRST, Settings.MUTE_CAMERA_SHUTTER, Settings.HIDE_GALLERY_CAMERA_TILE, Settings.HIDE_STICKER_TIME, Settings.CHANGE_STICKER_SIZE, Settings.KEEP_STICKER_CACHE,
                         Settings.IGNORE_MUTED_MENTIONS, Settings.HIDE_BLOCKED_IN_GROUPS, Settings.IGNORE_LIST, Settings.HIDE_BLOCKED_REPLIES, Settings.UNBLOCK_ALL, Settings.HIDE_BY_KEYWORD, Settings.HIDE_FEATURES_AND_INVITE, Settings.MESSAGE_MENU_REPEAT, Settings.KEEP_DELETED_MESSAGES, Settings.RED_DELETED_LABEL, Settings.FADE_DELETED, Settings.KEEP_OWN_DELETED, Settings.KEEP_DELETED_SKIP_BOTS, Settings.KEEP_EDIT_HISTORY,
-                        Settings.KEEP_TIMED_MEDIA, Settings.KEEP_SECRET_TIMED, Settings.KEEP_REMOVED_CHATS, Settings.ASK_BEFORE_STICKER, Settings.OUTSIDE_TRANSLATE, Settings.TRANSLATE_MARK, Settings.TRANSLATE_TYPED, Settings.HIDE_CHANNEL_BUTTONS, Settings.HIDE_CHANNEL_MUTE, Settings.HIDE_CHANNEL_SHARE, Settings.CLASSIC_CHANNEL_BAR, Settings.HIDE_SEND_AS, Settings.HIDE_GIFT_BUTTON, Settings.HIDE_COMMANDS_BUTTON, Settings.HIDE_SILENT_BELL, Settings.HIDE_AI_BUTTONS, Settings.HIDE_CONTACTS_TAB,
+                        Settings.KEEP_TIMED_MEDIA, Settings.KEEP_TIMED_OPENED, Settings.KEEP_SECRET_TIMED, Settings.KEEP_REMOVED_CHATS, Settings.ASK_BEFORE_STICKER, Settings.OUTSIDE_TRANSLATE, Settings.TRANSLATE_MARK, Settings.TRANSLATE_TYPED, Settings.HIDE_CHANNEL_BUTTONS, Settings.HIDE_CHANNEL_MUTE, Settings.HIDE_CHANNEL_SHARE, Settings.CLASSIC_CHANNEL_BAR, Settings.HIDE_SEND_AS, Settings.HIDE_GIFT_BUTTON, Settings.HIDE_COMMANDS_BUTTON, Settings.HIDE_SILENT_BELL, Settings.HIDE_AI_BUTTONS, Settings.HIDE_CONTACTS_TAB,
                         Settings.HIDE_NEWS_TAB, Settings.COMPACT_TAB_BAR, Settings.SIDE_MENU, Settings.HIDE_NEW_MESSAGE, Settings.BAR_OUTLINE, Settings.HIDE_DOWNLOADS_BUTTON, Settings.ALWAYS_SHOW_DOWNLOADS_BUTTON, Settings.KEEP_SEARCH_FIELD, Settings.TEST_SERVER_SIGN_IN, Settings.BOT_TOKEN_SIGN_IN,
                         SettingsRoutes.SETTINGS_ROW, SettingsRoutes.TITLE_PRESS, SettingsRoutes.SIDE_MENU_ROW, SettingsRoutes.SHORTCUT, Settings.FASTER_DOWNLOADS, Settings.DATA_SAVER_DOWNLOADS, Settings.FASTER_UPLOADS, Settings.DOWNLOAD_MANAGER, Settings.BEST_QUALITY_MEDIA, Settings.BEST_QUALITY_STORIES, Settings.BEST_QUALITY_STORY_POSTS, Settings.ULTRA_LITE, Settings.ULTRA_LITE_BUTTON, Settings.SAVE_DOWNLOADS,
                         Settings.SAVE_RESTRICTED_DOWNLOADS, Settings.SAVE_TIMED_MEDIA, Settings.SAVE_SECRET_CHATS, Settings.STORAGE_FOLDER, Settings.PLUS_STORAGE_ROWS, Settings.FILE_ICONS, Settings.FILE_TYPES, Settings.KNOWN_FILES, Settings.SAME_NAME_FILES, Settings.ASK_BEFORE_GIF, Settings.ASK_BEFORE_VOICE_VIDEO, Settings.ASK_BEFORE_ROUND_VIDEO, Settings.ASK_BEFORE_MESSAGE, Settings.ASK_BEFORE_CALL, Settings.ASK_BEFORE_JOIN, Settings.HIDE_RECORD_BUTTON, Settings.RECORD_VOICE_ONLY, Settings.RECORD_ROUND_ONLY, Settings.SEND_SILENTLY, Settings.ASK_BEFORE_COMMAND, Settings.MESSAGE_MENU_COPY_PHOTO, Settings.MESSAGE_MENU_DETAILS,
@@ -452,6 +452,68 @@ public class SettingsBackupTest {
             Settings.DATA_SAVER_DOWNLOADS.resetToDefault();
             Settings.HIDE_ADS.resetToDefault();
             app.hushtelegram.extension.telegram.misc.DataSaverDownloadsForTests.reset();
+        }
+    }
+
+    /**
+     * A file that changes a switch does what the switch's row does as it's flipped: Do Not Disturb
+     * starts off again and the accounts picked to power off follow Power off accounts. A file that
+     * leaves those switches as they are does neither.
+     */
+    @Test
+    public void aFileThatChangesASwitchDoesWhatItsRowDoes() throws Exception {
+        List<Integer> reached = app.hushtelegram.extension.telegram.misc.AccountGuardForTests.record();
+        app.hushtelegram.extension.telegram.misc.DoNotDisturbForTests.on(true);
+        Settings.POWERED_OFF_ACCOUNTS.save("0,2");
+        try {
+            assertEquals(2, SettingsBackup.apply(SettingsBackup.parse(
+                    fileWith(Settings.DND_MENU, true, Settings.POWER_OFF_ACCOUNTS, true))));
+            ShadowLooper.idleMainLooper();
+            assertFalse("Do Not Disturb starts off as its switch changes",
+                    app.hushtelegram.extension.telegram.misc.DoNotDisturbForTests.isOn());
+            assertEquals("each account picked to power off follows the switch", Arrays.asList(0, 2), reached);
+
+            app.hushtelegram.extension.telegram.misc.DoNotDisturbForTests.on(true);
+            reached.clear();
+            assertEquals(1, SettingsBackup.apply(SettingsBackup.parse(
+                    fileWith(Settings.DND_MENU, true, Settings.POWER_OFF_ACCOUNTS, true, Settings.HIDE_ADS, false))));
+            ShadowLooper.idleMainLooper();
+            assertTrue(app.hushtelegram.extension.telegram.misc.DoNotDisturbForTests.isOn());
+            assertEquals(new ArrayList<Integer>(), reached);
+        } finally {
+            Settings.DND_MENU.resetToDefault();
+            Settings.POWER_OFF_ACCOUNTS.resetToDefault();
+            Settings.POWERED_OFF_ACCOUNTS.resetToDefault();
+            Settings.HIDE_ADS.resetToDefault();
+            app.hushtelegram.extension.telegram.misc.DoNotDisturbForTests.forget();
+            app.hushtelegram.extension.telegram.misc.AccountGuardForTests.reset();
+        }
+    }
+
+    /**
+     * An import that puts the hidden chats and accounts behind the passcode shows their rows locked
+     * at once, as their own switches do, rather than naming them until the page opens again.
+     */
+    @Test
+    public void anImportThatLocksTheHiddenListsShowsTheirRowsLocked() throws Exception {
+        app.hushtelegram.extension.telegram.misc.AppPasscodeForTests.use("2468");
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            String locked = "Locked with your Telegram passcode.";
+            Preference chats = page.findPreference(HushTelegramPreferenceFragment.HIDDEN_CHATS_ROW);
+            Preference accounts = page.findPreference(HushTelegramPreferenceFragment.HIDDEN_ACCOUNTS_ROW);
+            assertFalse(locked.equals(String.valueOf(chats.getSummary())));
+            assertFalse(locked.equals(String.valueOf(accounts.getSummary())));
+
+            importFile(activity, page, fileWith(Settings.HIDDEN_CHATS_PASSCODE, true, Settings.HIDDEN_ACCOUNTS_LOCK, true));
+            assertTrue(Settings.HIDDEN_CHATS_PASSCODE.savedValue());
+            assertEquals(locked, String.valueOf(chats.getSummary()));
+            assertEquals(locked, String.valueOf(accounts.getSummary()));
+        } finally {
+            app.hushtelegram.extension.telegram.misc.AppPasscodeForTests.restore();
+            Settings.HIDDEN_CHATS_PASSCODE.resetToDefault();
+            Settings.HIDDEN_ACCOUNTS_LOCK.resetToDefault();
         }
     }
 
@@ -3198,6 +3260,80 @@ public class SettingsBackupTest {
         Uri uri = SettingsFileProvider.put(AUTHORITY, System.nanoTime() + ".json", text.getBytes(StandardCharsets.UTF_8));
         shadowOf(activity).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
         settle();
+    }
+
+    /**
+     * A file can't show the hidden chats or accounts again past their passcode: an import that
+     * would turn one of them off, or its lock, asks for Telegram's passcode first and writes
+     * nothing until it's typed, as the switches themselves do.
+     */
+    @Test
+    public void anImportThatWouldShowHiddenChatsOrAccountsAsksForThePasscodeFirst() throws Exception {
+        app.hushtelegram.extension.telegram.misc.AppPasscodeForTests.use("2468");
+        BooleanSetting[][] locks = {{Settings.HIDDEN_CHATS, Settings.HIDDEN_CHATS_PASSCODE},
+                {Settings.HIDE_ACCOUNTS, Settings.HIDDEN_ACCOUNTS_LOCK}};
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushTelegramPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            for (BooleanSetting[] lock : locks) {
+                for (BooleanSetting turnedOff : lock) {
+                    lock[0].save(true);
+                    lock[1].save(true);
+                    ShadowAlertDialog.reset();
+                    importFile(activity, page, fileWith(turnedOff, false));
+                    AlertDialog prompt = ShadowAlertDialog.getLatestAlertDialog();
+                    assertNotNull(turnedOff.key + ": nothing asked", prompt);
+                    assertEquals(turnedOff.key, "Passcode needed", String.valueOf(shadowOf(prompt).getTitle()));
+                    assertTrue(turnedOff.key + ": written before the passcode", turnedOff.savedValue());
+                    ((android.widget.EditText) prompt.findViewById(android.R.id.edit)).setText("2468");
+                    prompt.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                    settle();
+                    assertFalse(turnedOff.key + ": the passcode lets the file in", turnedOff.savedValue());
+                    assertEquals("Settings imported. 1 switch changed.", ShadowToast.getTextOfLatestToast());
+                }
+            }
+
+            // Lock picked chats is the same: off, every locked chat opens freely.
+            PatchFamily.capabilitiesForTests = java.util.EnumSet.of(PatchFamily.Capability.CHAT_LOCK);
+            Settings.CHAT_LOCK.save(true);
+            ShadowAlertDialog.reset();
+            importFile(activity, page, fileWith(Settings.CHAT_LOCK, false));
+            AlertDialog locked = ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("the chat lock: nothing asked", locked);
+            assertEquals("Passcode needed", String.valueOf(shadowOf(locked).getTitle()));
+            locked.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+            settle();
+            assertTrue("a cancel keeps the chats locked", Settings.CHAT_LOCK.savedValue());
+            PatchFamily.capabilitiesForTests = null;
+
+            // Cancel leaves the whole file out.
+            Settings.HIDDEN_CHATS.save(true);
+            Settings.HIDDEN_CHATS_PASSCODE.save(true);
+            boolean hideAds = Settings.HIDE_ADS.savedValue();
+            ShadowAlertDialog.reset();
+            importFile(activity, page, fileWith(Settings.HIDDEN_CHATS, false, Settings.HIDE_ADS, !hideAds));
+            AlertDialog prompt = ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("nothing asked", prompt);
+            assertEquals("Passcode needed", String.valueOf(shadowOf(prompt).getTitle()));
+            prompt.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+            settle();
+            assertTrue(Settings.HIDDEN_CHATS.savedValue());
+            assertEquals("nothing of the file is written", hideAds, Settings.HIDE_ADS.savedValue());
+
+            // With the lock off, a file turns them off like any other switch.
+            Settings.HIDDEN_CHATS_PASSCODE.save(false);
+            ShadowAlertDialog.reset();
+            importFile(activity, page, fileWith(Settings.HIDDEN_CHATS, false));
+            assertFalse(Settings.HIDDEN_CHATS.savedValue());
+            assertEquals("Settings imported. 1 switch changed.", ShadowToast.getTextOfLatestToast());
+        } finally {
+            app.hushtelegram.extension.telegram.misc.AppPasscodeForTests.restore();
+            PatchFamily.capabilitiesForTests = null;
+            for (BooleanSetting setting : new BooleanSetting[]{Settings.HIDDEN_CHATS, Settings.HIDDEN_CHATS_PASSCODE,
+                    Settings.HIDE_ACCOUNTS, Settings.HIDDEN_ACCOUNTS_LOCK, Settings.HIDE_ADS, Settings.CHAT_LOCK}) {
+                setting.resetToDefault();
+            }
+        }
     }
 
     /**

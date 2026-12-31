@@ -237,7 +237,7 @@ def run_gate(root: pathlib.Path) -> Dict[str, Any]:
                         })
 
     # Repo-wide secret scan (including scripts/, .github/, feedback-worker/, gradle, json, toml, yaml, tests)
-    secret_scanned_files = 0
+    audit_scanned_files = 0
     for p in sorted(root.rglob("*")):
         if not p.is_file():
             continue
@@ -248,7 +248,7 @@ def run_gate(root: pathlib.Path) -> Dict[str, Any]:
         rel = p.relative_to(root).as_posix()
         if rel == "scripts/portfolio_quality_gate.py":
             continue  # Skip self regex pattern definitions
-        secret_scanned_files += 1
+        audit_scanned_files += 1
         raw = p.read_text(encoding="utf-8", errors="replace")
         for name, pat in SECRET_PATTERNS:
             if pat.search(raw):
@@ -270,7 +270,7 @@ def run_gate(root: pathlib.Path) -> Dict[str, Any]:
     return {
         "root": ".",  # Các đường dẫn trong báo cáo đều tương đối với thư mục dự án.
         "scanned_production_files": scanned_files,
-        "secret_scanned_files": secret_scanned_files,
+        "audit_scanned_files": audit_scanned_files,
         "bundled_so_checked": len(so_reports),
         "bundled_so_reports": so_reports,
         "blockers_count": len(blockers),
@@ -297,7 +297,7 @@ def main() -> int:
     print(
         f"[QUALITY GATE] status={report['status']} "
         f"prod_files={report['scanned_production_files']} "
-        f"secret_files={report['secret_scanned_files']} "
+        f"secret_files={report['audit_scanned_files']} "
         f"so_16kb={sum(1 for s in report['bundled_so_reports'] if s['ok_16kb'])}/{report['bundled_so_checked']} "
         f"blockers={report['blockers_count']} warnings={report['warnings_count']}"
     )

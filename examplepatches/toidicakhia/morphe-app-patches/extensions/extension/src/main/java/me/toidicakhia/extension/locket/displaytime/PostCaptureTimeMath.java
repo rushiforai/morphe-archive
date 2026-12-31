@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.Locale;
+import me.toidicakhia.extension.locket.LocketStrings;
 
 /** Strict, overflow-safe parsing of signed epoch seconds and real local calendar values. */
 public final class PostCaptureTimeMath {
@@ -79,22 +80,22 @@ public final class PostCaptureTimeMath {
         }
     }
 
-    /** Local fields display minute precision; only epoch seconds preserve sub-minute seconds. */
+    /** Leave the local editor empty when its minute cannot round-trip the epoch's offset. */
     public static String formatLocalEditor(long epochSeconds, ZoneId zone) {
+        Instant instant = checkedInstant(epochSeconds);
+        LocalDateTime local = LocalDateTime.ofInstant(instant, zone);
+        String text = LOCAL_FORMAT.format(local);
         try {
-            String text = LOCAL_FORMAT.format(LocalDateTime.ofInstant(checkedInstant(epochSeconds), zone));
-            if (parseLocalDateTime(text, zone) != Math.floorDiv(epochSeconds, 60L) * 60L) {
-                throw new IllegalArgumentException("Local date/time does not round-trip safely.");
-            }
-            return text;
-        } catch (DateTimeException error) {
-            throw new IllegalArgumentException("Local date/time cannot be represented safely.", error);
+            return parseLocalDateTime(text, zone) == epochSeconds - local.getSecond() ? text : "";
+        } catch (IllegalArgumentException notRepresentableInEditor) {
+            return "";
         }
     }
 
     public static String previewDate(long epochSeconds, ZoneId zone) {
         try {
-            return DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault())
+            Locale locale = LocketStrings.isVietnamese() ? Locale.forLanguageTag("vi-VN") : Locale.US;
+            return DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
                     .withZone(zone).format(checkedInstant(epochSeconds));
         } catch (DateTimeException | NullPointerException error) {
             throw new IllegalArgumentException("Local preview date is not representable.", error);
@@ -103,7 +104,7 @@ public final class PostCaptureTimeMath {
 
     public static String previewTime(long epochSeconds, ZoneId zone) {
         try {
-            return DateTimeFormatter.ofPattern("HH:mm:ss", Locale.getDefault())
+            return DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT)
                     .withZone(zone).format(checkedInstant(epochSeconds));
         } catch (DateTimeException | NullPointerException error) {
             throw new IllegalArgumentException("Local preview time is not representable.", error);

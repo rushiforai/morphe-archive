@@ -4167,7 +4167,7 @@ How many fingers you hold down on a post or reel to save it.	Mit wie vielen Fing
 How long your fingers stay down before the save starts.	Wie lange deine Finger liegen bleiben, bevor das Speichern beginnt.
 How round the rounded corners are.	Wie rund die abgerundeten Ecken sind.
 How far the glow reaches out from a post's photo or video.	Wie weit das Leuchten vom Foto oder Video eines Beitrags nach außen reicht.
-How quickly the glow follows the colors of a playing video.	Wie schnell das Leuchten den Farben eines laufenden Videos folgt.
+How quickly the glow follows the colors of a playing video. Fast uses the most battery.	Wie schnell das Leuchten den Farben eines laufenden Videos folgt. Schnell braucht am meisten Akku.
 How thick the progress bar along the top of a story is.	Wie dick der Fortschrittsbalken oben an einer Story ist.
 Which accounts stay in the stories row at the top of Home, by Instagram's verified badge.	Welche Konten in der Story-Reihe oben auf der Startseite bleiben, nach dem Verifizierungsabzeichen von Instagram.
 What a swipe right on Home opens.	Was ein Wischen nach rechts auf der Startseite öffnet.
@@ -4358,6 +4358,10 @@ Saved %s	Gespeichert am %s
 Open captions on the post	Beschreibungen im Beitrag öffnen
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	Ein Tipp auf „mehr“ oder auf die Beschreibung eines Beitrags in deinem Feed zeigt die ganze Beschreibung direkt dort, statt die Kommentare zu öffnen. Der Kommentar-Button öffnet sie weiterhin.
+# context: Reels settings: title of a switch that makes tapping "more" on a reel's cut caption open the whole caption on the reel instead of the caption and comments sheet (discussion #1168). The same words as Open captions on the post in Feed settings, for a reel
+Open captions on the reel	Beschreibungen im Reel öffnen
+# context: Reels settings: help text for Open captions on the reel (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text over a reel
+Tapping "more" or the caption on a reel shows the whole caption right there instead of opening the comments. The comment button still opens them.	Ein Tipp auf „mehr“ oder auf die Beschreibung eines Reels zeigt die ganze Beschreibung direkt dort, statt die Kommentare zu öffnen. Der Kommentar-Button öffnet sie weiterhin.
 # context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
 Zoom view once photos	Einmalige Fotos zoomen
 # context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo
@@ -4531,3 +4535,40 @@ How big the name on a shared post's card is. At the standard setting it's the si
 # context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
 Glass top bars on Explore, profiles and Messages	Glasleisten oben in Entdecken, Profilen und Nachrichten
 The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	Die oberen Leisten in Entdecken, in Profilen und im Posteingang der Nachrichten werden zu Milchglas wie die durchsichtige obere Leiste der Startseite, und was darunter hochscrollt, scheint unscharf durch. Der Weichzeichner braucht Android 12 oder neuer.
+# context: Search comments, the box over a post's comments (#1292): three small toggles under the search field. Regex reads what's typed as a regular expression, Username (its own row) looks only at the name of who wrote each comment, Exact name makes that name match whole; Invalid pattern shows beside the field when the regular expression typed can't be used
+Regex	Regex
+Exact name	Exakter Name
+Invalid pattern	Ungültiges Muster
+# context: Clear all button in notifications switch (#1291): its row under Notifications, the pill it puts on Instagram's Notifications page that hides every notification there on this phone alone (long press brings them back), the cover after a tap with Undo, and its toasts
+Clear all button in notifications	Schaltfläche „Alle ausblenden“ in Benachrichtigungen
+Puts a Clear all button on your notifications. A tap hides every notification there now, on this phone only, and new ones still show up. Hold the button to bring the cleared ones back. Instagram isn't told.	Fügt deinen Benachrichtigungen eine Schaltfläche „Alle ausblenden“ hinzu. Ein Tippen blendet alle Benachrichtigungen aus, die gerade dort sind, nur auf diesem Handy, und neue erscheinen weiter. Halte die Schaltfläche gedrückt, um die ausgeblendeten zurückzuholen. Instagram erfährt davon nichts.
+Clear all	Alle ausblenden
+Show cleared notifications	Ausgeblendete Benachrichtigungen zeigen
+All caught up	Alles erledigt
+New notifications show up here as they come in.	Neue Benachrichtigungen erscheinen hier, sobald sie eintreffen.
+Nothing new to clear.	Nichts Neues zum Ausblenden.
+They come back when the page reloads.	Sie kommen beim Neuladen zurück.
+Nothing cleared to bring back.	Nichts zum Zurückholen.
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	Stimmverzerrer in Anrufen
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	Ändert, wie deine Stimme für die andere Person in einem Sprach- oder Videoanruf klingt. Du selbst hörst dich weiter wie immer. Gilt ab deinem nächsten Anruf.
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	Stimme in Anrufen
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	Tiefere Stimme
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	Höhere Stimme
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	Roboterstimme
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	Die andere Person hört deine Stimme tiefer.
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	Die andere Person hört deine Stimme höher.
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	Die andere Person hört deine Stimme mit einem summenden Roboterklang.
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	Aktiviere „Stimmverzerrer in Anrufen“, um diese Auswahl zu nutzen.
+# context: Stories > title and summary of Save stories with their song, the switch after Links in the story menu (#1112): a photo story with a music sticker, saved from the story editor before posting, also gets a video copy in the gallery that plays the song's picked clip
+Save stories with their song	Storys mit ihrem Song speichern
+Saving a photo story with a song from the story editor also saves a video copy that plays the clip you picked.	Speicherst du eine Foto-Story mit Song im Story-Editor, wird zusätzlich eine Videokopie gespeichert, die deinen gewählten Ausschnitt abspielt.

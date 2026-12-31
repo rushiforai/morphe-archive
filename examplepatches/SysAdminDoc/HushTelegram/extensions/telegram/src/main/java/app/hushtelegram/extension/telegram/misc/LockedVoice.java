@@ -5,9 +5,17 @@
 package app.hushtelegram.extension.telegram.misc;
 
 import android.app.KeyguardManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Build;
 import android.os.SystemClock;
 
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
@@ -28,6 +36,10 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * for the message it's playing, for instance once the rest of its file has downloaded, and that
  * goes through. It ends where it ends, and the next one in a queue waits for an unlock. Pausing
  * still works from anywhere. Music, ordinary videos and calls never reach the check.
+ *
+ * <p>A refusal says why in a toast, but a toast from an app behind the lock screen is drawn under
+ * it. So the same words also go in a silent notification, which the lock screen does show, and it
+ * goes away as soon as the phone is unlocked.
  */
 public final class LockedVoice {
     private LockedVoice() {}
@@ -45,6 +57,15 @@ public final class LockedVoice {
     static volatile Runnable feedback = LockedVoice::tell;
 
     private static volatile long lastTold = Long.MIN_VALUE;
+
+    /** The lock screen note's channel, named after the switch that makes it. */
+    static final String CHANNEL = "hushtelegram_locked_voice";
+    static final int NOTIFICATION_ID = 0x4854_4c56;
+    /** How long the note stays at most, for an unlock Android never announces. */
+    static final long NOTE_MILLIS = 10 * 60_000L;
+
+    /** Listens for the unlock that takes the note away, while there's a note. */
+    private static final AtomicReference<BroadcastReceiver> unlockWatch = new AtomicReference<>();
 
     /**
      * At the start of Telegram's play method, before it looks at anything.
@@ -92,13 +113,99 @@ public final class LockedVoice {
         return keyguard != null && keyguard.isKeyguardLocked();
     }
 
-    /** One short toast for a burst of refusals. */
+    /** One short toast and one lock screen note for a burst of refusals. */
     private static void tell() {
         long now = SystemClock.elapsedRealtime();
         long last = lastTold;
         if (last != Long.MIN_VALUE && now - last < QUIET_MILLIS) return;
         lastTold = now;
         Utils.showToastShort(L10n.t("Unlock your phone to play voice and video messages."));
+        showNote();
+    }
+
+    /**
+     * The toast's words where a locked phone shows them: a notification with no sound or vibration,
+     * its text shown on the lock screen even when Android hides what other notifications say, gone
+     * on unlock. A phone where Telegram may not post notifications gets the toast alone.
+     */
+    static void showNote() {
+        Context context = Utils.getContext();
+        if (context == null) return;
+        try {
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            if (manager == null) return;
+            String title = L10n.t("Keep voice messages quiet while locked");
+            if (manager.getNotificationChannel(CHANNEL) == null) {
+                // Default importance, since a silent channel's notifications may be left off the lock screen.
+                NotificationChannel created = new NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_DEFAULT);
+                created.setSound(null, null);
+                created.enableVibration(false);
+                created.setShowBadge(false);
+                created.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                manager.createNotificationChannel(created);
+            }
+            watchUnlock(context);
+            int icon = 0;
+            try {
+                icon = context.getResources().getIdentifier("notification", "drawable", context.getPackageName());
+            } catch (RuntimeException unreadable) {
+                icon = 0;
+            }
+            String text = L10n.t("Unlock your phone to play voice and video messages.");
+            Notification note = new Notification.Builder(context, CHANNEL)
+                    .setSmallIcon(icon != 0 ? icon : android.R.drawable.ic_lock_lock)
+                    .setContentTitle(title)
+                    .setContentText(text)
+                    .setStyle(new Notification.BigTextStyle().bigText(text))
+                    .setVisibility(Notification.VISIBILITY_PUBLIC)
+                    .setCategory(Notification.CATEGORY_STATUS)
+                    .setOnlyAlertOnce(true)
+                    .setAutoCancel(true)
+                    .setLocalOnly(true)
+                    .setTimeoutAfter(NOTE_MILLIS)
+                    .build();
+            manager.notify(NOTIFICATION_ID, note);
+        } catch (RuntimeException failure) {
+            HookStatus.threw(FamilyNames.VOICE_ONE_AT_A_TIME, "locked phone note", failure);
+        }
+    }
+
+    /** Takes the note away at the next unlock, then stops listening. */
+    private static void watchUnlock(Context context) {
+        if (unlockWatch.get() != null) return;
+        BroadcastReceiver receiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context received, Intent intent) {
+                clearNote();
+            }
+        };
+        if (!unlockWatch.compareAndSet(null, receiver)) return;
+        IntentFilter filter = new IntentFilter(Intent.ACTION_USER_PRESENT);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                // Exported on purpose: SystemUI sends USER_PRESENT under its own uid, and Android drops it for a
+                // receiver marked not exported. It's a protected broadcast, so no app can fake an unlock.
+                context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
+            } else {
+                context.registerReceiver(receiver, filter);
+            }
+        } catch (RuntimeException failure) {
+            unlockWatch.compareAndSet(receiver, null);
+            throw failure;
+        }
+    }
+
+    /** Takes the lock screen note away and stops listening for the unlock. */
+    static void clearNote() {
+        BroadcastReceiver receiver = unlockWatch.getAndSet(null);
+        Context context = Utils.getContext();
+        if (context == null) return;
+        try {
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            if (manager != null) manager.cancel(NOTIFICATION_ID);
+            if (receiver != null) context.unregisterReceiver(receiver);
+        } catch (RuntimeException failure) {
+            HookStatus.threw(FamilyNames.VOICE_ONE_AT_A_TIME, "locked phone note clear", failure);
+        }
     }
 
     /** Lets a test start from no toast at all. */

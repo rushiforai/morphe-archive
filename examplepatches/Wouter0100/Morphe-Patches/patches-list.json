@@ -1,7 +1,34 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "patches": [
+    {
+      "name": "Client certificate (mTLS)",
+      "description": "Lets the app present a client certificate from the Android credential storage when the server requires mutual TLS. Install the certificate as a 'VPN and app user certificate' and pick it when the app asks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.dawarich.Dawarich",
+          "name": "Dawarich",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Client certificate (mTLS)",
       "description": "Lets the app present a client certificate from the Android credential storage when the server requires mutual TLS. Install the certificate as a 'VPN and app user certificate' and pick it when the app asks.",
@@ -19,13 +46,6 @@
           "targets": [
             {
               "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "1.2.81",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,

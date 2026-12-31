@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
@@ -19,6 +20,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -300,12 +302,126 @@ private fun hookMiniChatInCall(): List<MutableMethod> {
     return flagReaders + show + pipChanges + tracker
 }
 
+/** Zalo's light/dark switch: sets the theme of the application, its themed context and the current screen. */
+private object ThemeSwitchFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("I", "I", "Ljava/util/ArrayList;", "Z"),
+    filters = listOf(
+        string("onFirstSetupThemeChanged %d->%d"),
+        string("onThemeChanged to theme %d"),
+    ),
+)
+
+/** Zalo's setTheme calls stay in place, because Custom accent color matches them. */
+private fun hookThemeSwitch(): MutableMethod {
+    check(ThemeSwitchFingerprint.matchAll(1..1).size == 1)
+    val method = ThemeSwitchFingerprint.method
+    val calls = method.implementation!!.instructions.withIndex().filter { (_, ins) ->
+        ins.opcode == Opcode.INVOKE_VIRTUAL &&
+            (ins as ReferenceInstruction).reference.toString() == "Landroid/content/Context;->setTheme(I)V"
+    }.map { it.index to it.value as FiveRegisterInstruction }
+    check(calls.size == 2) { "Theme switch: expected 2 setTheme calls, found ${calls.size}" }
+    calls.asReversed().forEach { (index, ins) ->
+        method.addInstruction(index + 1, "invoke-static {v${ins.registerC}, v${ins.registerD}}, " +
+            "$MINI_CHAT_THEME->onThemeSet(Landroid/content/Context;I)V")
+    }
+    return method
+}
+
+private const val MINI_CHAT_FRAME = "Lcom/zing/zalo/comm/chathead/minichat/ui/UpArrowLayout;"
+private val WINDOW_SIZED_SCREENS = listOf("FixUsableHeightFrameLayout", "FixUsableHeightRelativeLayout")
+    .map { "Lcom/zing/zalo/ui/widget/layout/$it;" }
+
+/** Replaces every `View.[name]` call on the frame's children with the extension's [hook]; same registers. */
+private fun MutableMethod.replaceChildCalls(name: String, hook: String, count: Int) {
+    val calls = implementation!!.instructions.withIndex().filter { (_, ins) ->
+        ins.opcode == Opcode.INVOKE_VIRTUAL &&
+            ((ins as ReferenceInstruction).reference as MethodReference).let {
+                it.definingClass == "Landroid/view/View;" && it.name == name
+            }
+    }.map { it.index to it.value as FiveRegisterInstruction }
+    check(calls.size == count) { "UpArrowLayout: expected $count View.$name calls, found ${calls.size}" }
+    calls.forEach { (index, ins) ->
+        val registers = listOf(ins.registerC, ins.registerD, ins.registerE, ins.registerF, ins.registerG)
+            .take(ins.registerCount).joinToString { "v$it" }
+        val ints = "I".repeat(ins.registerCount - 1)
+        replaceInstruction(index, "invoke-static {$registers}, $COMPACT_MINI_CHAT->$hook(Landroid/view/View;$ints)V")
+    }
+}
+
+/**
+ * Compact mini chat (issue 131): the extension insets, rounds and handles taps around the children of the mini
+ * chat's frame, and fits the screens that otherwise size themselves from the window. Everything stays as Zalo has
+ * it while the switch is off.
+ */
+private fun hookCompactMiniChat(): List<MutableMethod> {
+    val frame = mutableClassDefBy(MINI_CHAT_FRAME)
+    fun frameMethod(name: String) = frame.methods.single { it.name == name && it.implementation != null }
+
+    val measure = frameMethod("onMeasure").apply { replaceChildCalls("measure", "measureChild", 1) }
+    val layout = frameMethod("onLayout").apply { replaceChildCalls("layout", "layoutChild", 2) }
+
+    val draw = frameMethod("drawChild")
+    draw.addInstruction(0, "invoke-static {p0, p1, p2}, " +
+        "$COMPACT_MINI_CHAT->clip(Landroid/view/View;Landroid/graphics/Canvas;Landroid/view/View;)V")
+
+    val touch = frameMethod("onTouchEvent")
+    val superTouch = touch.implementation!!.instructions.single { it.opcode == Opcode.INVOKE_SUPER }
+    touch.addInstructionsWithLabels(0, """
+        invoke-static {p0, p1}, $COMPACT_MINI_CHAT->isOutsideTap(Landroid/view/ViewGroup;Landroid/view/MotionEvent;)Z
+        move-result v0
+        if-nez v0, :zalo_frame_click
+    """.trimIndent(), ExternalLabel("zalo_frame_click", superTouch))
+
+    // Its only register holds `this` until the field is read over it, so the body is rewritten with one more.
+    val pointTo = frameMethod("getPointTo")
+    val pointBody = pointTo.implementation!!
+    val pointInstructions = pointBody.instructions.toList()
+    check(pointInstructions.map { it.opcode } == listOf(Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT)) {
+        "UpArrowLayout: unexpected getPointTo body"
+    }
+    val pointField = (pointInstructions.first() as ReferenceInstruction).reference
+    MutableMethodImplementation::class.java.getDeclaredField("registerCount")
+        .apply { isAccessible = true }.setInt(pointBody, 2)
+    repeat(2) { pointTo.removeInstruction(0) }
+    pointTo.addInstructions(0, """
+        iget-object v0, p0, $pointField
+        invoke-static {p0, v0}, $COMPACT_MINI_CHAT->pointTo(Landroid/view/View;Landroid/graphics/Point;)Landroid/graphics/Point;
+        move-result-object v0
+        return-object v0
+    """.trimIndent())
+
+    // The keyboard changes the frame's height, whichever screen it belongs to.
+    val constructor = frameMethod("<init>")
+    constructor.addInstruction(constructor.implementation!!.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID },
+        "invoke-static {p0}, $MINI_CHAT_KEYBOARD->attach(Landroid/view/View;)V")
+
+    val screens = WINDOW_SIZED_SCREENS.map { type ->
+        val screen = mutableClassDefBy(type).methods.single { it.name == "onMeasure" }
+        val superMeasure = screen.implementation!!.instructions.filter { it.opcode == Opcode.INVOKE_SUPER }
+            .map { (it as ReferenceInstruction).reference.toString() }.distinct().single()
+        screen.addInstructionsWithLabels(0, """
+            invoke-static {p0, p1, p2}, $COMPACT_MINI_CHAT->fitHeight(Landroid/view/View;II)I
+            move-result v0
+            if-eqz v0, :zalo_window_size
+            invoke-super {p0, p1, v0}, $superMeasure
+            return-void
+        """.trimIndent(), ExternalLabel("zalo_window_size", screen.implementation!!.instructions.first()))
+        screen
+    }
+
+    return listOf(measure, layout, draw, touch, pointTo, constructor) + screens
+}
+
 @Suppress("unused")
 val chatHeadsPatch = patch(
     name = "Chat heads instead of Android bubbles",
-    description = "Uses Zalo's overlay chat heads instead of native Android bubbles on Android 11 and newer.",
+    description = "Uses Zalo's overlay chat heads instead of native Android bubbles on Android 11 and newer. " +
+        "Nezumi's Settings has a switch for a smaller, rounded chat window.",
     default = true,
 ) {
+    category("Notifications")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",
@@ -373,6 +489,9 @@ val chatHeadsPatch = patch(
             """.trimIndent(), ExternalLabel("zalo_observe_posture", postureInstructions[flowIndex]))
 
             registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, hookPinBanner(), hookMiniChatForeground(), hookMiniChatPermissionResult(), *hookChatFrame().toTypedArray(), *hookMiniChatInCall().toTypedArray())
+            hookCompactMiniChat().forEach { registerTouched(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, it) }
+            registerTouched(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, hookThemeSwitch())
+            attachNezumiSettings("attachCompactMiniChat")
             return@execute
     }
 }

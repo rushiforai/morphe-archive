@@ -45,8 +45,8 @@ One adapter carries both features, switched off. `JoplinBundlePatch.kt` writes i
 patch turns on its own switch in the bundle (`scripts/joplin/source/morpheFeatures.ts`), so any
 combination works with a single file per release.
 
-- **Themes** (`scripts/joplin/pink-themes.cjs`): Blush Pink, Baby Pink, Baby Pink Night and Baby
-  Pink OLED, ids 23 to 26. Status bar icons follow the header's brightness.
+- **Themes** (`scripts/joplin/pink-themes.cjs`): Blush Pink and Baby Pink OLED, ids 23 and 26.
+  Status bar icons follow the header's brightness.
   `node scripts/joplin/contrast.test.cjs` holds every text and surface pair to WCAG AA; run it
   after changing a color.
 - **Highlights** (`scripts/joplin/highlight-transform.cjs`): a marker button in the editor toolbar

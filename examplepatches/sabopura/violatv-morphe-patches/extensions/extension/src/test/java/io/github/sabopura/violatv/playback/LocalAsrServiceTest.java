@@ -9,6 +9,8 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -102,13 +104,13 @@ public class LocalAsrServiceTest {
         LocalAsrEngine.vadResetFn = vadResetMock;
         LocalAsrEngine.vadCloseFn = vadCloseMock;
         LocalAsrEngine.libLoaded = false;
-        LocalAsrEngine.close();
+        LocalAsrEngine.closeIfIdle(() -> true);
         LocalAsrService.parcelObtain = () -> mock(Parcel.class);
     }
 
     @After
     public void tearDown() {
-        LocalAsrEngine.close();
+        LocalAsrEngine.closeIfIdle(() -> true);
         LocalAsrEngine.libLoaded = false;
         LocalAsrEngine.libLoader = savedLoader;
         LocalAsrEngine.openFn = savedOpen;
@@ -145,6 +147,207 @@ public class LocalAsrServiceTest {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @Test
+    public void transactionCodesAreDistinctAndWithinBindersApplicationRange() {
+        for (int[] group : new int[][] {
+                {LocalAsrService.TX_START_SESSION, LocalAsrService.TX_UPDATE_CONFIG, LocalAsrService.TX_REQUEST_RECAP,
+                        LocalAsrService.TX_RESET_STREAM, LocalAsrService.TX_STOP_SESSION},
+                {LocalAsrService.CB_ON_CAPTION, LocalAsrService.CB_ON_STATE, LocalAsrService.CB_ON_RECAP}}) {
+            java.util.Set<Integer> used = new java.util.HashSet<>();
+            for (int code : group) {
+                assertTrue(code >= IBinder.FIRST_CALL_TRANSACTION && code <= IBinder.LAST_CALL_TRANSACTION);
+                assertTrue(used.add(code));
+            }
+        }
+    }
+
+    @Test
+    public void idleTimeoutUnloadsTheCurrentlyResidentModel() throws Exception {
+        LocalAsrService service = new LocalAsrService();
+        when(openMock.open(anyString(), anyInt())).thenReturn(63L);
+        assertTrue(LocalAsrEngine.ensureOpen(temp.newFile(), 2));
+        service.idleUnload.run();
+        verify(closeMock, org.mockito.Mockito.timeout(2000)).close(63L);
+        assertFalse(LocalAsrEngine.isLoaded());
+    }
+
+    @Test
+    public void inferenceFinishingAfterSessionSwitchCannotReachReplacementCallback() throws Exception {
+        LocalAsrService service = new LocalAsrService();
+        IBinder binder = service.onBind(mock(Intent.class));
+        File model = temp.newFile("session.gguf");
+        when(openMock.open(anyString(), anyInt())).thenReturn(44L);
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch resume = new CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicReference<Thread> worker = new java.util.concurrent.atomic.AtomicReference<>();
+        when(trMock.transcribe(anyLong(), any(float[].class), any(), anyBoolean())).thenAnswer(i -> {
+            worker.set(Thread.currentThread());
+            started.countDown();
+            resume.await(5, TimeUnit.SECONDS);
+            return "Previous stream";
+        });
+        IBinder first = mock(IBinder.class);
+        IBinder next = mock(IBinder.class);
+        ParcelFileDescriptor read = mock(ParcelFileDescriptor.class);
+        ParcelFileDescriptor other = mock(ParcelFileDescriptor.class);
+        LocalAsrService.pipeInput = pfd -> new ByteArrayInputStream(pfd == read
+                ? tonePcm16(1.0f, 0.25f) : new byte[0]);
+        try (MockedStatic<ParcelFileDescriptor> pipes = mockStatic(ParcelFileDescriptor.class)) {
+            ParcelFileDescriptor write = mock(ParcelFileDescriptor.class);
+            pipes.when(ParcelFileDescriptor::createPipe).thenReturn(new ParcelFileDescriptor[]{read, write})
+                    .thenReturn(new ParcelFileDescriptor[]{other, write});
+            for (IBinder cb : new IBinder[]{first, next}) {
+                Parcel start = mock(Parcel.class);
+                when(start.readString()).thenReturn(model.getAbsolutePath(), "en");
+                when(start.readInt()).thenReturn(4, 1, 0);
+                when(start.readStrongBinder()).thenReturn(cb);
+                assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, start, mock(Parcel.class)));
+                if (cb == first) assertTrue(started.await(3, TimeUnit.SECONDS));
+            }
+            resume.countDown();
+            worker.get().join(3000);
+            assertFalse(worker.get().isAlive());
+            verify(next, org.mockito.Mockito.never()).transact(
+                    org.mockito.ArgumentMatchers.eq(LocalAsrService.CB_ON_CAPTION), any(), any(), anyInt());
+            ArgumentCaptor<IBinder.DeathRecipient> death = ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+            verify(first).linkToDeath(death.capture(), anyInt());
+            death.getValue().binderDied();
+            verify(other, org.mockito.Mockito.never()).close();
+            verify(next).linkToDeath(death.capture(), anyInt());
+            death.getValue().binderDied();
+            verify(other).close();
+        } finally {
+            resume.countDown();
+            service.onDestroy();
+        }
+    }
+
+    @Test
+    public void aBrokenChunkDoesNotDisableTheNextRecap() throws Exception {
+        LocalAsrService service = new LocalAsrService();
+        IBinder binder = service.onBind(mock(Intent.class));
+        when(openMock.open(anyString(), anyInt())).thenReturn(56L);
+        IBinder callback = mock(IBinder.class);
+        CountDownLatch rejected = new CountDownLatch(1);
+        when(trMock.transcribe(anyLong(), any(), any(), anyBoolean())).thenAnswer(call -> {
+            rejected.countDown();
+            throw new IllegalStateException("bad chunk");
+        }).thenReturn("recovered");
+        byte[] speech = tonePcm16(0.8f, 0.25f);
+        LocalAsrService.pipeInput = p -> new ByteArrayInputStream(
+                java.util.Arrays.copyOf(speech, speech.length + 2 * AudioChunker.SAMPLE_RATE));
+        try (MockedStatic<ParcelFileDescriptor> pipes = mockStatic(ParcelFileDescriptor.class)) {
+            ParcelFileDescriptor[] ends = {mock(ParcelFileDescriptor.class), mock(ParcelFileDescriptor.class)};
+            pipes.when(ParcelFileDescriptor::createPipe).thenReturn(ends);
+            Parcel start = mock(Parcel.class);
+            when(start.readString()).thenReturn(temp.newFile().getAbsolutePath(), "en");
+            when(start.readInt()).thenReturn(4, 1, 0);
+            when(start.readStrongBinder()).thenReturn(callback);
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, start, mock(Parcel.class)));
+            assertTrue(rejected.await(3, TimeUnit.SECONDS));
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
+            ArgumentCaptor<Parcel> answer = ArgumentCaptor.forClass(Parcel.class);
+            verify(callback, org.mockito.Mockito.timeout(3000)).transact(
+                    org.mockito.ArgumentMatchers.eq(LocalAsrService.CB_ON_RECAP), answer.capture(), any(), anyInt());
+            verify(answer.getValue()).writeString("recovered");
+        } finally {
+            service.onDestroy();
+        }
+    }
+
+    @Test
+    public void failedModelOpenRefusesRecapsInsteadOfQueuingThemForever() throws Exception {
+        LocalAsrService service = new LocalAsrService();
+        IBinder binder = service.onBind(mock(Intent.class));
+        when(openMock.open(anyString(), anyInt())).thenReturn(0L);
+        IBinder callback = mock(IBinder.class);
+        java.util.concurrent.atomic.AtomicReference<Thread> worker = new java.util.concurrent.atomic.AtomicReference<>();
+        CountDownLatch error = new CountDownLatch(2);
+        when(callback.transact(anyInt(), any(), any(), anyInt())).thenAnswer(call -> {
+            worker.set(Thread.currentThread());
+            error.countDown();
+            return true;
+        });
+        LocalAsrService.pipeInput = p -> new ByteArrayInputStream(new byte[0]);
+        try (MockedStatic<ParcelFileDescriptor> pipes = mockStatic(ParcelFileDescriptor.class)) {
+            ParcelFileDescriptor[] ends = {mock(ParcelFileDescriptor.class), mock(ParcelFileDescriptor.class)};
+            pipes.when(ParcelFileDescriptor::createPipe).thenReturn(ends);
+            Parcel start = mock(Parcel.class);
+            when(start.readString()).thenReturn(temp.newFile().getAbsolutePath(), "en");
+            when(start.readInt()).thenReturn(4, 1, 0);
+            when(start.readStrongBinder()).thenReturn(callback);
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, start, mock(Parcel.class)));
+            assertTrue(error.await(3, TimeUnit.SECONDS));
+            worker.get().join(3000);
+            assertFalse(worker.get().isAlive());
+            assertFalse(invokeOnTransact(binder, LocalAsrService.TX_RESET_STREAM, mock(Parcel.class), mock(Parcel.class)));
+            assertFalse(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
+            verify(ends[0]).close();
+        } finally {
+            service.onDestroy();
+        }
+    }
+
+    @Test
+    public void aSlowDecoderCloseCannotTakeTheNextReadersVoiceDetectorWithIt() throws Exception {
+        File model = temp.newFile();
+        File vad = temp.newFile(AsrModels.VAD.fileName);
+        when(openMock.open(anyString(), anyInt())).thenReturn(63L, 64L);
+        when(vadOpenMock.open(vad.getAbsolutePath())).thenReturn(77L);
+        when(vadFeedMock.feed(anyLong(), any(), anyInt(), anyInt())).thenReturn(.75f);
+        assertTrue(LocalAsrEngine.ensureOpen(model, 4));
+        CountDownLatch closing = new CountDownLatch(1), finish = new CountDownLatch(1);
+        doAnswer(call -> {
+            closing.countDown();
+            assertTrue(finish.await(5, TimeUnit.SECONDS));
+            return null;
+        }).when(closeMock).close(63L);
+        LocalAsrService old = new LocalAsrService();
+        LocalAsrService next = new LocalAsrService();
+        IBinder binder = next.onBind(mock(Intent.class));
+        Thread release = new Thread(old::unloadIfIdle);
+        LocalAsrService.pipeInput = p -> new ByteArrayInputStream(new byte[0]);
+        try (MockedStatic<ParcelFileDescriptor> pipes = mockStatic(ParcelFileDescriptor.class)) {
+            ParcelFileDescriptor[] ends = {mock(ParcelFileDescriptor.class), mock(ParcelFileDescriptor.class)};
+            pipes.when(ParcelFileDescriptor::createPipe).thenReturn(ends);
+            Parcel start = mock(Parcel.class);
+            when(start.readString()).thenReturn(model.getAbsolutePath(), "en");
+            when(start.readInt()).thenReturn(4, 1, 0);
+            when(start.readStrongBinder()).thenReturn(mock(IBinder.class));
+            release.start();
+            assertTrue(closing.await(3, TimeUnit.SECONDS));
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, start, mock(Parcel.class)));
+            assertEquals(.75f, next.detectSpeech(new float[512], 0, 512), 0f);
+            finish.countDown();
+            release.join(3000);
+            assertFalse(release.isAlive());
+            verify(vadCloseMock, org.mockito.Mockito.never()).close(77L);
+            assertEquals(.75f, next.detectSpeech(new float[512], 0, 512), 0f);
+        } finally {
+            finish.countDown();
+            release.join(3000);
+            invokeOnTransact(binder, LocalAsrService.TX_STOP_SESSION, mock(Parcel.class), mock(Parcel.class));
+        }
+    }
+
+    @Test
+    public void closingANativeDecoderNeverWaitsOnTheServiceMainThread() throws Exception {
+        LocalAsrService service = new LocalAsrService();
+        when(openMock.open(anyString(), anyInt())).thenReturn(88L);
+        assertTrue(LocalAsrEngine.ensureOpen(temp.newFile(), 2));
+        Thread main = Thread.currentThread();
+        CountDownLatch done = new CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicReference<Thread> closedBy = new java.util.concurrent.atomic.AtomicReference<>();
+        doAnswer(call -> {
+            closedBy.set(Thread.currentThread());
+            done.countDown();
+            return null;
+        }).when(closeMock).close(88L);
+        service.onDestroy();
+        assertTrue(done.await(3, TimeUnit.SECONDS));
+        assertFalse(main == closedBy.get());
     }
 
     @Test
@@ -248,12 +451,8 @@ public class LocalAsrServiceTest {
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_UPDATE_CONFIG, dataCfg, mock(Parcel.class)));
             Parcel dataCfg2 = mock(Parcel.class);
             when(dataCfg2.readString()).thenReturn("ja");
-            when(dataCfg2.readInt()).thenReturn(1, 1);
+            when(dataCfg2.readInt()).thenReturn(0, 1);
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_UPDATE_CONFIG, dataCfg2, mock(Parcel.class)));
-            Parcel dataCfg3 = mock(Parcel.class);
-            when(dataCfg3.readString()).thenReturn((String) null);
-            when(dataCfg3.readInt()).thenReturn(1, 0);
-            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_UPDATE_CONFIG, dataCfg3, mock(Parcel.class)));
 
             // 6. Close engine so runRecap exercises self-healing ensureOpen + recap with valid text & null ENGINE_ERROR
             CountDownLatch recapOkLatch = new CountDownLatch(1);
@@ -267,14 +466,38 @@ public class LocalAsrServiceTest {
                 }
                 return true;
             }).when(cb).transact(anyInt(), any(Parcel.class), any(), anyInt());
-            LocalAsrEngine.close();
+            LocalAsrEngine.closeIfIdle(() -> true);
             when(trMock.transcribe(anyLong(), any(float[].class), any(), anyBoolean())).thenReturn("Valid recap");
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
             assertTrue(recapOkLatch.await(5, TimeUnit.SECONDS));
+            verify(trMock).transcribe(anyLong(), any(float[].class), eq("ja"), eq(false));
 
+            Parcel dataCfg3 = mock(Parcel.class);
+            when(dataCfg3.readString()).thenReturn((String) null);
+            when(dataCfg3.readInt()).thenReturn(1, 0);
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_UPDATE_CONFIG, dataCfg3, mock(Parcel.class)));
+            org.mockito.Mockito.clearInvocations(trMock);
             when(trMock.transcribe(anyLong(), any(float[].class), any(), anyBoolean())).thenReturn(null);
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
             assertTrue(recapAudioLatch.await(5, TimeUnit.SECONDS));
+            verify(trMock).transcribe(anyLong(), any(float[].class), isNull(), eq(true));
+
+            // One failed inference closes that request, not the worker. The next recap still completes.
+            java.util.concurrent.BlockingQueue<Parcel> replies = new java.util.concurrent.LinkedBlockingQueue<>();
+            doAnswer(inv -> {
+                if ((int) inv.getArgument(0) == LocalAsrService.CB_ON_RECAP) replies.add(inv.getArgument(1));
+                return true;
+            }).when(cb).transact(anyInt(), any(Parcel.class), any(), anyInt());
+            when(trMock.transcribe(anyLong(), any(float[].class), any(), anyBoolean()))
+                    .thenThrow(new IllegalStateException("one bad request")).thenReturn("recovered");
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
+            Parcel failed = replies.poll(3, TimeUnit.SECONDS);
+            assertNotNull(failed);
+            verify(failed).writeString("ENGINE_ERROR");
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
+            Parcel recovered = replies.poll(3, TimeUnit.SECONDS);
+            assertNotNull(recovered);
+            verify(recovered).writeString("recovered");
             when(trMock.transcribe(anyLong(), any(float[].class), any(), anyBoolean())).thenReturn("[Music]");
 
             // Exercise unloadIfIdle while sessionActive is true (no-op)
@@ -285,13 +508,19 @@ public class LocalAsrServiceTest {
             // while VAD is already loaded for the same path does NOT re-call openVad/reset mid-stream in worker!
             LocalAsrEngine.openVad(vadFile);
             org.mockito.Mockito.clearInvocations(vadOpenMock, vadResetMock);
-            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_RESET_STREAM, mock(Parcel.class), mock(Parcel.class)));
+            Parcel reset = mock(Parcel.class);
+            IBinder afterSeek = mock(IBinder.class);
+            when(reset.readStrongBinder()).thenReturn(afterSeek);
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_RESET_STREAM, reset, mock(Parcel.class)));
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
+            verify(afterSeek, org.mockito.Mockito.timeout(3000)).transact(
+                    org.mockito.ArgumentMatchers.eq(LocalAsrService.CB_ON_RECAP), any(Parcel.class), any(), org.mockito.ArgumentMatchers.eq(IBinder.FLAG_ONEWAY));
             verify(vadResetMock, org.mockito.Mockito.times(1)).reset(77L);
 
             org.mockito.Mockito.clearInvocations(vadOpenMock, vadResetMock);
             CountDownLatch workerOpenGate = new CountDownLatch(1);
             CountDownLatch releaseWorkerOpen = new CountDownLatch(1);
-            LocalAsrEngine.close(); // close ASR + VAD, then pre-load VAD for vadFile to simulate kept VAD across session
+            LocalAsrEngine.closeIfIdle(() -> true); // close ASR + VAD, then pre-load VAD for vadFile to simulate kept VAD across session
             LocalAsrEngine.openVad(vadFile);
             org.mockito.Mockito.clearInvocations(vadOpenMock, vadResetMock);
             when(openMock.open(anyString(), anyInt())).thenAnswer(inv -> {
@@ -366,7 +595,7 @@ public class LocalAsrServiceTest {
         doThrow(new RemoteException("oneway fail")).when(throwCb).transact(anyInt(), any(), any(), anyInt());
 
         try (MockedStatic<ParcelFileDescriptor> pfdStatic = mockStatic(ParcelFileDescriptor.class)) {
-            // 1. TX_START_SESSION with null callback & clean=0 exercises cb==null branches in sendState/sendCaption/runRecap
+            // 1. TX_START_SESSION with null callback & clean=0 cannot accept an undeliverable recap
             org.mockito.Mockito.doReturn(21L).when(openMock).open(anyString(), anyInt());
             when(trMock.transcribe(anyLong(), any(float[].class), any(), anyBoolean())).thenReturn("no-cb-caption");
             ParcelFileDescriptor r0 = mock(ParcelFileDescriptor.class);
@@ -382,7 +611,7 @@ public class LocalAsrServiceTest {
             when(dataNoCb.readStrongBinder()).thenReturn(null);
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, dataNoCb, mock(Parcel.class)));
             Thread.sleep(100);
-            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
+            assertFalse(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
             Thread.sleep(100);
 
             // Second service active while first runs unloadIfIdle covers GLOBAL_ACTIVE > 0 branch
@@ -397,10 +626,14 @@ public class LocalAsrServiceTest {
             when(dataThrowCap.readInt()).thenReturn(4, 1, 0);
             when(dataThrowCap.readStrongBinder()).thenReturn(throwCb);
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, dataThrowCap, mock(Parcel.class)));
-            Thread.sleep(120);
+            verify(throwCb, org.mockito.Mockito.timeout(3000)).transact(
+                    org.mockito.ArgumentMatchers.eq(LocalAsrService.CB_ON_CAPTION), any(), any(), anyInt());
+            assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
+            verify(throwCb, org.mockito.Mockito.timeout(3000)).transact(
+                    org.mockito.ArgumentMatchers.eq(LocalAsrService.CB_ON_RECAP), any(), any(), anyInt());
 
             // Session stopped during ensureOpen covers sessionGen.get() != myGen early return in worker
-            LocalAsrEngine.close();
+            LocalAsrEngine.closeIfIdle(() -> true);
             when(openMock.open(anyString(), anyInt())).thenAnswer(inv -> {
                 invokeOnTransact(binder, LocalAsrService.TX_STOP_SESSION, mock(Parcel.class), mock(Parcel.class));
                 return 31L;
@@ -412,7 +645,7 @@ public class LocalAsrServiceTest {
             when(dataRace.readStrongBinder()).thenReturn(throwCb);
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, dataRace, mock(Parcel.class)));
             Thread.sleep(100);
-            LocalAsrEngine.close();
+            LocalAsrEngine.closeIfIdle(() -> true);
             when(openMock.open(anyString(), anyInt())).thenReturn(0L);
 
             // createPipe throws IOException
@@ -433,20 +666,29 @@ public class LocalAsrServiceTest {
             when(dataZero.readInt()).thenReturn(4, 1, 0);
             when(dataZero.readStrongBinder()).thenReturn(throwCb);
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, dataZero, mock(Parcel.class)));
-            Thread.sleep(120);
+            verify(r, org.mockito.Mockito.timeout(3000)).close();
 
-            // Worker catches runtime error from LocalAsrEngine.ensureOpen & reader catches IOException
+            // A failed model open retires the pipe. Exercise the read failure before the worker can retire it.
+            CountDownLatch brokenRead = new CountDownLatch(1);
             LocalAsrService.pipeInput = pfd -> new InputStream() {
-                @Override public int read() throws IOException { throw new IOException("broken"); }
+                @Override public int read() throws IOException {
+                    brokenRead.countDown();
+                    throw new IOException("broken");
+                }
             };
-            when(openMock.open(anyString(), anyInt())).thenThrow(new RuntimeException("worker boom"));
+            when(openMock.open(anyString(), anyInt())).thenAnswer(call -> {
+                brokenRead.await(3, TimeUnit.SECONDS);
+                throw new RuntimeException("worker boom");
+            });
 
             Parcel data2 = mock(Parcel.class);
             when(data2.readString()).thenReturn(model.getAbsolutePath(), "en");
             when(data2.readInt()).thenReturn(4, 1, 0);
             when(data2.readStrongBinder()).thenReturn(throwCb);
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_START_SESSION, data2, mock(Parcel.class)));
-            Thread.sleep(150);
+            assertTrue(brokenRead.await(3, TimeUnit.SECONDS));
+            verify(r, org.mockito.Mockito.timeout(3000).times(2)).close();
+            assertFalse(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
 
             // Slow partial decode + 4 rapid utterances exercises runningPartial abort & pendingFinals >= 3 drop & zero-byte read
             CountDownLatch inPartial = new CountDownLatch(1);
@@ -492,11 +734,14 @@ public class LocalAsrServiceTest {
             assertTrue(inPartial.await(5, TimeUnit.SECONDS));
             Thread.sleep(80);
             // Request recap and reset while runningPartial == true -> triggers LocalAsrEngine.requestAbort()
+            org.mockito.Mockito.clearInvocations(throwCb);
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_REQUEST_RECAP, mock(Parcel.class), mock(Parcel.class)));
             assertTrue(invokeOnTransact(binder, LocalAsrService.TX_RESET_STREAM, mock(Parcel.class), mock(Parcel.class)));
             releasePartial.countDown();
             Thread.sleep(150);
             verify(abortMock, org.mockito.Mockito.atLeastOnce()).abort(22L);
+            verify(throwCb, org.mockito.Mockito.never()).transact(
+                    org.mockito.ArgumentMatchers.eq(LocalAsrService.CB_ON_RECAP), any(), any(), anyInt());
 
             // Worker missing-model branch: delete model immediately after startSession checks isFile()
             File ephemeral = temp.newFile("eph.gguf");

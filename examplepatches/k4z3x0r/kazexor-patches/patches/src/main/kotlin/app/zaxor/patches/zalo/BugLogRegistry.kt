@@ -158,6 +158,7 @@ internal object PatchId {
     const val STRIP_PHOTO_EXIF = "strip-photo-exif"
     const val INLINE_MESSAGE_TRANSLATOR = "inline-message-translator"
     const val CUSTOM_LOCATION_PICKER = "custom-location-picker"
+    const val CUSTOM_SYSTEM_MESSAGE_PILL = "custom-system-message-pill"
     const val GROUP_NOTIFICATIONS_BY_CONVERSATION = "group-notifications-by-conversation"
     const val INBOX_TYPING_INDICATOR = "inbox-typing-indicator"
     const val CALL_AUDIO_ROUTE_GUARD = "call-audio-route-guard"
@@ -211,6 +212,11 @@ internal object PatchId {
     const val READABLE_CHAT_RESUME_BUTTON = "readable-chat-resume-button"
     const val READABLE_MENTION_JUMP_BUTTONS = "readable-mention-jump-buttons"
     const val READABLE_PHOTO_SELECTION_COUNT = "readable-photo-selection-count"
+    const val INSTALL_APK_FILES_FROM_CHATS = "install-apk-files-from-chats"
+    const val OPEN_DOCUMENTS_IN_APP = "open-documents-in-app"
+    const val SEND_LONG_TEXT_AS_FILE = "send-long-text-as-file"
+    const val HIGHLIGHT_CHATS = "highlight-chats"
+    const val FAKE_GROUP_ROLE = "fake-group-role"
 }
 
 private class BugLogRegistry {

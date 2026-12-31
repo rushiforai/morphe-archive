@@ -40,7 +40,7 @@ private fun pipGuard(ok: Boolean, why: String, at: Any) {
 val pictureInPictureSettingPatch = bytecodePatch(
     name = "Picture-in-picture setting",
     description = "Adds a Picture-in-picture On/Off setting to Maps Settings. Turn it off so navigation does not " +
-        "open a small window when you leave Maps; it starts on, as in Maps. Hooks inspected on Maps 26.41 and 26.42.",
+        "open a small window when you leave Maps; it starts on, as in Maps. Hooks inspected on Maps 26.41, 26.42 and 26.49.",
     default = false,
 ) {
     compatibleWith(compatibility)

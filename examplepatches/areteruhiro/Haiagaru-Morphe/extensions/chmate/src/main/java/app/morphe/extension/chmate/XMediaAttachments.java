@@ -8,7 +8,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Public X embed metadata only; no login credentials or third-party mirrors. */
+/** Public X media metadata with validated native CDN attachments. */
 public final class XMediaAttachments {
     private static final java.util.Map<String,String> FAILURE_POSTERS=java.util.Collections.synchronizedMap(
             new java.util.LinkedHashMap<String,String>(){
@@ -157,5 +157,62 @@ public final class XMediaAttachments {
             } else if (validMedia(thumbnail, false)) urls.add(thumbnail);
         }
         return urls.toArray(new String[0]);
+    }
+
+    /** Convert only the media of the requested public post to the existing embed format. */
+    static String fromFxJson(String json, String expectedId) throws JSONException {
+        JSONObject root = new JSONObject(json);
+        JSONObject tweet = root.optJSONObject("tweet");
+        if (root.optInt("code") != 200 || tweet == null || !expectedId.equals(tweet.optString("id"))) return null;
+        JSONObject author = tweet.optJSONObject("author");
+        if (author != null && author.optBoolean("protected")) return null;
+        JSONObject media = tweet.optJSONObject("media");
+        JSONArray items = media == null ? null : media.optJSONArray("all");
+        if (items == null) {
+            items = new JSONArray();
+            if (media != null) for (String name : new String[]{"photos", "videos"}) {
+                JSONArray group = media.optJSONArray(name);
+                if (group != null) for (int i = 0; i < group.length() && items.length() < 16; i++)
+                    items.put(group.opt(i));
+            }
+        }
+        JSONArray details = new JSONArray();
+        for (int i = 0; i < items.length() && i < 16; i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item == null) continue;
+            String type = item.optString("type");
+            if ("photo".equals(type)) {
+                String image = fxImage(item.optString("url"));
+                if (image != null) details.put(new JSONObject().put("media_url_https", image));
+            } else if ("video".equals(type) || "gif".equals(type)) {
+                JSONObject detail = new JSONObject();
+                String poster = fxImage(item.optString("thumbnail_url"));
+                if (poster != null) detail.put("media_url_https", poster);
+                JSONArray variants = new JSONArray();
+                String direct = item.optString("url");
+                if (fxVideo(direct)) variants.put(new JSONObject().put("url", direct).put("content_type", "video/mp4"));
+                JSONArray sources = item.optJSONArray("variants");
+                if (sources != null) for (int j = 0; j < sources.length() && j < 32; j++) {
+                    JSONObject source = sources.optJSONObject(j);
+                    if (source == null || !"video/mp4".equals(source.optString("content_type"))) continue;
+                    String url = source.optString("url");
+                    if (fxVideo(url)) variants.put(new JSONObject().put("url", url)
+                            .put("content_type", "video/mp4").put("bitrate", source.optLong("bitrate", 0)));
+                }
+                if (variants.length() > 0) detail.put("variants", variants);
+                if (poster != null || variants.length() > 0) details.put(detail);
+            }
+        }
+        return new JSONObject().put("id_str", expectedId).put("mediaDetails", details).toString();
+    }
+
+    private static String fxImage(String url) {
+        String normalized = TwimgImageUrls.canonical(url);
+        if (normalized != null) url = normalized;
+        return validMedia(url, false) ? url : null;
+    }
+
+    private static boolean fxVideo(String url) {
+        return validMedia(url, true) && "video.twimg.com".equalsIgnoreCase(URI.create(url).getHost());
     }
 }

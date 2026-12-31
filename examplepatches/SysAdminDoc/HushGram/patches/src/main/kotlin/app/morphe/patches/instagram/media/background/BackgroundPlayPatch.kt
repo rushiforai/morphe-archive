@@ -17,6 +17,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.carouselBridge
 import app.morphe.patches.instagram.download.imageBridges
 import app.morphe.patches.instagram.download.mediaTypeBridge
+import app.morphe.patches.instagram.download.musicBridges
 import app.morphe.patches.instagram.media.taptoplay.findPlayInternal
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -125,15 +126,18 @@ internal val backgroundPlayServicePatch = patch {
  * already has for reels and keeps behind a server flag: see [allowReelsPip]. Leaving the Reels
  * viewer then shrinks the reel into a window that keeps playing, and the hold above steps aside
  * while Instagram is in that window. Pause button in the reels window (#873) adds Pause and Play
- * to that window's buttons: see [addReelsPipButtons]. Previous and next in the reels window gives
+ * to that window's buttons: see [addReelsPipButtons]. A tap there waited behind Instagram's keep-warm
+ * rounds, so a round arriving while a window is up returns at once: see [skipWarmRoundsInWindow].
+ * Previous and next in the reels window gives
  * it Instagram's own Previous and Next, which a server flag keeps off: see [addReelsPipSkips].
  * Photos and carousels in the reels window lets those reels past the window's video question: see
- * [addReelsPipStills]. The window binds a picture's reel to no player and lays the picture over it,
- * with a carousel's dots: see [addReelsPipBind]. Its Previous and Next turn a carousel's pages before
+ * [addReelsPipStills]. The window binds a picture's reel to no player, or a picture with a song to
+ * its song (#1129), and lays the picture over it, with a carousel's dots: see [addReelsPipBind]. The
+ * song's player has to be the one the background hooks hear from. Its Previous and Next turn a carousel's pages before
  * going to another reel: see [addReelsPipTurns]. Keep reels playing out of the window (#1089) needs no
  * hook of its own: the release, pause and start hooks hand the extension's ReelsPipExpand the
  * window's release as it goes. Picture in picture for stories makes a window Instagram has none of for stories: see
- * [keepStoriesInPip]. A screen back from either window has Instagram's map of the window's width
+ * [keepStoriesInPip], and keeps the reels viewer's last reel out of it: see [keepReelsOutOfStoryWindow]. A screen back from either window has Instagram's map of the window's width
  * emptied, so captions aren't laid out at the window's width afterwards: see [forgetWindowWidths].
  * Each account's feed caption builders, which break the text at the width they were made at, are
  * made again then at the screen's width: see [keepCaptionBuilders].
@@ -158,9 +162,14 @@ val backgroundPlayPatch = patch(
         val pipSkips = findReelsPipSkips(PATCH)
         val pipStills = findReelsPipStills(PATCH, pipButtons.builder)
         val pipBind = findReelsPipBind(PATCH)
+        if (pipBind.playerType != sites.player) {
+            throw PatchException("$PATCH: the reels window hands its video to ${pipBind.playerType}, not to ${sites.player}")
+        }
         val pipTurns = findReelsPipTurns(PATCH)
-        val stillBridges = listOf(mediaTypeBridge(PATCH), carouselBridge(PATCH), imageBridges(PATCH))
+        val warmRound = findKeepWarmRound(PATCH)
+        val stillBridges = listOf(mediaTypeBridge(PATCH), carouselBridge(PATCH), imageBridges(PATCH), musicBridges(PATCH))
         val stories = findStoriesPip(PATCH)
+        val storyWindowOwner = findWindowOwnerCheck(PATCH)
         val springs = findSpringActivate(PATCH)
         val widths = findWindowWidths(PATCH)
         val captions = findCaptionBuilders(PATCH)
@@ -172,8 +181,10 @@ val backgroundPlayPatch = patch(
         addReelsPipStills(PATCH, pipStills)
         addReelsPipBind(PATCH, pipBind)
         addReelsPipTurns(PATCH, pipTurns)
+        skipWarmRoundsInWindow(PATCH, warmRound)
         stillBridges.forEach { it() }
         keepStoriesInPip(PATCH, stories)
+        keepReelsOutOfStoryWindow(PATCH, storyWindowOwner)
         forgetWindowWidths(widths)
         keepCaptionBuilders(captions)
         enableStatus("backgroundPlay")

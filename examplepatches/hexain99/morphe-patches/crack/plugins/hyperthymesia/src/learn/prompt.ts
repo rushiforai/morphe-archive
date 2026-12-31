@@ -12,3 +12,9 @@ export const STANDARD = {
 
 /** The same as the one text the player starts from. */
 export const LEARN_TEXT = `${STANDARD.task} ${STANDARD.sparse}\n\n${STANDARD.restated}\n\n${STANDARD.unreal}`;
+
+/** How a state of how one character speaks to another reads, for a batch and for the review that fills in older chats. */
+export const ADDRESS = `"value" is what they call them and the speech level, such as "선생님, 존댓말". The body says in one short sentence, naming both, what the speaker calls the other and whether in 반말 or 존댓말, with the situation when that depends on one, as in "윤은 진을 '선생님'이라 부르며 존댓말하고, 손님이 없으면 '진 형'이라 부르며 반말한다". Report it the first time a line shows one speaking to the other, also when they spoke so from the start, and again only when the way they speak changes for good or a new situation adds another way. The new body keeps every way that still holds and drops the ones that no longer do. How the other speaks back is a state of its own. A name used once in anger, as a joke, or while playing a part, a name someone only asks for or is known by, and what other people call them change nothing.`;
+
+/** What the model may not put on the standing list, for a batch and for a review. */
+export const UNLISTED = `A state:address has no place on the list: it goes to the writer apart from it, whenever its characters are in the scene.`;

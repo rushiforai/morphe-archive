@@ -53,7 +53,7 @@ public final class AddonPcm {
         return new File(f.getPath() + ".part");
     }
 
-    /** YouTube's copy of the song: the one the analysis downloads too (kept while addons are on). */
+    /** YouTube's copy of the song: the one the analysis downloads too (StreamDeck keeps the last ones). */
     public static File youtubeFile(Context c, String id) throws Exception {
         return StreamDeck.youtubeCopy(c, id);
     }
@@ -61,8 +61,13 @@ public final class AddonPcm {
     /** The decks' safety ceiling for a boosted song (the fit's boost already keeps it under -1 dBTP). */
     static final double DECK_CEILING_DBFS = -0.3;
 
-    /** Decodes the prepared file again and writes its opening and end on YouTube's timeline. */
+    /** Decodes the prepared file again and writes its opening and end on YouTube's timeline (with Automix on). */
     public static void write(Context c, final AddonPrep.Prepared p) throws Exception {
+        // only a mix reads these files
+        if (!Automix.enabled()) {
+            delete(c, p.id);
+            return;
+        }
         long t0 = System.currentTimeMillis();
         // written beside them and moved in when whole: the song is ready (and may mix) before this is done
         final File hf = part(headFile(c, p.id)), tf = part(tailFile(c, p.id));
@@ -150,13 +155,14 @@ public final class AddonPcm {
     }
 
     /** One deck file: source-rate frames in, written at the output rate as 16-bit stereo. */
-    private static final class Writer {
+    static final class Writer {
         final int from;
         final long firstFrom;   // the first frame, at the source rate
         long given;             // source frames given
         final DataOutputStream out;
         final AudioDecode.Resampler rs;
         final File file;
+        private byte[] buf = new byte[0];
 
         Writer(File f, int from, int to, long firstFrom) throws IOException {
             file = f;
@@ -165,10 +171,14 @@ public final class AddonPcm {
             out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(f), 1 << 16));
             Analyzer.Pcm.writeHeader(out, to, Math.round(firstFrom * (double) to / from));
             rs = new AudioDecode.Resampler(from, to, 2, (p, off, n) -> {
+                // a block in one write: a stream call per sample is a lock per byte
+                if (buf.length < n * 4) buf = new byte[n * 4];
+                int q = 0;
                 for (int i = 0; i < n; i++) {
-                    out.writeShort(Short.reverseBytes(clip(p[0][off + i])));
-                    out.writeShort(Short.reverseBytes(clip(p[1][off + i])));
+                    q = Analyzer.Pcm.put(buf, q, clip(p[0][off + i]));
+                    q = Analyzer.Pcm.put(buf, q, clip(p[1][off + i]));
                 }
+                out.write(buf, 0, q);
             });
         }
 

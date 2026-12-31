@@ -52,17 +52,26 @@ public class ReadReceiptTest {
     static final long SUPERGROUP = -300L;
     static final long CHANNEL = -400L;
     static final long UNKNOWN = -500L;
+    /** Secret chats, numbered the way Telegram marks them: one open, one the other person ended. */
+    static final long SECRET = 0x4000000000000007L;
+    static final long SECRET_ENDED = 0x4000000000000008L;
 
     /** A message as the open chat holds it. */
     static final class Message {
         final int id;
         final long dialog;
         final long sender;
+        final int date;
 
         Message(int id, long dialog, long sender) {
+            this(id, dialog, sender, 0);
+        }
+
+        Message(int id, long dialog, long sender, int date) {
             this.id = id;
             this.dialog = dialog;
             this.sender = sender;
+            this.date = date;
         }
     }
 
@@ -76,18 +85,26 @@ public class ReadReceiptTest {
         @Implementation protected static long sender(Object message) { return ((Message) message).sender; }
         @Implementation protected static int account(Object message) { return 0; }
         @Implementation protected static long selfId(int account) { return account == 0 ? SELF : 0L; }
-        @Implementation protected static boolean secret(long dialog) { return secret; }
+        @Implementation protected static int date(Object message) { return ((Message) message).date; }
+        @Implementation protected static boolean secret(long dialog) { return secret || dialog == SECRET || dialog == SECRET_ENDED; }
         @Implementation protected static Object selected(Object chat) { return selected; }
     }
 
     /** Telegram's side: the chat kinds above, and its reads built the way it marks a chat read. */
     static final class Fake implements ReadReceipt.Telegram {
         @Override public int kind(int account, long dialog) {
-            return dialog == CHANNEL ? ReadReceipt.BROADCAST : dialog == UNKNOWN ? ReadReceipt.NONE : ReadReceipt.CHAT;
+            return dialog == CHANNEL ? ReadReceipt.BROADCAST : dialog == UNKNOWN || dialog == SECRET_ENDED ? ReadReceipt.NONE : ReadReceipt.CHAT;
         }
 
-        @Override public Object request(int account, long dialog, int id) {
-            if (dialog == UNKNOWN) return null;
+        @Override public Object request(int account, long dialog, int id, int date) {
+            if (dialog == UNKNOWN || dialog == SECRET_ENDED) return null;
+            if (dialog == SECRET) {
+                TLRPC.TL_messages_readEncryptedHistory read = new TLRPC.TL_messages_readEncryptedHistory();
+                read.peer = new TLRPC.TL_inputEncryptedChat();
+                read.peer.chat_id = (int) dialog;
+                read.max_date = date;
+                return read;
+            }
             if (dialog == SUPERGROUP) {
                 TLRPC.TL_channels_readHistory read = new TLRPC.TL_channels_readHistory();
                 read.channel = new TLRPC.TL_inputChannel();
@@ -170,8 +187,28 @@ public class ReadReceiptTest {
         assertFalse("a channel's read already goes out", ReadReceipt.offered(from(CHANNEL, 15)));
         assertFalse("a chat this phone can't place", ReadReceipt.offered(from(UNKNOWN, 16)));
         assertFalse("a message still sending", ReadReceipt.offered(from(PERSON, -1)));
-        Menu.secret = true;
-        assertFalse("a secret chat reads through its own service message", ReadReceipt.offered(from(PERSON, 17)));
+    }
+
+    @Test public void aSecretChatGetsItTooAndItsReadGoesByDate() {
+        // #82: a secret chat's messages carry the negative IDs this phone gave them.
+        Message theirs = new Message(-17, SECRET, PERSON, 1_700_000_000);
+        assertTrue(ReadReceipt.offered(theirs));
+        assertFalse("your own", ReadReceipt.offered(new Message(-18, SECRET, SELF, 1_700_000_001)));
+        assertFalse("an ended secret chat takes no read", ReadReceipt.offered(new Message(-19, SECRET_ENDED, PERSON, 1_700_000_002)));
+
+        // Telegram's own read of it is kept back as usual.
+        wire.send(0, new Fake().request(0, SECRET, 0, 1_700_000_005), null);
+        assertEquals(1, wire.dropped.size());
+        ReadReceipt.send(context, theirs);
+        idle();
+        assertEquals(1, wire.out.size());
+        TLRPC.TL_messages_readEncryptedHistory read = (TLRPC.TL_messages_readEncryptedHistory) wire.out.get(0);
+        assertEquals("up to that message's date", 1_700_000_000, read.max_date);
+        assertEquals(7, read.peer.chat_id);
+        assertEquals("Read receipt sent.", ShadowToast.getTextOfLatestToast());
+
+        Settings.GHOST_MODE.save(false);
+        assertFalse("with Ghost mode off its reads already go out", ReadReceipt.offered(theirs));
     }
 
     @Test public void offeredOnlyWhereGhostModeCoversTheChat() {
@@ -200,7 +237,7 @@ public class ReadReceiptTest {
 
     @Test public void theReadGoesOutPastTheGateOnceUpToTheMessage() {
         // Telegram's own read of the chat is kept back as usual.
-        TLRPC.TL_messages_readHistory own = (TLRPC.TL_messages_readHistory) new Fake().request(0, PERSON, 40);
+        TLRPC.TL_messages_readHistory own = (TLRPC.TL_messages_readHistory) new Fake().request(0, PERSON, 40, 0);
         wire.send(0, own, null);
         assertEquals(Collections.singletonList(own), wire.dropped);
 
@@ -214,7 +251,7 @@ public class ReadReceiptTest {
         assertTrue(String.join("\n", HookStatus.report()).contains("read receipts sent from the message menu"));
 
         // It went out once: the next read Telegram sends there is kept back again.
-        wire.send(0, new Fake().request(0, PERSON, 41), null);
+        wire.send(0, new Fake().request(0, PERSON, 41, 0), null);
         assertEquals(1, wire.out.size());
         assertEquals(2, wire.dropped.size());
     }

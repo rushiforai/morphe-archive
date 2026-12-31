@@ -8,7 +8,6 @@ import app.morphe.patcher.patch.packageMetadata
 import io.github.sabopura.violatv.hooks.Ledger
 import io.github.sabopura.violatv.hooks.writeApplied
 import io.github.sabopura.violatv.registry.Feature
-import io.github.sabopura.violatv.registry.Registry
 
 /**
  * A Twitch version ViolaTV supports, and the features that don't work on it because Twitch's code there differs

@@ -59,6 +59,8 @@ val customFontPatch = patch(
     description = "Changes the font of Zalo's text, chat messages, info card, options and contacts.",
     default = true,
 ) {
+    category("Appearance")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

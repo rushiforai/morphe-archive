@@ -1,3 +1,45 @@
+## [2.2.4](https://github.com/AJcubes/morphe-patches/compare/v2.2.3...v2.2.4) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* descriptive logs, hardening fingerprints, cleaning up ([e1feb36](https://github.com/AJcubes/morphe-patches/commit/e1feb36ed02ab3d44f1cf5ab621b6e0d043e6e37))
+
+## [2.2.3](https://github.com/AJcubes/morphe-patches/compare/v2.2.2...v2.2.3) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* ProStatusResolverFingerprint to match properly (again) ([b6e4618](https://github.com/AJcubes/morphe-patches/commit/b6e461867c983797b5ab7feaec03227f62dc27d1))
+
+## [2.2.2](https://github.com/AJcubes/morphe-patches/compare/v2.2.1...v2.2.2) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* ProStatusResolverFingerprint to match properly ([e919a9a](https://github.com/AJcubes/morphe-patches/commit/e919a9a47018ac05fb393bb24c110911c763b79e))
+
+## [2.2.1](https://github.com/AJcubes/morphe-patches/compare/v2.2.0...v2.2.1) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* ProStatusResolverFingerprint to work on new 6.4.4 ([5b566c5](https://github.com/AJcubes/morphe-patches/commit/5b566c5506e2774489618e404fe5e4dc0af563a2))
+
+## [2.2.0](https://github.com/AJcubes/morphe-patches/compare/v2.1.1...v2.2.0) (2026-12-30)
+
+### ✨ New Features
+
+* bump up Macrodroid version to 6.4.4 ([eb9bc27](https://github.com/AJcubes/morphe-patches/commit/eb9bc2751c7db81f1706bc2d3a106d65202bb647))
+
+## [2.1.1](https://github.com/AJcubes/morphe-patches/compare/v2.1.0...v2.1.1) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* TamperFlag fingerprint hardening ([8076b3f](https://github.com/AJcubes/morphe-patches/commit/8076b3f5238dd24fa1563f1ac77498ba9d35ae68))
+
+## [2.1.0](https://github.com/AJcubes/morphe-patches/compare/v2.0.2...v2.1.0) (2026-12-30)
+
+### ✨ New Features
+
+* bump up Macrodroid version to 6.4.3 ([f2e08bd](https://github.com/AJcubes/morphe-patches/commit/f2e08bd25b8be696df13d85cd91a34ed7e0a3fba))
+
 ## [2.0.2](https://github.com/AJcubes/morphe-patches/compare/v2.0.1...v2.0.2) (2026-12-28)
 
 ### 🐛 Bug Fixes

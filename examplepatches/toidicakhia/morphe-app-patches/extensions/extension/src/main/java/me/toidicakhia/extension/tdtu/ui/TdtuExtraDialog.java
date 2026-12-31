@@ -64,6 +64,11 @@ public final class TdtuExtraDialog extends Dialog {
     public static final String CREDITS_MAINTAINER_NAME = "Akira";
     public static final String CREDITS_MAINTAINER_HANDLE = "@RyuuseiAkira";
     public static final String CREDITS_MAINTAINER_URL = "https://github.com/RyuuseiAkira";
+    public static final String CREDITS_OWNER_NAME = "toidicakhia";
+    public static final String CREDITS_OWNER_URL = "https://github.com/toidicakhia";
+    public static final String CREDITS_COLLABORATOR_NAME = "dinokhoa";
+    public static final String CREDITS_COLLABORATOR_HANDLE = "@n0td1n0kh0a";
+    public static final String CREDITS_COLLABORATOR_URL = "https://github.com/n0td1n0kh0a";
     public static final String CREDITS_GITHUB_URL = "https://github.com/toidicakhia/morphe-app-patches";
     public static final String CREDITS_GITHUB_DISPLAY = "github.com/toidicakhia/morphe-app-patches";
     public static final String CREDITS_CALENDULA_TITLE = "Calendula by Jean-Luc Makiola";
@@ -1250,57 +1255,88 @@ public final class TdtuExtraDialog extends Dialog {
         return row;
     }
 
+    private View buildCreditsPersonRow(
+            M3eShapes.ShapeType shape,
+            int badgeBg,
+            int badgeFg,
+            String title,
+            String role,
+            String badgeText
+    ) {
+        LinearLayout row = M3eComponents.hRow(activity);
+        row.setMinimumHeight(dp(64));
+        row.setPadding(dp(16), dp(12), dp(14), dp(12));
+
+        M3eShapes.ExpressiveShapeView avatarBadge = new M3eShapes.ExpressiveShapeView(
+                activity, shape, badgeBg);
+        avatarBadge.setIcon(
+                M3eIcons.get(activity, M3eIcons.Icon.PERSON, 18f, badgeFg), 0.50f);
+        row.addView(avatarBadge, M3eComponents.marginLp(dp(36), dp(36), 0, 0, dp(12), 0));
+
+        LinearLayout textCol = M3eComponents.col(activity);
+        LinearLayout titleLine = M3eComponents.hRow(activity);
+        TextView titleView = M3eTypography.text(
+                activity, title, M3eTypography.Role.TITLE_SMALL, scheme.onSurface);
+        titleView.setMaxLines(2);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        titleLine.addView(titleView, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        if (badgeText != null && !badgeText.isEmpty()) {
+            TextView pill = M3eComponents.createPill(activity, badgeText, badgeBg, badgeFg, false);
+            titleLine.addView(pill, M3eComponents.marginLp(WRAP, WRAP, dp(8), 0, 0, 0));
+        }
+        textCol.addView(titleLine, M3eComponents.matchWrap());
+        textCol.addView(
+                M3eTypography.text(activity, role, M3eTypography.Role.BODY_SMALL, scheme.onSurfaceVariant),
+                M3eComponents.marginLp(MATCH, WRAP, 0, dp(2), 0, 0)
+        );
+        row.addView(textCol, new LinearLayout.LayoutParams(0, WRAP, 1f));
+
+        ImageView arrow = new ImageView(activity);
+        arrow.setImageDrawable(
+                M3eIcons.get(activity, M3eIcons.Icon.ARROW_UP_RIGHT, 18f, scheme.onSurfaceVariant));
+        row.addView(arrow, M3eComponents.marginLp(dp(18), dp(18), dp(8), 0, 0, 0));
+        return row;
+    }
+
     private View buildCreditsSection(boolean vi) {
         M3eComponents.SegmentedListContainer list =
                 new M3eComponents.SegmentedListContainer(activity, scheme);
 
         // Row 1: Main & sole maintainer
-        LinearLayout maintainerRow = M3eComponents.hRow(activity);
-        maintainerRow.setMinimumHeight(dp(64));
-        maintainerRow.setPadding(dp(16), dp(12), dp(14), dp(12));
-
-        M3eShapes.ExpressiveShapeView avatarBadge = new M3eShapes.ExpressiveShapeView(
-                activity, M3eShapes.ShapeType.COOKIE_4, scheme.primaryContainer);
-        avatarBadge.setIcon(
-                M3eIcons.get(activity, M3eIcons.Icon.PERSON, 18f, scheme.onPrimaryContainer), 0.50f);
-        maintainerRow.addView(avatarBadge, M3eComponents.marginLp(dp(36), dp(36), 0, 0, dp(12), 0));
-
-        LinearLayout mTextCol = M3eComponents.col(activity);
-        LinearLayout mTitleLine = M3eComponents.hRow(activity);
-        TextView mTitle = M3eTypography.text(
-                activity,
-                CREDITS_MAINTAINER_NAME + " (" + CREDITS_MAINTAINER_HANDLE + ")",
-                M3eTypography.Role.TITLE_SMALL,
-                scheme.onSurface
-        );
-        mTitle.setMaxLines(2);
-        mTitle.setEllipsize(TextUtils.TruncateAt.END);
-        mTitleLine.addView(mTitle, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        TextView mainBadge = M3eComponents.createPill(
-                activity,
-                TdtuM3eStrings.get("credits_maintainer_badge", vi),
-                scheme.primaryContainer,
-                scheme.onPrimaryContainer,
-                false
-        );
-        mTitleLine.addView(mainBadge, M3eComponents.marginLp(WRAP, WRAP, dp(8), 0, 0, 0));
-        mTextCol.addView(mTitleLine, M3eComponents.matchWrap());
-        mTextCol.addView(
-                M3eTypography.text(
-                        activity,
+        list.addRow(
+                buildCreditsPersonRow(
+                        M3eShapes.ShapeType.COOKIE_4,
+                        scheme.primaryContainer,
+                        scheme.onPrimaryContainer,
+                        CREDITS_MAINTAINER_NAME + " (" + CREDITS_MAINTAINER_HANDLE + ")",
                         TdtuM3eStrings.get("credits_maintainer_role", vi),
-                        M3eTypography.Role.BODY_SMALL,
-                        scheme.onSurfaceVariant
+                        TdtuM3eStrings.get("credits_maintainer_badge", vi)
                 ),
-                M3eComponents.marginLp(MATCH, WRAP, 0, dp(2), 0, 0)
-        );
-        maintainerRow.addView(mTextCol, new LinearLayout.LayoutParams(0, WRAP, 1f));
+                v -> openCreditsUrl(CREDITS_MAINTAINER_URL, vi));
 
-        ImageView mArrow = new ImageView(activity);
-        mArrow.setImageDrawable(
-                M3eIcons.get(activity, M3eIcons.Icon.ARROW_UP_RIGHT, 18f, scheme.onSurfaceVariant));
-        maintainerRow.addView(mArrow, M3eComponents.marginLp(dp(18), dp(18), dp(8), 0, 0, 0));
-        list.addRow(maintainerRow, v -> openCreditsUrl(CREDITS_MAINTAINER_URL, vi));
+        // Row 2: Repository owner
+        list.addRow(
+                buildCreditsPersonRow(
+                        M3eShapes.ShapeType.CLOVER_4,
+                        scheme.secondaryContainer,
+                        scheme.onSecondaryContainer,
+                        CREDITS_OWNER_NAME,
+                        TdtuM3eStrings.get("credits_owner_role", vi),
+                        null
+                ),
+                v -> openCreditsUrl(CREDITS_OWNER_URL, vi));
+
+        // Row 3: Collaborator / maintainer
+        list.addRow(
+                buildCreditsPersonRow(
+                        M3eShapes.ShapeType.COOKIE_7,
+                        scheme.tertiaryContainer,
+                        scheme.onTertiaryContainer,
+                        CREDITS_COLLABORATOR_NAME + " (" + CREDITS_COLLABORATOR_HANDLE + ")",
+                        TdtuM3eStrings.get("credits_collaborator_role", vi),
+                        null
+                ),
+                v -> openCreditsUrl(CREDITS_COLLABORATOR_URL, vi));
 
         // Row 2: Patch GitHub repository
         list.addRow(

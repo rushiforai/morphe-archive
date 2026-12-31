@@ -60,12 +60,11 @@ val rebrandingPatch = resourcePatch(
 
             val safeHandle = telegramHandleOption.value
                 ?.takeIf { it.matches(Regex("^[A-Za-z0-9_]+$")) } ?: "CATSM0KER"
-            val credit = aboutCreditOption.value?.takeIf { it.isNotBlank() } ?: "Patched by Catsmoker"
-            val aboutVersion = "اصدار التطبيق : $ANIME_WITCHER_VERSION"
             val replacements = mapOf(
                 "animewitcher_support" to safeHandle,
                 "https://t.me/animewitcher_support?text=" to "https://t.me/$safeHandle?text=",
-                aboutVersion to "$aboutVersion\n\n\u2726 $credit \u2726",
+                "https://t.me/animewitcher_support" to "https://t.me/$safeHandle",
+                "@animewitcher_support" to "@$safeHandle",
             )
 
             classDefForEach { classDef ->
@@ -139,24 +138,91 @@ val rebrandingPatch = resourcePatch(
                     }
                 }
             }
+
+            // Provider authorities are literal com.anime.witcher.* in the stock manifest.
+            // Move them under our package as well so the patched app can be installed
+            // alongside the stock app without INSTALL_FAILED_CONFLICTING_PROVIDER.
+            val providers = document.getElementsByTagName("provider")
+            for (i in 0 until providers.length) {
+                val el = providers.item(i) as Element
+                val authorities = el.getAttribute("android:authorities")
+                if (authorities.isEmpty()) continue
+                val rewritten = authorities.split(";").joinToString(";") { authority ->
+                    if (authority.startsWith("com.anime.witcher.")) {
+                        "app.catsmoker.anime.witcher${authority.removePrefix("com.anime.witcher")}"
+                    } else {
+                        authority
+                    }
+                }
+                if (rewritten != authorities) {
+                    el.setAttribute("android:authorities", rewritten)
+                }
+            }
         }
+
+        // The About screen formats R.string.ui_version_name ("App version: %1$s") with the
+        // installed version, so append the credit to the string resource in every locale.
+        val credit = aboutCreditOption.value?.takeIf { it.isNotBlank() } ?: "Patched by Catsmoker"
+        val escapedCredit = escapeAndroidString(credit)
+        var creditedVersion = 0
+        listOf(
+            "res/values/strings.xml",
+            "res/values-ar/strings.xml",
+        ).forEach { path ->
+            try {
+                document(path).use { document ->
+                    val stringNodes = document.getElementsByTagName("string")
+                    for (i in 0 until stringNodes.length) {
+                        val element = stringNodes.item(i) as? Element ?: continue
+                        if (element.getAttribute("name") != "ui_version_name") continue
+                        val current = element.textContent.trim()
+                        if (!current.contains(escapedCredit)) {
+                            element.textContent = "$current\\n\\n\u2726 $escapedCredit \u2726"
+                            creditedVersion++
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                // Locale file may not exist in a given build.
+            }
+        }
+        check(creditedVersion > 0) { "ui_version_name string resource not found" }
 
         val densities = listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
         val variants = listOf("ic_launcher_foreground.png", "ic_launcher.png")
 
         densities.forEach { density ->
             variants.forEach { variant ->
-                val path = "res/mipmap-$density/$variant"
-                val icon =
+                val icon = listOf(
+                    "res/mipmap-$density/$variant",
+                    "res/mipmap-$density-v4/$variant",
+                ).firstNotNullOfOrNull { path ->
                     try {
                         get(path, false)
                     } catch (e: Exception) {
                         null
                     }
+                }
                 if (icon != null) {
                     IconBadger.badge(icon)
                 }
             }
+        }
+    }
+}
+
+/** Escapes text for an Android string resource value (not XML markup). */
+private fun escapeAndroidString(value: String): String = buildString {
+    for (ch in value) {
+        when (ch) {
+            '\\' -> append("\\\\")
+            '\'' -> append("\\'")
+            '"' -> append("\\\"")
+            '\n' -> append("\\n")
+            '\r' -> append("\\r")
+            '\t' -> append("\\t")
+            '%' -> append("%%")
+            else -> append(ch)
         }
     }
 }

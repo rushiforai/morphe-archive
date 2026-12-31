@@ -28,7 +28,7 @@ import android.os.Build;
  * circle is the button's background, the icon with it; both spring back on release. The circle is
  * centered on the button and may be larger than it (its parents are told not to clip it).
  */
-final class GlassButtonDrawable extends Drawable {
+public final class GlassButtonDrawable extends Drawable {
     /** A damped spring towards a target, stepped by hand. */
     static final class Spring {
         final float stiffness, damping, epsilon;
@@ -100,6 +100,18 @@ final class GlassButtonDrawable extends Drawable {
         rim.setStrokeWidth(Math.max(1f, 0.6f * density));
         scale.snap(1f);
         press.snap(0f);
+    }
+
+    /** Standalone glass circle drawable for buttons outside a {@link HeaderGlass} group. */
+    public static GlassButtonDrawable createStandalone(android.content.Context context, float diameterDp) {
+        float density = context.getResources().getDisplayMetrics().density;
+        int mode = context.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        GlassButtonDrawable drawable = new GlassButtonDrawable(density, null);
+        drawable.setDiameter(diameterDp * density);
+        drawable.setDark(mode == android.content.res.Configuration.UI_MODE_NIGHT_YES);
+        drawable.setReveal(1f);
+        return drawable;
     }
 
     void setDiameter(float diameter) {

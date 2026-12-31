@@ -37,11 +37,29 @@ public final class Evidence {
 
     /** The song low-passed under 400 Hz and kept at about 2756 Hz (every 16th sample at 44.1 kHz). */
     static Low lowCopy(float[] mono, double sr) {
-        float[] pre = biquad(biquad(mono, true, 400, sr), true, 400, sr);
+        // KickLock.biquad's low-pass twice in one pass, only the kept samples stored: a filtered copy of
+        // the song per stage is tens of megabytes. Each stage's output is rounded to float, as there
+        double w = 2 * Math.PI * 400 / sr, cw = Math.cos(w), al = Math.sin(w) / (2 * Math.sqrt(0.5));
+        double b1 = 1 - cw, b0 = Math.abs(b1) / 2, a0 = 1 + al;
+        double B0 = b0 / a0, B1 = b1 / a0, B2 = b0 / a0, A1 = -2 * cw / a0, A2 = (1 - al) / a0;
         int step = (int) Math.max(1, Math.round(sr / 2756.25));
         Low l = new Low();
-        l.low = new float[pre.length / step];
-        for (int i = 0; i < l.low.length; i++) l.low[i] = pre[i * step];
+        l.low = new float[mono.length / step];
+        double x1 = 0, x2 = 0, y1 = 0, y2 = 0, u1 = 0, u2 = 0, z1 = 0, z2 = 0;
+        for (int i = 0, k = 0; i < mono.length; i++) {
+            double v = B0 * mono[i] + B1 * x1 + B2 * x2 - A1 * y1 - A2 * y2;
+            x2 = x1;
+            x1 = mono[i];
+            y2 = y1;
+            y1 = v;
+            float u = (float) v;
+            double v2 = B0 * u + B1 * u1 + B2 * u2 - A1 * z1 - A2 * z2;
+            u2 = u1;
+            u1 = u;
+            z2 = z1;
+            z1 = v2;
+            if (k < l.low.length && i == k * step) l.low[k++] = (float) v2;
+        }
         l.r = sr / step;
         return l;
     }
@@ -214,7 +232,8 @@ public final class Evidence {
 
     static final double LOUDNESS_STEP = 0.1;
 
-    private static float[] kStage(float[] x, double b0, double b1, double b2, double a1, double a2) {
+    /** One K-weighting stage on its own; loudnessCurve runs its two in one pass, and must give the same. */
+    static float[] kStage(float[] x, double b0, double b1, double b2, double a1, double a2) {
         float[] y = new float[x.length];
         double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
         for (int i = 0; i < x.length; i++) {
@@ -233,19 +252,35 @@ public final class Evidence {
         double K = Math.tan(Math.PI * 1681.974450955533 / sr);
         double Q1 = 0.7071752369554196, Vh = Math.pow(10, 3.999843853973347 / 20), Vb = Math.pow(Vh, 0.4996667741545416);
         double a0 = 1 + K / Q1 + K * K;
-        float[] shelf = kStage(mono, (Vh + Vb * K / Q1 + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q1 + K * K) / a0,
-                2 * (K * K - 1) / a0, (1 - K / Q1 + K * K) / a0);
+        double b0 = (Vh + Vb * K / Q1 + K * K) / a0, b1 = 2 * (K * K - Vh) / a0, b2 = (Vh - Vb * K / Q1 + K * K) / a0;
+        double a1 = 2 * (K * K - 1) / a0, a2 = (1 - K / Q1 + K * K) / a0;
         K = Math.tan(Math.PI * 38.13547087602444 / sr);
         double Q2 = 0.5003270373238773;
         a0 = 1 + K / Q2 + K * K;
-        float[] z = kStage(shelf, 1, -2, 1, 2 * (K * K - 1) / a0, (1 - K / Q2 + K * K) / a0);
+        double c1 = 2 * (K * K - 1) / a0, c2 = (1 - K / Q2 + K * K) / a0;
         int n = (int) Math.round(LOUDNESS_STEP * sr);
-        int count = n > 0 ? z.length / n : 0;
+        int count = n > 0 ? mono.length / n : 0;
         if (count == 0) return null;
         double[] values = new double[count];
+        // both stages sample by sample, each one's output rounded to float: no copy of the song per stage
+        double x1 = 0, x2 = 0, y1 = 0, y2 = 0, u1 = 0, u2 = 0, z1 = 0, z2 = 0;
         for (int j = 0; j < count; j++) {
             double ss = 0;
-            for (int k = j * n; k < (j + 1) * n; k++) ss += (double) z[k] * z[k];
+            for (int k = j * n; k < (j + 1) * n; k++) {
+                double v = b0 * mono[k] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+                x2 = x1;
+                x1 = mono[k];
+                y2 = y1;
+                y1 = v;
+                float u = (float) v;
+                double v2 = 1.0 * u + -2.0 * u1 + 1.0 * u2 - c1 * z1 - c2 * z2;
+                u2 = u1;
+                u1 = u;
+                z2 = z1;
+                z1 = v2;
+                float z = (float) v2;
+                ss += (double) z * z;
+            }
             values[j] = Math.max(-120, Math.round(10 * Math.log10(ss / n + 1e-30) * 10) / 10.0);
         }
         Analysis.Curve c = new Analysis.Curve();

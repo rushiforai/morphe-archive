@@ -109,6 +109,11 @@ public final class PowerSaving {
         return app != null && allPhones(app);
     }
 
+    /** Maps' answer to "is power saving mode available" (server flag AND nativeMinMode), forced to yes when switched on. */
+    public static boolean available(boolean google) {
+        return forceAvailable() || google;
+    }
+
     /** This class does SystemUI's part: switched on, and SystemUI cannot do it itself. */
     static boolean standIn(Context c) {
         return allPhones(c) && !nativeMinMode(c);
@@ -229,6 +234,25 @@ public final class PowerSaving {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * Pins the power saving screen's status and navigation bars to black with light icons (issue #319).
+     */
+    public static void minModeBars(Activity a) {
+        try {
+            android.view.Window w = a.getWindow();
+            w.setStatusBarColor(0xFF000000);
+            w.setNavigationBarColor(0xFF000000);
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsetsController c = w.getInsetsController();
+                if (c != null) {
+                    int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    c.setSystemBarsAppearance(0, light);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
     /** The power saving screen's window, which the navigation zoom tiles must not attach to. */
     static boolean isMinModeWindow(View root) {
         return root != null && root == minModeWindow.get();
@@ -339,6 +363,7 @@ public final class PowerSaving {
     public static final String KEY_LOW_FPS = "power_saving_low_fps";
     public static final String KEY_THEME = "power_saving_theme_mode";
     public static final String KEY_WAKE = "power_saving_wake_seconds";
+    public static final String KEY_KEEP_TRAFFIC = "power_saving_keep_traffic";
 
     /** Lower frame rate and Power saving theme: off, while navigating, everywhere. */
     public static final int LOW_FPS_OFF = 0, LOW_FPS_NAV = 1, LOW_FPS_ALL = 2;
@@ -353,7 +378,7 @@ public final class PowerSaving {
     /** How close a turn is when the normal screen comes back for it. */
     public static final int WAKE_METERS = 500;
 
-    static volatile boolean UNLOCKED, SPEEDOMETER;
+    static volatile boolean UNLOCKED, SPEEDOMETER, KEEP_TRAFFIC;
     static volatile int IDLE_SECONDS, LOW_FPS, THEME, WAKE_SECONDS;
     private static volatile boolean loaded;
 
@@ -371,6 +396,7 @@ public final class PowerSaving {
         LOW_FPS = p.getInt(KEY_LOW_FPS, LOW_FPS_OFF);
         THEME = p.getInt(KEY_THEME, THEME_OFF);
         WAKE_SECONDS = Math.max(0, p.getInt(KEY_WAKE, 0));
+        KEEP_TRAFFIC = p.getBoolean(KEY_KEEP_TRAFFIC, false);
         loaded = true;
         if (SPEEDOMETER || WAKE_SECONDS > 0 || (Shapes.mobileSpeedCamerasPatched() && MobileSpeedCameras.ON)) {
             trackLifecycle(c);
@@ -389,6 +415,7 @@ public final class PowerSaving {
     public static int lowFps(Context c) { refresh(c); return LOW_FPS; }
     public static int theme(Context c) { refresh(c); return THEME; }
     public static int wakeSeconds(Context c) { refresh(c); return WAKE_SECONDS; }
+    public static boolean keepTraffic(Context c) { refresh(c); return KEEP_TRAFFIC; }
 
     public static void setUnlocked(Context c, boolean on) { prefs(c).edit().putBoolean(KEY_UNLOCKED, on).commit(); refresh(c); }
     public static void setSpeedometer(Context c, boolean on) { prefs(c).edit().putBoolean(KEY_SPEEDOMETER, on).commit(); refresh(c); }
@@ -396,6 +423,7 @@ public final class PowerSaving {
     public static void setLowFps(Context c, int mode) { prefs(c).edit().putInt(KEY_LOW_FPS, mode).commit(); refresh(c); }
     public static void setTheme(Context c, int mode) { prefs(c).edit().putInt(KEY_THEME, mode).commit(); refresh(c); }
     public static void setWakeSeconds(Context c, int s) { prefs(c).edit().putInt(KEY_WAKE, s).commit(); refresh(c); }
+    public static void setKeepTraffic(Context c, boolean on) { prefs(c).edit().putBoolean(KEY_KEEP_TRAFFIC, on).commit(); refresh(c); }
 
     /** Lower frame rate set to everywhere: the main window's 60 Hz becomes 30 (RefreshRate.window). */
     static boolean lowFpsEverywhere() {
@@ -430,8 +458,9 @@ public final class PowerSaving {
         if (Shapes.flockAvoidPatched() || Shapes.mobileSpeedCamerasPatched() || Shapes.speedCamerasPatched()) {
             Steer.onLiveDrivingStyle(driving);
         }
-        if (inMinMode) return true;
         ensureLoaded();
+        if (KEEP_TRAFFIC) return false;
+        if (inMinMode) return true;
         int mode = THEME;
         return mode == THEME_ALL || (mode == THEME_NAV && driving);
     }
@@ -479,6 +508,7 @@ public final class PowerSaving {
      */
     static void navTick(android.view.ViewGroup decor, boolean navUp) {
         boolean live = guidance();
+        boolean navCapped = LOW_FPS == LOW_FPS_NAV || (Shapes.HIGH_REFRESH && Shapes.HIGH_REFRESH_NAV);
         if (live != guidanceWas) {
             guidanceWas = live;
             if (live) {
@@ -486,9 +516,9 @@ public final class PowerSaving {
                 Context app = application();
                 if (app != null) trackLifecycle(app);
             }
-            if (LOW_FPS == LOW_FPS_NAV) RefreshRate.navChanged();
+            if (navCapped) RefreshRate.navChanged();
         }
-        if (LOW_FPS == LOW_FPS_NAV) {
+        if (navCapped) {
             // the navigation screen's own window: the Maps screen in front whose window it is
             Activity a = front.get();
             if (!live) RefreshRate.navWindow(null, false);
@@ -546,8 +576,8 @@ public final class PowerSaving {
     private static volatile long wokeAt;
     private static volatile boolean minModeResumed;
     private static WeakReference<Activity> minModeShown = new WeakReference<>(null);
-    /** id/gesture_detector_view: the power saving screen's tap catcher (pinned: names do not survive a merged APK). */
-    private static final int TAP_CATCHER = 0x7f0b0476;
+    /** id/gesture_detector_view: the power saving screen's tap catcher (set by the patches, see Res). */
+    private static final int TAP_CATCHER = Res.id_gesture_detector_view;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     /**
@@ -766,7 +796,7 @@ public final class PowerSaving {
             }
         }
 
-        private static android.view.ViewGroup burnInLayout(View v) {
+        static android.view.ViewGroup burnInLayout(View v) {
             if (v instanceof android.view.ViewGroup) {
                 if (v.getClass().getName().endsWith("BurnInLayout")) return (android.view.ViewGroup) v;
                 android.view.ViewGroup g = (android.view.ViewGroup) v;

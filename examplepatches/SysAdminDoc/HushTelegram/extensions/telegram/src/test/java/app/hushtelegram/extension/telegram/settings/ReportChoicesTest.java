@@ -45,7 +45,9 @@ import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
 import java.util.EnumSet;
+import java.util.Locale;
 
+import app.hushtelegram.extension.shared.HostLanguageForTests;
 import app.hushtelegram.extension.shared.SettingsContextRule;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.DiagnosticCategory;
@@ -65,7 +67,7 @@ public class ReportChoicesTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
     /** Built by the first dialog a test opens, after it has set the text size it wants. */
-    private ActivityController<Activity> controller;
+    private ActivityController<? extends Activity> controller;
 
     @Before
     public void everyPatchIn() {
@@ -95,6 +97,39 @@ public class ReportChoicesTest {
     @Config(qualifiers = "+ar-rXB-ldrtl")
     public void inRightToLeftAtTwiceTheTextSizeEveryCardStillShows() {
         assertCardsShowWhole(2f);
+    }
+
+    /**
+     * Arabic set the way Telegram sets it, where the activity keeps reading left to right: the cards
+     * mirror, the chevron on the left, and each English line keeps its period at its end while it
+     * sits on the right. The emulator showed the text flipped and the layout not (2026-12-30).
+     */
+    @Test
+    public void inArabicAsTelegramSetsItTheCardsMirrorAndTheirEnglishEndsWithItsPeriod() {
+        controller = Robolectric.buildActivity(HostLanguageForTests.Host.class).setup();
+        Activity activity = activity();
+        try (HostLanguageForTests arabic = HostLanguageForTests.set(new Locale("ar"))) {
+            assertEquals("the activity reads left to right, as on the phone",
+                    View.LAYOUT_DIRECTION_LTR, activity.getResources().getConfiguration().getLayoutDirection());
+            AlertDialog dialog = openChoices();
+            ListView list = dialog.getListView();
+            assertEquals(3, list.getChildCount());
+            for (int index = 0; index < list.getChildCount(); index++) {
+                ChoiceCards.Card card = (ChoiceCards.Card) list.getChildAt(index);
+                assertEquals(View.LAYOUT_DIRECTION_RTL, card.getLayoutDirection());
+                View column = card.getChildAt(0);
+                View arrow = card.getChildAt(1);
+                assertTrue("the chevron stayed on the right", arrow.getRight() <= column.getLeft());
+                for (TextView text : new TextView[]{card.name, card.detail}) {
+                    String name = "\"" + text.getText() + "\"";
+                    Layout layout = text.getLayout();
+                    assertEquals(name + " lost its period to the left", Layout.DIR_LEFT_TO_RIGHT, layout.getParagraphDirection(0));
+                    for (int line = 0; line < layout.getLineCount(); line++) {
+                        assertEquals(name + " line " + line + " sits on the left", layout.getWidth(), layout.getLineRight(line), 1.5f);
+                    }
+                }
+            }
+        }
     }
 
     /** The cards are opaque, so the keyboard ring has to be drawn over them, not under. */

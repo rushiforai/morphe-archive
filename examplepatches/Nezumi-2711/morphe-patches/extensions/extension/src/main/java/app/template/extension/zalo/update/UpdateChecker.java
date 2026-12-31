@@ -24,6 +24,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 import app.template.extension.zalo.appearance.CustomIcon;
+import app.template.extension.zalo.backup.DriveTokenRecovery;
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.settings.NezumiBuildInfo;
@@ -230,6 +231,7 @@ public final class UpdateChecker {
             WhatsNewPrompt.onResumed(activity);
             MicroGPrompt.onResumed(activity);
             StarPrompt.onResumed(activity);
+            DriveTokenRecovery.onResumed(activity);
             if (!autoStarted) {
                 autoStarted = true;
                 firstResumeAt = SystemClock.uptimeMillis();

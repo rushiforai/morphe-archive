@@ -29,7 +29,7 @@ GROUPS = [
         "Change Emoji Size", "Glass Panel", "Glass Press Effect", "Immersive Keyboard", "Theme Follows Dark Mode",
         "Translucent Bottom Bar", "Gboard Default (Gradient) Listening Bar", "Candidate Emoji Vibrancy", "Typing Effects",
         "Toolbar Round Chips", "Key Press Visual Effects", "Rounded Keyboard Panel", "Material 3 Expressive Look", "Material 3 Expressive Look Bangla", "Key Bounce Bangla",
-        "Z-Board UI & Glass", "Z-Board OnePlus Motion & Haptics", "Panta Science Theme",
+        "Z-Board UI & Glass", "Z-Board OnePlus Motion & Haptics", "Panta Science Theme", "ColorOS 17 UI & Glass",
     ]),
     ("⌨️ Typing, editing & suggestions", "Gesture typing, deletion controls, candidate handling, haptics and text-entry behaviour.", [
         "Backspace Repeat Haptic Feedback", "Multilingual Suggestion", "Close Proactive Suggestions",
@@ -85,7 +85,7 @@ GROUPS = [
         "Developer options", "Patch Conflict & Synergy Advisor",
         "Settings Homepage Override", "Block App Hijacking", "Disable Cloud Backup", "Disable Play Services",
         "Remove Extra Files", "Remove Permissions", "Remove Google components", "Key Mapper Watchdog", "Per-app profiles", "Panta Offline Mode",
-        "Hidden Flags Override", "Suggested Settings", "Install a Copy", "Add Gboard Signature Bypass",
+        "Hidden Flags Override", "Hermetic flag overrides (18.8.3+)", "Suggested Settings", "Install a Copy", "Add Gboard Signature Bypass",
         "Incognito Mode Toggle", "Custom Settings", "Gboard Flag Family Composer", "Gboard Pointer Owner Composer",
         "App Name & ID", "Z-Board MicroG RE Support",
     ]),

@@ -48,6 +48,7 @@ message box (opened, nothing typed) and the Bits and channel points menus (opene
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import dataclasses
+import functools
 import json
 import os
 import pathlib
@@ -97,6 +98,14 @@ RN_THEATRE = ("rn_theatre_container", "rn_theatre_draggable")
 PUBLIC_CLIENT = "kimne78kx3ncx6brgo4mv6wki5h1ko"
 
 
+STREAM_AD_IDS = frozenset({"ad_countdown_text", "ad_progress_bar", "ad_overlay_root", "video_ad_mute_button"})
+
+
+def ad_overlay(n):
+    # React Native gives the ad overlay a testID and a different numeric view ID on each mount.
+    return n.get("id") in STREAM_AD_IDS or n.get("testId") == "theatre-ad-overlay"
+
+
 def find_player(nodes):
     """Finds the active stream/video player bounds: native Android player first, then Twitch's React Native theatre
     (used when 'Open live streams in the Android player' is off)."""
@@ -116,15 +125,17 @@ def find_player(nodes):
         if inside_rn(n) and n["desc"] in ("Show player controls", "プレイヤーのコントロールを表示"):
             return n
     for n in nodes:
-        if inside_rn(n) and n["class"].endswith(("TextureView", "SurfaceView")):
+        if inside_rn(n) and n["class"] in ("android.view.TextureView", "android.view.SurfaceView"):
             return n
     h = min(rb - rt, max(200, round((rr - rl) * 9 / 16)))
     return {"id": rn["id"], "class": rn["class"], "text": "", "desc": "", "bounds": (rl, rt, rr, rt + h)}
 
 
-def public_live_target():
+def public_live_target(*, finished=False):
     """(live channel login, recent public vod id) from Twitch's public GQL (no account), or (None, None) on error.
-    Verifies via videoPlaybackAccessToken that the chosen VOD has no subscriber-only bitrate restrictions."""
+    Verifies via videoPlaybackAccessToken that the chosen VOD has no subscriber-only bitrate restrictions.
+    For a comparison, take an archive that ended before the live stream. The one still being recorded
+    opens near its moving end, at a different position on every pass."""
     def gql(q):
         req = urllib.request.Request(
             "https://gql.twitch.tv/gql",
@@ -133,20 +144,32 @@ def public_live_target():
         )
         return json.loads(urllib.request.urlopen(req, timeout=15).read(1_000_000))
 
+    def ended(video, live):
+        from datetime import datetime, timedelta
+        try:
+            start = datetime.fromisoformat(video["createdAt"].replace("Z", "+00:00"))
+            current = datetime.fromisoformat(live["createdAt"].replace("Z", "+00:00"))
+            seconds = video["lengthSeconds"]
+            return seconds > 0 and start + timedelta(seconds=seconds) <= current
+        except (KeyError, AttributeError, TypeError, ValueError, OverflowError):
+            return False
+
     query = (
-        '{ streams(first: 12) { edges { node { broadcaster { login '
-        'videos(first: 1, type: ARCHIVE) { edges { node { id } } } } } } } }'
+        '{ streams(first: 12) { edges { node { createdAt broadcaster { login '
+        'videos(first: 3, type: ARCHIVE) { edges { node { id createdAt lengthSeconds } } } } } } } }'
     )
     try:
         edges = gql(query)["data"]["streams"]["edges"]
         login, vod = None, None
         for e in edges:
-            b = (e or {}).get("node", {}).get("broadcaster") or {}
+            live = (e or {}).get("node") or {}
+            b = live.get("broadcaster") or {}
             cand_login = b.get("login")
             if cand_login and not login:
                 login = cand_login
             vedges = (b.get("videos") or {}).get("edges") or []
-            cand_vod = vedges[0].get("node", {}).get("id") if vedges and vedges[0] else None
+            videos = ((edge or {}).get("node") or {} for edge in vedges)
+            cand_vod = next((v["id"] for v in videos if v.get("id") and (not finished or ended(v, live))), None)
             if cand_vod and not vod:
                 tok_q = (f'query {{ videoPlaybackAccessToken(id: "{cand_vod}", '
                          'params: {platform: "web", playerBackend: "mediaplayer", playerType: "site"}) { value } }')
@@ -177,6 +200,22 @@ class Refused(Exception):
     pass
 
 
+@functools.cache
+def window_reader():
+    """Build the phone-only UI Automator test once per tour. No app is installed."""
+    import patch
+    sdk = SDK / "platforms" / "android-37.0"
+    jars = [sdk / name for name in ("android.jar", "uiautomator.jar", "optional/android.test.base.jar")]
+    out = ROOT / "build" / "gates" / "window-reader"
+    out.mkdir(parents=True, exist_ok=True)
+    jar = out / "ReadWindow.jar"
+    subprocess.run([patch.JAVA.with_name("javac"), "-proc:none", "--release", "17", "-cp",
+                    os.pathsep.join(map(str, jars)), "-d", out, GATES / "ReadWindow.java"], check=True, timeout=60)
+    subprocess.run([patch.JAVA, "-cp", AAPT2.parent / "lib" / "d8.jar", "com.android.tools.r8.D8", "--min-api", "26",
+                    "--lib", jars[0], "--output", jar, out / "ReadWindow.class"], check=True, timeout=60)
+    return jar
+
+
 class Device:
     def __init__(self, serial, package):
         self.serial, self.package = serial, package
@@ -199,12 +238,45 @@ class Device:
         flowing may never be: the device ends it after [wait_sec] seconds, and ("", []) tells the caller to read the views."""
         for _ in range(tries):
             self.shell("rm", "-f", "/sdcard/violatv-tour.xml")
-            if "dumped" in self.shell("timeout", str(wait_sec), "uiautomator", "dump", "/sdcard/violatv-tour.xml", timeout=max(30, wait_sec + 30)):
+            try:
+                result = self.shell("timeout", str(wait_sec), "uiautomator", "dump", "/sdcard/violatv-tour.xml",
+                                    timeout=max(30, wait_sec + 30))
+            except subprocess.TimeoutExpired:
+                # The host can time out before adb returns the device's timeout. Use the same fallback.
+                return "", []
+            if "dumped" in result:
                 raw = self.adb("shell", "cat", "/sdcard/violatv-tour.xml", binary=True).decode("utf-8", "replace")
                 return raw, check.ui_nodes(raw)
             if tries > 1:
                 time.sleep(2)
         return "", []
+
+    def snapshot(self):
+        """A phone's active window without waiting for video, alerts or chat to stop updating."""
+        handle, title = self.focus()
+        if not handle or not title.startswith(self.package + "/"):
+            return "", []
+        jar = window_reader()
+        name = "violatv-" + os.urandom(8).hex()
+        path = "/data/local/tmp/" + name
+        try:
+            self.adb("push", jar, path + ".jar", timeout=20)
+            self.shell("chmod", "444", path + ".jar")
+            # Reading a clip and the grid behind it took 23 s on the S23, even without the idle wait.
+            # Bound the device read first so adb still has time to return its result.
+            seconds = 45
+            result = self.shell("timeout", str(seconds), "uiautomator", "runtest", path + ".jar",
+                                "/system/framework/android.test.base.jar", "-c", "ReadWindow", "-e", "file", name + ".xml",
+                                timeout=seconds + 10)
+            if "OK (1 test)" not in result or self.focus() != (handle, title):
+                return "", []
+            raw = self.adb("exec-out", "cat", path + ".xml", binary=True, timeout=20).decode("utf-8", "replace")
+            nodes = check.ui_nodes(raw)
+            if not nodes or any(n["package"] != self.package for n in nodes):
+                return "", []
+            return raw, nodes
+        finally:
+            self.shell("rm", "-f", path + ".jar", path + ".xml")
 
     def width(self):
         """The screen's width as it is turned now, in pixels."""
@@ -236,13 +308,13 @@ class Device:
         return "DONE" in self.view_command("LIST")
 
     def view_command(self, command, limit=30):
-        """The view server's answer, read until its "DONE." line. The server sometimes keeps the connection open
-        without that line: once data has come, two quiet seconds end the read with what came."""
+        """A dump can end in both the window's DONE. and the server's DONE in one read.
+        Keep the two-second idle timeout for incomplete answers only."""
         data = b""
         try:
             with socket.create_connection(("127.0.0.1", self.port), timeout=limit) as s:
                 s.sendall((command + "\n").encode())
-                while not data.rstrip().endswith(b"DONE."):
+                while not data.rstrip().endswith((b"DONE.", b"DONE.\nDONE", b"DONE.\r\nDONE")):
                     chunk = s.recv(1 << 20)
                     if not chunk:
                         break
@@ -285,6 +357,22 @@ def find(nodes, ids=(), texts=(), below=0):
             continue
         if (node["id"] and node["id"] in ids) or (node["text"] and node["text"] in texts) or (node["desc"] and node["desc"] in texts):
             return node
+    return None
+
+
+def next_panel(nodes, opened, *, directory=False):
+    """Open only directory/section headers, never the similarly labelled inline help or editor buttons."""
+    for node in nodes:
+        label = node["desc"]
+        if not label or label in opened or not check.area(node["bounds"]):
+            continue
+        if directory:
+            if label not in ("All settings, expand", "すべての設定、開く"):
+                continue
+        elif not re.search(r", \d+(?: items?, expand|項目、開く)$", label):
+            continue
+        opened.add(label)
+        return node
     return None
 
 
@@ -344,7 +432,10 @@ class Tour:
         found = check.log_problems(log, name, self.d.package)
         if not self.d.alive():
             found.append(check.problem("dead", name, "app", "the app is not running"))
-        seen_parts, part = set(), 0
+        seen_parts, opened, part = set(), set(), 0
+        thorough = scroll and (self.args.long or self.args.package)
+        directory = screen == "violatv.top"
+        grouped = screen in ("violatv.player", "violatv.privacy", "violatv.home", "violatv.chat")
         while True:
             index = len(self.results) + 1
             shot = self.shots / f"{index:03d}-{name.replace('@', '-')}{f'-{part}' if part else ''}.png"
@@ -360,12 +451,9 @@ class Tour:
             else:
                 raw, nodes = self.d.nodes(wait_sec=4 if views else 12)
                 read = "uiautomator"
-            if not nodes and not self.views_available and screen.startswith("stream."):
-                # DEV-18: on a phone without a view server, fast-flowing chat prevents uiautomator from settling.
-                # Pause chat by scrolling it up slightly, then retry reading.
-                self.d.shell("input", "swipe", 540, 1600, 540, 2100, 300)
-                time.sleep(1)
-                raw, nodes = self.d.nodes(tries=2, wait_sec=12)
+                if not nodes and not self.views_available:
+                    raw, nodes = self.d.snapshot()
+                    read = "snapshot"
             if not nodes and views:
                 nodes, read = check.view_nodes(views), "views"  # uiautomator couldn't: the views say what is shown
             if not nodes:
@@ -383,19 +471,44 @@ class Tour:
                 found += check.video_problems(views, name, image)
                 if twitch and NOCTURNE in self.on:
                     found += check.purple_problems(views, name, image, self.d.density)
+            if screen in ("activity", "profile") and getattr(self.args, "signed_in", False) and nodes:
+                tab = find(nodes, ids=("viewer_bottom_nav_" + screen,))
+                if not tab or not tab.get("selected"):
+                    found.append(check.problem("navigation", name, "tab", "the tab is not selected"))
+            if screen == "clip" and nodes:
+                # The clip grid remains in the hierarchy while the player is open. A mini-player alone is not a clip.
+                half = self.d.width() // 2
+                if not any(n["id"] == "player_view_delegate" and n["bounds"][2] - n["bounds"][0] > half for n in nodes):
+                    found.append(check.problem("missing", name, "player", "the clip player is not open"))
+            if screen in ("stream.fold", "stream.phone", "stream.size_reset"):
+                player = find_player(nodes)
+                self.player = player["bounds"] if player else None
+                if nodes and not player:
+                    found.append(check.problem("missing", name, "player", "the stream closed during resizing"))
             if screen == "stream.player_options":
                 found += check.sheet_seam_problems(name, self.image(shot))
             if screen == "stream.after_chat_input" and nodes:
                 found += check.clear_stage_missing_problem(nodes, views, name, self.on)
             self.results.append({"screen": name, "shot": str(shot.relative_to(self.out)), "nodes": len(nodes), "read": read})
             key = tuple((n["text"], n["bounds"]) for n in nodes if n["text"])
-            if not scroll or key in seen_parts or part >= (8 if self.args.long or self.args.package else 0):
+            if not scroll:
                 break
-            # One part of each page, unless --long or on an installed app (a phone), whose settings the tour keeps
-            # and reads from these pages: every row of the hiding features' pages is needed then.
+            # The short tour samples the directory and one open section. Phone and long tours read every section.
+            if (directory or grouped) and (thorough or not opened):
+                header = next_panel(nodes, opened, directory=directory)
+                if header:
+                    self.d.tap(header, "opening settings")
+                    part += 1
+                    time.sleep(0.8)
+                    continue
+            if key in seen_parts or (not thorough and (opened or not (directory or grouped))) or part >= (40 if grouped else 8):
+                break
             seen_parts.add(key)
             part += 1
-            self.d.shell("input", "swipe", 540, 1700, 540, 700, 400)
+            width = max((n["bounds"][2] for n in nodes), default=1080)
+            height = max((n["bounds"][3] for n in nodes), default=2400)
+            x = width // 4 if directory else width * 3 // 4
+            self.d.shell("input", "swipe", x, height * 7 // 10, x, height * 3 // 10, 550)
             time.sleep(1.5)
         found = check.dedupe(found)
         self.problems += found
@@ -464,9 +577,9 @@ class Tour:
             if nodes:
                 return nodes
         nodes = self.d.nodes(wait_sec=5 if self.views_available else 12)[1]
-        if nodes or not self.views_available:
+        if nodes:
             return nodes
-        return self.view_nodes()
+        return self.view_nodes() if self.views_available else self.d.snapshot()[1]
 
     def tap(self, ids=(), texts=(), why="", below=0, wait=2.5):
         node = find(self.view_nodes(), ids, texts, below) if (ids and self.views_available) else None
@@ -489,7 +602,8 @@ class Tour:
                 self.d.key("KEYCODE_BACK")
                 time.sleep(1.5)
                 continue
-            node = find(nodes, ids=("tooltip_close_button",), texts=("Not Now", "Not now", "今はしない", "後で", "Dismiss", "閉じる"))
+            # The clip player's exit control is also called "閉じる". Only close a named tip or choose "not now".
+            node = find(nodes, ids=("tooltip_close_button",), texts=("Not Now", "Not now", "今はしない", "後で"))
             if node is None:
                 return
             self.d.tap(node, "a one-time tip")
@@ -559,11 +673,32 @@ class Tour:
         self.stream_failed = True
         return False
 
+    def uncovered_player(self, wait=True):
+        """Read the live player before tapping or measuring motion. Never tap an ad control or measure its cover."""
+        deadline = time.monotonic() + 180
+        covered = False
+        while True:
+            nodes = self.view_nodes() if self.views_available else self.ui()
+            player = find_player(nodes)
+            if player:
+                bounds = player["bounds"]
+                # A compact shield is drawn on the video and has no text node.
+                if not any((ad_overlay(n) or n["text"].startswith(("Ad muted and hidden", "広告を消音・非表示中")))
+                           and check.overlap(n["bounds"], bounds) for n in nodes):
+                    return bounds
+                if not wait:
+                    return None
+                covered = True
+            elif not covered:
+                return None  # Never use old tap coordinates when the active window cannot be read.
+            if time.monotonic() >= deadline:
+                raise Refused("the ad cover did not give way to the player")
+            time.sleep(1.5)
+
     def show_controls(self):
         """Shows the player's controls and pauses, so they stay while the tour reads the screen: the second tap
         lands on the pause button, which sits in the middle (both taps in one command: the controls fade fast)."""
-        player = find_player(self.view_nodes() if self.views_available else self.ui())
-        bounds = player["bounds"] if player else self.player  # uiautomator may not read a playing video's screen
+        bounds = self.uncovered_player()
         if bounds is None:
             return False
         x, y = (bounds[0] + bounds[2]) // 2, (bounds[1] + bounds[3]) // 2
@@ -698,11 +833,14 @@ def taps(t):
     import cv2
     if t.player is None and not t.open_stream():
         return "no live stream opened"
-    left, top, right, bottom = t.player
-    x, y = (left + right) // 2, (top + bottom) // 2
     hits = []
     for attempt in range(3 if not t.args.long else 5):
         time.sleep(5)  # the controls are gone: the tap shows them
+        bounds = t.uncovered_player()
+        if bounds is None:
+            return "no player to tap"
+        left, top, right, bottom = bounds
+        x, y = (left + right) // 2, (top + bottom) // 2
         t.d.shell(f"screenrecord --time-limit 3 --bit-rate 16000000 /sdcard/violatv-tap.mp4 & sleep 1; input tap {x} {y}; wait")
         video = t.out / f"tap-{t.language}-{attempt}.mp4"
         video.write_bytes(t.d.adb("exec-out", "cat", "/sdcard/violatv-tap.mp4", binary=True))
@@ -718,7 +856,7 @@ def taps(t):
         if not frames:
             continue
         scale = frames[0].shape[1] / float(t.d.width())  # the recording's pixels per screen pixel
-        region = tuple(int(v * scale) for v in t.player)
+        region = tuple(int(v * scale) for v in bounds)
         bands = check.transient_bands(frames, region, fps)
         if bands:
             hits.append(attempt)
@@ -741,13 +879,15 @@ def rotate(t):
         return "no live stream opened"
     t.d.shell("settings", "put", "system", "accelerometer_rotation", "0")
     t.d.shell("settings", "put", "system", "user_rotation", "1")
-    time.sleep(3)
-    t.dismiss_prompts()
-    t.look("stream.landscape")
-    if t.show_controls():
-        t.look("stream.landscape.controls", settle=0)
-        t.resume()
-    t.d.shell("settings", "put", "system", "user_rotation", "0")
+    try:
+        time.sleep(3)
+        t.dismiss_prompts()
+        t.look("stream.landscape")
+        if t.show_controls():
+            t.look("stream.landscape.controls", settle=0)
+            t.resume()
+    finally:
+        t.d.shell("settings", "put", "system", "user_rotation", "0")
     t.look("stream.turned_back")
 
 
@@ -755,15 +895,27 @@ def sizes(t):
     if t.player is None and not t.open_stream():
         return "no live stream opened"
     try:
-        for label, (size, density) in (("fold", FOLD), ("phone", PHONE)):
-            t.d.shell("wm", "size", size)
-            t.d.shell("wm", "density", density)
-            t.d.density = int(density)
-            t.look(f"stream.{label}", settle=5)
+        t.d.shell("wm", "size", FOLD[0])
+        t.d.shell("wm", "density", FOLD[1])
+        t.d.density = int(FOLD[1])
+        t.look("stream.fold", settle=5)
+        # Changing density at phone width closes Twitch's player on the S23. Do it while wide.
+        t.d.shell("wm", "density", PHONE[1])
+        time.sleep(5)
+        t.d.shell("wm", "size", PHONE[0])
+        t.d.density = int(PHONE[1])
+        t.look("stream.phone", settle=5)
     finally:
-        t.d.shell("wm", "size", "reset")
-        t.d.shell("wm", "density", "reset")
-        t.d.density = t.d.base_density
+        try:
+            t.d.shell("wm", "size", FOLD[0])
+            time.sleep(5)
+        finally:
+            try:
+                t.d.shell("wm", "density", "reset")
+                time.sleep(5)
+            finally:
+                t.d.shell("wm", "size", "reset")
+                t.d.density = t.d.base_density
     t.look("stream.size_reset", settle=5)
 
 
@@ -784,6 +936,23 @@ def pip_and_back(t):
     time.sleep(1)
 
 
+def first_video(t, wait):
+    """A live preview can fill the Videos tab and leave only the heading of Past broadcasts above the nav bar."""
+    ids = ("vod_thumbnail", "duration_text")
+    if t.tap(ids=ids, why="the channel's first video", wait=wait):
+        return True
+    # A single scroll only on the app's selected Videos tab. A truly empty page still fails the tour.
+    labels = ("Videos", "動画", "ビデオ")
+    if not any(n.get("selected") and (n["text"] in labels or n["desc"] in labels) for n in t.ui()):
+        return False
+    x, height = t.d.width() // 2, t.d.height()
+    if not t.d.focus()[1].startswith(t.d.package + "/"):
+        return False
+    t.d.shell("input", "swipe", x, int(.79 * height), x, int(.34 * height), 420)
+    time.sleep(1.5)
+    return bool(t.tap(ids=ids, why="the channel's first video", wait=wait))
+
+
 def channel(t):
     if not t.to_live_channels():
         return "no live channels tab"
@@ -795,8 +964,7 @@ def channel(t):
             continue
         if t.tap(texts=texts, why=f"the channel's {name} tab", wait=4):
             t.look(f"channel.{name}")
-    # The videos tab is open (when it was found): its first video.
-    if not t.tap(ids=("vod_thumbnail", "duration_text"), why="the channel's first video", wait=10):
+    if not first_video(t, wait=10):
         return "no video"
     t.dismiss_prompts()
     t.look("vod")
@@ -811,11 +979,13 @@ def channel(t):
 
 
 def tabs(t):
-    if find(t.ui(prefer_views=True), ids=("viewer_bottom_nav_activity",)) is None:
-        t.fresh()
+    # A full-screen clip leaves the channel's bottom bar in the view tree behind the video.
+    t.fresh()
     for name, node_id in (("activity", "viewer_bottom_nav_activity"), ("profile", "viewer_bottom_nav_profile")):
         if t.tap(ids=(node_id,), why=name, wait=4):
             t.look(name)
+        elif t.args.signed_in:
+            return f"no {name} tab"
 
 
 def twitch_settings(t):
@@ -843,25 +1013,29 @@ def player_options(t):
     and layout faults on modal sheets inside the stream container (2026-12-04, Q19-2)."""
     if t.player is None and not t.open_stream():
         return "no live stream opened"
-    opened = False
-    if t.tap(texts=("More player tools", "ほかのプレイヤーの操作"), why="Clear Stage more sheet", wait=2):
-        quality = next((n for n in t.ui() if any(n.get("desc", "").startswith(p) for p in ("Quality", "画質"))), None)
-        if quality is not None:
-            t.d.tap(quality, "Quality in Clear Stage sheet")
+    # Quality now has a separate picker. Read the gear before the controls fade, without waiting for chat to idle.
+    for attempt in range(2):
+        if not t.show_controls():
+            return "could not open player options"
+        try:
+            controls = t.view_nodes() if t.views_available else t.d.snapshot()[1]
+            gear = find(controls, ids=("settings_button",))
+            if gear is None:
+                return "could not find the player settings gear"
+            t.d.tap(gear, "player settings gear")
             time.sleep(2.5)
-            opened = True
-        else:
-            t.d.key("KEYCODE_BACK")
-            time.sleep(1.5)
-    if not opened and t.show_controls():
-        opened = bool(t.tap(ids=("settings_button",), why="player settings gear", wait=2.5))
-    if not opened or find(t.ui(), ids=("stream_settings_container", "background_audio_wrapper", "video_layout_section"),
-                          texts=("Options", "オプション")) is None:
-        return "could not open player options"
-    t.look("stream.player_options", settle=2)
-    t.d.key("KEYCODE_BACK")
-    time.sleep(1.5)
-    return None
+            nodes = t.ui(prefer_views=True)
+            if find(nodes, ids=("stream_settings_container", "background_audio_wrapper", "video_layout_section"),
+                    texts=("Options", "オプション")) is not None:
+                t.look("stream.player_options", settle=2)
+                t.d.key("KEYCODE_BACK")
+                return None
+            # During the first stream the controls can fade as the tap arrives. Retry only on the player.
+            if attempt or not find_player(nodes):
+                return "could not open player options"
+        finally:
+            t.resume()
+        time.sleep(4)
 
 
 def chat_menus(t):
@@ -898,6 +1072,9 @@ def still(t):
     time.sleep(2)
     name = "stream.still" if t.language == "en" else f"stream.still@{t.language}"
     t.ran.append(name)
+    region = t.uncovered_player()
+    if region is None:
+        return "no readable player for the motion check"
     first_path = t.shots / f"still-{t.language}-0.png"
     t.d.screenshot(first_path)
     first = cv2.imread(str(first_path))
@@ -912,8 +1089,10 @@ def still(t):
         second = cv2.imread(str(second_path))
         if first is None or second is None or first.shape != second.shape:
             break
-        changed = moved(first, second, t.player)
+        changed = moved(first, second, region)
         if changed >= STILL:
+            if t.uncovered_player(wait=False) is None:
+                return "the player was covered or unreadable during the motion check"
             print(f"  {name}: the picture moved ({changed:.1%} of the player changed in {elapsed} s)", flush=True)
             return None
     if first is None or second is None or first.shape != second.shape:
@@ -948,7 +1127,7 @@ def one_video(t):
             return "no channel"
         if not t.tap(texts=("Videos", "動画", "ビデオ"), why="the channel's videos tab", wait=4):
             return "no videos tab"
-        if not t.tap(ids=("vod_thumbnail", "duration_text"), why="the channel's first video", wait=8):
+        if not first_video(t, wait=8):
             return "no video"
     t.dismiss_prompts()
     t.look("vod")
@@ -1088,8 +1267,14 @@ def titles():
     """{title: key} for ViolaTV's settings rows, features' and checks', English and Japanese."""
     text = REGISTRY.read_text(encoding="utf-8")
     found = {}
-    for feature, (en, ja) in check.registry_titles(text).items():
+    features = check.registry_titles(text)
+    for feature, (en, ja) in features.items():
         found[en], found[ja] = feature, feature
+    # Switch rows use compact labels, while reports and older builds use the registry title.
+    source = ROOT / "extensions/extension/src/main/java/io/github/sabopura/violatv/ui/SettingsActivity.java"
+    keys = {key.replace(".", "_").upper(): key for key in features}
+    for name, ja, en in re.findall(r'case Features\.(\w+): return japanese \? "([^"]+)" : "([^"]+)";', source.read_text(encoding="utf-8")):
+        found[en] = found[ja] = keys[name]
     checks = re.finditer(r'Check\("([^"]+)", Text\("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)', text)
     check_keys = set()
     for match in checks:
@@ -1222,7 +1407,12 @@ class Short:
         if not first:
             return []
         again = self.tour(label + "-again", on, more, reuse_home=False)
-        return [f"{signature}: {detail}" for signature, detail in first.items() if signature in again]
+        # A skipped measurement cannot show that a frozen stream recovered, or vice versa.
+        def motion_issue(signature):
+            return signature == "skipped the picture moves" or signature.startswith("frozen stream.still ")
+
+        return [f"{signature}: {detail}" for signature, detail in first.items()
+                if signature in again or motion_issue(signature) and any(map(motion_issue, again))]
 
 
 # endregion

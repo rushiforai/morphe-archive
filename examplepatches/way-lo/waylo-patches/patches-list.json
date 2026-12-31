@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Change package name",
@@ -113,7 +113,20 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "gmsCoreVendor",
+          "title": "MicroG build",
+          "description": "Which MicroG the patched app signs in through. Morphe MicroG 8 changed its package from app.revanced.android.gms to app.morphe.android.gms, so the patched app must be built for the MicroG you have installed.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG RE 7 and older (app.revanced.android.gms)": "app.revanced",
+            "Morphe MicroG 8 and newer (app.morphe.android.gms)": "app.morphe"
+          }
+        }
+      ]
     },
     {
       "name": "New episodes notification opens recent episodes",
@@ -130,6 +143,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.18.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.17.1",
               "versionCodes": null,
@@ -186,7 +206,7 @@
     },
     {
       "name": "Swipe to add/remove on new episodes",
-      "description": "On the New episodes screen, swipe an episode left or right to add it to the playlist, or to remove it if it is already there.",
+      "description": "On the New episodes screen, swipe an episode left or right to add it to the playlist, or to remove it if it is already there. Podcast Addict 2026.17+ has its own swipe actions. Using both is untested, so leave the app's swipe actions off.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -199,6 +219,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.18.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.17.1",
               "versionCodes": null,
@@ -255,7 +282,7 @@
     },
     {
       "name": "Swipe to add/remove on recent episodes",
-      "description": "On the Recent episodes screen, swipe an episode left or right to add it to the playlist, or to remove it if it is already there.",
+      "description": "On the Recent episodes screen, swipe an episode left or right to add it to the playlist, or to remove it if it is already there. Podcast Addict 2026.17+ has its own swipe actions. Using both is untested, so leave the app's swipe actions off.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -268,6 +295,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.18.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.17.1",
               "versionCodes": null,
@@ -324,7 +358,7 @@
     },
     {
       "name": "Swipe to remove from playlist",
-      "description": "Swipe an episode left or right in the Playlist to remove it from the playlist. Swiping between the Playlist tabs no longer works, tapping the tab titles does.",
+      "description": "Swipe an episode left or right in the Playlist to remove it from the playlist. Swiping between the Playlist tabs no longer works, tapping the tab titles does. Podcast Addict 2026.17+ has its own swipe actions. Using both is untested, so leave the app's swipe actions off.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -337,6 +371,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2026.18.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2026.17.1",
               "versionCodes": null,

@@ -264,6 +264,28 @@ public final class FastIntro {
     }
 
     /**
+     * True when a fast template match is dramatically shorter (< 72% and >= 20 s shorter)
+     * than the season's own verified neighbour detector intros (median >= 30 s across >= 2 eps).
+     * Blocks truncated loud-middle LiveEar templates from being delivered as full auto-skip openings. Pure.
+     */
+    static boolean isPartialTemplateVsNeighbours(double len, List<double[]> neighbours) {
+        if (neighbours == null || neighbours.size() < 2 || !Double.isFinite(len)) return false;
+        double[] lens = new double[neighbours.size()];
+        int n = 0;
+        for (double[] se : neighbours) {
+            if (se == null || se.length < 2) continue;
+            double d = se[1] - se[0];
+            if (Double.isFinite(d) && d >= ListenerSource.INTRO_MIN_S && d <= ListenerSource.INTRO_MAX_S) {
+                lens[n++] = d;
+            }
+        }
+        if (n < 2) return false;
+        java.util.Arrays.sort(lens, 0, n);
+        double med = (n % 2 == 1) ? lens[n / 2] : 0.5 * (lens[n / 2 - 1] + lens[n / 2]);
+        return med >= 30.0 && len < med * 0.72 && (med - len) >= 20.0;
+    }
+
+    /**
      * The fast-path decision for one lock: "deliver", "button", or "none:&lt;why&gt;".
      * Neighbours are the stored detector intro ranges of other season episodes
      * ({@link #neighbourIntros}); only their lengths compare.
@@ -274,6 +296,7 @@ public final class FastIntro {
         if (!(len >= ListenerSource.INTRO_MIN_S && len <= ListenerSource.INTRO_MAX_S)) return "none:length";
         if (!(f.conf >= ListenerSource.MIN_CONF)) return "none:conf";
         if (trimmed(f) == null) return "none:trimmed-empty";
+        if (isPartialTemplateVsNeighbours(len, neighbours)) return "none:partial-template";
         if (f.support >= ListenerSource.MIN_SUPPORT) return benchGateOk ? "deliver" : "button";
         if (f.support == 1) {
             if (ListenerSource.neighbourAgreements(len, neighbours)
@@ -307,10 +330,14 @@ public final class FastIntro {
                     && !new File(d, n.substring(0, n.length() - 5) + ".liveinfo").isFile());
             if (fs == null) return out;
             java.util.Arrays.sort(fs, (a, b) -> a.getName().compareTo(b.getName()));
+            File resultsDir = new File(parent, "results");
             OneAheadStores.FeatureStore store = new OneAheadStores.FeatureStore(featureDir);
-            OneAheadStores.ResultStore results = new OneAheadStores.ResultStore(new File(parent, "results"));
+            OneAheadStores.ResultStore results = new OneAheadStores.ResultStore(resultsDir);
             java.util.Set<String> seen = new java.util.HashSet<>();
+            java.util.Set<String> seenResultKeys = new java.util.HashSet<>();
             seen.add(videoId);
+            String selfResultKey = OneAheadStores.key(videoId, 0, 0);
+            seenResultKeys.add(selfResultKey);
             String want = TrackChooser.normalize(lang);
             for (File f : fs) {
                 if (out.size() >= NEIGHBOUR_READ_CAP) break;
@@ -323,8 +350,36 @@ public final class FastIntro {
                 for (OneAheadResult.Segment s : r.segments) {
                     if ("intro".equals(s.type) && OneAheadResult.SOURCE.equals(s.source) && s.end > s.start) {
                         seen.add(e.id);
+                        seenResultKeys.add(OneAheadStores.key(e.id, 0, 0));
                         out.add(new double[]{s.start, s.end});
                         break;
+                    }
+                }
+            }
+            // When a season was played via large files while features/ holds smaller stand-in
+            // .oafc copies, results.load(id, proxySize, proxyHash) misses every neighbour. Also scan
+            // confirmed non-provisional season .oars records directly so partial-template guard sees
+            // the season's true opening length.
+            if (out.size() < NEIGHBOUR_READ_CAP && resultsDir.isDirectory()) {
+                File[] rfs = resultsDir.listFiles((d, n) -> n.endsWith(".oars") && n.startsWith(prefix));
+                if (rfs != null) {
+                    java.util.Arrays.sort(rfs, (a, b) -> a.getName().compareTo(b.getName()));
+                    for (File rf : rfs) {
+                        if (out.size() >= NEIGHBOUR_READ_CAP) break;
+                        String rn = rf.getName();
+                        String rKey = rn.substring(0, rn.length() - 5);
+                        if (seenResultKeys.contains(rKey)) continue;
+                        OneAheadResult r = results.loadAnyFile(rf, rKey);
+                        if (r == null || r.segments == null) continue;
+                        for (OneAheadResult.Segment s : r.segments) {
+                            if ("intro".equals(s.type) && !s.provisional
+                                    && (OneAheadResult.SOURCE.equals(s.source) || OneAheadResult.THEME.equals(s.source))
+                                    && s.end > s.start) {
+                                seenResultKeys.add(rKey);
+                                out.add(new double[]{s.start, s.end});
+                                break;
+                            }
+                        }
                     }
                 }
             }

@@ -129,6 +129,8 @@ public final class MusicGlassMiniplayer {
      * If the miniplayer was styled as collapsed in the last frame.
      */
     private static boolean styled;
+    private static boolean artworkStyled;
+    private static final MusicGlassArtworkTransform.Handoff handoff = new MusicGlassArtworkTransform.Handoff();
 
     private static volatile boolean playing;
 
@@ -140,7 +142,7 @@ public final class MusicGlassMiniplayer {
     private static final Map<View, ObjectAnimator> spinAnimators = new WeakHashMap<>();
     private static final Map<Drawable, Integer> fadedBackgrounds = new WeakHashMap<>();
     private static WeakReference<View> clippedTimeBar = new WeakReference<>(null);
-    private static final Map<View, Boolean> movedArtworks = new WeakHashMap<>();
+    private static final Map<View, MusicGlassArtworkTransform> movedArtworks = new WeakHashMap<>();
     private static WeakReference<View> currentPlayerPage = new WeakReference<>(null);
     private static final Rect playerClip = new Rect();
     private static final int[] location = new int[2];
@@ -153,7 +155,7 @@ public final class MusicGlassMiniplayer {
     private static final int MAX_UNCLIPPED_PARENTS = 4;
 
     /**
-     * Moves the merged miniplayer, with the section of views it is in, and the artwork down onto the navigation bar.
+     * Moves the merged miniplayer section onto the navigation bar before aligning the artwork.
      */
     private static final MusicGlassDockShift dockShift = new MusicGlassDockShift();
 
@@ -469,6 +471,8 @@ public final class MusicGlassMiniplayer {
     private static void apply(View miniplayer) {
         if (miniplayer == currentMiniplayer.get()) return;
         restore();
+        restoreArtwork();
+        handoff.reset();
         currentMiniplayer = new WeakReference<>(miniplayer);
 
         CardHost host = new CardHost(miniplayer);
@@ -516,6 +520,7 @@ public final class MusicGlassMiniplayer {
                     style(miniplayer, playerPage);
                 } else {
                     restore();
+                    transitionArtwork(miniplayer, playerPage);
                 }
 
                 fadePlayerBackground(miniplayer, playerPage);
@@ -637,15 +642,11 @@ public final class MusicGlassMiniplayer {
             restoreParentClipping();
         }
 
-        View root = playerPage != null ? playerPage : miniplayer.getRootView();
-        for (int id : ARTWORKS) {
-            View artwork = id == 0 ? null : root.findViewById(id);
-            if (artwork != null && artwork.getWidth() > 0) {
-                fitArtwork(miniplayer, artwork, horizontalInset, rtl);
-                roundArtwork(artwork, getArtworkRadius(cardRadius, artworkPadding));
-            }
-        }
-
+        dockShift.apply(miniplayer, MusicGlassMergedDock.getOffset());
+        handoff.reset();
+        miniplayer.getLocationInWindow(miniplayerLocation);
+        artworkStyled = true;
+        fitArtworks(miniplayer, playerPage, horizontalInset, cardRadius, 1f);
         updateSpinning();
 
         // The buttons stay away from the rounded end of the card (right in LTR, left in RTL).
@@ -656,9 +657,6 @@ public final class MusicGlassMiniplayer {
                 button.setTranslationX(shift);
             }
         }
-
-        View cover = ARTWORKS[0] == 0 ? null : root.findViewById(ARTWORKS[0]);
-        dockShift.apply(miniplayer, cover, MusicGlassMergedDock.getOffset());
 
         View timeBar = getTimeBar(miniplayer);
         if (timeBar != null) {
@@ -707,35 +705,57 @@ public final class MusicGlassMiniplayer {
         return null;
     }
 
-    /**
-     * The artwork is made as tall as the card without the padding, and is moved to the padding from the start
-     * of the card (left in LTR, right in RTL). It is scaled around its middle, which it also spins around.
-     */
-    private static void fitArtwork(View miniplayer, View artwork, int horizontalInset, boolean rtl) {
-        final int width = artwork.getWidth();
-        final float scale = Math.min(1, Math.max(Dim.dp(24), miniplayer.getHeight() - 2f * artworkPadding)
-                / artwork.getHeight());
-
-        // Where the start of the artwork is without the move, the scale and the spin.
-        if (!(artwork.getParent() instanceof View parent)) return;
-        parent.getLocationInWindow(location);
-        final float unscaledLeft = location[0] + artwork.getLeft();
+    private static void transitionArtwork(View miniplayer, @Nullable View playerPage) {
+        int height = miniplayer.getHeight();
+        boolean visible = miniplayer.isShown() && miniplayer.getAlpha() > 0 && height > 0;
         miniplayer.getLocationInWindow(miniplayerLocation);
+        boolean bottom = miniplayerLocation[1] > miniplayer.getRootView().getHeight() / 2;
+        if (playerPage != null) playerPage.getLocationInWindow(location);
+        int pageTop = playerPage == null ? 0 : location[1];
+        float weight = handoff.weight(miniplayerLocation, pageTop, height, visible, bottom);
+        if (weight == 0) {
+            restoreArtwork();
+            return;
+        }
 
-        final float targetScaledLeft = rtl
-                ? miniplayerLocation[0] + miniplayer.getWidth() - horizontalInset - artworkPadding - width * scale
-                : miniplayerLocation[0] + horizontalInset + artworkPadding;
-        final float currentScaledLeftWithoutTranslation = unscaledLeft + width * (1 - scale) / 2f;
-        final float translation = targetScaledLeft - currentScaledLeftWithoutTranslation;
+        if (visible) {
+            artworkStyled = true;
+        } else {
+            restoreArtworkStyle();
+        }
+        float radius = getCornerRadius(cornerRadius, height);
+        fitArtworks(miniplayer, playerPage, getHorizontalInset(miniplayer), radius, weight);
+        if (visible) updateSpinning();
+    }
 
-        if (artwork.getScaleX() == scale && Math.abs(artwork.getTranslationX() - translation) < 0.5f) return;
+    private static void fitArtworks(View miniplayer, @Nullable View playerPage, int horizontalInset,
+                                    float cardRadius, float weight) {
+        View root = playerPage != null ? playerPage : miniplayer.getRootView();
+        int inset = horizontalInset + artworkPadding;
+        int imageSize = Math.max(Dim.dp(24), miniplayer.getHeight() - 2 * artworkPadding);
 
-        movedArtworks.put(artwork, true);
-        artwork.setPivotX(width / 2f);
-        artwork.setPivotY(artwork.getHeight() / 2f);
-        artwork.setScaleX(scale);
-        artwork.setScaleY(scale);
-        artwork.setTranslationX(translation);
+        for (int id : ARTWORKS) {
+            View artwork = id == 0 ? null : root.findViewById(id);
+            if (artwork == null || artwork.getWidth() == 0 || artwork.getHeight() == 0
+                    || !(artwork.getParent() instanceof View parent)) continue;
+
+            parent.getLocationInWindow(location);
+            MusicGlassArtworkTransform transform = movedArtworks.computeIfAbsent(
+                    artwork, ignored -> new MusicGlassArtworkTransform());
+            transform.fit(artwork, miniplayerLocation, location, miniplayer.getWidth(), miniplayer.getHeight(),
+                    inset, imageSize, isRtl(miniplayer), weight);
+            if (artworkStyled) roundArtwork(artwork, getArtworkRadius(cardRadius, artworkPadding));
+        }
+    }
+
+    private static void restoreArtwork() {
+        restoreArtworkStyle();
+        if (movedArtworks.isEmpty()) return;
+
+        for (Map.Entry<View, MusicGlassArtworkTransform> entry : movedArtworks.entrySet()) {
+            entry.getValue().restore(entry.getKey());
+        }
+        movedArtworks.clear();
     }
 
     private static void roundArtwork(View artwork, float radius) {
@@ -757,7 +777,7 @@ public final class MusicGlassMiniplayer {
         if (artwork == null) return;
 
         ObjectAnimator animator = spinAnimators.get(artwork);
-        if (styled && spinningArtwork && playing) {
+        if (artworkStyled && spinningArtwork && playing) {
             if (animator == null) {
                 animator = ObjectAnimator.ofFloat(artwork, View.ROTATION, 0, 360);
                 animator.setDuration(SPIN_MILLISECONDS);
@@ -769,7 +789,7 @@ public final class MusicGlassMiniplayer {
                 animator.resume();
             }
         } else if (animator != null) {
-            if (styled && spinningArtwork) {
+            if (artworkStyled && spinningArtwork) {
                 // Paused songs keep the artwork where it stopped.
                 animator.pause();
             } else {
@@ -802,12 +822,9 @@ public final class MusicGlassMiniplayer {
         }
     }
 
-    /**
-     * Puts back the artwork, the buttons and the progress bar, such as when the player opens.
-     */
-    private static void restore() {
-        if (!styled) return;
-        styled = false;
+    private static void restoreArtworkStyle() {
+        if (!artworkStyled) return;
+        artworkStyled = false;
 
         for (Map.Entry<View, ViewOutlineProvider> entry : artworkOutlines.entrySet()) {
             View artwork = entry.getKey();
@@ -817,14 +834,12 @@ public final class MusicGlassMiniplayer {
         artworkOutlines.clear();
         artworkClips.clear();
 
-        for (View artwork : movedArtworks.keySet()) {
-            artwork.setScaleX(1);
-            artwork.setScaleY(1);
-            artwork.setTranslationX(0);
-        }
-        movedArtworks.clear();
-
         updateSpinning();
+    }
+
+    private static void restore() {
+        if (!styled) return;
+        styled = false;
 
         View miniplayer = currentMiniplayer.get();
         if (miniplayer != null) {

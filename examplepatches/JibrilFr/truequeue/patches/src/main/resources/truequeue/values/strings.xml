@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Title above the songs the user added to the queue. The number of songs. -->
+    <string name="truequeue_section_mine">In your queue (%s)</string>
+    <!-- Title above the songs that play after them. -->
+    <string name="truequeue_section_rest">Next up</string>
+    <!-- Same as above. The name of the playlist or album. -->
+    <string name="truequeue_section_rest_from">Next from: %s</string>
+    <!-- Button that removes the songs the user added to the queue. -->
+    <string name="truequeue_clear">Clear</string>
+    <!-- Shown for a few seconds after the button above, next to the one below. -->
+    <string name="truequeue_cleared">Queue cleared</string>
+    <!-- Message when the songs the user added are removed because they come back after a long time and play other music. -->
+    <string name="truequeue_cleared_old">Old queue cleared</string>
+    <!-- Button that puts the removed songs back in the queue. -->
+    <string name="truequeue_undo">Undo</string>
+    <!-- Message after a song was added to the queue by a gesture. -->
+    <string name="truequeue_added">Added to queue</string>
+
+    <!-- Settings. The first one is the name of the project. -->
+    <string name="truequeue_settings">TrueQueue</string>
+    <string name="truequeue_settings_summary">Personal queue and swipe gesture</string>
+    <string name="truequeue_personal_queue">Personal queue</string>
+    <string name="truequeue_personal_queue_summary">The songs you add play right after the current one, before the rest of the playlist. They stay when you start another playlist or turn on shuffle.</string>
+    <!-- After how long without music the queue is old. -->
+    <string name="truequeue_lifetime">Clear an old queue</string>
+    <!-- One of the durations below. -->
+    <string name="truequeue_lifetime_summary">After %s without music, playing something else clears the songs you had added. Going on with the same music keeps them.</string>
+    <string name="truequeue_lifetime_summary_never">Never. Your songs stay until they play or you clear them.</string>
+    <string name="truequeue_lifetime_30">30 minutes</string>
+    <string name="truequeue_lifetime_60">1 hour</string>
+    <string name="truequeue_lifetime_120">2 hours</string>
+    <string name="truequeue_lifetime_720">12 hours</string>
+    <string name="truequeue_lifetime_0">Never</string>
+    <string name="truequeue_swipe_to_queue">Swipe to queue</string>
+    <string name="truequeue_swipe_to_queue_summary">Swipe a song to the right to add it to the queue. It replaces the “Play next” gesture of the app.</string>
+</resources>

@@ -20,6 +20,7 @@ class GNavMicroGPatchTest {
         assertEquals("MicroG-RE support", gnavMicroGSupportPatch.name)
         assertFalse(gnavMicroGSupportPatch.default)
         assertNotNull(gnavMicroGSupportPatch.description)
+        assertTrue(gnavMicroGSupportPatch.description!!.contains("Morphe MicroG 8"))
 
         val compat = gnavMicroGSupportPatch.compatibility
         assertNotNull(compat)
@@ -33,9 +34,17 @@ class GNavMicroGPatchTest {
         @Suppress("UNCHECKED_CAST")
         val vendorOpt = gnavMicroGSupportPatch.options["gmsCoreVendorGroupId"] as Option<String>
         assertEquals("app.revanced", vendorOpt.default)
+        assertEquals("app.morphe", vendorOpt.values?.get("Morphe MicroG 8 (app.morphe)"))
         try {
             vendorOpt.value = "org.microg"
             assertEquals("org.microg", vendorOpt.value)
+            vendorOpt.value = "app.morphe"
+            assertEquals("app.morphe", vendorOpt.value)
+            // Full GmsCore package names are accepted and normalized at read time.
+            vendorOpt.value = "app.morphe.android.gms"
+            assertEquals("app.morphe.android.gms", vendorOpt.value)
+            vendorOpt.value = "app.revanced.android.gms"
+            assertEquals("app.revanced.android.gms", vendorOpt.value)
             assertFailsWith<OptionException.ValueValidationException> {
                 vendorOpt.value = "not valid package!"
             }
@@ -44,6 +53,9 @@ class GNavMicroGPatchTest {
             }
             assertFailsWith<OptionException.ValueValidationException> {
                 vendorOpt.value = "com.google.fork"
+            }
+            assertFailsWith<OptionException.ValueValidationException> {
+                vendorOpt.value = "com.google.android.gms"
             }
         } finally {
             vendorOpt.reset()

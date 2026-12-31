@@ -47,13 +47,14 @@ public final class PatchSettings {
     public static final String KEY_EMERGENCY_LAST_STATUS = "emergency_last_status";
     public static final String KEY_EMERGENCY_LAST_TIME = "emergency_last_time";
 
-    // Stock Voice relay settings
-    public static final String KEY_RELAY_USER_OVERRIDE = "relay_user_override";
-    public static final String KEY_RELAY_ENABLED = "relay_enabled";
-    public static final String KEY_RELAY_FALLBACK_DELAY_MS = "relay_fallback_delay_ms";
-    public static final String KEY_RELAY_STRICT_MUTE = "relay_strict_audio_mute";
-    public static final String KEY_RELAY_LAST_STATUS = "relay_last_status";
-    public static final String KEY_RELAY_LAST_TIME = "relay_last_time";
+    // Call reliability & Morphe MicroG 8 settings
+    public static final String KEY_RELIABILITY_SETUP_APPLIED = "reliability_setup_applied";
+    public static final String KEY_RELIABILITY_AUTO_REAPPLY = "reliability_auto_reapply";
+    public static final String KEY_NATIVE_WATCHDOG = "native_shizuku_watchdog_enabled";
+    public static final String KEY_LAST_VOICE_VER_CODE = "reliability_last_voice_ver_code";
+    public static final String KEY_LAST_GMS_VER_CODE = "reliability_last_gms_ver_code";
+    public static final String KEY_RELIABILITY_LAST_STATUS = "reliability_last_status";
+    public static final String KEY_RELIABILITY_LAST_TIME = "reliability_last_time";
 
     // Other extension live toggles (read directly by CallRecorder, VoiceLog)
     public static final String KEY_CALLRECORD_ENABLED = "callrecord_enabled";
@@ -64,11 +65,9 @@ public final class PatchSettings {
     static final String META_EMERGENCY_ENABLED = "app.flip.emergency.ENABLED";
     static final String META_EMERGENCY_DEV_CONTROLS = "app.flip.emergency.DEV_TIER_CONTROLS";
     static final String META_EMERGENCY_TEST_NUMBER = "app.flip.emergency.TEST_NUMBER";
-    static final String META_RELAY_ENABLED = "app.flip.relay.ENABLED";
-    static final String META_RELAY_GMS_PACKAGE = "app.flip.relay.GMS_PACKAGE";
+    static final String META_RELIABILITY_GMS_PACKAGE = "app.flip.reliability.GMS_PACKAGE";
 
     static final String DEFAULT_GMS_PACKAGE = "app.morphe.android.gms";
-    public static final long DEFAULT_RELAY_FALLBACK_DELAY_MS = 2_000L;
 
     private static final String SHORTCUT_ID = "morphe_patch_settings";
     private static final String FAB_TAG = "morphe_patch_settings_fab";
@@ -93,10 +92,6 @@ public final class PatchSettings {
 
     public static boolean isEmergencyDevControlsInstalled(Context context) {
         return getMetaBoolean(context, META_EMERGENCY_DEV_CONTROLS, false);
-    }
-
-    public static boolean isRelayPatchInstalled(Context context) {
-        return getMetaBoolean(context, META_RELAY_ENABLED, false);
     }
 
     public static boolean isCallRecordPatchInstalled(Context context) {
@@ -205,83 +200,78 @@ public final class PatchSettings {
 
     // endregion
 
-    // region Stock Voice relay settings.
+    // region Call reliability & Morphe MicroG 8 settings.
 
-    /**
-     * Auto-activates whenever Stock Voice relay patch is installed, stock Google Voice is installed,
-     * and Notification Access is granted — unless the user explicitly toggled Relay off.
-     */
-    public static boolean isRelayEffectivelyEnabled(Context context) {
-        if (context == null || !isRelayPatchInstalled(context)) return false;
-        SharedPreferences p = prefs(context);
-        if (p.getBoolean(KEY_RELAY_USER_OVERRIDE, false) && !p.getBoolean(KEY_RELAY_ENABLED, true)) {
-            return false;
-        }
-        return StockVoiceRelay.isStockVoiceInstalled(context)
-                && StockVoiceRelay.isNotificationListenerGranted(context);
-    }
-
-    public static boolean isRelaySwitchChecked(Context context) {
+    public static boolean isReliabilitySetupApplied(Context context) {
         if (context == null) return false;
-        SharedPreferences p = prefs(context);
-        if (p.getBoolean(KEY_RELAY_USER_OVERRIDE, false)) {
-            return p.getBoolean(KEY_RELAY_ENABLED, true);
-        }
-        return StockVoiceRelay.isStockVoiceInstalled(context)
-                && StockVoiceRelay.isNotificationListenerGranted(context);
+        return prefs(context).getBoolean(KEY_RELIABILITY_SETUP_APPLIED, false);
     }
 
-    public static void setRelayEnabled(Context context, boolean enabled) {
+    public static void setReliabilitySetupApplied(Context context, boolean applied) {
+        SharedPreferences.Editor editor = prefs(context).edit()
+                .putBoolean(KEY_RELIABILITY_SETUP_APPLIED, applied);
+        if (!applied) {
+            editor.remove(KEY_LAST_VOICE_VER_CODE);
+            editor.remove(KEY_LAST_GMS_VER_CODE);
+        }
+        editor.apply();
+    }
+
+    public static boolean isReliabilityAutoReapplyEnabled(Context context) {
+        if (context == null) return true;
+        return prefs(context).getBoolean(KEY_RELIABILITY_AUTO_REAPPLY, true);
+    }
+
+    public static void setReliabilityAutoReapplyEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_RELIABILITY_AUTO_REAPPLY, enabled).apply();
+    }
+
+    public static boolean isNativeWatchdogEnabled(Context context) {
+        if (context == null) return false;
+        return prefs(context).getBoolean(KEY_NATIVE_WATCHDOG, false);
+    }
+
+    public static void setNativeWatchdogEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_NATIVE_WATCHDOG, enabled).apply();
+    }
+
+    public static long getLastAppliedVoiceVerCode(Context context) {
+        if (context == null) return -1L;
+        return prefs(context).getLong(KEY_LAST_VOICE_VER_CODE, -1L);
+    }
+
+    public static long getLastAppliedGmsVerCode(Context context) {
+        if (context == null) return -1L;
+        return prefs(context).getLong(KEY_LAST_GMS_VER_CODE, -1L);
+    }
+
+    public static void setLastAppliedVersions(Context context, long voiceVerCode, long gmsVerCode) {
+        if (context == null) return;
         prefs(context).edit()
-                .putBoolean(KEY_RELAY_USER_OVERRIDE, true)
-                .putBoolean(KEY_RELAY_ENABLED, enabled)
+                .putLong(KEY_LAST_VOICE_VER_CODE, voiceVerCode)
+                .putLong(KEY_LAST_GMS_VER_CODE, gmsVerCode)
                 .apply();
-    }
-
-    public static long getRelayFallbackDelayMs(Context context) {
-        if (context == null) return DEFAULT_RELAY_FALLBACK_DELAY_MS;
-        long val = prefs(context).getLong(KEY_RELAY_FALLBACK_DELAY_MS, DEFAULT_RELAY_FALLBACK_DELAY_MS);
-        if (val == 0L || val == 1_000L || val == 2_000L || val == 3_000L) {
-            return val;
-        }
-        return DEFAULT_RELAY_FALLBACK_DELAY_MS;
-    }
-
-    public static void setRelayFallbackDelayMs(Context context, long delayMs) {
-        long safe = (delayMs == 0L || delayMs == 1_000L || delayMs == 2_000L || delayMs == 3_000L)
-                ? delayMs
-                : DEFAULT_RELAY_FALLBACK_DELAY_MS;
-        prefs(context).edit().putLong(KEY_RELAY_FALLBACK_DELAY_MS, safe).apply();
-    }
-
-    public static boolean isRelayStrictAudioMuteEnabled(Context context) {
-        if (context == null) return false;
-        return prefs(context).getBoolean(KEY_RELAY_STRICT_MUTE, false);
-    }
-
-    public static void setRelayStrictAudioMuteEnabled(Context context, boolean enabled) {
-        prefs(context).edit().putBoolean(KEY_RELAY_STRICT_MUTE, enabled).apply();
     }
 
     public static String getGmsPackage(Context context) {
-        String pkg = getMetaString(context, META_RELAY_GMS_PACKAGE, DEFAULT_GMS_PACKAGE);
+        String pkg = getMetaString(context, META_RELIABILITY_GMS_PACKAGE, DEFAULT_GMS_PACKAGE);
         return pkg.isEmpty() ? DEFAULT_GMS_PACKAGE : pkg;
     }
 
-    public static void recordRelayStatus(Context context, String status) {
+    public static void recordReliabilityStatus(Context context, String status) {
         if (context == null) return;
         prefs(context).edit()
-                .putString(KEY_RELAY_LAST_STATUS, status == null ? "" : status)
-                .putLong(KEY_RELAY_LAST_TIME, System.currentTimeMillis())
+                .putString(KEY_RELIABILITY_LAST_STATUS, status == null ? "" : status)
+                .putLong(KEY_RELIABILITY_LAST_TIME, System.currentTimeMillis())
                 .apply();
     }
 
-    public static String getLastRelayStatus(Context context) {
-        return prefs(context).getString(KEY_RELAY_LAST_STATUS, "");
+    public static String getLastReliabilityStatus(Context context) {
+        return prefs(context).getString(KEY_RELIABILITY_LAST_STATUS, "");
     }
 
-    public static long getLastRelayTime(Context context) {
-        return prefs(context).getLong(KEY_RELAY_LAST_TIME, 0L);
+    public static long getLastReliabilityTime(Context context) {
+        return prefs(context).getLong(KEY_RELIABILITY_LAST_TIME, 0L);
     }
 
     // endregion
@@ -326,6 +316,12 @@ public final class PatchSettings {
         String brand = Build.BRAND == null ? "" : Build.BRAND.toLowerCase(Locale.US);
         return mfr.contains("xiaomi") || mfr.contains("redmi") || mfr.contains("poco")
                 || brand.contains("xiaomi") || brand.contains("redmi") || brand.contains("poco");
+    }
+
+    public static boolean isSamsungDevice() {
+        String mfr = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase(Locale.US);
+        String brand = Build.BRAND == null ? "" : Build.BRAND.toLowerCase(Locale.US);
+        return mfr.contains("samsung") || brand.contains("samsung");
     }
 
     static boolean getMetaBoolean(Context context, String key, boolean defaultValue) {

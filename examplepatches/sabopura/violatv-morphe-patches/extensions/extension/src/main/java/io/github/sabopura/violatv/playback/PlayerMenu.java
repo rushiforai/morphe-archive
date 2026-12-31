@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
+import io.github.sabopura.violatv.appearance.PlayerPanel;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 
@@ -71,6 +72,10 @@ final class PlayerMenu {
 
     /** The rows of the features that are in and on, in the order they show. */
     static List<Row> rows() {
+        return rows(false);
+    }
+
+    private static List<Row> rows(boolean inlineSpeed) {
         List<Row> rows = new ArrayList<>();
         if (PlayerEvents.applied(Features.PLAYBACK_RELOAD) && Reload.on()) {
             rows.add(new Row(() -> Notice.text("Reload the stream", "配信を読み込み直す"), Reload::fromMenu, true, Reload::shown));
@@ -78,7 +83,7 @@ final class PlayerMenu {
         if (PlayerEvents.applied(Features.PLAYBACK_AUDIO_ONLY) && AudioOnly.manualAllowed()) {
             rows.add(new Row(AudioOnly::menuLabel, AudioOnly::manualToggle, false, AudioOnly::menuShown));
         }
-        if (PlayerEvents.applied(Features.PLAYBACK_SPEED) && Speed.on()) rows.add(new Row(Speed::label, Speed::choose, true));
+        if (!inlineSpeed && PlayerEvents.applied(Features.PLAYBACK_SPEED) && Speed.on()) rows.add(new Row(Speed::label, Speed::choose, true));
         if (PlayerEvents.applied(Features.PLAYBACK_CHANNEL_MEMORY) && ChannelMemory.on()) {
             rows.add(new Row(ChannelMemory::label, ChannelMemory::choose, true, ChannelMemory::shown));
         }
@@ -91,7 +96,7 @@ final class PlayerMenu {
         }
         if (PlayerEvents.applied(Features.PLAYBACK_LIVE_CAPTIONS) && LiveCaptions.on()) {
             rows.add(new Row(LiveCaptions::menuToggleLabel, LiveCaptions::toggleFromMenu, false));
-            rows.add(new Row(LiveCaptions::menuRecapLabel, LiveCaptions::requestRecapFromMenu, true, LiveCaptions::recapShown));
+            rows.add(new Row(LiveCaptions::menuRecapLabel, LiveCaptions::requestRecapFromMenu, true, LiveCaptions::captionsActive));
             rows.add(new Row(LiveCaptions::menuHistoryLabel, CaptionHistorySheet::show, true));
         }
         return rows;
@@ -103,20 +108,22 @@ final class PlayerMenu {
         for (int i = 0; i < list.getChildCount(); i++) {
             if (MARK.equals(list.getChildAt(i).getTag())) return;
         }
-        List<Row> rows = rows();
+        List<Row> rows = PlayerPanel.install(anchor) ? rows(true) : rows();
         if (rows.isEmpty()) return;
         PlayerMenu.list = new WeakReference<>(list);
         TextView model = anchor.findViewById(PlayerEvents.id(anchor, ANCHOR_TEXT));
-        for (Row row : rows) list.addView(rowView(anchor, model, row, list));
+        for (Row row : rows) list.addView(rowView(anchor, model, row));
     }
 
     /** A row drawn like [anchor] (Twitch's row), with [model]'s type (Twitch's row text). */
-    static View rowView(View anchor, TextView model, Row row, ViewGroup list) {
+    static View rowView(View anchor, TextView model, Row row) {
         Context context = anchor.getContext();
         FrameLayout frame = new FrameLayout(context);
         frame.setTag(MARK);
         Drawable back = anchor.getBackground();
-        if (back != null && back.getConstantState() != null) frame.setBackground(back.getConstantState().newDrawable().mutate());
+        if (back != null && back.getConstantState() != null) {
+            frame.setBackground(back.getConstantState().newDrawable().mutate());
+        }
         ViewGroup.LayoutParams anchorSize = anchor.getLayoutParams();
         int height = anchorSize != null ? anchorSize.height : ViewGroup.LayoutParams.WRAP_CONTENT;
         // The list turns plain layout params into its own when the row is added.

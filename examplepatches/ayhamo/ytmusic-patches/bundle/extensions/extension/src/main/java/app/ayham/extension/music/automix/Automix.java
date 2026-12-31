@@ -89,6 +89,14 @@ public final class Automix {
         app = activity.getApplicationContext();
         if (started) return;
         started = true;
+        if (enabled()) {
+            // the saved mixes and their parts are read before the first tick asks for them on the main thread
+            Thread warm = new Thread(() -> {
+                overrides();
+                MixParts.warm(app);
+            }, "Automix-warm");
+            warm.start();
+        }
         main.postDelayed(Automix::tick, 2000);
         AddonDirect.start(app);
         SungLyrics.setDefaultOrder(app);
@@ -269,6 +277,8 @@ public final class Automix {
     // The queue (Morphe's Jam bridge to YT's queue)
 
     private static volatile String curId, nextId, curTitle, curArtist, nextTitle, nextArtist;
+    /** The same six as one read of the queue: {current id, title, artist, next id, title, artist}. */
+    private static volatile String[] queueSnap = new String[6];
     private static volatile long queueAt;
     private static volatile boolean queueBusy;
 
@@ -286,7 +296,8 @@ public final class Automix {
      * Automix's tick, so with Automix off it can still name the song before.
      */
     public static String currentIdFor(String title) {
-        String id = curId, t = curTitle;
+        String[] q = queueSnap;
+        String id = q[0], t = q[1];
         if (id == null || t == null || title == null) return null;
         return t.trim().equalsIgnoreCase(title.trim()) ? id : null;
     }
@@ -297,7 +308,7 @@ public final class Automix {
 
     /** The queue as last read: {current id, title, artist, next id, title, artist}. */
     static String[] queue() {
-        return new String[]{curId, curTitle, curArtist, nextId, nextTitle, nextArtist};
+        return queueSnap.clone();
     }
 
     /** Reads the queue (main thread) when automix's tick hasn't lately: the addons need it with automix off. */
@@ -337,13 +348,19 @@ public final class Automix {
                     }
                     String cur = curItem == null ? null : (String) videoId.invoke(access, curItem);
                     String next = nextItem == null ? null : (String) videoId.invoke(access, nextItem);
-                    curTitle = curItem == null ? null : (String) title.invoke(access, curItem);
-                    if (curItem != null) remember((String) videoId.invoke(access, curItem), curTitle, (String) artist.invoke(access, curItem));
-                    if (nextItem != null) remember((String) videoId.invoke(access, nextItem), (String) title.invoke(access, nextItem), (String) artist.invoke(access, nextItem));
-                    curArtist = curItem == null ? null : (String) artist.invoke(access, curItem);
-                    nextTitle = nextItem == null ? null : (String) title.invoke(access, nextItem);
-                    nextArtist = nextItem == null ? null : (String) artist.invoke(access, nextItem);
+                    String ct = curItem == null ? null : (String) title.invoke(access, curItem), ca = curItem == null ? null : (String) artist.invoke(access, curItem);
+                    String nt = nextItem == null ? null : (String) title.invoke(access, nextItem), na = nextItem == null ? null : (String) artist.invoke(access, nextItem);
+                    if (curItem != null) remember(cur, ct, ca);
+                    if (nextItem != null) remember(next, nt, na);
+                    // all at once, before what may fail below: a tick never sees the new song with the old next one
+                    queueSnap = new String[]{cur, ct, ca, next, nt, na};
                     curId = cur;
+                    curTitle = ct;
+                    curArtist = ca;
+                    nextId = next;
+                    nextTitle = nt;
+                    nextArtist = na;
+                    queueAt = SystemClock.elapsedRealtime();
                     MusicVideoType.request(cur);
                     MusicVideoType.request(next);
                     // the next two songs' canvas loops, fetched ahead
@@ -360,8 +377,6 @@ public final class Automix {
                         ahead.add(new String[]{(String) videoId.invoke(access, it), (String) title.invoke(access, it), (String) artist.invoke(access, it)});
                     }
                     Features.canvasAhead(ahead);
-                    nextId = next;
-                    queueAt = SystemClock.elapsedRealtime();
                 } catch (Throwable t) {
                     Log.w(TAG, "queue read failed", t);
                 } finally {
@@ -418,7 +433,7 @@ public final class Automix {
             Method encode = Class.forName(JAM.substring(0, JAM.lastIndexOf('.')) + ".QueueCommand").getMethod("encode", String.class, boolean.class);
             Method enqueue = type.getMethod("patch_jamEnqueue", byte[].class);
             java.util.concurrent.Executor exec = (java.util.concurrent.Executor) type.getMethod("patch_jamExecutor").invoke(access);
-            appendInOrder(access, type, exec, enqueue, encode, ids, 0, 0, -1, () -> main.post(() -> done.accept(ids.size())));
+            appendInOrder(access, type, exec, enqueue, encode, ids, 0, 0, -1, n -> main.post(() -> done.accept(n)));
         } catch (Throwable t) {
             Log.w(TAG, "add to queue failed: " + t.getClass().getSimpleName());
             main.post(() -> done.accept(0));
@@ -464,14 +479,15 @@ public final class Automix {
         }
     }
 
+    /** Adds add[i] at the queue's end, then add[i + 1]; [then] gets how many songs went in, all of them or those before a failure. */
     private static void appendInOrder(Object access, Class<?> type, java.util.concurrent.Executor exec, Method enqueue, Method encode,
-                                      java.util.List<String> add, int i, int tries, int run, Runnable then) {
+                                      java.util.List<String> add, int i, int tries, int run, java.util.function.IntConsumer then) {
         if (stale(run)) return;
         if (i >= add.size()) {
-            then.run();
+            then.accept(add.size());
             return;
         }
-        if (!onQueueThread(exec, then, () -> {
+        if (!onQueueThread(exec, () -> then.accept(i), () -> {
             try {
                 if (tries == 0) enqueue.invoke(access, (Object) encode.invoke(null, add.get(i), false));
                 Object[] items = (Object[]) type.getMethod("patch_jamItems").invoke(access);
@@ -482,7 +498,7 @@ public final class Automix {
                 } else main.postDelayed(() -> appendInOrder(access, type, exec, enqueue, encode, add, i, tries + 1, run, then), 100);
             } catch (Throwable t) {
                 Log.w(TAG, "add to queue failed: " + t.getClass().getSimpleName());
-                then.run();
+                then.accept(i);
             }
         })) return;
     }
@@ -561,16 +577,18 @@ public final class Automix {
 
     /**
      * Adds add[i] right after the playing song, waits (3 s at most) until YT lists it there, then
-     * add[i - 1]; [then] once all are in. A song YT lists under another id only costs the wait.
+     * add[i - 1]; [then] gets how many went in, all of them or those before a failure. A song YT lists under
+     * another id only costs the wait.
      */
     private static void addInOrder(Object access, Class<?> type, java.util.concurrent.Executor exec, Method enqueue, Method encode,
-                                   java.util.List<String> add, int i, int tries, int run, Runnable then) {
+                                   java.util.List<String> add, int i, int tries, int run, java.util.function.IntConsumer then) {
         if (stale(run)) return;
+        int in = add.size() - 1 - i;
         if (i < 0) {
-            then.run();
+            then.accept(in);
             return;
         }
-        if (!onQueueThread(exec, then, () -> {
+        if (!onQueueThread(exec, () -> then.accept(in), () -> {
             try {
                 if (tries == 0) enqueue.invoke(access, (Object) encode.invoke(null, add.get(i), true));
                 String next = queuedAt(access, type, 1);
@@ -580,7 +598,7 @@ public final class Automix {
                 } else main.postDelayed(() -> addInOrder(access, type, exec, enqueue, encode, add, i, tries + 1, run, then), 100);
             } catch (Throwable t) {
                 Log.w(TAG, "play next failed: " + t.getClass().getSimpleName());
-                then.run();
+                then.accept(in);
             }
         })) return;
     }
@@ -681,9 +699,9 @@ public final class Automix {
                             return;
                         }
                         java.util.List<String> add = MixFile.freshAdds(ids);
-                        Runnable then = () -> main.post(() -> {
+                        java.util.function.IntConsumer then = n -> main.post(() -> {
                             ytControls(context(), t -> t.play());
-                            done.accept(null);
+                            done.accept(n >= add.size() ? null : "YouTube Music's queue took only " + n + " of " + add.size() + " songs");
                         });
                         // one at a time: YT adds each once its server answers, so songs sent together land
                         // in whatever order the answers come
@@ -759,6 +777,10 @@ public final class Automix {
         int build;
         /** The queue plays this song again next (rule 6): said once. */
         boolean self;
+        /** The last plan: when it was made (elapsedRealtime ms), where in the song, and for which next song. */
+        long plannedAt;
+        double planPos = Double.NaN;
+        String planNext;
 
         Song(String id) {
             this.id = id;
@@ -814,6 +836,8 @@ public final class Automix {
 
     /** What called the running mix off at the last tick (queueCallsOff), or null. */
     private static String callOff;
+    /** The queue read that raised it: only another read confirms it. */
+    private static String[] callOffSnap;
 
     /** Why a mix into [inId] is called off with [next] next in the queue (null: not known), or null. */
     static String queueCallsOff(String inId, String next, boolean repeatOne) {
@@ -900,7 +924,8 @@ public final class Automix {
             lastPlayer = player;
             readQueue();
         }
-        String id = curId, next = nextId;
+        String[] q = queueSnap;
+        String id = q[0], next = q[3];
         if (id == null) return;
         Engine e = engine;
         String hold = hold();
@@ -925,13 +950,15 @@ public final class Automix {
         if (e != null && e.running() && !e.askedNext() && id.equals(e.m.outId)) {
             String off = queueCallsOff(e.m.inId, next, repeatOne());
             if (off == null) callOff = null;
+            else if (off.equals(callOff) && q == callOffSnap && now - queueAt <= 1500) readQueue();   // that read isn't back yet
             else if (off.equals(callOff)) {
                 callOff = null;
                 e.callOff(off);
                 return;
             } else {
                 callOff = off;
-                queueAt = 0;
+                callOffSnap = q;
+                readQueue();   // now, so the next tick compares a new read
             }
         } else callOff = null;
         previewStep(id, e);
@@ -978,13 +1005,18 @@ public final class Automix {
             return;
         }
 
+        // the plan holds for a second: only near its takeover does every tick plan (the build is made from that one)
+        long heldAt = SystemClock.elapsedRealtime();
+        if (amx.shown != null && java.util.Objects.equals(next, amx.planNext) && !previewAsked(id) && heldAt - amx.plannedAt < 1000
+                && pos >= amx.planPos && pos - amx.planPos < 1.5 && (pos == amx.planPos || pos < amx.takeover - TAIL_LEAD - 5)) return;
+
         Analysis from = Analyzer.get(app, id), to = next != null ? Analyzer.get(app, next) : null;
         // music videos (known from the song-version lookup): loops on their own downbeats, their vocal mask (planLoopMix)
         if (from != null) from.musicVideo = Features.isMusicVideo(id);
         if (to != null) to.musicVideo = Features.isMusicVideo(next);
         // where each song is sung, from its synced lyrics (the extension's first source; else the mask)
-        SungLyrics.request(app, id, curTitle, curArtist, from != null ? from.durationSec : dur);
-        if (to != null && next != null && !next.equals(id)) SungLyrics.request(app, next, nextTitle, nextArtist, to.durationSec);
+        SungLyrics.request(app, id, q[1], q[2], from != null ? from.durationSec : dur);
+        if (to != null && next != null && !next.equals(id)) SungLyrics.request(app, next, q[4], q[5], to.durationSec);
         Planner.Sung sung = sung(id, next);
         boolean lyricsWait = (sung.out == null && SungLyrics.pending(id)) || (sung.in == null && SungLyrics.pending(next));
         Planner.Settings s = settings();
@@ -1034,9 +1066,12 @@ public final class Automix {
         amx.loop = loop ? lp : null;
         amx.takeover = takeover;
         amx.dur = dur;
+        amx.plannedAt = heldAt;
+        amx.planPos = pos;
+        amx.planNext = next;
         if (noTransition) return;   // no mix and no crossfade (crossfadeMs)
         if (!loop && (p.fallback || next == null)) return;   // Morphe's crossfade, as the extension's plain one
-        if (!loop && !(p.durationSec >= 1)) return;
+        if (!loop && !Planner.longEnough(p)) return;
         if (!buildNow(pos, takeover, loopPending, previewAsked(id))) return;
         // a mix that couldn't be built (decoded audio not there yet): tried again after a pause
         if (SystemClock.elapsedRealtime() < amx.buildRetryAt) return;
@@ -1784,7 +1819,7 @@ public final class Automix {
             double in = Math.max(0, s.takeover - pos);
             if (s.loop != null) return "Automix v2 · loop mix in " + (int) Math.ceil(in) + " s · " + describeLoop(s.loop);
             Planner.Plan p = s.plan;
-            if (p != null && !p.fallback && p.durationSec >= 1) {
+            if (p != null && !p.fallback && Planner.longEnough(p)) {
                 return "Automix v2 · " + describePlan(p, in, s.noLoopWhy);
             }
         }
@@ -1908,8 +1943,8 @@ public final class Automix {
     }
 
     /**
-     * Automix v2's kick lock (crossfade.js kickLockFor): the next song's cue moved a few ms so both
-     * songs' kicks land together, read from the decoded end and opening. The plan as it was when
+     * Automix v2's kick lock (crossfade.js kickLockFor): the next song's cue moved so both songs' kicks
+     * land together, a few ms, or up to half a beat where its measured beats say so; read from the decoded end and opening. The plan as it was when
      * there is nothing to move or the audio is missing.
      */
     private static Planner.Plan kickLocked(Planner.Plan p, String id, String next) {
@@ -2006,7 +2041,7 @@ public final class Automix {
     /** A song's decoded stretch for the loop search: its left channel's loudness (automix.js rms). */
     private static Planner.Audio audio(Analyzer.Pcm pcm, double from, double to, double duration) throws Exception {
         if (pcm == null) return null;
-        float[] left = pcm.read(from, to)[0];
+        short[] left = pcm.left(from, to);
         double sr = pcm.rate;
         long first = Math.max(pcm.firstFrame, (long) Math.floor(from * sr));
         return new Planner.Audio() {
@@ -2023,7 +2058,7 @@ public final class Automix {
                 for (long i = i0; i < i1; i += 16) {
                     long k = i - first;
                     if (k < 0 || k >= left.length) continue;
-                    double x = left[(int) k];
+                    double x = left[(int) k] / 32768f;
                     ss += x * x;
                     n++;
                 }

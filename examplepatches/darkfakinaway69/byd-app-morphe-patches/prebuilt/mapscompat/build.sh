@@ -2,7 +2,7 @@
 # Builds the Android 10 compatibility extension (stand-in classes and shims) into the patches' resources.
 # Not built by Gradle: the stand-ins have android.* names, which the Android Gradle plugin refuses to compile.
 # Needs ANDROID_HOME (or ANDROID_SDK_ROOT) with platforms/android-37.0 (or newer) and build-tools: the newest of each
-# is used, unless ANDROID_JAR and D8 name the exact ones (as CI does, pinned in .github/workflows/build.yml).
+# is used, unless ANDROID_JAR and D8 name the exact ones (as CI does, pinned in .github/workflows/build.yml, and the release script).
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}

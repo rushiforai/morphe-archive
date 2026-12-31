@@ -1,5 +1,6 @@
 package app.mapsvoice.cards
 
+import app.mapsvoice.words.Words.t
 import android.os.Bundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,10 +59,10 @@ internal fun CarSettings(values: Bundle, fonts: Fonts, action: (String) -> Unit)
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.9f).dp)) {
                 Row(Modifier.padding(start = 24.dp, top = 20.dp, end = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalIconButton({ action("close") }) { Icon(Icons.Back, "Back") }
+                    FilledTonalIconButton({ action("close") }) { Icon(Icons.Back, t("Back")) }
                     Spacer(Modifier.width(16.dp))
                     Column {
-                        Text("Car info", style = MaterialTheme.typography.titleLarge)
+                        Text(t("Car info"), style = MaterialTheme.typography.titleLarge)
                         if (own != null) Text(listOfNotNull("BYD Destroyer 05", own.getString("trim")).joinToString(" "), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -69,7 +70,7 @@ internal fun CarSettings(values: Bundle, fonts: Fonts, action: (String) -> Unit)
                 BoxWithConstraints(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
                     if (own == null) {
                         Text(
-                            "These settings are for the BYD Destroyer 05. Install and open BYD Destroyer Services to see them.",
+                            t("These settings are for the BYD Destroyer 05. Install and open BYD Destroyer Services to see them."),
                             Modifier.padding(vertical = 24.dp), style = MaterialTheme.typography.bodyLarge,
                         )
                     } else if (maxWidth >= 660.dp) {
@@ -103,7 +104,7 @@ private fun CarPreview(own: Bundle, dark: Boolean, modifier: Modifier) =
 private fun CarOptions(own: Bundle, action: (String) -> Unit, modifier: Modifier) = Column(modifier) {
     Surface(shape = RoundedCornerShape(OUTER), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Text(
-            "Car model, colour and sunroof follow BYD Destroyer Services. Change them there under Status.",
+            t("Car model, colour and sunroof follow BYD Destroyer Services. Change them there under Status."),
             Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

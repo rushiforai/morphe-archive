@@ -275,6 +275,12 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting REPLACE_NAVIGATION_SAMPLES_BUTTON = new BooleanSetting("revanced_replace_navigation_samples_button", FALSE, true);
     public static final BooleanSetting REPLACE_NAVIGATION_UPGRADE_BUTTON = new BooleanSetting("revanced_replace_navigation_upgrade_button", FALSE, true);
 
+    public static final IntegerSetting NAVIGATION_BAR_BOTTOM_SPACING = new IntegerSetting(
+            "morphe_music_navigation_bar_bottom_spacing", 0, false,
+            new Setting.SliderConfig(0, 32, 1, "dp"), parentInverted(HIDE_NAVIGATION_BAR));
+    public static final IntegerSetting NAVIGATION_BAR_MINIPLAYER_GAP = new IntegerSetting(
+            "morphe_music_navigation_bar_miniplayer_gap", 0, false,
+            new Setting.SliderConfig(0, 32, 1, "dp"), parentInverted(HIDE_NAVIGATION_BAR));
     public static final BooleanSetting NAVIGATION_BAR_GLASS = new BooleanSetting(
             "morphe_music_navigation_bar_glass", FALSE, true, parentInverted(HIDE_NAVIGATION_BAR));
     public static final IntegerSetting NAVIGATION_BAR_GLASS_OPACITY = new IntegerSetting(
@@ -335,6 +341,12 @@ public class Settings extends SharedYouTubeSettings {
             new Setting.SliderConfig(4, 14, 1, "dp"), parent(MINIPLAYER_GLASS));
 
     static {
+        app.morphe.extension.shared.settings.preference.SeekBarPreference.register(
+                new app.morphe.extension.shared.settings.preference.SeekBarPreference.SeekBarConfig(
+                        NAVIGATION_BAR_BOTTOM_SPACING, 0, 32, 1, "dp"));
+        app.morphe.extension.shared.settings.preference.SeekBarPreference.register(
+                new app.morphe.extension.shared.settings.preference.SeekBarPreference.SeekBarConfig(
+                        NAVIGATION_BAR_MINIPLAYER_GAP, 0, 32, 1, "dp"));
         app.morphe.extension.shared.settings.preference.SeekBarPreference.register(
                 new app.morphe.extension.shared.settings.preference.SeekBarPreference.SeekBarConfig(
                         NAVIGATION_BAR_GLASS_OPACITY, 0, 100, 1, "%"));

@@ -249,7 +249,31 @@ public final class GboardSecondToolbarSettingsFeature
                                 GboardSettingsText.format(
                                         context,
                                         R.string.gboard_patches_second_toolbar_scale_percent,
-                                        GboardSecondToolbarConfig.MAX_ROW_HEIGHT_PERCENT)));
+                                        GboardSecondToolbarConfig.MAX_ROW_HEIGHT_PERCENT)),
+                new GboardPatchesSettingsContract.ActionRow(
+                        GboardSettingsText.get(
+                                context, R.string.gboard_patches_reset_section_title),
+                        GboardSettingsText.get(
+                                context, R.string.gboard_patches_reset_section_summary),
+                        true, false, () -> dev.jason.gboardpatches.extension.settings
+                                .GboardPatchesResetManager.showResetConfirmDialog(
+                                        host,
+                                        GboardSettingsText.get(context,
+                                                R.string.gboard_patches_reset_section_confirm_title),
+                                        GboardSettingsText.get(context,
+                                                R.string.gboard_patches_reset_section_confirm_message),
+                                        GboardSettingsText.get(context,
+                                                R.string.gboard_patches_reset_confirm_action),
+                                        GboardSettingsText.get(context,
+                                                R.string.gboard_patches_reset_cancel_action),
+                                        () -> {
+                                            dev.jason.gboardpatches.extension.settings
+                                                    .GboardPatchesResetManager.resetSecondToolbar(context);
+                                            GboardPatchesSettingsContract.refresh(host);
+                                            GboardPatchesSettingsContract.showMessage(host,
+                                                    GboardSettingsText.get(context,
+                                                            R.string.gboard_patches_reset_section_done));
+                                        })));
 
         return new GboardPatchesSettingsContract.Screen(
                 entryTitle,

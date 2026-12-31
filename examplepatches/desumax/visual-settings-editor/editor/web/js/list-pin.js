@@ -59,10 +59,11 @@ function pinTo(goal, wait = 0) {
   if (p.k === goal && goal) return;
   const go = () => {
     if (GLIDE_REDUCED.matches) { p.k = goal; if (goal) pinPaint(); else pinDrop(); return; }
-    const k0 = p.k, t0 = performance.now(); if (k0 === 0 || k0 === 1) p.near = null;
+    const k0 = p.k; let t = 0, was; if (k0 === 0 || k0 === 1) p.near = null;
     const step = now => {
       if (pin !== p) return;
-      const x = Math.min(1, Math.max(0, (now - t0) / PIN_MS)), e = x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;
+      t += Math.min(now - (was ?? now), 34); was = now; // (a slow frame, as the list was just drawn, makes it later and not jump)
+      const x = Math.min(1, t / PIN_MS), e = x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2;
       p.k = k0 + (goal - k0) * e; pinPaint();
       if (x < 1) p.raf = requestAnimationFrame(step); else if (!goal) pinDrop();
     };

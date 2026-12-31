@@ -24,3 +24,7 @@ Third-party runtime components
 ------------------------------
 The additional runtime component notices and Apache License 2.0 are included in
 porting/revisions/v2.1.9-dev.7/licenses/.
+
+Local comment NG: RE2/J 1.9 (BSD 3-Clause); JSpecify 1.0.1 (Apache 2.0,
+existing runtime types reused). License files are included in
+porting/revisions/v2.6.8-dev.1/licenses/ and the candidate MPP.

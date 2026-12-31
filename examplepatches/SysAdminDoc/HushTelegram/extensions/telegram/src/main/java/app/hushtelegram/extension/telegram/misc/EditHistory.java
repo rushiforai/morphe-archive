@@ -284,7 +284,9 @@ final class EditHistory {
         view.setTextSize(size);
         view.setTextColor(Utils.getAppForegroundColor());
         view.setAlpha(alpha);
-        view.setTextDirection(View.TEXT_DIRECTION_LOCALE);
+        // A message keeps its own words' direction, at the start of the language's layout.
+        view.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         return view;
     }
 

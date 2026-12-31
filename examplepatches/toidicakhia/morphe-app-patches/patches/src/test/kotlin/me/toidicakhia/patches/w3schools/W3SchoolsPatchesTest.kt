@@ -558,6 +558,16 @@ class W3SchoolsPatchesTest {
         }
     }
 
+    @Test
+    fun `Capacitor zoom rejects ambiguous settings instead of emitting conflicting keys`() {
+        assertFailsWith<PatchException> {
+            enableCapacitorZoomJson("""{"zoomEnabled":"false"}""")
+        }
+        assertFailsWith<PatchException> {
+            enableCapacitorZoomJson("""{"zoomEnabled":true,"zoomEnabled":false}""")
+        }
+    }
+
     private fun parseXml(xml: String): org.w3c.dom.Document =
         DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.byteInputStream())
 

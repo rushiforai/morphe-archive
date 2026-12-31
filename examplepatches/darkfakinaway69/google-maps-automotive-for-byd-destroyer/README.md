@@ -42,30 +42,34 @@ Car info live cards only work on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'
 
 *Sample values shown.*
 
+The patches follow the car's language: English, Español, Русский, 简体中文, Português (Brasil), ไทย and Bahasa Indonesia.
+
 ## Patches
 
 | Patch | What it does |
 |---|---|
-| Live card: Now playing | Your song, controls and lyrics on the map. Needs the [YouTube Music or Spotify patches](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer). |
+| Live card: Now playing | Your song, controls and lyrics on the map, from any music app. Spotify lyrics need the [Spotify patch](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer). |
 | Live card: Car info | Battery, fuel, tyres, gear and range on the map. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services). |
-| BYD battery planner | Battery and fuel on arrival, for full EVs and hybrids. Needs Services. |
+| BYD battery planner | Battery and fuel on arrival, for full EVs and hybrids. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services). |
 | Navigation voice engine | Speaks directions with the voice app you choose, such as [Google TTS Morphe](https://github.com/darkfakinaway69/google-tts-for-byd-destroyer) (preferred) or [BYD Destroyer Voice](https://github.com/darkfakinaway69/BYD-Destroyer-Voice). |
 | BYD navigation voice volume | Uses the car's navigation volume. |
 | BYD GPS stability | Steadier GPS, and no flashing "Turn on location" screen. |
-| BYD vehicle icon | A 3D car instead of the arrow. |
 | Saved Home and Work | "Navigate home" and "Navigate to work" go to your saved places. Needed for [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Assistant button | Opens [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
 | Display size | Smaller text and buttons, more map. |
+| Faster Maps | Less work for the processor, and Maps opens faster. |
 | MicroG-RE support | Runs without Google Play services. |
 | Android 10 support | Runs on Android 10 and 11. |
-| Patch log | For the developer. Leave it off unless asked. |
+| Patch log | A log to share when something goes wrong. It records nothing until you turn it on. |
+
+**How accurate is it?** On test drives with my BYD Destroyer 05, a hybrid, the battery and fuel estimates on arrival in Google Maps have been very accurate so far. They still need testing on more trips and other cars, so please [tell me how close they are on yours](https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer/issues/new).
 
 ## Install
 
 1. Install [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases) **8.0 or newer**.
 2. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer`
 3. Patch Google Maps Automotive in **expert mode** and install it.
-4. Turn on what you want in Maps: **Settings → BYD Settings**.
+4. Turn on what you want in Maps: **Settings → BYD Settings**. **Now playing** works as it is with patched music apps. For the radio and unpatched ones, tap **Allow ADB access** on its page.
 
 **Empty map?** Untick Morphe MicroG under **Disable Autostart**, open it once and restart the head unit. If that doesn't help, install the large `microg-<version>.apk`.
 
@@ -77,6 +81,6 @@ Car info live cards only work on a BYD Destroyer 05 (DiLink 3.0, Android 10). I'
 
 ## Credits
 
-GPLv3: see [LICENSE](LICENSE) and [NOTICE](NOTICE). Navigation voice engine, BYD GPS stability, BYD navigation voice volume, Display size and parts of Android 10 support are ported from or based on [fangkampanat/google-maps-automotive-patches](https://github.com/fangkampanat/google-maps-automotive-patches) (GPLv3). Thank you, fangkampanat.
+GPLv3: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 Not affiliated with Morphe, Google or BYD. More apps and patches: [darkfakinaway69](https://github.com/darkfakinaway69).

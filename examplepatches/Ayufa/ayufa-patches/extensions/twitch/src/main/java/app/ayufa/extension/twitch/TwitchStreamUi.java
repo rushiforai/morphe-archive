@@ -1,5 +1,6 @@
 package app.ayufa.extension.twitch;
 
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewManager;
@@ -148,6 +149,49 @@ public final class TwitchStreamUi {
     /** Replaced at patch time with the hidden Turbo offer state singleton. */
     private static Object turboIngressHidden() {
         return null;
+    }
+
+    // -------------------------------------------------------------------------
+    // Home bottom navigation create (+) button
+    // -------------------------------------------------------------------------
+
+    public static void hideCreateButton(View view) {
+        if (view == null || !TwitchSettings.isHideCreateButtonEnabled()) return;
+        view.setVisibility(View.GONE);
+        // The bottom navigation bar reserves its center slot with a placeholder menu item
+        // (viewer_bottom_nav_create_placeholder). Remove it so the remaining four items share
+        // the full width evenly instead of leaving an empty gap where the '+' button was.
+        try {
+            int placeholderId = view.getResources().getIdentifier(
+                    "viewer_bottom_nav_create_placeholder", "id", view.getContext().getPackageName());
+            if (placeholderId != 0) {
+                removeCreatePlaceholder(view.getRootView(), placeholderId);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void removeCreatePlaceholder(View node, int placeholderId) {
+        if (node == null) return;
+        // Only the phone BottomNavigationView needs its placeholder removed. The tablet
+        // NavigationRailView placeholder is already hidden by Twitch itself, and Twitch later
+        // calls findItem(...).setVisible(false) on it, which would NPE if we removed it here.
+        String className = node.getClass().getName();
+        if (className.endsWith("BottomNavigationView")) {
+            try {
+                Object menu = node.getClass().getMethod("getMenu").invoke(node);
+                if (menu instanceof Menu) {
+                    ((Menu) menu).removeItem(placeholderId);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (node instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) node;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                removeCreatePlaceholder(group.getChildAt(i), placeholderId);
+            }
+        }
     }
 
     // -------------------------------------------------------------------------

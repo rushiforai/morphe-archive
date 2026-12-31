@@ -72,7 +72,7 @@ java -jar morphe-cli.jar patch -p piko.mpp -e "NewX: Hide new posts pill" -p hex
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2026.12.10](https://github.com/hexain99/morphe-patches/releases/tag/v2026.12.10)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;26 patches total
+> **[v2026.12.11](https://github.com/hexain99/morphe-patches/releases/tag/v2026.12.11)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;26 patches total
 <details open>
 <summary>📦 Crack&nbsp;&nbsp;•&nbsp;&nbsp;24 patches</summary>
 <br>

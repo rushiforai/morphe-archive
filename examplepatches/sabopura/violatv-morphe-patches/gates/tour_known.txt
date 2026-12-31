@@ -6,8 +6,6 @@
 # "(sometimes)" marks a line that needs what a stream happens to show, or that does not happen every time; it is not
 # required to show, so remove it by hand when its finding is fixed.
 
-# "Gift a Sub now to be #1!" above the chat with "Hide banners above the chat (hype trains, leaderboards)" on: only channels with a gift leaderboard.
-Q3-2 hidden stream.* chat.hide_highlights/leaderboard (sometimes)
 # Turned to landscape, the picture sits in the top-left of the player and the rest is black: about one turn in two,
 # with every switch off too.
 Q3-4 video stream.* TextureView (sometimes)

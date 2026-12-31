@@ -5,73 +5,42 @@
 // (header, primary button, highlights) with deep plum ink on top; text-level
 // accents use a deeper rose of the same hue so every pair meets WCAG AA.
 // contrast.test.cjs enforces the ratios.
-const BABY = '#f8c8dc', BABY_DEEP = '#f3b3cf', INK = '#3e2433';
+const BABY = '#f8c8dc', INK = '#3e2433';
 const themes = [
   { id: 23, constant: 'THEME_BLUSH_PINK', module: 'blushPink', label: 'Blush Pink', base: 'light', colors: {
     backgroundColor: '#fff8fb', backgroundColorTransparent: 'rgba(255,248,251,0.95)', oddBackgroundColor: '#fdeef4',
-    color: '#4b3540', colorFaded: '#785866', dividerColor: '#ead5de', selectedColor: '#f6d9e5',
+    color: '#4b3540', colorFaded: '#785866', dividerColor: '#d9aec4', selectedColor: '#f6d9e5',
     colorError: '#c62828', colorErrorSelected: '#b71c1c', colorCorrect: '#2e7d32', colorWarn: '#b45309',
-    urlColor: '#a02d5a', colorWarnUrl: '#a02d5a',
+    urlColor: '#a02d5a', colorWarnUrl: '#a02d5a', shadowColor: 'rgba(160,45,90,0.16)',
     backgroundColor2: '#96335a', color2: '#ffffff', colorBright2: '#ffffff', selectedColor2: '#742644',
     colorPublished2: '#ffd6e6', colorWarn2: '#ffe0a8', colorWarn3: '#b45309', colorError2: '#ffd0d0',
+    backgroundColorTransparent2: 'rgba(75,53,64,0.14)', highlightedColor: '#ffd6e6',
     backgroundColor3: '#fff0f5', backgroundColorHover3: '#f7d9e5', color3: '#725260',
     backgroundColor4: '#fff8fb', color4: '#a02d5a', backgroundColor4Dimmed: '#f8dce7',
     backgroundColor5: '#96335a', color5: '#ffffff',
     raisedBackgroundColor: '#f7e4ec', raisedColor: '#4b3540',
-    searchMarkerBackgroundColor: '#f7d26e', searchMarkerColor: '#2b1520',
+    searchMarkerBackgroundColor: '#f7b8d0', searchMarkerColor: '#2b1520',
     warningBackgroundColor: '#ffe3c4', destructiveColor: '#c62828',
-    tableBackgroundColor: '#fff0f5', codeBackgroundColor: '#f9eaf0', codeBorderColor: '#ead5de', codeColor: '#3a1f2c',
+    tableBackgroundColor: '#fff0f5', codeBackgroundColor: '#f9eaf0', codeBorderColor: '#cfa3b8', codeColor: '#3a1f2c',
+    blockQuoteOpacity: 0.85, codeMirrorTheme: 'default', codeThemeCss: 'atom-one-light.css',
     headerBackgroundColor: '#fbeaf1', textSelectionColor: '#c9638a',
-  } },
-  { id: 24, constant: 'THEME_BABY_PINK', module: 'babyPink', label: 'Baby Pink', base: 'light', colors: {
-    backgroundColor: '#fffafc', backgroundColorTransparent: 'rgba(255,250,252,0.94)', oddBackgroundColor: '#fff1f6',
-    color: '#3b2732', colorFaded: '#7d5f6e', dividerColor: '#f5dbe6', selectedColor: '#fde3ee',
-    colorError: '#c62828', colorErrorSelected: '#b71c1c', colorCorrect: '#2e7d32', colorWarn: '#b45309',
-    urlColor: '#b0336a', colorWarnUrl: '#b0336a', shadowColor: 'rgba(176,51,106,0.16)',
-    backgroundColor2: BABY, color2: INK, colorBright2: INK, selectedColor2: BABY_DEEP,
-    colorPublished2: '#8f2556', colorWarn2: '#8a4500', colorWarn3: '#b45309', colorError2: '#a61b1b',
-    backgroundColorTransparent2: 'rgba(62,36,51,0.14)',
-    backgroundColor3: '#fff4f8', backgroundColorHover3: '#fcdcea', color3: '#74505f',
-    backgroundColor4: '#fffafc', color4: '#b0336a', backgroundColor4Dimmed: '#fde2ee',
-    backgroundColor5: BABY_DEEP, color5: INK,
-    raisedBackgroundColor: '#fce4ef', raisedColor: '#3b2732',
-    searchMarkerBackgroundColor: '#ffb0d0', searchMarkerColor: '#2b1520',
-    warningBackgroundColor: '#ffe3c4', destructiveColor: '#c62828',
-    tableBackgroundColor: '#fff5f9', codeBackgroundColor: '#fdf0f5', codeBorderColor: '#f5dbe6', codeColor: '#6b2747',
-    headerBackgroundColor: '#ffeef5', textSelectionColor: '#d9578f',
-  } },
-  { id: 25, constant: 'THEME_BABY_PINK_NIGHT', module: 'babyPinkNight', label: 'Baby Pink Night', base: 'dark', colors: {
-    backgroundColor: '#1f1a1d', backgroundColorTransparent: 'rgba(31,26,29,0.92)', oddBackgroundColor: '#191518',
-    color: '#f4eaef', colorFaded: '#b9a2ad', dividerColor: '#3d3138', selectedColor: '#46313c',
-    colorError: '#ff8a80', colorErrorSelected: '#ffd6d6', colorCorrect: '#8fd19e', colorWarn: '#ffb86b',
-    urlColor: BABY, colorWarnUrl: '#ffe3ee', shadowColor: 'rgba(0,0,0,0.45)',
-    backgroundColor2: '#2a2126', color2: '#f4eaef', colorBright2: BABY, selectedColor2: '#4c3341',
-    colorPublished2: BABY, colorWarn2: '#ffcb8f', colorWarn3: '#ffcb8f', colorError2: '#ff9a9a',
-    backgroundColorTransparent2: 'rgba(248,200,220,0.10)',
-    backgroundColor3: '#272024', backgroundColorHover3: '#3e2d36', color3: '#e7d4dd',
-    backgroundColor4: '#1f1a1d', color4: BABY, backgroundColor4Dimmed: '#3b2b34',
-    backgroundColor5: BABY, color5: INK,
-    raisedBackgroundColor: '#34282f', raisedColor: '#fde6f0',
-    searchMarkerBackgroundColor: BABY, searchMarkerColor: '#2b1520',
-    warningBackgroundColor: '#5a2e44', destructiveColor: '#ff8a80',
-    tableBackgroundColor: '#251f23', codeBackgroundColor: '#2b2328', codeBorderColor: '#3d3138', codeColor: '#fbd5e5',
-    headerBackgroundColor: '#272025', textSelectionColor: BABY,
   } },
   { id: 26, constant: 'THEME_BABY_PINK_OLED', module: 'babyPinkOled', label: 'Baby Pink OLED', base: 'dark', colors: {
     backgroundColor: '#000000', backgroundColorTransparent: 'rgba(0,0,0,0.92)', oddBackgroundColor: '#0a0709',
-    color: '#f4eaef', colorFaded: '#a8919c', dividerColor: '#2e2228', selectedColor: '#301c27',
+    color: '#f4eaef', colorFaded: '#a8919c', dividerColor: '#54394a', selectedColor: '#301c27',
     colorError: '#ff8a80', colorErrorSelected: '#ffd6d6', colorCorrect: '#8fd19e', colorWarn: '#ffb86b',
     urlColor: BABY, colorWarnUrl: '#ffe3ee', shadowColor: 'rgba(0,0,0,0.6)',
     backgroundColor2: '#000000', color2: '#f4eaef', colorBright2: BABY, selectedColor2: '#3a2130',
     colorPublished2: BABY, colorWarn2: '#ffcb8f', colorWarn3: '#ffcb8f', colorError2: '#ff9a9a',
-    backgroundColorTransparent2: 'rgba(248,200,220,0.10)',
+    backgroundColorTransparent2: 'rgba(248,200,220,0.10)', highlightedColor: BABY,
     backgroundColor3: '#0c090b', backgroundColorHover3: '#2a1822', color3: '#e7d4dd',
     backgroundColor4: '#000000', color4: BABY, backgroundColor4Dimmed: '#26141e',
     backgroundColor5: BABY, color5: INK,
     raisedBackgroundColor: '#1c1218', raisedColor: '#fde6f0',
     searchMarkerBackgroundColor: BABY, searchMarkerColor: '#2b1520',
     warningBackgroundColor: '#4a2338', destructiveColor: '#ff8a80',
-    tableBackgroundColor: '#000000', codeBackgroundColor: '#130d11', codeBorderColor: '#2e2228', codeColor: '#fbd5e5',
+    tableBackgroundColor: '#1a1015', codeBackgroundColor: '#1a1015', codeBorderColor: '#4a3340', codeColor: '#fbd5e5',
+    blockQuoteOpacity: 0.8, codeMirrorTheme: 'material-darker', codeThemeCss: 'atom-one-dark-reasonable.css',
     headerBackgroundColor: '#0c090b', textSelectionColor: BABY,
   } },
 ];
@@ -115,7 +84,7 @@ module.exports = function planPinkThemes(edits) {
     + ` return 0.2126 * r + 0.7152 * g + 0.0722 * b > ${module.exports.statusBarThreshold}; };\n` + logger[0]);
 
   for (const t of themes) {
-    const body = Object.entries(t.colors).map(([k, v]) => `\t${k}: '${v}',`).join('\n');
+    const body = Object.entries(t.colors).map(([k, v]) => `\t${k}: ${typeof v === 'number' ? v : `'${v}'`},`).join('\n');
     write(`lib/themes/${t.module}.ts`,
       `import base from './${t.base}';\nimport { Theme } from './type';\n\n// Morphe: pink theme.\n`
       + `const theme: Theme = {\n\t...base,\n${body}\n};\nexport default theme;\n`);

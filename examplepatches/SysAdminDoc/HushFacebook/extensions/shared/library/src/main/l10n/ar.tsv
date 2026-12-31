@@ -1053,6 +1053,8 @@ How much of the buttons, caption and bars still shows once they dim, in percent,
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	ما يحتفظ به الشريط الشفاف من لونه، بالنسبة المئوية، من %1$s إلى %2$s. الأقل يُظهر أكثر من الخلاصة وضبابها. اتركه فارغًا لِـ %3$s، أو %4$s فوق الضباب.
 How to block Reels	كيف تحجب الريلز
 Home ends here. Suggested posts past it are hidden.	الرئيسية تنتهي هنا. المقترحات مخفية.
+Home ends here. Posts past it are ones you've seen.	الرئيسية تنتهي هنا. المنشورات بعدها شاهدتها من قبل.
+Home ends here. Suggested and seen posts past it are hidden.	الرئيسية تنتهي هنا. المقترحات والمنشورات التي شاهدتها مخفية.
 Hushfacebook %1$s is out. Update it in Morphe Manager.	صدر Hushfacebook %1$s. حدّثه في Morphe Manager.
 Hushfacebook %1$s on Facebook %2$s	Hushfacebook %1$s على فيسبوك %2$s
 Hushfacebook %1$s targets Facebook %2$s.	Hushfacebook %1$s يستهدف فيسبوك %2$s.
@@ -1101,6 +1103,8 @@ In Reels and Watch, Hide the Reels tab blocks it after a restart.	في الري�
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	في قائمة الأشخاص الذين تفاعلوا مع منشور، يصبح الزر على كل صف، مثل إضافة صديق أو رسالة، حجبًا. نقرة واحدة تفتح شاشة الحجب الخاصة بفيسبوك.
 Hold a profile picture to see it bigger	اضغط مطولًا على صورة الملف الشخصي لرؤيتها أكبر
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	في قائمة الأشخاص الذين تفاعلوا مع منشور، اضغط مطولًا على صورة الشخص لرؤيتها كبيرة. تُغلقها نقرة أو زر الرجوع، وتظل النقرة العادية تفتح ملفه الشخصي. تُحمّل القائمة صورًا أكبر ما دام هذا مفعّلًا.
+Open the picture with a tap	افتح الصورة بنقرة
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	مع تشغيل اضغط مطولًا على صورة الملف الشخصي لرؤيتها أكبر، تفتح نقرة واحدة على صورة الشخص الصورة كبيرة أيضًا. والنقر على اسمه أو على أي مكان آخر في الصف لا يزال يفتح ملفه الشخصي.
 In this order: %1$s. Facebook opens on the first one. Restart Facebook after you change this.	بهذا الترتيب: %1$s. يفتح فيسبوك على الأول. أعد تشغيل فيسبوك بعد تغيير هذا.
 In Video and audio, Tap to play blocks autoplay, so reels and other videos wait for your tap.	في الفيديو والصوت، يحجب النقر للتشغيل التشغيل التلقائي، لذلك تنتظر الريل والفيديوهات الأخرى نقرتك.
 In-app proxy	وسيط داخل التطبيق
@@ -2133,6 +2137,8 @@ Upload Stories in HD	رفع القصص بدقة HD
 Usage statistics uploads	رفع إحصائيات الاستخدام
 Use the Hushfacebook logo	استخدام شعار Hushfacebook
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	استخدام الترتيب أدناه. اختيار يتم على منشور يستمر حتى إعادة التشغيل. روابط التعليقات تحتفظ بترتيب فيسبوك.
+Comment order in post menus	ترتيب التعليقات في قوائم المنشورات
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	يضيف ترتيب التعليقات إلى قائمة النقاط الثلاث في المنشور، للحسابات التي لا تعرض تعليقاتها أي ترتيب للاختيار. الترتيب الذي تختاره هناك هو الذي تُفتح به تعليقات ذلك المنشور حتى إعادة التشغيل.
 Use the phone's emoji	استخدام رموز الهاتف
 Use the system font	استخدام خط النظام
 Use your fingerprint, face or screen lock to open it.	استخدم بصمتك أو وجهك أو قفل شاشة هاتفك لفتحه.
@@ -3240,3 +3246,14 @@ Reaction face size	حجم وجوه التفاعل
 How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	حجم وجوه التفاعل أسفل المنشورات وأعلى التعليقات وعلى التعليقات، كنسبة مئوية من حجم فيسبوك، من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s. يظهر التغيير على المنشورات المرسومة بعده.
 Reaction faces show at %1$s percent of Facebook's size.	تظهر وجوه التفاعل بنسبة %1$s بالمئة من حجم فيسبوك.
 Full-screen videos and reels lose the count under their Like icon too.	الفيديوهات بملء الشاشة وريلز تفقد أيضًا العدّاد أسفل أيقونة الإعجاب.
+Mark as read	تعليم كمقروء
+Marked as read. Home won't show it again.	تم التعليم كمقروء. لن تعرضه الرئيسية مرة أخرى.
+Show seen posts until Facebook restarts	عرض المنشورات التي شاهدتها حتى يُعاد تشغيل فيسبوك
+Seen posts are hidden again.	المنشورات التي شاهدتها مخفية مرة أخرى.
+Seen posts show on Home until Facebook restarts. Pull Home down to load them.	تظهر المنشورات التي شاهدتها في الرئيسية حتى يُعاد تشغيل فيسبوك. اسحب الرئيسية لأسفل لتحميلها.
+Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	يعيد المنشورات التي شاهدتها إلى الرئيسية مؤقتًا. يبقى المفتاح والقائمة كما هما.
+Push notifications need %1$s	تحتاج الإشعارات الفورية إلى %1$s
+This phone doesn't have it. Install it, then restart Facebook.	هذا الهاتف لا يحتوي عليه. ثبّته، ثم أعد تشغيل فيسبوك.
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	يحتوي هذا الهاتف على %1$s بدلًا منه. ثبّت المذكور أعلاه، أو عدّل فيسبوك مرة أخرى مع اختيار %1$s ضمن %2$s.
+Ambient mode behind reels	الوضع المحيطي خلف الريلز
+The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	تعرض الأشرطة السوداء حول الريلز أو الفيديو بملء الشاشة الذي لا يملأ الشاشة نسخة ناعمة ومعتمة من ألوانه بدلًا منها. تبقى الصورة كاملة.

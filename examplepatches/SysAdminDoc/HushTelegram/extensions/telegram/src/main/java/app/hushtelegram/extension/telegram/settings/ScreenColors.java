@@ -1108,7 +1108,8 @@ final class ScreenColors {
             GradientDrawable panel = new GradientDrawable();
             panel.setColor(this.dialog);
             panel.setCornerRadius(dp(window.getDecorView(), CARD_RADIUS));
-            panel.setStroke(dp(window.getDecorView(), 1), outline);
+            // Corners and fill with no outline, as the settings template draws every dialog and as
+            // HushTelegram's own dialogs are.
             window.setBackgroundDrawable(panel);
             int width = Math.min(dialog.getContext().getResources().getDisplayMetrics().widthPixels
                     - dp(window.getDecorView(), 32), dp(window.getDecorView(), WIDEST));

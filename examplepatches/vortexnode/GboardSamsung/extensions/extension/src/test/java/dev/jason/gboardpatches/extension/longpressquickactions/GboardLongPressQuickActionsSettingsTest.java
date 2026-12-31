@@ -16,14 +16,14 @@ public final class GboardLongPressQuickActionsSettingsTest {
     public void parentDefaultsEnabledWhileGlobeDragDefaultsDisabled() {
         TestSharedPreferences preferences = new TestSharedPreferences();
 
-        Assert.assertTrue(GboardLongPressQuickActionsSettings.readEnabled(preferences));
+        Assert.assertFalse(GboardLongPressQuickActionsSettings.readEnabled(preferences));
         Assert.assertFalse(GboardLongPressQuickActionsSettings
                 .readGlobeDragEnabled(preferences));
 
         preferences.values.put(
                 GboardLongPressQuickActionsSettings.PREF_KEY_ENABLED,
                 Integer.valueOf(0));
-        Assert.assertTrue(GboardLongPressQuickActionsSettings.readEnabled(preferences));
+        Assert.assertFalse(GboardLongPressQuickActionsSettings.readEnabled(preferences));
         preferences.values.put(
                 GboardLongPressQuickActionsSettings.PREF_KEY_GLOBE_DRAG_ENABLED,
                 Integer.valueOf(0));

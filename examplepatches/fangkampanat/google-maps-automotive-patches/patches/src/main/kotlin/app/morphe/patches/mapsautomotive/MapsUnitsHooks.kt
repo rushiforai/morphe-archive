@@ -3,6 +3,7 @@ package app.morphe.patches.mapsautomotive
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -13,7 +14,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.util.logging.Logger
 
-// Miles or kilometres as Maps shows them, part of the BYD battery patch (its dialog and the speed on the map). One class
+// Miles or kilometres as Maps shows them, part of the BYD battery patch (its dialog and the speed on the map) and of HUD and
+// instrument cluster (the distances the car shows); each works without the other. One class
 // of Maps writes every distance text, and one of its methods picks the unit: the car's own setting (a car property these
 // cars do not have), else the unit that came with the distance, else the language's. The hook gives the first two to
 // MapsUnits as the method starts and changes nothing.
@@ -30,7 +32,12 @@ private fun Method.strings() = implementation?.instructions?.mapNotNull {
     ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
 }?.toSet().orEmpty()
 
-internal fun BytecodePatchContext.followMapsUnits() {
+internal val mapsUnitsPatch = bytecodePatch {
+    dependsOn(automotiveMicroGPatch)
+    execute { followMapsUnits() }
+}
+
+private fun BytecodePatchContext.followMapsUnits() {
     requireExtensionMethod(MAPS_UNITS_CLASS, "picked", listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), "V")
 
     val writers = mutableListOf<String>()

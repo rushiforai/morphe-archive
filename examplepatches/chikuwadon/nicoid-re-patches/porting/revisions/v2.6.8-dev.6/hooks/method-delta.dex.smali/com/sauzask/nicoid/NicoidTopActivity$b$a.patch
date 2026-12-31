@@ -1,0 +1,17 @@
+--- a/com/sauzask/nicoid/NicoidTopActivity$b$a.smali
++++ b/com/sauzask/nicoid/NicoidTopActivity$b$a.smali
+@@ -37,6 +37,14 @@
+ 
+     move-result-object p1
+ 
++    iget-object p2, p0, Lcom/sauzask/nicoid/NicoidTopActivity$b$a;->b:Lcom/sauzask/nicoid/NicoidTopActivity$b;
++    iget-object p2, p2, Lcom/sauzask/nicoid/NicoidTopActivity$b;->b:Landroid/content/Context;
++    invoke-static {p2, p1}, Le/e/a/LiveLinkEntry268;->fromInput(Landroid/content/Context;Ljava/lang/String;)Z
++    move-result p2
++    if-eqz p2, :live268_video_input
++    return-void
++
++    :live268_video_input
+     invoke-virtual {p1}, Ljava/lang/String;->length()I
+ 
+     move-result p2

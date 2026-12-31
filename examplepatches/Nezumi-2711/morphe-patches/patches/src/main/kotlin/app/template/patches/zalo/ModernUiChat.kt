@@ -49,7 +49,6 @@ internal fun hookModernChat(patchId: String) {
     // Phase 3: time and status.
     edited += hookFooter(row)
     edited += hookMarkers(row)
-    edited += hookBubbleTap()
 
     // Phase 4: header, composer, background, span colours, group call card.
     edited += hookChatScreen()

@@ -106,18 +106,23 @@ public final class LocketThemePalette {
         return angle;
     }
 
-    /** Strictly accepts #RRGGBB or #AARRGGBB; missing alpha is made opaque. */
+    /** Accepts RRGGBB or AARRGGBB with an optional #; missing alpha is made opaque. */
     public static Integer parseColor(String value) {
         if (value == null) return null;
         String hex = value.trim();
         if (hex.startsWith("#")) hex = hex.substring(1);
         if (hex.length() != 6 && hex.length() != 8) return null;
-        try {
-            long parsed = Long.parseLong(hex, 16);
-            return (int) (hex.length() == 6 ? 0xff000000L | parsed : parsed);
-        } catch (NumberFormatException ignored) {
-            return null;
+        int parsed = 0;
+        for (int i = 0; i < hex.length(); i++) {
+            char c = hex.charAt(i);
+            int digit;
+            if (c >= '0' && c <= '9') digit = c - '0';
+            else if (c >= 'a' && c <= 'f') digit = c - 'a' + 10;
+            else if (c >= 'A' && c <= 'F') digit = c - 'A' + 10;
+            else return null;
+            parsed = (parsed << 4) | digit;
         }
+        return hex.length() == 6 ? 0xff000000 | parsed : parsed;
     }
 
     public static String colorString(int color) {
@@ -178,10 +183,22 @@ public final class LocketThemePalette {
     }
 
     public int fadeBackground(int color) {
-        if (!backgroundFadeEnabled) return opaque(color, "background fade");
-        float h = 0.8f * brightness(color);
-        float saturation = color == STOCK_BACKGROUND ? .6f : 1f;
-        int faded = hsv(h, .24f * saturation, color);
+        opaque(color, "background fade");
+        if (!backgroundFadeEnabled) return color;
+        int r = (color >>> 16) & 0xff;
+        int g = (color >>> 8) & 0xff;
+        int b = color & 0xff;
+        int max = Math.max(r, Math.max(g, b));
+        int chroma = max - Math.min(r, Math.min(g, b));
+        float hue = 0f;
+        if (chroma != 0) {
+            if (max == r) hue = (g - b) / (float) chroma;
+            else if (max == g) hue = 2f + (b - r) / (float) chroma;
+            else hue = 4f + (r - g) / (float) chroma;
+            if (hue < 0f) hue += 6f;
+        }
+        float saturation = max == 0 ? 0f : chroma / (float) max;
+        int faded = hsv(hue, .24f * saturation, .8f * (max / 255f));
         return blend(faded, color, .6f);
     }
 
@@ -197,7 +214,7 @@ public final class LocketThemePalette {
 
     public int accentSurface() {
         return surfaceFadeEnabled ? blend(accentColor, deepSurface(), accentSurfaceAlpha)
-                : deepSurface();
+                : surfaceColor;
     }
 
     public int accentBorder() {
@@ -207,22 +224,15 @@ public final class LocketThemePalette {
 
     public int buttonTextColor() { return readableText(buttonColor); }
 
-    private static float brightness(int color) {
-        float r = ((color >> 16) & 0xff) / 255f;
-        float g = ((color >> 8) & 0xff) / 255f;
-        float b = (color & 0xff) / 255f;
-        return Math.max(r, Math.max(g, b));
+    // Half the rectangle's projection on the gradient axis, expressed along one axis.
+    static float gradientOffset(double axis, double otherAxis, int size, int otherSize) {
+        return (float) (axis * (Math.abs(axis) * size + Math.abs(otherAxis) * otherSize) / 2);
     }
 
-    /** Android-free HSV conversion with Android's floatToInt floor behavior. */
-    private static int hsv(float h, float s, float v) {
-        if (s == 0f) {
-            int gray = (int) (v * 255f);
-            return 0xff000000 | (gray << 16) | (gray << 8) | gray;
-        }
-        float scaled = h / 60f;
-        int sector = (int) Math.floor(scaled);
-        float fraction = scaled - sector;
+    /** HSV conversion with hue expressed in turns of one 60° sector. */
+    private static int hsv(float hue, float s, float v) {
+        int sector = (int) hue;
+        float fraction = hue - sector;
         float p = v * (1f - s);
         float q = v * (1f - s * fraction);
         float t = v * (1f - s * (1f - fraction));

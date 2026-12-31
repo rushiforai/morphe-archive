@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Activity;
-import android.app.Application;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -21,13 +20,11 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.view.Window;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
-import org.mockito.ArgumentCaptor;
 
 import io.github.sabopura.violatv.appearance.Nocturne;
 import io.github.sabopura.violatv.core.Features;
@@ -140,6 +137,20 @@ public class AmoledTest {
         org.mockito.Mockito.doAnswer(call -> now[0] = call.getArgument(0)).when(drawable).setColor(anyInt());
         when(drawable.mutate()).thenReturn(drawable);
         return drawable;
+    }
+
+    @Test
+    public void chatVeilKeepsItsAlphaAndRestoresItsThemeColour() {
+        ColorDrawable veil = plain(0xD90C0B11);
+        when(decor.getBackground()).thenReturn(veil);
+        Amoled.paint(activity, decor);
+        assertEquals(0xD9000000, veil.getColor());
+        Amoled.paint(activity, decor);
+        Switches.set(Features.INTERFACE_AMOLED, false);
+        Amoled.paint(activity, decor);
+        assertEquals(0xD90C0B11, veil.getColor());
+        assertEquals(0x800C0B11, Amoled.black(0x800C0B11));
+        assertEquals(0xD917161D, Amoled.black(0xD917161D));
     }
 
     @Test

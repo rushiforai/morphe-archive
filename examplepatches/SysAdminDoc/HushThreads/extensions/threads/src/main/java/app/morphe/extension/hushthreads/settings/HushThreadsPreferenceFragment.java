@@ -627,8 +627,9 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                 // Read each time the share sheet draws its bar, so no restart line.
                 appearance.addPreference(toggle(context, Settings.HIDE_CREATE_GROUP_BUTTON,
                         L10n.t("Hide the Create group button"),
-                        L10n.t("Picking two people or more on the share sheet only offers Send separately, "
-                            + "without Create group. You can still start a group from your messages.")));
+                        L10n.t("The share sheet drops its Create group buttons, the one beside the search box and the one "
+                            + "under Send separately when two people or more are picked. You can still start "
+                            + "a group from your messages.")));
             }
             if (build.contains(PatchFamily.HIDE_SHARE_SUGGESTIONS)) {
                 // Read for each list the share sheet gets, so no restart line.

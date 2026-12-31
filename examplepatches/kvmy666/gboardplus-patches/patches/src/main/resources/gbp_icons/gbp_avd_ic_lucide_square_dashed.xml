@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-shot animation; first and last frame match the static icon. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:drawable="@drawable/gbp_ic_lucide_square_dashed">
+    <target android:name="glyph">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <set android:ordering="together">
+                                        <objectAnimator
+                        android:propertyName="scaleX"
+                        android:valueFrom="1"
+                        android:valueTo="0.88"
+                        android:valueType="floatType"
+                        android:duration="110"
+                        android:interpolator="@android:interpolator/fast_out_slow_in" />
+                                        <objectAnimator
+                        android:propertyName="scaleY"
+                        android:valueFrom="1"
+                        android:valueTo="0.88"
+                        android:valueType="floatType"
+                        android:duration="110"
+                        android:interpolator="@android:interpolator/fast_out_slow_in" />
+                </set>
+                <set android:ordering="together">
+                                        <objectAnimator
+                        android:propertyName="scaleX"
+                        android:valueFrom="0.88"
+                        android:valueTo="1"
+                        android:valueType="floatType"
+                        android:duration="110"
+                        android:interpolator="@android:interpolator/fast_out_slow_in" />
+                                        <objectAnimator
+                        android:propertyName="scaleY"
+                        android:valueFrom="0.88"
+                        android:valueTo="1"
+                        android:valueType="floatType"
+                        android:duration="110"
+                        android:interpolator="@android:interpolator/fast_out_slow_in" />
+                </set>
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

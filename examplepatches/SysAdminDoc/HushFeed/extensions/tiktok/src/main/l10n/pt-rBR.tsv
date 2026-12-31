@@ -4999,3 +4999,33 @@ Glass	Vidro
 Size and names	Tamanho e nomes
 Highlight	Destaque
 Behind the bar	Atrás da barra
+Export your account lists	Exportar as listas da sua conta
+Saves your reposts, likes, Favorites, comments, following and blocked accounts as CSV files in Download/Hushfeed, one per list. Nothing is removed.	Salva suas republicações, curtidas, Favoritos, comentários, quem você segue e contas bloqueadas como arquivos CSV em Download/Hushfeed, um por lista. Nada é removido.
+Pick the lists to export	Escolha as listas para exportar
+Export (%1$d)	Exportar (%1$d)
+Exporting: %1$s (%2$s)	Exportando: %1$s (%2$s)
+Saved to %1$s	Salvo em %1$s
+%1$s couldn't be read. Try again in a moment.	Não deu para ler a lista “%1$s”. Tente de novo daqui a pouco.
+Only the first %1$s rows are in the file.	Só as primeiras %1$s linhas estão no arquivo.
+Import creators to hide	Importar criadores para esconder
+Adds the accounts in a file to Creators hidden on this phone: a following or blocked list Hushfeed saved, a text file with one @username or profile link per line, or your TikTok data export in JSON format, whose block list is read. Nothing is sent to TikTok.	Adiciona as contas de um arquivo a Criadores escondidos neste aparelho: uma lista de quem você segue ou de bloqueados salva pelo Hushfeed, um arquivo de texto com um @username ou link de perfil por linha, ou sua exportação de dados do TikTok em formato JSON, da qual é lida a lista de bloqueados. Nada é enviado ao TikTok.
+No accounts found in that file. Choose another one.	Nenhuma conta encontrada nesse arquivo. Escolha outro.
+Creators added: %1$d. Already hidden: %2$d.	Criadores adicionados: %1$d. Já escondidos: %2$d.
+The list is full, so %1$d weren't added.	A lista está cheia, então %1$d não foram adicionados.
+Reading the file	Lendo o arquivo
+# context: Backup and restore page: title of the switch that gives the signed-in TikTok account (its @handle) its own copy of Hushfeed's settings
+Separate settings for @%1$s	Configurações separadas para @%1$s
+# context: The same switch's title when the account's handle can't be read
+Separate settings for this account	Configurações separadas para esta conta
+# context: That switch's description. The shared settings are the ones every account without its own uses
+Keeps a copy of Hushfeed's settings just for this account, starting from what's set now. Other accounts keep the shared settings.	Mantém uma cópia das configurações do Hushfeed só para esta conta, a partir do que está definido agora. As outras contas continuam com as configurações compartilhadas.
+# context: That switch's description while it's greyed out because nobody is signed in to TikTok
+Sign in to TikTok to give an account its own settings.	Entre no TikTok para dar a uma conta as próprias configurações.
+# context: Banner when turning that switch on or off couldn't be saved
+Couldn't save this account's settings. Try again.	Não foi possível salvar as configurações desta conta. Tente de novo.
+# context: The green restart button at the bottom of a settings page, when the restart loads that account's own settings
+Restart to use @%1$s's settings	Reinicie para usar as configurações de @%1$s
+# context: The same button when the account's handle can't be read
+Restart to use this account's settings	Reinicie para usar as configurações desta conta
+# context: The same button when the restart loads the shared settings
+Restart to use the shared settings	Reinicie para usar as configurações compartilhadas

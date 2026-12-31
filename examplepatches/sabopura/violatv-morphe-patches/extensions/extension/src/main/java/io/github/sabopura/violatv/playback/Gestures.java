@@ -20,6 +20,8 @@ import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 
+import io.github.sabopura.violatv.appearance.PlayerStyle;
+import io.github.sabopura.violatv.appearance.Nocturne;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
@@ -85,7 +87,14 @@ public final class Gestures {
     public static boolean intercept(Object container, MotionEvent event) {
         try {
             ViewGroup screen = (ViewGroup) container;
-            if (!swipes() || !THEATRE.equals(screen.getClass().getName())) return false;
+            if (!THEATRE.equals(screen.getClass().getName())) return false;
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                if (on()) PlayerHold.begin(screen, event);
+            } else if (PlayerHold.follow(screen, event)) {
+                side = NONE;
+                return true;
+            }
+            if (!swipes()) return false;
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     begin(screen, event);
@@ -113,7 +122,7 @@ public final class Gestures {
     public static boolean touch(Object container, MotionEvent event) {
         try {
             ViewGroup screen = (ViewGroup) container;
-            if (!claimed) return false;
+            if (!claimed) return PlayerHold.follow(screen, event);
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_MOVE) {
                 float share = (startY - event.getY()) / Math.max(1, screen.getHeight());
@@ -121,7 +130,7 @@ public final class Gestures {
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 claimed = false;
                 side = NONE;
-                hideNote(screen);
+                hideNote();
             }
             return true;
         } catch (Throwable error) {
@@ -259,7 +268,7 @@ public final class Gestures {
             GradientDrawable back = new GradientDrawable();
             back.setColor(0xB3000000);
             back.setCornerRadius(16 * density);
-            shown.setBackground(back);
+            shown.setBackground(Nocturne.on() ? PlayerStyle.overlay(density) : back);
             root.addView(shown, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
             note = new WeakReference<>(shown);
         }
@@ -274,7 +283,7 @@ public final class Gestures {
         note = new WeakReference<>(null);
     };
 
-    static void hideNote(ViewGroup screen) {
+    static void hideNote() {
         TextView shown = note.get();
         if (shown != null) shown.postDelayed(HIDE, NOTE_MILLIS);
     }

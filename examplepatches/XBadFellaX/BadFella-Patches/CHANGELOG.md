@@ -1,3 +1,45 @@
+## 3.2.1 (2026-12-31)
+
+### 🚀 Updated App Support
+
+* **wanderlog,emby:** support Wanderlog 2.233 and verify Emby 3.5.88 0ef82aa
+
+## 3.2.1-dev.1 (2026-12-30)
+
+### 🚀 Updated App Support
+
+- **Wanderlog:** support Wanderlog 2.233 (build 2026122308).
+- **Emby:** verify the existing patches on Emby 3.5.88 (build 300005883).
+
+## 3.2.0 (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **ticktick:** fall back to CredentialProviderFrameworkImpl when CredentialProviderFactory is obfuscated 032d350
+* **ticktick:** route Sign in with Google through MicroG on Android 14 and newer 75347bc
+
+### ✨ New Features
+
+* **wisprflow:** add Voice input method patch af08653
+
+## 3.2.0-dev.2 (2026-12-26)
+
+### 🐛 Bug Fixes
+
+- **TickTick:** resolve R8-obfuscated `CredentialProviderFrameworkImpl` when routing Sign in with Google through MicroG on Android 14 and newer.
+
+## 3.2.0-dev.1 (2026-12-26)
+
+### ✨ New Features
+
+- **Wispr Flow:** add the **Voice input method** patch, registering Wispr Flow as a system voice-input engine and wiring `DictationController` and `RecognitionService` callbacks for keyboard mic dictation.
+
+## 3.1.1-dev.1 (2026-12-26)
+
+### 🐛 Bug Fixes
+
+- **TickTick:** route Sign in with Google through MicroG instead of the system Google account picker on Android 14 and newer.
+
 ## 3.1.0 (2026-12-26)
 
 ### 🐛 Bug Fixes

@@ -18,14 +18,14 @@ internal object BetterPlayerAttachAdsFingerprint : Fingerprint(
     returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
- * IMA AdsLoader.requestAds implementation used by the interactive_media_ads
- * Flutter plugin. It is called from the Pigeon handler, which catches the
- * "wr1" platform exception and returns it to Dart.
+ * IMA AdsLoader.requestAds implementation in 12.12.27 (obfuscated to Lu46;).
+ * It is called from the Pigeon handler, which catches the PlatformException
+ * (Lrs1; in 12.12.27) and returns it to Dart.
  */
 internal object ImaAdsLoaderRequestAdsFingerprint : Fingerprint(
-    definingClass = "Lez5;",
+    definingClass = "Lu46;",
     name = "c",
-    parameters = listOf("Lt8;"),
+    parameters = listOf("Lx8;"),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     custom = { method, _ ->
@@ -42,9 +42,9 @@ internal object ImaAdsLoaderRequestAdsFingerprint : Fingerprint(
  * IMA AdsLoader.requestStreamAds implementation for live streams.
  */
 internal object ImaAdsLoaderRequestStreamAdsFingerprint : Fingerprint(
-    definingClass = "Lez5;",
+    definingClass = "Lu46;",
     name = "d",
-    parameters = listOf("Lgj4;"),
+    parameters = listOf("Lxm4;"),
     returnType = "Ljava/lang/String;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     custom = { method, _ ->
@@ -60,12 +60,12 @@ internal object ImaAdsLoaderRequestStreamAdsFingerprint : Fingerprint(
 /**
  * R8-synthesized Runnable shared by the Flutter Firebase plugin to apply
  * setAnalyticsCollectionEnabled / setCrashlyticsCollectionEnabled /
- * setPerformanceCollectionEnabled. The constructor argument is stored in
- * the boolean field "I"; forcing it to false keeps all collectors disabled
- * even when Dart explicitly enables them.
+ * setPerformanceCollectionEnabled, obfuscated to Lvs1; in 12.12.27. The
+ * constructor argument is stored in the boolean field "I"; forcing it to
+ * false keeps all collectors disabled even when Dart explicitly enables them.
  */
 internal object FirebaseCollectionToggleFingerprint : Fingerprint(
-    definingClass = "Las1;",
+    definingClass = "Lvs1;",
     name = "run",
     parameters = emptyList(),
     returnType = "V",
@@ -74,7 +74,7 @@ internal object FirebaseCollectionToggleFingerprint : Fingerprint(
         method.implementation?.instructions?.any { instruction ->
             instruction is ReferenceInstruction &&
                 (instruction.reference as? FieldReference)?.let { reference ->
-                    reference.definingClass == "Las1;" && reference.name == "I" && reference.type == "Z"
+                    reference.definingClass == "Lvs1;" && reference.name == "I" && reference.type == "Z"
                 } == true
         } == true
     },
@@ -113,7 +113,7 @@ internal object BetterPlayerConstructorFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
     parameters = listOf(
         "Landroid/content/Context;",
-        "Lif1;",
+        "Ldg1;",
         "Lio/flutter/view/TextureRegistry\$SurfaceProducer;",
         "Luz/shs/better_player_plus/CustomDefaultLoadControl;",
         "Lio/flutter/plugin/common/MethodChannel\$Result;",
@@ -129,14 +129,14 @@ internal object MainFlutterActivityOnResumeFingerprint : Fingerprint(
     definingClass = "Lvn/vtv/vtvgo/MainFlutterActivity;", name = "onResume", parameters = emptyList(), returnType = "V")
 
 /**
- * package_info_plus plugin, obfuscated to Lsg3; in 12.12.18. Its onMethodCall
+ * package_info_plus plugin, obfuscated to Llj3; in 12.12.27. Its onMethodCall
  * "getAll" branch builds the result map Dart reads as PackageInfo: "version"
  * from PackageInfo.versionName and "buildNumber" from getLongVersionCode() /
  * versionCode, then hands the map to MethodChannel.Result.success. The string
  * literals pin this method even though the class name is obfuscated.
  */
 internal object PackageInfoPluginOnMethodCallFingerprint : Fingerprint(
-    definingClass = "Lsg3;",
+    definingClass = "Llj3;",
     name = "onMethodCall",
     parameters = listOf(
         "Lio/flutter/plugin/common/MethodCall;",
@@ -153,16 +153,16 @@ internal object PackageInfoPluginOnMethodCallFingerprint : Fingerprint(
 )
 
 /**
- * The single producer of the signing-certificate SHA-1 digest in 12.12.18
- * (GMS/Firebase common util, obfuscated to Lx25;). Every consumer (Firebase
+ * The single producer of the signing-certificate SHA-1 digest in 12.12.27
+ * (GMS/Firebase common util, obfuscated to Li67;). Every consumer (Firebase
  * Installations, Remote Config fetch, FCM, Firebase Auth) reads the digest
  * from this method and hex-encodes it into the X-Android-Cert header, so
  * replacing its result covers all of them. Pinned by the "SHA1" digest
  * algorithm literal and the PackageInfo.signatures field read.
  */
 internal object FirebaseCertDigestFingerprint : Fingerprint(
-    definingClass = "Lx25;",
-    name = "c",
+    definingClass = "Li67;",
+    name = "a",
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
     returnType = "[B",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
@@ -182,7 +182,7 @@ internal object FirebaseCertDigestFingerprint : Fingerprint(
 
 /**
  * GoogleApiAvailability.isGooglePlayServicesAvailable(Context, int) in
- * 12.12.18 (GMS common, obfuscated to Lm42;). The google_sign_in_android
+ * 12.12.27 (GMS common, obfuscated to Lg52;). The google_sign_in_android
  * plugin and CredentialProviderPlayServicesImpl both gate on this result,
  * so returning SUCCESS (0) makes them talk to the MicroG vendor package
  * (after the package-string rewrite) instead of requiring real Google Play
@@ -200,8 +200,8 @@ internal object VtvgoGooglePlayServicesCheckFingerprint : Fingerprint(
 )
 
 /**
- * GoogleApiAvailability.ensureAllServicesAvailable equivalent in 12.12.18:
- * Lm42;->d(Context) runs the check above against a minimum GMS version and
+ * GoogleApiAvailability.ensureAllServicesAvailable equivalent in 12.12.27:
+ * Lg52;->d(Context) runs the check above against a minimum GMS version and
  * throws when it reports an error. The 1-parameter signature differs from
  * other apps' two-parameter variant because the minimum version is baked
  * into the method body. Pinned by its error log literal.
@@ -211,15 +211,15 @@ internal object VtvgoServiceCheckFingerprint : Fingerprint(accessFlags = listOf(
     strings = listOf("GooglePlayServices not available due to error "))
 
 /**
- * AndroidX CredentialProviderFrameworkImpl.isAvailableOnDevice in 12.12.18
- * (credentials core, obfuscated to Lex0;). The credential factory prefers
+ * AndroidX CredentialProviderFrameworkImpl.isAvailableOnDevice in 12.12.27
+ * (credentials core, obfuscated to Lsx0;). The credential factory prefers
  * this Android 14+ system Credential Manager provider when it reports
  * available; returning false forces the factory back to the Play Services
  * provider, whose GMS intents are rewritten to the MicroG vendor package.
  * Pinned by the Build.VERSION.SDK_INT availability check.
  */
 internal object VtvgoFrameworkCredentialProviderFingerprint : Fingerprint(
-    definingClass = "Lex0;",
+    definingClass = "Lsx0;",
     name = "isAvailableOnDevice",
     parameters = emptyList(),
     returnType = "Z",

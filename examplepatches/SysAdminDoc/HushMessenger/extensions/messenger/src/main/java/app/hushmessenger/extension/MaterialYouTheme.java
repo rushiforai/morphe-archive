@@ -30,6 +30,11 @@ public final class MaterialYouTheme {
     static final String KEY = "material_you";
     /** Runtime switch: with Material You on, Messenger's darkest backgrounds become #000000. Off by default. */
     static final String BLACK_KEY = "material_you_black";
+    /**
+     * Runtime switch: with pure black on too, Messenger's dark gray surfaces (menus and sheets, profile pages, the search
+     * bar and note bubbles) become #000000 as well (#224). Off by default.
+     */
+    static final String BLACK_SURFACES_KEY = "material_you_black_surfaces";
     /** Runtime switch: with Material You on, light mode's blues take the accent too (#132). Off by default. */
     static final String LIGHT_KEY = "material_you_light";
     /** Runtime switch: with Material You on, light mode's greys take the palette's neutral too (#155). Off by default. */
@@ -122,7 +127,8 @@ public final class MaterialYouTheme {
     private static final SharedPreferences.OnSharedPreferenceChangeListener CHOICES = (preferences, key) -> {
         // A null key is a clear, which can take a saved theme with it.
         if (key == null || ThemeFile.KEY.equals(key) || STYLE_KEY.equals(key)) reload(Settings.appContext);
-        else if (KEY.equals(key) || BLACK_KEY.equals(key) || "paused".equals(key) || "safe_mode".equals(key)) publish();
+        else if (KEY.equals(key) || BLACK_KEY.equals(key) || BLACK_SURFACES_KEY.equals(key) || "paused".equals(key)
+                || "safe_mode".equals(key)) publish();
     };
 
     static {
@@ -194,12 +200,21 @@ public final class MaterialYouTheme {
     /** The palette's neutral at the same lightness for one of the SURFACES, in dark mode. */
     private static int darkSurface(int color) {
         if (!isSurface(color) || !isDarkMode()) return color;
-        return isBlackTarget(color) && blackOn() ? 0xFF000000 : palette().sameLightness(TonePalette.NEUTRAL, color);
+        return goesBlack(color) ? 0xFF000000 : palette().sameLightness(TonePalette.NEUTRAL, color);
     }
 
     /** A dark mode colour from the Mig or FDS resolvers: pure black when asked for, the palette's tint otherwise. */
     private static int dark(int color) {
-        return isBlackTarget(color) && blackOn() ? 0xFF000000 : recolour(palette(), color);
+        return goesBlack(color) ? 0xFF000000 : recolour(palette(), color);
+    }
+
+    /**
+     * Whether a dark mode colour turns pure black: the darkest backgrounds with pure black on, and the dark gray surfaces
+     * too with the menus and bars switch on as well.
+     */
+    private static boolean goesBlack(int color) {
+        if (!blackOn()) return false;
+        return isBlackTarget(color) || isBlackSurface(color) && switchOn(BLACK_SURFACES_KEY);
     }
 
     /** Whether the pure black switch is on. Only read after the Material You switch has been checked. */
@@ -233,7 +248,20 @@ public final class MaterialYouTheme {
 
     /** Messenger's darkest backgrounds: 0xFF080809 and any grey no brighter than 0x0F. */
     static boolean isBlackTarget(int color) {
-        return (color >>> 24) == 0xFF && isNeutral(color) && Math.max((color >> 16) & 0xFF, Math.max((color >> 8) & 0xFF, color & 0xFF)) <= 0x0F;
+        return (color >>> 24) == 0xFF && isNeutral(color) && brightest(color) <= 0x0F;
+    }
+
+    /**
+     * Messenger's dark gray surfaces: one of the SURFACES (the search bar, message box and note bubbles are 0xFF333334) or
+     * an opaque gray no brighter than 0x2A (sheets, menus, cards and profile pages: 0xFF1C1C1D, 0xFF242526, 0xFF252728).
+     * The other side's bubbles (0xFF303030) and dividers (0xFF3E4042) are brighter, so they stay.
+     */
+    static boolean isBlackSurface(int color) {
+        return (color >>> 24) == 0xFF && (isSurface(color) || isNeutral(color) && brightest(color) <= 0x2A);
+    }
+
+    private static int brightest(int color) {
+        return Math.max((color >> 16) & 0xFF, Math.max((color >> 8) & 0xFF, color & 0xFF));
     }
 
     // --- Colour classification ---
@@ -354,11 +382,13 @@ public final class MaterialYouTheme {
     private static void publish() {
         synchronized (PUBLISHING) {
             TonePalette p = isDarkMode() && Settings.wouldUse(KEY) ? palette : null;
-            DARK_080809 = p != null && blackOn() ? 0xFF000000 : surface(p, 0x080809);
-            DARK_1C1C1D = surface(p, 0x1C1C1D);
-            DARK_252728 = surface(p, 0x252728);
-            DARK_333334 = surface(p, 0x333334);
-            DARK_323339 = surface(p, 0x323339);
+            boolean black = p != null && blackOn();
+            boolean surfaces = black && switchOn(BLACK_SURFACES_KEY);
+            DARK_080809 = black ? 0xFF000000 : surface(p, 0x080809);
+            DARK_1C1C1D = surfaces ? 0xFF000000 : surface(p, 0x1C1C1D);
+            DARK_252728 = surfaces ? 0xFF000000 : surface(p, 0x252728);
+            DARK_333334 = surfaces ? 0xFF000000 : surface(p, 0x333334);
+            DARK_323339 = surfaces ? 0xFF000000 : surface(p, 0x323339);
         }
     }
 

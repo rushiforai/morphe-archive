@@ -801,7 +801,8 @@ final class MessageLogSheet {
 
     /**
      * One message as Messenger shows it: who sent it and when over a grey bubble, with their face beside it at its foot.
-     * A one-to-one chat's face is the other person's, a group's is its sender's.
+     * A one-to-one chat's face is the other person's, a group's is its sender's. A message you sent (#441) sits at the
+     * far side in Messenger's blue, with no face.
      */
     private View messageLogEntry(MessageLog.Entry entry) {
         SettingsUi ui = ui();
@@ -810,8 +811,9 @@ final class MessageLogSheet {
         LinearLayout card = ui.column();
         // A name that opens its chat is a full-height tap target, so it sits over the bubble's start, not on it.
         boolean opens = messageLogThread == null && !entry.thread.isEmpty();
+        boolean mine = entry.mine;
         int indent = ui.dp(ENTRY_FACE + ENTRY_GAP);
-        String who = messageLogWho(entry);
+        String who = mine ? messageLogYou(entry) : messageLogWho(entry);
         TextView metadata = ui.text(who + "  ·  " + page.formatSince(entry.time, "message_log_now", "message_log_ago"), 12, look.muted, true);
         metadata.setContentDescription(who + ". " + android.text.format.DateFormat.getDateFormat(page).format(new java.util.Date(entry.time)) + ", " +
             android.text.format.DateFormat.getTimeFormat(page).format(new java.util.Date(entry.time)));
@@ -827,39 +829,49 @@ final class MessageLogSheet {
             metadata.setOnClickListener(view -> openMessageLogChat(entry.thread));
         }
         LinearLayout.LayoutParams metadataParams = new LinearLayout.LayoutParams(-2, -2);
-        metadataParams.setMarginStart(indent);
+        if (mine) metadataParams.gravity = Gravity.END;
+        else metadataParams.setMarginStart(indent);
         card.addView(metadata, metadataParams);
         if (entry.unsent) {
             TextView badge = ui.text(text.get("message_log_unsent"), 12, look.link, true);
             badge.setTag("message_log_unsent_badge");
             badge.setPaddingRelative(ui.dp(12), 0, 0, 0);
             LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(-2, -2);
-            badgeParams.setMarginStart(indent);
+            if (mine) badgeParams.gravity = Gravity.END;
+            else badgeParams.setMarginStart(indent);
             badgeParams.topMargin = ui.dp(2);
             card.addView(badge, badgeParams);
         }
         LinearLayout row = ui.row();
         row.setGravity(Gravity.BOTTOM);
-        boolean direct = MessageLogSearch.direct(entry);
-        String face = entry.thread.isEmpty() ? null : direct ? MessageLogFaces.chatName(entry.thread)
-            : entry.sender.isEmpty() ? null : MessageLogFaces.senderName(entry.thread, entry.sender);
-        row.addView(messageLogFaceView(face, false, ENTRY_FACE));
+        if (!mine) {
+            boolean direct = MessageLogSearch.direct(entry);
+            String face = entry.thread.isEmpty() ? null : direct ? MessageLogFaces.chatName(entry.thread)
+                : entry.sender.isEmpty() ? null : MessageLogFaces.senderName(entry.thread, entry.sender);
+            row.addView(messageLogFaceView(face, false, ENTRY_FACE));
+        }
         // Bubbles stop short of the far edge, as Messenger's do, so a long message still reads as one person's.
         LinearLayout bubbles = ui.column();
         LinearLayout.LayoutParams bubblesParams = new LinearLayout.LayoutParams(0, -2, 1);
-        bubblesParams.setMarginStart(ui.dp(ENTRY_GAP));
-        bubblesParams.setMarginEnd(ui.dp(24));
+        if (mine) {
+            bubbles.setTag("message_log_mine");
+            bubbles.setGravity(Gravity.END);
+            bubblesParams.setMarginStart(indent);
+        } else {
+            bubblesParams.setMarginStart(ui.dp(ENTRY_GAP));
+            bubblesParams.setMarginEnd(ui.dp(24));
+        }
         row.addView(bubbles, bubblesParams);
         String words = entry.text == null || entry.text.isEmpty() ? text.get(entry.attachment ? "message_log_attachment" : "message_log_no_text") : entry.text;
-        TextView body = ui.text(words, 15, look.text, false);
+        TextView body = ui.text(words, 15, mine ? look.onFill : look.text, false);
         body.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
         body.setTextIsSelectable(true);
         // #354: a kept link, like a shared reel's, opens on a tap. With the text selectable, TextView itself opens a
         // tapped link only while its auto link mask is set, and setting the text again is what adds the links.
         body.setAutoLinkMask(android.text.util.Linkify.WEB_URLS);
-        body.setLinkTextColor(look.link);
+        body.setLinkTextColor(mine ? look.onFill : look.link);
         body.setText(words);
-        body.setBackground(look.bubble(ui));
+        body.setBackground(mine ? look.ownBubble(ui) : look.bubble(ui));
         body.setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(9));
         bubbles.addView(body, new LinearLayout.LayoutParams(-2, -2));
         if (MessageLogAttachment.AUDIO.equals(entry.mediaType)) {
@@ -1049,6 +1061,20 @@ final class MessageLogSheet {
         String chat = !picked.isEmpty() ? picked : !entry.chat.isEmpty() ? entry.chat : index == null ? "" : index.groupName(entry.thread);
         if (entry.sender.isEmpty()) return chat.isEmpty() ? text.get("message_log_unknown_thread") : chat;
         return chat.isEmpty() ? entry.sender : text.get("message_log_in_group", entry.sender, chat);
+    }
+
+    /**
+     * Who a card of yours names (#441): You, and in the log of every chat, the chat it went to as its other messages
+     * name it, the person for a one-to-one chat and the group's name for a group.
+     */
+    private String messageLogYou(MessageLog.Entry entry) {
+        SettingsText text = page.text;
+        if (messageLogThread != null) return text.get("message_log_you");
+        MessageLogSearch.Index index = messageLogIndex;
+        String picked = index == null ? "" : index.picked(entry.thread);
+        String chat = !picked.isEmpty() || index == null ? picked
+            : MessageLogSearch.direct(entry) ? index.chatName(entry.thread) : index.groupName(entry.thread);
+        return chat.isEmpty() ? text.get("message_log_you") : text.get("message_log_you_to", chat);
     }
 
     /**
@@ -1294,10 +1320,13 @@ final class MessageLogSheet {
         // A group's newest line says who wrote it, the way Messenger's list does, unless the chat is named after them.
         MessageLog.Entry newest = chat.newest;
         String words = newest.text == null || newest.text.isEmpty() ? text.get(newest.attachment ? "message_log_attachment" : "message_log_no_text") : newest.text;
-        boolean saysWho = group && !newest.sender.isEmpty() && !newest.sender.equals(chat.name);
+        // A message of yours says so in a one-to-one chat too, as Messenger's list does.
+        String by = newest.mine ? text.get("message_log_you")
+            : group && !newest.sender.isEmpty() && !newest.sender.equals(chat.name) ? newest.sender : null;
+        boolean saysWho = by != null;
         LinearLayout preview = ui.row();
         if (saysWho) {
-            TextView sender = ui.text(newest.sender + ": ", 14, look.muted, false);
+            TextView sender = ui.text(by + ": ", 14, look.muted, false);
             sender.setSingleLine(true);
             sender.setEllipsize(TextUtils.TruncateAt.END);
             sender.setMaxWidth(ui.dp(120));
@@ -1312,7 +1341,7 @@ final class MessageLogSheet {
 
         // The row is read out as one: the chat, how many messages the log holds from it and when, then the newest.
         card.setContentDescription(called + ". " + text.get("message_log_chat_count", String.valueOf(chat.count)) + ", " + since + ". " +
-            (saysWho ? newest.sender + ": " : "") + words);
+            (saysWho ? by + ": " : "") + words);
         card.setFocusable(true);
         card.setOnClickListener(view -> openMessageLogChat(chat.thread));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);

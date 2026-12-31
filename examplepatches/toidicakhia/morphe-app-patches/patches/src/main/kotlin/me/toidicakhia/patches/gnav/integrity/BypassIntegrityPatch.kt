@@ -19,7 +19,7 @@ import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
 @Suppress("unused")
 val gnavBypassIntegrityPatch = patch(
     name = "Disable signature & license verification",
-    description = "Disables APK signing certificate verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.",
+    description = "Disables APK signing certificate verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists, and pairs GT/FIT Huawei watches through the HarmonyOS Next watch app.",
     default = true,
 ) {
     compatibleWith(GNAV_COMPATIBILITY)
@@ -56,6 +56,11 @@ val gnavBypassIntegrityPatch = patch(
             ?.let { patchHuaweiWearEngineFingerprint(it) } == true
         requireMinMatches("Huawei Wear Engine signing fingerprint",
             if (huaweiWearEngineMatched) 1 else 0, minRequired = 1)
+
+        val huaweiWearGenerationMatched = HuaweiWearGenerationClassifierFingerprint.methodOrNull
+            ?.let { patchHuaweiWearGenerationFallback(it) } == true
+        requireMinMatches("Huawei HarmonyOS Next watch model fallback",
+            if (huaweiWearGenerationMatched) 1 else 0, minRequired = 1)
 
         if (xiaomiDirectBleOption == true) {
             val symbols = resolveXiaomiDirectBleSymbols()

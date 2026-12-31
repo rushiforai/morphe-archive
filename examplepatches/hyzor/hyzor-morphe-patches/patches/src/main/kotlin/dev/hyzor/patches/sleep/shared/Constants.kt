@@ -17,7 +17,7 @@ object Constants {
 
         targets = listOf(
             // Version the fingerprints and register counts below were verified against.
-            AppTarget(version = "20261206", versionCode = 2311760, minSdk = 24),
+            AppTarget(version = "20261226", versionCode = 2311777, minSdk = 24),
         ),
     )
 }

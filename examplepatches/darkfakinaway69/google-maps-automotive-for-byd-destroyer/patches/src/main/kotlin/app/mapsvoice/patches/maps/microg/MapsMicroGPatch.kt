@@ -1,42 +1,37 @@
 package app.mapsvoice.patches.maps.microg
 
 import app.mapsvoice.patches.COMPATIBILITY_MAPS_AUTOMOTIVE
+import app.mapsvoice.patches.maps.CodeMap
 import app.mapsvoice.patches.maps.MAPS_PACKAGE
 import app.mapsvoice.patches.maps.MAPS_SUPPORT
 import app.mapsvoice.patches.maps.PATCHED_MAPS_PACKAGE
+import app.mapsvoice.patches.maps.callInstead
 import app.mapsvoice.patches.maps.isExtensionCode
-import app.mapsvoice.patches.maps.isMapsCode
+import app.mapsvoice.patches.maps.isPartOfMaps
+import app.mapsvoice.patches.maps.key
 import app.mapsvoice.patches.maps.mapsMethodsWhere
 import app.mapsvoice.patches.maps.methodRef
 import app.mapsvoice.patches.maps.mutable
+import app.mapsvoice.patches.maps.named
 import app.mapsvoice.patches.maps.stringRef
+import app.mapsvoice.patches.maps.written
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
-import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.replaceStrings
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.string
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.xml.XmlElement
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.util.logging.Logger
 
 // Google Maps Automotive on a head unit without Google Play services, using Morphe MicroG 8.0 or newer (MicroG-RE until 7) instead.
@@ -46,18 +41,17 @@ import java.util.logging.Logger
 //   next to stock Maps. Maps' code names its ":horizon" process and three of its providers, which are renamed too.
 // - Every name of Play services that Maps uses (package, permissions, intent actions, providers, the "com.google"
 //   account type) gets Morphe MicroG's ("app.morphe" for "com.google"; MicroG 7 and older had "app.revanced"). The location
-//   service is the exception: MicroG versions answer to Google's action or to their own, so MapsSupport picks.
+//   service is the exception: which name MicroG has for it is asked while Maps runs (MapsSupport).
 // - Play services availability checks pass; the manifest tells MicroG the original app and signature.
-// - Car.createCar goes through a bridge that answers "no car service" on Android without the car library (a BYD head
-//   unit on plain Android), instead of crashing.
-// - Maps exits at start as the system user on an automotive device, to leave user 0 to Android Automotive's own
-//   users. BYD runs every app as user 0 (DiLink 5 declares the automotive feature), so that exit is skipped.
+// - Maps' calls for the car service go to MapsCar in the extension, which does without where Android has none.
+// - On Android Automotive nobody uses the first user, so Maps switches itself off and quits when it is started there. In a
+//   BYD that is the only user, and DiLink 5 calls itself automotive: Maps now goes around that part.
 // - Opening Maps says so when MicroG is missing or turned off.
 
 private const val MICROG = "app.morphe.android.gms"
 private const val VENDOR = "app.morphe"
 
-/** Which MicroG a patched app uses. This name is the same for every MicroG: 8.0 looks here for apps that still need 7. */
+/** Where a patched app says which MicroG it was made for, in the words of MicroG 7. MicroG 8.0 asks to keep 7 while an app needs it. */
 private const val MICROG_NAME_METADATA = "app.revanced.MICROG_PACKAGE_NAME"
 /** MicroG 7 and older, to say that it has to be 8.0. */
 private const val OLD_MICROG = "app.revanced.android.gms"
@@ -75,14 +69,13 @@ private const val GMS_VERSION_METADATA = "com.google.android.gms.version"
 private const val PLAY_SERVICES_MISSING = "Google Play Services not available"
 private const val SYSTEM_USER_MESSAGE = "Receivers must only be disabled for the system user."
 private const val CAR_CLASS = "Landroid/car/Car;"
+private const val MAPS_CAR = "Lapp/mapsvoice/extension/maps/MapsCar;"
 
 private val logger = Logger.getLogger("app.mapsvoice.patches.maps.microg.MapsMicroGPatch")
 
-private val permissionTags = setOf("permission", "permission-group", "permission-tree")
-private val permissionUseTags = permissionTags + setOf("uses-permission", "uses-permission-sdk-23")
-private val permissionAttributes = setOf(
-    "android:permission", "android:readPermission", "android:writePermission", "android:permissionGroup",
-)
+/** A tag that makes a permission, or a group of them; with "uses-" before it, one that asks for it. */
+private fun makesPermission(tag: String) = tag.startsWith("permission")
+private fun namesPermission(tag: String) = makesPermission(tag.removePrefix("uses-"))
 
 private fun toMicroG(name: String) = VENDOR + name.removePrefix("com.google")
 
@@ -134,14 +127,14 @@ val mapsMicroGPatch = patch(
         val manifest = patchManifest(appNameOption.value!!.trim())
         val strings = rewriteStrings(manifest.authorities)
         val checks = passAvailabilityChecks()
-        val locations = useMicroGLocation()
-        val cars = guardCarCreation()
-        val exit = skipSystemUserExit()
+        val locations = askForLocationService()
+        val cars = goThroughMapsCar()
+        val exit = stayOpenForFirstUser()
         hookMicroGCheck(manifest.mainActivity)
         logger.info(
             "MicroG support: $targetPackage, ${manifest.renamed} manifest names; $strings code strings; " +
                 "$checks availability checks; $locations location actions; $cars Car.createCar calls; " +
-                "system-user exit ${if (exit) "skipped" else "not found"}",
+                "quitting for the first user ${if (exit) "left out" else "not found"}",
         )
     }
 }
@@ -156,7 +149,7 @@ private fun patchManifest(appName: String): ManifestResult = resourceXml("Androi
     if (packageName != MAPS_PACKAGE) {
         throw PatchException(
             "Expected $MAPS_PACKAGE, found $packageName: patch the original Google Maps Automotive, without " +
-                "fangkampanat's patches (they bring his own MicroG patch)",
+                "patches of others that bring MicroG support too",
         )
     }
     if (xml.elements("uses-feature").none { it.attribute("android:name") == AUTOMOTIVE_FEATURE }) {
@@ -174,13 +167,11 @@ private fun patchManifest(appName: String): ManifestResult = resourceXml("Androi
     val labelled = all.filter { it.attribute("android:label") in appLabels }
     labelled.forEach { it.setAttribute("android:label", appName) }
     logger.info("App name \"$appName\" on ${labelled.size} manifest elements")
-    // Phone and Automotive Maps share the user ID "com.google.android.apps.maps" up to Android 12L; the renamed app
-    // must not join (or keep) another app's user ID.
-    listOf("android:sharedUserId", "android:sharedUserMaxSdkVersion", "android:sharedUserLabel").forEach {
-        if (root.hasAttribute(it)) root.removeAttribute(it)
-    }
+    // Google's Maps apps of one signature can run under a common user ID. This one is on its own: a user ID is for life, only
+    // uninstalling ends it.
+    root.attributeNames.filter { it.startsWith("android:sharedUser") }.forEach(root::removeAttribute)
 
-    val ownPermissions = all.filter { it.tag in permissionTags }
+    val ownPermissions = all.filter { makesPermission(it.tag) }
         .mapNotNull { it.attribute("android:name") }
         .filter { it.startsWith("$MAPS_PACKAGE.") }
         .associateWith { targetPackage + it.removePrefix(MAPS_PACKAGE) }
@@ -213,7 +204,8 @@ private fun patchManifest(appName: String): ManifestResult = resourceXml("Androi
                     (value == MAPS_PACKAGE || value.startsWith("$MAPS_PACKAGE:") || value.startsWith("$MAPS_PACKAGE.")) ->
                     rename(element, attribute, targetPackage + value.removePrefix(MAPS_PACKAGE))
 
-                (attribute == "android:name" && element.tag in permissionUseTags) || attribute in permissionAttributes -> {
+                (attribute == "android:name" && namesPermission(element.tag)) || attribute.endsWith("ermission") ||
+                    attribute == "android:permissionGroup" -> {
                     val new = ownPermissions[value] ?: microGName(value)
                     if (new != value) rename(element, attribute, new)
                 }
@@ -228,24 +220,16 @@ private fun patchManifest(appName: String): ManifestResult = resourceXml("Androi
 
     // Android 11+ shows an app only the packages it declares.
     val queries = xml.elements("queries").firstOrNull() ?: root.insertChild(0, "queries") {}
-    for (name in listOf(MICROG, OLD_MICROG)) {
-        if (queries.children("package").none { it.attribute("android:name") == name }) {
-            queries.appendChild("package") { setAttribute("android:name", name) }
-        }
-    }
+    queries.named("package", MICROG)
+    queries.named("package", OLD_MICROG)
     // Who the app really is, so MicroG signs in and answers as Google Maps.
     val application = xml.elements("application").single()
-    fun metaData(name: String, value: String) {
-        val existing = application.children("meta-data").firstOrNull { it.attribute("android:name") == name }
-        (existing ?: application.appendChild("meta-data") {}).apply {
-            setAttribute("android:name", name)
-            setAttribute("android:value", value)
-        }
-    }
-    metaData("$MICROG.SPOOFED_PACKAGE_NAME", MAPS_PACKAGE)
-    metaData("$MICROG.SPOOFED_PACKAGE_SIGNATURE", MAPS_SIGNATURE_SHA1)
-    metaData(MICROG_NAME_METADATA, MICROG)
-    metaData("$MICROG.MICROG_PACKAGE_NAME", MICROG)
+    mapOf(
+        "$MICROG.SPOOFED_PACKAGE_NAME" to MAPS_PACKAGE,
+        "$MICROG.SPOOFED_PACKAGE_SIGNATURE" to MAPS_SIGNATURE_SHA1,
+        MICROG_NAME_METADATA to MICROG,
+        "$MICROG.MICROG_PACKAGE_NAME" to MICROG,
+    ).forEach { (name, value) -> application.named("meta-data", name).setAttribute("android:value", value) }
 
     val mainActivity = all.filter { it.tag == "activity" || it.tag == "activity-alias" }.firstOrNull { activity ->
         activity.children("intent-filter").any { filter ->
@@ -352,7 +336,7 @@ private fun passAvailabilityChecks(): Int {
 
 /** [name]([parameters])[returnType] in [type] or the nearest Maps class above it that declares it. */
 private fun resolveMethod(type: String, name: String, parameters: List<String>, returnType: String) =
-    generateSequence(classDefByOrNull(type)) { c -> c.superclass?.takeIf(::isMapsCode)?.let { classDefByOrNull(it) } }
+    generateSequence(classDefByOrNull(type)) { c -> c.superclass?.takeIf(::isPartOfMaps)?.let { classDefByOrNull(it) } }
         .firstNotNullOfOrNull { c ->
             c.methods.firstOrNull {
                 it.name == name && it.returnType == returnType && it.implementation != null &&
@@ -362,133 +346,66 @@ private fun resolveMethod(type: String, name: String, parameters: List<String>, 
 
 // ---- Location ----
 
-private fun useMicroGLocation(): Int {
-    // Maps' getters of the action: const-string, return-object.
-    val getters = mapsMethodsWhere { it.stringRef() == LOCATION_ACTION }.filter { (_, m) ->
-        val code = m.implementation!!.instructions.toList()
-        m.returnType == "Ljava/lang/String;" && m.parameterTypes.isEmpty() && code.size == 2 &&
-            code[1].opcode == Opcode.RETURN_OBJECT
-    }
-    if (getters.isEmpty()) throw PatchException("Maps' location service action getters not found")
-    getters.forEach { (c, m) ->
-        val method = mutable(c, m)
-        val register = (method.implementation!!.instructions.first() as OneRegisterInstruction).registerA
-        method.replaceInstruction(0, "invoke-static {}, $MAPS_SUPPORT->locationAction()Ljava/lang/String;")
-        method.addInstruction(1, "move-result-object v$register")
-    }
-    return getters.size
-}
-
-// ---- Car library ----
-
-private fun guardCarCreation(): Int {
-    val calls = mapsMethodsWhere { i ->
-        (i.opcode == Opcode.INVOKE_STATIC || i.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-            i.methodRef()?.let { it.definingClass == CAR_CLASS && it.name == "createCar" } == true
-    }
-    if (calls.isEmpty()) return 0
-    val support = mutableClassDefBy(MAPS_SUPPORT)
-    val bridges = HashMap<String, ImmutableMethodReference>()
-    var count = 0
-    calls.forEach { (c, m) ->
-        val method = mutable(c, m)
-        method.implementation!!.instructions.toList().forEachIndexed { index, instruction ->
-            val ref = instruction.methodRef() ?: return@forEachIndexed
-            if (ref.definingClass != CAR_CLASS || ref.name != "createCar" ||
-                (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE)
-            ) {
-                return@forEachIndexed
-            }
-            val parameters = ref.parameterTypes.map(CharSequence::toString)
-            val bridge = bridges.getOrPut(parameters.joinToString("")) {
-                val parameterRegisters = parameters.sumOf { if (it == "J" || it == "D") 2 else 1 }
-                support.methods.add(
-                    ImmutableMethod(
-                        MAPS_SUPPORT, "createCar",
-                        parameters.map { ImmutableMethodParameter(it, null, null) },
-                        ref.returnType, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                        null, null, MutableMethodImplementation(parameterRegisters + 1),
-                    ).toMutable().apply {
-                        addInstructionsWithLabels(
-                            0,
-                            """
-                                invoke-static {}, $MAPS_SUPPORT->hasCarLibrary()Z
-                                move-result v0
-                                if-eqz v0, :no_car
-                                invoke-static/range { p0 .. p${parameterRegisters - 1} }, ${ref.definingClass}->createCar(${parameters.joinToString("")})${ref.returnType}
-                                move-result-object v0
-                                return-object v0
-                                :no_car
-                                const/4 v0, 0x0
-                                return-object v0
-                            """,
-                        )
-                    },
-                )
-                ImmutableMethodReference(MAPS_SUPPORT, "createCar", parameters, ref.returnType)
-            }
-            method.replaceInstruction(index, staticCall(instruction, bridge))
-            count++
+/** Wherever Maps' code names the location service, the name goes through MapsSupport.locationService. */
+private fun askForLocationService(): Int {
+    var places = 0
+    for ((owner, method) in mapsMethodsWhere { it.stringRef() == LOCATION_ACTION }) {
+        val open = mutable(owner, method)
+        for ((index, instruction) in CodeMap(owner, method).code.withIndex().reversed()) {
+            if (instruction.stringRef() != LOCATION_ACTION) continue
+            val v = instruction.written
+            open.addInstructions(
+                index + 1,
+                """
+                    invoke-static/range { v$v .. v$v }, $MAPS_SUPPORT->locationService(Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object v$v
+                """,
+            )
+            places++
         }
     }
-    return count
+    if (places == 0) throw PatchException("Maps names no location service")
+    return places
 }
 
-/** invoke-static of [reference] with the registers of [call] (an invoke of the same arguments). */
-internal fun staticCall(call: com.android.tools.smali.dexlib2.iface.instruction.Instruction, reference: ImmutableMethodReference): com.android.tools.smali.dexlib2.builder.BuilderInstruction =
-    when (call) {
-        is RegisterRangeInstruction ->
-            BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, call.startRegister, call.registerCount, reference)
+// ---- Car service ----
 
-        is FiveRegisterInstruction -> BuilderInstruction35c(
-            Opcode.INVOKE_STATIC, call.registerCount, call.registerC, call.registerD, call.registerE,
-            call.registerF, call.registerG, reference,
-        )
-
-        else -> throw PatchException("Not an invoke: ${call.opcode}")
+/** Every static call of the car library's Car.createCar, to the method of the same form in MapsCar. */
+private fun goThroughMapsCar(): Int {
+    fun MethodReference.isCreateCar() = definingClass == CAR_CLASS && name == "createCar"
+    val ours = classDefBy(MAPS_CAR).methods.associateBy { method -> method.parameterTypes.map(CharSequence::toString) }
+    var calls = 0
+    for ((owner, method) in mapsMethodsWhere { it.methodRef()?.isCreateCar() == true }) {
+        val open = mutable(owner, method)
+        CodeMap(owner, method).code.forEachIndexed { index, call ->
+            val wanted = call.methodRef()?.takeIf { it.isCreateCar() } ?: return@forEachIndexed
+            val replacement = ours[wanted.parameterTypes.map(CharSequence::toString)]
+                ?: throw PatchException("MapsCar has no ${wanted.key()}")
+            open.replaceInstruction(index, callInstead(call, replacement))
+            calls++
+        }
     }
+    return calls
+}
 
-// ---- System user ----
+// ---- First user ----
 
 /**
- * Maps' Application.onCreate: "if (main process && system user && automotive feature) { check; disable the main
- * process's receivers; System.exit(0) }". The feature check's result becomes false, so Maps starts normally.
+ * The start of Maps' Application checks, among others, for the first user, and then ends in System.exit. The last
+ * decision before that part (its first own words are SYSTEM_USER_MESSAGE) is made for good: around it.
  */
-private fun skipSystemUserExit(): Boolean {
-    val found = mapsMethodsWhere { it.stringRef() == SYSTEM_USER_MESSAGE }
-    if (found.size != 1) {
-        logger.warning("System-user exit: ${found.size} methods with its message; left as is")
-        return false
+private fun stayOpenForFirstUser(): Boolean {
+    val (owner, method) = mapsMethodsWhere { it.stringRef() == SYSTEM_USER_MESSAGE }.singleOrNull() ?: return false
+    val map = CodeMap(owner, method)
+    val quits = map.code.indices.filter { at -> map.code[at].methodRef()?.let { it.definingClass + it.name } == "Ljava/lang/System;exit" }
+    val words = map.code.indexOfFirst { it.stringRef() == SYSTEM_USER_MESSAGE }
+    val decision = map.decisions(words).firstOrNull { at -> quits.isNotEmpty() && quits.all { at in map.decisions(it) } } ?: return false
+    val around = map.wayAround(decision, words)
+    mutable(owner, method).apply {
+        addInstructionsWithLabels(decision, "goto/32 :around", ExternalLabel("around", getInstruction(around)))
     }
-    val method = mutable(found[0].first, found[0].second)
-    val code = method.implementation!!.instructions
-    val message = code.indexOfFirst { it.stringRef() == SYSTEM_USER_MESSAGE }
-    val exit = code.indexOfFirst { it.methodRef()?.let { r -> r.definingClass == "Ljava/lang/System;" && r.name == "exit" } == true }
-    if (exit < message) {
-        logger.warning("System-user exit: no System.exit after the message; left as is")
-        return false
-    }
-    // The last (Context)Z static check before the message whose result skips the block.
-    for (index in message - 1 downTo 0) {
-        val call = code[index]
-        val ref = call.methodRef() ?: continue
-        if (call.opcode != Opcode.INVOKE_STATIC || ref.returnType != "Z" ||
-            ref.parameterTypes.map(CharSequence::toString) != listOf("Landroid/content/Context;")
-        ) {
-            continue
-        }
-        val result = code.getOrNull(index + 1) as? OneRegisterInstruction ?: continue
-        val branch = code.getOrNull(index + 2)
-        if (code[index + 1].opcode != Opcode.MOVE_RESULT || branch?.opcode != Opcode.IF_EQZ) continue
-        if ((branch as OneRegisterInstruction).registerA != result.registerA) continue
-        if ((branch as BuilderOffsetInstruction).target.location.index <= exit) continue
-        val register = result.registerA
-        method.replaceInstruction(index + 1, if (register < 16) "const/4 v$register, 0x0" else "const/16 v$register, 0x0")
-        logger.info("System-user exit: the automotive feature check at $index of ${method.definingClass} now answers no")
-        return true
-    }
-    logger.warning("System-user exit: its condition was not found; left as is")
-    return false
+    logger.info("First user: ${owner.type}->${method.name} goes from $decision to $around")
+    return true
 }
 
 // ---- MicroG check ----

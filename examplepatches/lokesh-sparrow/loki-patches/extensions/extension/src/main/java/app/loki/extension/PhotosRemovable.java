@@ -51,7 +51,37 @@ public final class PhotosRemovable extends BroadcastReceiver {
     private static volatile List<String> roots = new ArrayList<>();
 
     public static boolean backupOn(Context context) {
-        return context != null && LokiPrefs.store(context).getBoolean(KEY, false);
+        if (context == null) return false;
+        if (!LokiPrefs.store(context).contains(KEY)) decide(context);
+        // Undecided only when Photos' database could not be read: then nothing is changed.
+        return LokiPrefs.store(context).getBoolean(KEY, true);
+    }
+
+    /**
+     * Sets the switch the first time, from what Photos is already doing: a copy that was backing up an SD card or USB
+     * drive before this patch keeps doing so; otherwise removable storage is not backed up.
+     */
+    private static synchronized void decide(Context context) {
+        if (LokiPrefs.store(context).contains(KEY)) return;
+        boolean had = false;
+        for (PhotosLibrary.Db db : PhotosLibrary.databases(context)) {
+            try (SQLiteDatabase sql = SQLiteDatabase.openDatabase(db.file.getAbsolutePath(), null,
+                    SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)) {
+                if (!PhotosFreeMove.PhotosLibraryColumns.has(sql, "local_media", "filepath")) continue;
+                String where = "in_camera_folder = 1";
+                if (PhotosFreeMove.PhotosLibraryColumns.has(sql, "backup_folders", "bucket_id")) {
+                    where += " OR CAST(bucket_id AS TEXT) IN (SELECT bucket_id FROM backup_folders)";
+                }
+                try (Cursor c = sql.rawQuery("SELECT 1 FROM local_media WHERE " + SQL_REMOVABLE + " AND (" + where
+                        + ") LIMIT 1", null)) {
+                    had |= c.moveToFirst();
+                }
+            } catch (Throwable error) {
+                LokiLog.note("photos removable: could not read what is backed up: " + error);
+                return;
+            }
+        }
+        LokiPrefs.store(context).edit().putBoolean(KEY, had).apply();
     }
 
     public static void setBackup(Context context, boolean on) {

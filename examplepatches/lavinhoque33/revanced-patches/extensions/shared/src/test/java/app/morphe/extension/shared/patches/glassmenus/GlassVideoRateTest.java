@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-30.
  */
 
@@ -18,6 +19,20 @@ import org.robolectric.annotation.Config;
 @RunWith(RobolectricTestRunner.class)
 @Config(manifest = Config.NONE, sdk = 34)
 public class GlassVideoRateTest {
+    @Test
+    public void duplicateOnAFastDisplayDoesNotPauseRealTimeForTheIdleRefreshPeriod() {
+        GlassVideoRate rate = GlassVideoRate.REAL_TIME;
+        assertEquals(0, rate.followDelayMs(true, false, 1000, 1008));
+
+        long wait = rate.followDelayMs(false, true, 1000, 1008);
+        assertTrue(wait > 0 && wait < 42);
+        assertEquals(0, rate.followDelayMs(false, true, 1000, 1008 + wait));
+        assertEquals(0, rate.followDelayMs(false, true, 1000, 1082));
+
+        assertEquals(-1, rate.followDelayMs(false, false, 1000, 1082));
+        assertEquals(-1, GlassVideoRate.SMOOTH.followDelayMs(true, true, 1000, 1082));
+    }
+
     @Test
     public void smoothIsTheBehaviorOfTheGlassBeforeTheSetting() {
         GlassVideoRate smooth = GlassVideoRate.SMOOTH;

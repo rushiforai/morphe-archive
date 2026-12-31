@@ -124,6 +124,8 @@ final class ChoiceCards extends BaseAdapter {
             name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             name.setTextColor(colors.title);
+            // At the card's start in a mirrored dialog too, where a gravity would put English at the left.
+            name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             L10n.hyphenate(name);
             ScreenColors.Chevron chevron = new ScreenColors.Chevron(colors.summary, dp(context, 2));
             chevron.setBounds(0, 0, dp(context, 24), dp(context, 24));
@@ -132,6 +134,7 @@ final class ChoiceCards extends BaseAdapter {
             detail = new TextView(context);
             detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             detail.setTextColor(colors.summary);
+            detail.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             L10n.hyphenate(detail);
             LayoutParams under = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
             under.topMargin = dp(context, 2);

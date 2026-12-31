@@ -336,6 +336,12 @@ public final class VideoOverlayHider {
     private static final Map<View, int[]> MUSIC_WRAPPERS_SQUEEZED = new WeakHashMap<>();
     /** Whether the last pass left the rail buttons scaled, so the next one can put them back. */
     private static boolean scaledLastPass;
+    /**
+     * Rail icons this pass grew or shrank, so Normal puts back only those, once. TikTok bounces the
+     * like and save glyphs itself; a 1 and a bottom pivot written on every layout cut that bounce
+     * short and moved its anchor, which read as the buttons jumping (#784). Main thread.
+     */
+    private static final Map<View, Boolean> OWN_SCALE = new WeakHashMap<>();
     /** The index of the music row in {@link #RAIL_BUTTON_IDS}; it spans the width and is not scaled. */
     private static final int RAIL_MUSIC_INDEX = 4;
     /**
@@ -642,6 +648,7 @@ public final class VideoOverlayHider {
             }
             boolean installed = LAYOUT_HOOK.install(root, VideoOverlayHider::refresh);
             activityReference = new WeakReference<>(activity);
+            watchRailSettings();
             LiveStatusBar.follow(activity);
             EdgeSwipeLevels.sync(activity);
             follow(activity.getApplication());
@@ -650,6 +657,34 @@ public final class VideoOverlayHider {
             }
         } catch (Throwable ex) {
             Logger.printException(() -> "Could not install the video overlay hider", ex);
+        }
+    }
+
+    /** The settings store {@link #RAIL_SETTINGS} listens to, so it's put on once. */
+    @Nullable private static android.content.SharedPreferences railSettingsWatched;
+
+    /**
+     * Feed button size and Right column position changed while the feed shows (#784): one pass
+     * now. Nothing lays out for a changed setting, so the video on screen kept the old size and
+     * place until the next one bound. Held here, since SharedPreferences keeps listeners weakly.
+     */
+    private static final android.content.SharedPreferences.OnSharedPreferenceChangeListener RAIL_SETTINGS =
+            (preferences, key) -> {
+                if (key != null && !key.equals(Settings.TOUCH_TARGET_SCALE.key)
+                        && !key.equals(Settings.FEED_BUTTON_SHIFT.key)) return;
+                Utils.runOnMainThread(VideoOverlayHider::refresh);
+            };
+
+    private static void watchRailSettings() {
+        try {
+            android.content.SharedPreferences store =
+                    app.morphe.extension.shared.settings.Setting.preferences.preferences;
+            if (store == railSettingsWatched) return;
+            if (railSettingsWatched != null) railSettingsWatched.unregisterOnSharedPreferenceChangeListener(RAIL_SETTINGS);
+            store.registerOnSharedPreferenceChangeListener(RAIL_SETTINGS);
+            railSettingsWatched = store;
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Could not watch the right column's settings", failure);
         }
     }
 
@@ -1191,8 +1226,9 @@ public final class VideoOverlayHider {
                     // neighbours; an icon grown from its bottom edge stays inside its slot at
                     // the one size the column has room for. The parents between the icon and
                     // the column stop clipping, or the growth is cut off at the slot's edge and
-                    // never seen. Written every pass, 1 included, so returning the row to
-                    // Normal puts the icons back. The music row spans the width and is left alone.
+                    // never seen. At Normal only the icons a size was written to get 1 back,
+                    // once, so TikTok's own bounce runs untouched. The music row spans the
+                    // width and is left alone.
                     List<View> scaled = TRAVERSAL.scaled;
                     scaled.clear();
                     for (int i = 0; i < RAIL_BUTTON_IDS.length; i++) {
@@ -1212,9 +1248,18 @@ public final class VideoOverlayHider {
                     }
                     int actionBarId = selectedId(
                             ids, TRAVERSAL.selected[ACTION_BAR_TARGET]);
-                    for (View icon : scaled) {
-                        if (touchScale != 1f) unclipUpTo(icon, actionBarId);
-                        scaleView(icon, touchScale);
+                    if (touchScale != 1f) {
+                        for (View icon : scaled) {
+                            unclipUpTo(icon, actionBarId);
+                            scaleView(icon, touchScale);
+                            OWN_SCALE.put(icon, Boolean.TRUE);
+                        }
+                    } else if (!OWN_SCALE.isEmpty()) {
+                        // Every icon a size went on, recycled ones off screen included.
+                        for (View icon : new ArrayList<>(OWN_SCALE.keySet())) {
+                            if (icon != null) unscaleView(icon);
+                        }
+                        OWN_SCALE.clear();
                     }
                     if (touchScale != 1f) {
                         final int count = scaled.size();
@@ -1303,6 +1348,18 @@ public final class VideoOverlayHider {
         }
         if (view.getScaleX() != scale) view.setScaleX(scale);
         if (view.getScaleY() != scale) view.setScaleY(scale);
+    }
+
+    /** An icon Hushfeed sized, back at TikTok's size with Android's own centre pivot. */
+    private static void unscaleView(View view) {
+        if (view.getScaleX() != 1f) view.setScaleX(1f);
+        if (view.getScaleY() != 1f) view.setScaleY(1f);
+        if (Build.VERSION.SDK_INT >= 28) {
+            view.resetPivot();
+        } else if (view.getWidth() > 0) {
+            view.setPivotX(view.getWidth() / 2f);
+            view.setPivotY(view.getHeight() / 2f);
+        }
     }
 
     /**
@@ -2082,6 +2139,11 @@ public final class VideoOverlayHider {
     private static final String CARD_SWIPE_HINT_ID = "tv_swipe_up";
     /** Widget layers lifted over the see-through bar, with the offset written. */
     private static final Map<View, Float> WIDGETS_LIFTED = new WeakHashMap<>();
+    /**
+     * This pass's layers that still come down while the bottom bar slides away (#766), with how
+     * far: {@link #liftOverArrow} keeps the buttons in step with the bar by it (#784).
+     */
+    private static final Map<View, Float> LAYERS_STILL_TO_COME = new WeakHashMap<>();
 
     private static void keepTopActions(ViewGroup group, float lift, boolean inset, int depth,
                                        Map<View, Float> lifts) {
@@ -2142,6 +2204,7 @@ public final class VideoOverlayHider {
                                          int room, int raise, boolean seeThroughStatusBar,
                                          List<View> bottoms, @Nullable View bar, int captionId) {
         Map<View, Float> lifts = new HashMap<>();
+        LAYERS_STILL_TO_COME.clear();
         // How far layers that TikTok holds up over the bar itself come down once it's away.
         Map<View, Float> drops = new HashMap<>();
         // The pill's share of each layer's lift, kept apart so the time's room is weighed against
@@ -2159,9 +2222,11 @@ public final class VideoOverlayHider {
                     if (!(layer.getParent() instanceof View)) continue;
                     if (full <= 0f) {
                         if (pillLift > 0) pillShares.put(layer, (float) pillLift);
-                        float drop = CollapsibleBar.drop(layer, bottoms.isEmpty() ? 0f
-                                : roomUnder(layer, bottoms, bar, cellId));
+                        float under = bottoms.isEmpty() ? 0f : roomUnder(layer, bottoms, bar, cellId);
+                        float drop = CollapsibleBar.drop(layer, under);
                         if (drop > 0f) drops.put(layer, drop);
+                        float still = CollapsibleBar.stillToDrop(layer, under);
+                        if (still > 0f) LAYERS_STILL_TO_COME.put(layer, still);
                         continue;
                     }
                     float gained = roomReached(strip, (View) layer.getParent());
@@ -2170,6 +2235,8 @@ public final class VideoOverlayHider {
                         continue;
                     }
                     lifts.put(layer, CollapsibleBar.lift(layer, gained));
+                    float still = CollapsibleBar.stillToLift(layer, gained);
+                    if (still > 0f) LAYERS_STILL_TO_COME.put(layer, still);
                     pillShares.put(layer, withRise(gained, full, pillLift) - gained);
                 }
             }
@@ -2179,7 +2246,11 @@ public final class VideoOverlayHider {
                 int buttons = BottomVideoActions.active() ? BottomVideoActions.space(cellOf(layer, cellId)) : 0;
                 if (buttons == 0 && room == 0 && raise == 0) continue;
                 Float gained = lifts.get(layer);
-                lifts.put(layer, Math.max(gained == null ? 0f : gained, room) + raise + buttons);
+                float now = gained == null ? 0f : gained;
+                lifts.put(layer, Math.max(now, room) + raise + buttons);
+                // A room kept under the layer is a floor the slide doesn't take it past.
+                Float still = LAYERS_STILL_TO_COME.get(layer);
+                if (still != null) LAYERS_STILL_TO_COME.put(layer, Math.max(now, room) - Math.max(now - still, room));
             }
         }
         for (Map.Entry<View, Float> share : pillShares.entrySet()) {
@@ -3156,13 +3227,41 @@ public final class VideoOverlayHider {
                 lowest = Math.max(lowest, unliftedDiscTop(disc) - (carried ? columnOffset : 0f)
                         + disc.getHeight() - cellTop);
             }
-            float lift = Math.round(Math.max(0f, lowest - floor));
+            // While the bar slides the layer is still on its way down. Kept clear of the arrow
+            // only where it lands, the buttons would reach their place in the first few frames of
+            // the slide and wait there (#784: the buttons jumped as the bar went), so they take
+            // their lift by the bar's share and come down with it, both ways.
+            Float still = stillToCome(column != null ? column : firstIn(discs, cell, cellId), cell);
+            float lift = Math.round(still == null ? Math.max(0f, lowest - floor)
+                    : Math.max(0f, lowest + still - floor) * CollapsibleBar.share());
             if (lift <= 0f) continue;
             if (column != null) lifts.put(column, lift);
             for (View disc : discs) {
                 if (cellOf(disc, cellId) == cell && (column == null || !holds(column, disc))) lifts.put(disc, lift);
             }
         }
+    }
+
+    /**
+     * How far the layer holding {@code view} in {@code cell} still comes down this slide, or null
+     * where no layer of it moves with the bar.
+     */
+    @Nullable
+    private static Float stillToCome(@Nullable View view, View cell) {
+        if (LAYERS_STILL_TO_COME.isEmpty()) return null;
+        for (View at = view; at != null && at != cell; at = at.getParent() instanceof View ? (View) at.getParent() : null) {
+            Float still = LAYERS_STILL_TO_COME.get(at);
+            if (still != null) return still;
+        }
+        return null;
+    }
+
+    @Nullable
+    private static View firstIn(List<View> views, View cell, int cellId) {
+        for (View view : views) {
+            if (cellOf(view, cellId) == cell) return view;
+        }
+        return null;
     }
 
     /** Whether {@code view} reaches into the arrow's width at the end of its cell. */

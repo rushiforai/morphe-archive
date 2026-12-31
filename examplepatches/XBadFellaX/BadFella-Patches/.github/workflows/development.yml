@@ -33,7 +33,7 @@ jobs:
           java-version: '21'
       # Every ref may save its cache: main never runs this workflow, so a dev,
       # feature or pull request run can only reuse what its own ref saved.
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: false
       - uses: actions/setup-node@v7

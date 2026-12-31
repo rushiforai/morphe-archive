@@ -6,15 +6,18 @@ import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class GboardSymbolFooterOrderSettings {
     private static final String TAG = "GboardPatches";
     private static final String LOG_LABEL = "expression footer tab order";
     public static final String PREF_FILE = "gboard_symbol_footer_order";
     public static final String PREF_KEY_SYMBOL_FOOTER_ORDER = "pref_symbol_footer_order";
+    public static final String PREF_KEY_SYMBOL_FOOTER_HIDDEN = "pref_symbol_footer_hidden";
 
     public static final String SYMBOL_FOOTER_TAB_EMOJI = "smiley";
     public static final String SYMBOL_FOOTER_TAB_CUSTOM_SYMBOLS = "jasondev_symbol";
@@ -126,6 +129,114 @@ public final class GboardSymbolFooterOrderSettings {
         } finally {
             GboardSymbolFooterOrderRuntime.invalidateCachedSettings();
         }
+    }
+
+    public static Set<String> readHiddenTabs(Context context) {
+        if (context == null) {
+            return Collections.emptySet();
+        }
+        SharedPreferences preferences = preferences(context);
+        if (preferences != null && !preferences.contains(PREF_KEY_SYMBOL_FOOTER_HIDDEN)) {
+            try {
+                SharedPreferences mainPrefs =
+                        dev.jason.gboardpatches.extension.settings.GboardPatchesSettings
+                                .preferencesOrNull(context);
+                if (mainPrefs != null
+                        && dev.jason.gboardpatches.extension.disablegifsstickers
+                                .GboardDisableGifsStickersSettings.readEnabled(mainPrefs)) {
+                    return Collections.unmodifiableSet(new LinkedHashSet<String>(Arrays.asList(
+                            SYMBOL_FOOTER_TAB_GIF,
+                            SYMBOL_FOOTER_TAB_STICKER)));
+                }
+            } catch (Throwable ignored) {
+                // Fall through to standard read.
+            }
+        }
+        return readHiddenTabs(preferences);
+    }
+
+    public static Set<String> readHiddenTabs(SharedPreferences preferences) {
+        if (preferences == null) {
+            return Collections.emptySet();
+        }
+        try {
+            String storedValue = readStringPreference(preferences, PREF_KEY_SYMBOL_FOOTER_HIDDEN, "");
+            return sanitizeHiddenTabs(storedValue);
+        } catch (Throwable throwable) {
+            Log.w(TAG, "Failed to read hidden expression tabs; using defaults", throwable);
+            return Collections.emptySet();
+        }
+    }
+
+    public static void writeHiddenTabs(Context context, Collection<String> hiddenTabs) {
+        if (context == null) {
+            return;
+        }
+        writeHiddenTabs(preferences(context), hiddenTabs);
+    }
+
+    public static void writeHiddenTabs(SharedPreferences preferences, Collection<String> hiddenTabs) {
+        if (preferences == null) {
+            return;
+        }
+        String persistedValue = joinHiddenTabs(hiddenTabs);
+        try {
+            boolean committed = preferences.edit()
+                    .putString(PREF_KEY_SYMBOL_FOOTER_HIDDEN, persistedValue)
+                    .commit();
+            if (!committed) {
+                Log.w(TAG, "Commit returned false while persisting hidden expression tabs: "
+                        + persistedValue);
+            } else {
+                Log.i(TAG, "Persisted hidden expression tabs: " + persistedValue);
+            }
+        } catch (Throwable throwable) {
+            Log.w(TAG, "Failed to persist hidden expression tabs", throwable);
+        } finally {
+            GboardSymbolFooterOrderRuntime.invalidateCachedSettings();
+        }
+    }
+
+    static Set<String> sanitizeHiddenTabs(String storedValue) {
+        if (storedValue == null || storedValue.trim().isEmpty()) {
+            return Collections.emptySet();
+        }
+        return sanitizeHiddenTabs(Arrays.asList(storedValue.split(ORDER_DELIMITER)));
+    }
+
+    static Set<String> sanitizeHiddenTabs(Collection<String> rawHidden) {
+        if (rawHidden == null || rawHidden.isEmpty()) {
+            return Collections.emptySet();
+        }
+        LinkedHashSet<String> normalized = new LinkedHashSet<String>();
+        for (String value : rawHidden) {
+            String sanitized = sanitizeSymbolFooterTabType(value);
+            if (sanitized != null) {
+                normalized.add(sanitized);
+            }
+        }
+        // Fail-safe: never allow every known tab to be hidden simultaneously.
+        if (normalized.size() >= DEFAULT_SYMBOL_FOOTER_ORDER.size()) {
+            return Collections.emptySet();
+        }
+        return Collections.unmodifiableSet(normalized);
+    }
+
+    private static String joinHiddenTabs(Collection<String> hiddenTabs) {
+        Set<String> sanitized = sanitizeHiddenTabs(hiddenTabs);
+        if (sanitized.isEmpty()) {
+            return "";
+        }
+        StringBuilder builder = new StringBuilder();
+        boolean first = true;
+        for (String tab : sanitized) {
+            if (!first) {
+                builder.append(ORDER_DELIMITER);
+            }
+            first = false;
+            builder.append(tab);
+        }
+        return builder.toString();
     }
 
     private static String readStringPreference(SharedPreferences preferences, String key,

@@ -17,14 +17,14 @@ import app.fblite.extension.settings.MorpheSettings;
 /**
  * Moves to the next reel when one ends, with the call a swipe makes on the Reels pager.
  *
- * When a video completes, 544.0.0.11.106 tells the observers in FbVideoView.A0I (X.3Xi, added with A03(X.4mA)) through
+ * When a video completes, 545.0.0.8.109 tells the observers in FbVideoView.A0I (X.3X2, added with A03(X.4rg)) through
  * AZH(), before it starts the video again (it plays a reel twice, then stops on an end screen). A Proxy joins those
  * observers. The player's position is watched as well, for a jump from the end back to the start, so that a version
  * with other observer names still works. The app restarts a video at once and it may not report playing for a
  * moment, so that jump counts whether or not it is playing.
  *
- * Names (544.0.0.11.106): pager X.10O, horizontal ASw(), layout A05, snap A08 with its mode A02, scroll handler A09
- * with A05(int), items layout.A0D, item snappable A0N, position of a child X.0yq.A02(View).
+ * Names (545.0.0.8.109): pager X.10R, horizontal AT2(), layout A05, snap A08 with its mode A02, scroll handler A09
+ * with X.11C.A01(A09, int, boolean), items layout.A0L, item snappable A0N, position of a child X.0yt.A02(View).
  */
 final class AutoNextReel {
     private static final long TICK_MS = 100;
@@ -72,9 +72,9 @@ final class AutoNextReel {
     private static void join(View video) {
         try {
             Object observers = VideoFeatures.field(video, VideoFeatures.videoViewClass(), "A0I");
-            if (observers == null || !observers.getClass().getName().equals("X.3Xi") || OBSERVERS.containsKey(observers)) return;
+            if (observers == null || !observers.getClass().getName().equals("X.3X2") || OBSERVERS.containsKey(observers)) return;
             ClassLoader app = observers.getClass().getClassLoader();
-            Class<?> listener = Class.forName("X.4mA", false, app);
+            Class<?> listener = Class.forName("X.4rg", false, app);
             final WeakReference<View> ref = new WeakReference<>(video);
             Object proxy = Proxy.newProxyInstance(app, new Class<?>[] {listener}, new InvocationHandler() {
                 @Override
@@ -90,7 +90,7 @@ final class AutoNextReel {
                         }
                     }
                     // AZH: the video played to the end. Every method of this interface returns nothing.
-                    if (method.getName().equals("AZH")) VideoFeatures.MAIN.post(() -> onCompleted(ref.get()));
+                    if (method.getName().equals("AZS")) VideoFeatures.MAIN.post(() -> onCompleted(ref.get()));
                     return null;
                 }
             });
@@ -189,8 +189,8 @@ final class AutoNextReel {
             View child = video;
             while (child.getParent() instanceof View) {
                 View parent = (View) child.getParent();
-                if (parent.getClass().getName().equals("X.10O")) {
-                    return !(Boolean) parent.getClass().getMethod("ASw").invoke(parent)
+                if (parent.getClass().getName().equals("X.10R")) {
+                    return !(Boolean) parent.getClass().getMethod("AT2").invoke(parent)
                             && child.getHeight() >= parent.getHeight() * 0.8f;
                 }
                 child = parent;
@@ -217,7 +217,7 @@ final class AutoNextReel {
         View pager = null;
         while (child.getParent() instanceof View) {
             View parent = (View) child.getParent();
-            if (parent.getClass().getName().equals("X.10O")) {
+            if (parent.getClass().getName().equals("X.10R")) {
                 pager = parent;
                 break;
             }
@@ -229,7 +229,7 @@ final class AutoNextReel {
         }
         Class<?> pagerClass = pager.getClass();
         // Reels: a vertical, snapping list whose items fill it. The feed is not snapping.
-        if ((Boolean) pagerClass.getMethod("ASw").invoke(pager)) return;
+        if ((Boolean) pagerClass.getMethod("AT2").invoke(pager)) return;
         Object snap = VideoFeatures.field(pager, pagerClass, "A08");
         Object handler = VideoFeatures.field(pager, pagerClass, "A09");
         Object layout = VideoFeatures.field(pager, pagerClass, "A05");
@@ -250,9 +250,9 @@ final class AutoNextReel {
             return;
         }
 
-        int current = (Integer) Class.forName("X.0yq", false, pagerClass.getClassLoader()).getMethod("A02", View.class)
+        int current = (Integer) Class.forName("X.0yt", false, pagerClass.getClassLoader()).getMethod("A02", View.class)
                 .invoke(null, child);
-        Object list = VideoFeatures.field(layout, layout.getClass(), "A0D");
+        Object list = VideoFeatures.field(layout, layout.getClass(), "A0L");
         if (current < 0 || !(list instanceof List)) {
             VideoFeatures.log("Auto next: position of the reel unknown (" + current + ")", null);
             return;
@@ -267,7 +267,8 @@ final class AutoNextReel {
             return;
         }
         VideoFeatures.log("Moving from reel at index " + current + ", moving to " + next, null);
-        handler.getClass().getMethod("A05", int.class).invoke(handler, next);
+        Class<?> scroller = handler.getClass();
+        scroller.getMethod("A01", scroller, int.class, boolean.class).invoke(null, handler, next, false);
         lastAdvance = now;
     }
 

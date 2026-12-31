@@ -161,6 +161,8 @@ val customAppIconAndNamePatch = patch(
     description = "Adds switchable launcher icon presets, including your own icon, and an optional alternate app name. The splash screen and notifications follow it.",
     default = false,
 ) {
+    category("Appearance")
+
     compatibleWith(appIconCompatibility)
     dependsOn(nativeSignaturePatch)
     extendWith("extensions/extension.mpe")

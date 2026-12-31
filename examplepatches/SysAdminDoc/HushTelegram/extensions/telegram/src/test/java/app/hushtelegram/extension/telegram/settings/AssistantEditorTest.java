@@ -183,9 +183,14 @@ public class AssistantEditorTest {
         return editor.findViewById(AssistantEditor.VOICE_MODEL);
     }
 
-    @Test public void theVoiceModelIsOptionalSavedWithTheServiceAndCheckedLikeTheRest() throws Exception {
+    @Test public void theVoiceModelSaysReadingVoiceMessagesNeedsItAndIsSavedWithTheService() throws Exception {
         AlertDialog editor = services();
         assertEquals("", voiceModel(editor).getText().toString());
+        // Read as text through the service only toasts without it, so the field can't call itself optional.
+        assertEquals("Model for reading voice messages", String.valueOf(voiceModel(editor).getHint()));
+        assertTrue(words(editor), words(editor).contains("Model for reading voice messages\n"));
+        assertTrue(words(editor), words(editor).contains("Needed to read voice messages with this service.\n"));
+        assertFalse(words(editor), words(editor).contains("voice messages (optional)"));
         type(editor, "", "https://ai.example.com", KEY, "model-1");
         voiceModel(editor).setText("v".repeat(513));
         press(editor, AlertDialog.BUTTON_POSITIVE);

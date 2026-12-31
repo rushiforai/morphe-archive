@@ -59,7 +59,7 @@ public final class GifViewerActivity extends HaiagaruComposeActivity {
         Uri uri = getIntent().getData();
         if (!Haiagaru.mediaViewerAvailable() || uri == null || !supported(uri.toString())) { finish(); return; }
         url = PreviewUrls.normalize(uri.toString());
-        playing=VideoViewerSettings.prefs(this).getBoolean(VideoViewerSettings.GIF_AUTOPLAY,true);
+        playing=VideoViewerSettings.prefs(this).getBoolean(VideoViewerSettings.GIF_AUTOPLAY,VideoViewerSettings.GIF_AUTOPLAY_DEFAULT);
         if (state != null) { playing = state.getBoolean("playing", true); pendingSave = state.getBoolean("save", false); }
         unregisterBack = VideoViewerBack.register(this);
         LinearLayout root = new LinearLayout(this);

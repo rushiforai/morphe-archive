@@ -17,6 +17,11 @@ public final class HideAi {
     /** Rewritten by the patch: "placeData;slots;slotConfig;kbygSlot", the names leading from a place to its KBYG slot id. */
     static String kbygPath() { return ""; }
 
+    /** Ask Maps chip, button, or assistive shortcut: hidden when Hide AI is on. */
+    public static boolean askMaps(boolean on) {
+        return on && !Shapes.HIDE_AI;
+    }
+
     /** Template names of Know before you go (and Gemini) cards, lower case. */
     private static final String[] MARKERS = {"kbyg", "know_before", "knowbefore", "gemini", "genai", "gen_ai"};
 

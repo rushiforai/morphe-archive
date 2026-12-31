@@ -23,7 +23,7 @@ import app.morphe.extension.shared.patches.GmsCoreSupportPatch;
  * services' own, so signed-in Maps lost its map data and routes. The report server lists such versions
  * (GET /v1/microg; the owner sets them in the viewer), so a bad MicroG-RE release needs no new patches:
  * from a version up to another (or up to now), the version to use instead, a link and a short note in Thai and
- * English. The server is asked with each update check (also "Check now"), and while "Check once a day" is on also
+ * English (Spanish shows the English note, as the server sends only those). The server is asked with each update check (also "Check now"), and while "Check once a day" is on also
  * between them every 6 h or as soon as MicroG-RE's version changed. When the installed MicroG-RE (MicroG-RE's own
  * signing key) is in the range of an answer fetched for that same MicroG-RE version, Maps shows the note once per
  * MicroG-RE version and notice, at its start or when it comes to the front, and Send to car's check counts it as a
@@ -161,28 +161,34 @@ public final class MicroGNotice {
         return applies(s, version) && !shownKey(s, version).equals(s.microgShown);
     }
 
-    static String title(boolean thai) {
-        return thai ? "Morphe MicroG รุ่นนี้มีปัญหา" : "This Morphe MicroG has a problem";
+    static String title(AppLanguage.Language language) {
+        return language.choose("This Morphe MicroG has a problem", "Morphe MicroG รุ่นนี้มีปัญหา",
+                "Este Morphe MicroG tiene un problema");
     }
 
     /** The dialog's text: the note (or a plain one), then the version to use and the link. */
-    static String message(UpdateCheck.State s, String version, boolean thai) {
-        String note = thai ? s.microgNoteTh : s.microgNoteEn;
-        if (note == null) note = thai ? s.microgNoteEn : s.microgNoteTh;
-        StringBuilder text = new StringBuilder(note != null ? note : thai
-                ? "Morphe MicroG " + version + " ทำให้ Maps ทำงานไม่ปกติ"
-                : "Morphe MicroG " + version + " keeps Maps from working properly.");
+    static String message(UpdateCheck.State s, String version, AppLanguage.Language language) {
+        String note = language.isThai() ? s.microgNoteTh : s.microgNoteEn;
+        if (note == null) note = language.isThai() ? s.microgNoteEn : s.microgNoteTh;
+        StringBuilder text = new StringBuilder(note != null ? note : language.choose(
+                "Morphe MicroG " + version + " keeps Maps from working properly.",
+                "Morphe MicroG " + version + " ทำให้ Maps ทำงานไม่ปกติ",
+                "Morphe MicroG " + version + " impide que Maps funcione correctamente."));
         if (s.microgUse != null) {
-            text.append("\n\n").append(thai ? "ให้ใช้ Morphe MicroG " + s.microgUse + " แทน" : "Use Morphe MicroG " + s.microgUse + " instead.");
+            text.append("\n\n").append(language.choose("Use Morphe MicroG " + s.microgUse + " instead.",
+                    "ให้ใช้ Morphe MicroG " + s.microgUse + " แทน", "Usa Morphe MicroG " + s.microgUse + " en su lugar."));
         }
         if (s.microgUrl != null) text.append("\n").append(s.microgUrl);
         return text.toString();
     }
 
     /** Send to car's line for the problem. */
-    static String fixLine(UpdateCheck.State s, String version, boolean thai) {
-        return (thai ? "Morphe MicroG " + version + " มีปัญหากับ Maps" : "Morphe MicroG " + version + " has a problem with Maps")
-                + (s.microgUse == null ? "" : thai ? " ให้ใช้ " + s.microgUse + " แทน" : ". Use " + s.microgUse + " instead.");
+    static String fixLine(UpdateCheck.State s, String version, AppLanguage.Language language) {
+        return language.choose("Morphe MicroG " + version + " has a problem with Maps",
+                        "Morphe MicroG " + version + " มีปัญหากับ Maps",
+                        "Morphe MicroG " + version + " tiene un problema con Maps")
+                + (s.microgUse == null ? "" : language.choose(". Use " + s.microgUse + " instead.",
+                " ให้ใช้ " + s.microgUse + " แทน", ". Usa " + s.microgUse + " en su lugar."));
     }
 
     /** For the problem report (provider.microg_notice). */
@@ -269,8 +275,8 @@ public final class MicroGNotice {
         opening = key;
         openingSince = now;
         openHost = new WeakReference<>(activity);
-        boolean thai = UiDensityPatch.isThai(activity);
-        String title = title(thai), message = message(state, version, thai);
+        AppLanguage.Language language = UiDensityPatch.language(activity);
+        String title = title(language), message = message(state, version, language);
         Context app = activity.getApplicationContext();
         // A delay, as Maps' other start dialogs, so the activity finishes its start first.
         Utils.runOnMainThreadDelayed(() -> {
@@ -282,7 +288,7 @@ public final class MicroGNotice {
                 Dialog dialog = new M3.Builder(activity)
                         .setTitle(title)
                         .setMessage(message)
-                        .setPositiveButton(thai ? "ตกลง" : "OK", null)
+                        .setPositiveButton(language.choose("OK", "ตกลง", "Aceptar"), null)
                         .setCancelable(true)
                         .create();
                 Utils.showDialog(activity, dialog, true, shown -> markShown(app, key, version));

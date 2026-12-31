@@ -2,6 +2,7 @@
 // how one feels about another, and the promises that still bind. It reads only the roles, values, and
 // phases the learner stored, never the text of a memory, so a scene that retells an earlier handover
 // or a report of one moves nothing here.
+import { ADDRESSES } from '../store/view.ts';
 import type { Entry, Known, RoomView } from '../store/view.ts';
 import { PHASES } from './words.ts';
 
@@ -70,10 +71,12 @@ export function currentOf(
     },
     {
       title: '관계',
-      rows: rowsOf(
-        'relationship',
-        ['subject', 'qualifier'],
-        (names, row) => `${names.join(' → ')} · ${row.value || ''}`,
+      rows: ['relationship', ADDRESSES].flatMap((predicate) =>
+        rowsOf(
+          predicate,
+          ['subject', 'qualifier'],
+          (names, row) => `${names.join(' → ')} · ${row.value || ''}`,
+        ),
       ),
     },
     {

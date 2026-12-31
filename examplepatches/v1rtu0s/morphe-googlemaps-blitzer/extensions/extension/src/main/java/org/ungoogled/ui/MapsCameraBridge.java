@@ -138,6 +138,62 @@ final class MapsCameraBridge {
     private static Field posTargetField;
     private static Method posTargetMethod;
 
+    private static volatile boolean dynamicSpecInitTried = false;
+    private static String specBoundsConvClass = "aoqa";
+    private static String specBoundsConvField = "b";
+    private static String specBoundsClass = "bjax";
+    private static String specBoundsSwField = "a";
+    private static String specBoundsNeField = "b";
+    private static String specLatLngClass = "bjaw";
+    private static String specLatLngLatField = "a";
+    private static String specLatLngLngField = "b";
+    private static String specPointClass = "bjbd";
+    private static String specPointLatMethod = "b";
+    private static String specPointLngMethod = "d";
+    private static String specCamPosClass = "bjow";
+
+    private static void initDynamicSpecIfNeeded() {
+        if (dynamicSpecInitTried) return;
+        dynamicSpecInitTried = true;
+        String spec = MobileSpeedCameras.cameraSpec();
+        if (spec == null || spec.isEmpty()) return;
+        String bc = parseSpecValue(spec, "bc");
+        if (!bc.isEmpty()) specBoundsConvClass = bc;
+        String bcf = parseSpecValue(spec, "bcf");
+        if (!bcf.isEmpty()) specBoundsConvField = bcf;
+        String bds = parseSpecValue(spec, "bds");
+        if (!bds.isEmpty()) specBoundsClass = bds;
+        String bdssf = parseSpecValue(spec, "bdssf");
+        if (!bdssf.isEmpty()) specBoundsSwField = bdssf;
+        String bdsnf = parseSpecValue(spec, "bdsnf");
+        if (!bdsnf.isEmpty()) specBoundsNeField = bdsnf;
+        String ll = parseSpecValue(spec, "ll");
+        if (!ll.isEmpty()) specLatLngClass = ll;
+        String llaf = parseSpecValue(spec, "llaf");
+        if (!llaf.isEmpty()) specLatLngLatField = llaf;
+        String llbf = parseSpecValue(spec, "llbf");
+        if (!llbf.isEmpty()) specLatLngLngField = llbf;
+        String pt = parseSpecValue(spec, "pt");
+        if (!pt.isEmpty()) specPointClass = pt;
+        String ptm = parseSpecValue(spec, "ptm");
+        if (!ptm.isEmpty()) {
+            String[] parts = ptm.split(",");
+            if (parts.length >= 1 && !parts[0].trim().isEmpty()) specPointLatMethod = parts[0].trim();
+            if (parts.length >= 2 && !parts[1].trim().isEmpty()) specPointLngMethod = parts[1].trim();
+        }
+        String cp = parseSpecValue(spec, "cp");
+        if (!cp.isEmpty()) specCamPosClass = cp;
+    }
+
+    static boolean isLatLngOrPointType(Class<?> c) {
+        if (c == null) return false;
+        initDynamicSpecIfNeeded();
+        String name = c.getName();
+        return specLatLngClass.equals(name)
+                || specPointClass.equals(name)
+                || hasLatLngDoubleFields(c);
+    }
+
     private static final int TARGET_NONE = 0;
     private static final int TARGET_LATLNG_FIELDS = 1;
     private static final int TARGET_POINT_METHODS = 2;
@@ -474,7 +530,8 @@ final class MapsCameraBridge {
             if (sample != null) cl = sample.getClass().getClassLoader();
             if (cl == null) return null;
 
-            Class<?> aoqaCls = Class.forName("aoqa", false, cl);
+            initDynamicSpecIfNeeded();
+            Class<?> aoqaCls = Class.forName(specBoundsConvClass, false, cl);
             Object instance = null;
             try {
                 Constructor<?>[] ctors = aoqaCls.getDeclaredConstructors();
@@ -502,9 +559,12 @@ final class MapsCameraBridge {
             }
             if (instance != null) {
                 try {
-                    Field fb = aoqaCls.getDeclaredField("b");
-                    fb.setAccessible(true);
-                    if (fb.getType() == long.class) {
+                    Field fb = findDeclaredFieldRecursive(aoqaCls, specBoundsConvField);
+                    if (fb == null && !"b".equals(specBoundsConvField)) {
+                        fb = findDeclaredFieldRecursive(aoqaCls, "b");
+                    }
+                    if (fb != null && fb.getType() == long.class) {
+                        fb.setAccessible(true);
                         fb.setLong(instance, Long.MAX_VALUE / 4L);
                     }
                 } catch (Throwable ignored) {}
@@ -541,9 +601,12 @@ final class MapsCameraBridge {
             }
             if (bounds == null) return null;
 
+            initDynamicSpecIfNeeded();
             if (boundsSwField == null || boundsNeField == null) {
-                Field fa = bounds.getClass().getDeclaredField("a");
-                Field fb = bounds.getClass().getDeclaredField("b");
+                Field fa = findDeclaredFieldRecursive(bounds.getClass(), specBoundsSwField);
+                Field fb = findDeclaredFieldRecursive(bounds.getClass(), specBoundsNeField);
+                if (fa == null) fa = bounds.getClass().getDeclaredField("a");
+                if (fb == null) fb = bounds.getClass().getDeclaredField("b");
                 fa.setAccessible(true);
                 fb.setAccessible(true);
                 boundsSwField = fa;
@@ -554,8 +617,10 @@ final class MapsCameraBridge {
             if (sw == null || ne == null) return null;
 
             if (boundsLatField == null || boundsLngField == null) {
-                Field la = sw.getClass().getDeclaredField("a");
-                Field lo = sw.getClass().getDeclaredField("b");
+                Field la = findDeclaredFieldRecursive(sw.getClass(), specLatLngLatField);
+                Field lo = findDeclaredFieldRecursive(sw.getClass(), specLatLngLngField);
+                if (la == null) la = sw.getClass().getDeclaredField("a");
+                if (lo == null) lo = sw.getClass().getDeclaredField("b");
                 la.setAccessible(true);
                 lo.setAccessible(true);
                 boundsLatField = la;
@@ -694,9 +759,7 @@ final class MapsCameraBridge {
             for (Method m : cur.getDeclaredMethods()) {
                 if (java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
                 Class<?> rt = m.getReturnType();
-                String rtName = rt.getName();
-                boolean validRet = "bjaw".equals(rtName) || "bjbd".equals(rtName) || hasLatLngDoubleFields(rt);
-                if (!validRet) continue;
+                if (!isLatLngOrPointType(rt)) continue;
                 Class<?>[] pt = m.getParameterTypes();
                 boolean validParams = (pt.length == 1 && (pt[0] == PointF.class || pt[0] == Point.class))
                         || (pt.length == 2 && pt[0] == float.class && pt[1] == float.class)
@@ -783,6 +846,7 @@ final class MapsCameraBridge {
     private static double[] getCamBoundsSafe(Object cam) {
         if (cam == null) return null;
         try {
+            initDynamicSpecIfNeeded();
             Class<?> cls = cam.getClass();
             Method bm = mapCamBoundsMethods.get(cls);
             if (bm == null) {
@@ -791,7 +855,7 @@ final class MapsCameraBridge {
                     for (Method m : cur.getDeclaredMethods()) {
                         if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())
                                 && m.getParameterTypes().length == 0
-                                && "bjax".equals(m.getReturnType().getName())) {
+                                && specBoundsClass.equals(m.getReturnType().getName())) {
                             m.setAccessible(true);
                             bm = m;
                             mapCamBoundsMethods.put(cls, m);
@@ -811,8 +875,10 @@ final class MapsCameraBridge {
             }
             if (bounds == null) return null;
             if (boundsSwField == null || boundsNeField == null) {
-                Field fa = bounds.getClass().getDeclaredField("a");
-                Field fb = bounds.getClass().getDeclaredField("b");
+                Field fa = findDeclaredFieldRecursive(bounds.getClass(), specBoundsSwField);
+                Field fb = findDeclaredFieldRecursive(bounds.getClass(), specBoundsNeField);
+                if (fa == null) fa = bounds.getClass().getDeclaredField("a");
+                if (fb == null) fb = bounds.getClass().getDeclaredField("b");
                 fa.setAccessible(true);
                 fb.setAccessible(true);
                 boundsSwField = fa;
@@ -822,8 +888,10 @@ final class MapsCameraBridge {
             Object ne = boundsNeField.get(bounds);
             if (sw == null || ne == null) return null;
             if (boundsLatField == null || boundsLngField == null) {
-                Field la = sw.getClass().getDeclaredField("a");
-                Field lo = sw.getClass().getDeclaredField("b");
+                Field la = findDeclaredFieldRecursive(sw.getClass(), specLatLngLatField);
+                Field lo = findDeclaredFieldRecursive(sw.getClass(), specLatLngLngField);
+                if (la == null) la = sw.getClass().getDeclaredField("a");
+                if (lo == null) lo = sw.getClass().getDeclaredField("b");
                 la.setAccessible(true);
                 lo.setAccessible(true);
                 boundsLatField = la;
@@ -1201,6 +1269,7 @@ final class MapsCameraBridge {
     private static synchronized void initNativeGeoCoordIfNeeded(ClassLoader cl) {
         if (nativeGtsCoordInitTried || cl == null) return;
         nativeGtsCoordInitTried = true;
+        initDynamicSpecIfNeeded();
         String gts = parseSpecValue(MobileSpeedCameras.cameraSpec(), "gts");
         if (!gts.isEmpty()) {
             String[] parts = gts.split(":");
@@ -1212,16 +1281,16 @@ final class MapsCameraBridge {
                 String paramClsName = paramDesc.startsWith("L") && paramDesc.endsWith(";")
                         ? paramDesc.substring(1, paramDesc.length() - 1).replace('/', '.')
                         : paramDesc;
-                if (!"bjaw".equals(paramClsName) && !"bjbd".equals(paramClsName)) {
+                if (!specLatLngClass.equals(paramClsName) && !specPointClass.equals(paramClsName)) {
                     bindVerifiedCoordType(cl, paramClsName, false);
                 }
             }
         }
         if (nativeGtsLatLngClass == null) {
-            bindVerifiedCoordType(cl, "bjaw", false);
+            bindVerifiedCoordType(cl, specLatLngClass, false);
         }
-        if (nativeGtsPointClass == null) {
-            bindVerifiedCoordType(cl, "bjbd", true);
+        if (nativeGtsPointClass == null && !specPointClass.isEmpty()) {
+            bindVerifiedCoordType(cl, specPointClass, true);
         }
     }
 
@@ -1799,6 +1868,7 @@ final class MapsCameraBridge {
     private static Method findCamPosMethodForClass(Class<?> cls) {
         Method cachedM = mapCamPosMethods.get(cls);
         if (cachedM != null) return cachedM;
+        initDynamicSpecIfNeeded();
         String cmNames = parseSpecValue(MobileSpeedCameras.cameraSpec(), "cm");
         if (!cmNames.isEmpty()) {
             String[] names = cmNames.split(",");
@@ -1806,7 +1876,7 @@ final class MapsCameraBridge {
                 String n = names[i].trim();
                 if (n.isEmpty()) continue;
                 Method cand = findNoArgMethodRecursive(cls, n);
-                if (cand != null && "bjow".equals(cand.getReturnType().getName())) {
+                if (cand != null && specCamPosClass.equals(cand.getReturnType().getName())) {
                     mapCamPosMethods.put(cls, cand);
                     return cand;
                 }
@@ -1817,7 +1887,7 @@ final class MapsCameraBridge {
             for (Method m : cur.getDeclaredMethods()) {
                 if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())
                         && m.getParameterTypes().length == 0
-                        && "bjow".equals(m.getReturnType().getName())) {
+                        && specCamPosClass.equals(m.getReturnType().getName())) {
                     m.setAccessible(true);
                     mapCamPosMethods.put(cls, m);
                     return m;
@@ -2455,12 +2525,17 @@ final class MapsCameraBridge {
 
     private static boolean bindTargetAccessor(Object sample, boolean allowNested) {
         if (sample == null) return false;
+        initDynamicSpecIfNeeded();
         Class<?> tc = sample.getClass();
         String clsName = tc.getName();
 
-        if ("bjbd".equals(clsName)) {
-            Method mb = findNoArgDoubleMethod(tc, "b");
-            Method md = findNoArgDoubleMethod(tc, "d");
+        if (specPointClass.equals(clsName)) {
+            Method mb = findNoArgDoubleMethod(tc, specPointLatMethod);
+            Method md = findNoArgDoubleMethod(tc, specPointLngMethod);
+            if ((mb == null || md == null) && (!"b".equals(specPointLatMethod) || !"d".equals(specPointLngMethod))) {
+                mb = findNoArgDoubleMethod(tc, "b");
+                md = findNoArgDoubleMethod(tc, "d");
+            }
             if (mb != null && md != null) {
                 try {
                     double la = ((Number) mb.invoke(sample)).doubleValue();
@@ -2475,8 +2550,13 @@ final class MapsCameraBridge {
             }
         }
 
-        Field fa = findDeclaredFieldRecursive(tc, "a");
-        Field fb = findDeclaredFieldRecursive(tc, "b");
+        Field fa = findDeclaredFieldRecursive(tc, specLatLngLatField);
+        Field fb = findDeclaredFieldRecursive(tc, specLatLngLngField);
+        if ((fa == null || fb == null || fa.getType() != double.class || fb.getType() != double.class)
+                && (!"a".equals(specLatLngLatField) || !"b".equals(specLatLngLngField))) {
+            fa = findDeclaredFieldRecursive(tc, "a");
+            fb = findDeclaredFieldRecursive(tc, "b");
+        }
         if (fa != null && fb != null && fa.getType() == double.class && fb.getType() == double.class) {
             try {
                 double la = fa.getDouble(sample);
@@ -2490,8 +2570,12 @@ final class MapsCameraBridge {
             } catch (Throwable ignored) {}
         }
 
-        Method mb = findNoArgDoubleMethod(tc, "b");
-        Method md = findNoArgDoubleMethod(tc, "d");
+        Method mb = findNoArgDoubleMethod(tc, specPointLatMethod);
+        Method md = findNoArgDoubleMethod(tc, specPointLngMethod);
+        if ((mb == null || md == null) && (!"b".equals(specPointLatMethod) || !"d".equals(specPointLngMethod))) {
+            mb = findNoArgDoubleMethod(tc, "b");
+            md = findNoArgDoubleMethod(tc, "d");
+        }
         if (mb != null && md != null) {
             try {
                 double la = ((Number) mb.invoke(sample)).doubleValue();
@@ -2581,10 +2665,19 @@ final class MapsCameraBridge {
 
     static boolean hasLatLngDoubleFields(Class<?> c) {
         if (c == null || c.isPrimitive() || c == String.class) return false;
+        initDynamicSpecIfNeeded();
         try {
-            Field fa = findDeclaredFieldRecursive(c, "a");
-            Field fb = findDeclaredFieldRecursive(c, "b");
-            return fa != null && fb != null && fa.getType() == double.class && fb.getType() == double.class;
+            Field fa = findDeclaredFieldRecursive(c, specLatLngLatField);
+            Field fb = findDeclaredFieldRecursive(c, specLatLngLngField);
+            if (fa != null && fb != null && fa.getType() == double.class && fb.getType() == double.class) {
+                return true;
+            }
+            if (!"a".equals(specLatLngLatField) || !"b".equals(specLatLngLngField)) {
+                fa = findDeclaredFieldRecursive(c, "a");
+                fb = findDeclaredFieldRecursive(c, "b");
+                return fa != null && fb != null && fa.getType() == double.class && fb.getType() == double.class;
+            }
+            return false;
         } catch (Throwable ignored) {
             return false;
         }
@@ -2592,17 +2685,27 @@ final class MapsCameraBridge {
 
     static double[] extractLatLngFromAnyObject(Object obj) {
         if (obj == null) return null;
+        initDynamicSpecIfNeeded();
         try {
             Class<?> tc = obj.getClass();
-            Field fa = findDeclaredFieldRecursive(tc, "a");
-            Field fb = findDeclaredFieldRecursive(tc, "b");
+            Field fa = findDeclaredFieldRecursive(tc, specLatLngLatField);
+            Field fb = findDeclaredFieldRecursive(tc, specLatLngLngField);
+            if ((fa == null || fb == null || fa.getType() != double.class || fb.getType() != double.class)
+                    && (!"a".equals(specLatLngLatField) || !"b".equals(specLatLngLngField))) {
+                fa = findDeclaredFieldRecursive(tc, "a");
+                fb = findDeclaredFieldRecursive(tc, "b");
+            }
             if (fa != null && fb != null && fa.getType() == double.class && fb.getType() == double.class) {
                 double la = fa.getDouble(obj);
                 double lo = fb.getDouble(obj);
                 if (isValidNonZeroLatLng(la, lo)) return new double[]{la, lo};
             }
-            Method mb = findNoArgDoubleMethod(tc, "b");
-            Method md = findNoArgDoubleMethod(tc, "d");
+            Method mb = findNoArgDoubleMethod(tc, specPointLatMethod);
+            Method md = findNoArgDoubleMethod(tc, specPointLngMethod);
+            if ((mb == null || md == null) && (!"b".equals(specPointLatMethod) || !"d".equals(specPointLngMethod))) {
+                mb = findNoArgDoubleMethod(tc, "b");
+                md = findNoArgDoubleMethod(tc, "d");
+            }
             if (mb != null && md != null) {
                 double la = ((Number) mb.invoke(obj)).doubleValue();
                 double lo = ((Number) md.invoke(obj)).doubleValue();

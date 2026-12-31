@@ -22,9 +22,10 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * message, which is all Telegram's servers take: there's no reading one message and not the ones
  * before it. The read passes Ghost mode's gate this once.
  *
- * <p>Offered in a chat with a person, a group or a supergroup that Ghost mode covers, on a message
- * that isn't yours. A broadcast channel's read already goes out, and a secret chat's read goes
- * through its own encrypted service message, so neither gets it.
+ * <p>Offered in a chat with a person, a group, a supergroup or a secret chat that Ghost mode covers,
+ * on a message that isn't yours. A broadcast channel's read already goes out, so it doesn't get it.
+ * A secret chat marks itself read by date, up to the message's (#82), and only while it's open: one
+ * that's ended or still waiting takes no read.
  */
 public final class ReadReceipt {
     private ReadReceipt() {}
@@ -41,9 +42,12 @@ public final class ReadReceipt {
         /** Whether [dialog] of [account] is a chat whose read this sends ({@link #CHAT}), a {@link #BROADCAST} channel, or {@link #NONE}. */
         int kind(int account, long dialog) throws ReflectiveOperationException;
 
-        /** The read of [dialog] up to message [id], the way Telegram marks it, or null when it has no peer for it. */
+        /**
+         * The read of [dialog] up to message [id], sent at [date], the way Telegram marks it, or null
+         * when it has no peer for it. A secret chat's goes by the date.
+         */
         @Nullable
-        Object request(int account, long dialog, int id) throws ReflectiveOperationException;
+        Object request(int account, long dialog, int id, int date) throws ReflectiveOperationException;
     }
 
     static volatile Telegram telegram = new Bridge();
@@ -64,7 +68,8 @@ public final class ReadReceipt {
             if (!on() || !PatchFamily.Capability.GHOST_MODE.installed()) return false;
             int account = MessageMenu.account(message);
             long dialog = MessageMenu.dialog(message);
-            if (MessageMenu.id(message) <= 0 || dialog == 0 || MessageMenu.secret(dialog)) return false;
+            // A secret chat's messages keep the negative IDs this phone gives them; elsewhere one is still sending.
+            if (dialog == 0 || !MessageMenu.secret(dialog) && MessageMenu.id(message) <= 0) return false;
             long self = MessageMenu.selfId(account);
             if (dialog == self || MessageMenu.sender(message) == self) return false;
             // A chat Ghost mode covers: every chat but the exceptions while it's on, only those while it's off.
@@ -81,7 +86,7 @@ public final class ReadReceipt {
         boolean sent = false;
         try {
             int account = MessageMenu.account(message);
-            Object request = telegram.request(account, MessageMenu.dialog(message), MessageMenu.id(message));
+            Object request = telegram.request(account, MessageMenu.dialog(message), MessageMenu.id(message), MessageMenu.date(message));
             sent = request != null && GhostMode.sendOwn(account, request);
             if (sent) HookStatus.counted(FAMILY, "read receipts sent from the message menu");
         } catch (Throwable failure) {
@@ -116,7 +121,18 @@ public final class ReadReceipt {
             return HostNames.field(owner.getClass(), name).getBoolean(owner);
         }
 
+        /** The secret chat behind [dialog] while it's open for messages, null when it's ended, waiting or unknown. */
+        @Nullable
+        static Object encrypted(Object controller, long dialog) throws ReflectiveOperationException {
+            Object chat = HostNames.method(controller.getClass(), "getEncryptedChat", Integer.class)
+                    .invoke(controller, Integer.valueOf((int) dialog));
+            Class<?> open = Class.forName("org.telegram.tgnet.TLRPC$TL_encryptedChat", true, controller.getClass().getClassLoader());
+            return open.isInstance(chat) ? chat : null;
+        }
+
         @Override public int kind(int account, long dialog) throws ReflectiveOperationException {
+            // A secret chat's ID is positive too, so it's told apart first.
+            if (MessageMenu.secret(dialog)) return encrypted(controller(account), dialog) != null ? CHAT : NONE;
             if (dialog > 0) return CHAT;
             Object chat = chat(controller(account), dialog);
             if (chat == null) return NONE;
@@ -124,9 +140,10 @@ public final class ReadReceipt {
             return CHAT;
         }
 
-        @Override public Object request(int account, long dialog, int id) throws ReflectiveOperationException {
+        @Override public Object request(int account, long dialog, int id, int date) throws ReflectiveOperationException {
             Object controller = controller(account);
             ClassLoader loader = controller.getClass().getClassLoader();
+            if (MessageMenu.secret(dialog)) return secretRead(controller, dialog, date);
             Object chat = dialog < 0 ? chat(controller, dialog) : null;
             Object request;
             if (chat != null && channel(chat)) {
@@ -141,6 +158,21 @@ public final class ReadReceipt {
                 HostNames.field(request.getClass(), "peer").set(request, peer);
             }
             HostNames.field(request.getClass(), "max_id").setInt(request, id);
+            return request;
+        }
+
+        /** messages.readEncryptedHistory up to [date], the way Telegram marks a secret chat read. */
+        @Nullable
+        private static Object secretRead(Object controller, long dialog, int date) throws ReflectiveOperationException {
+            Object chat = encrypted(controller, dialog);
+            if (chat == null || date <= 0) return null;
+            ClassLoader loader = controller.getClass().getClassLoader();
+            Object peer = Class.forName("org.telegram.tgnet.TLRPC$TL_inputEncryptedChat", true, loader).getConstructor().newInstance();
+            HostNames.field(peer.getClass(), "chat_id").setInt(peer, HostNames.field(chat.getClass(), "id").getInt(chat));
+            HostNames.field(peer.getClass(), "access_hash").setLong(peer, HostNames.field(chat.getClass(), "access_hash").getLong(chat));
+            Object request = Class.forName("org.telegram.tgnet.TLRPC$TL_messages_readEncryptedHistory", true, loader).getConstructor().newInstance();
+            HostNames.field(request.getClass(), "peer").set(request, peer);
+            HostNames.field(request.getClass(), "max_date").setInt(request, date);
             return request;
         }
     }

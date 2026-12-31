@@ -169,8 +169,10 @@ final class MessageLogAttachment {
         /** Null for media read from inside the app, whose kind only the file itself shows. */
         final String kind;
         /**
-         * Whether Messenger's attachment lookup gave the address rather than the message itself. Its message came with
-         * words only ("Sent a photo"), so its entry isn't an attachment yet and becomes one when the file is kept.
+         * Whether the entry may hold words only and becomes an attachment when the file is kept, with its words. True for
+         * an address Messenger's attachment lookup gave, whose message came with words only ("Sent a photo"), and for an
+         * encrypted chat's in-app media on the message itself: Messenger's push translator gives that message the
+         * notification's words as its text beside the attachment (#70).
          */
         final boolean lookedUp;
 
@@ -286,7 +288,8 @@ final class MessageLogAttachment {
         String address = image == null ? null : largest(image);
         if (address == null) return heldFor(attachment);
         // An encrypted chat's picture may be a video's preview, so it's carried with either switch on and sorted later.
-        if (inApp(address)) return kept(PHOTO) || kept(VIDEO) ? new Found(inAppAddresses(address), null) : null;
+        // Its message has the notification's words as text, so the entry takes the file with them (#70).
+        if (inApp(address)) return kept(PHOTO) || kept(VIDEO) ? new Found(inAppAddresses(address), null, true) : null;
         return kept(PHOTO) ? new Found(address, PHOTO) : null;
     }
 
@@ -444,12 +447,15 @@ final class MessageLogAttachment {
         return scheme.isEmpty() ? "at an address of no known kind" : "at a " + scheme + " address";
     }
 
-    /** The address held for [attachment]'s clip, with no kind, since the file read says what it is. Null for none. */
+    /**
+     * The address held for [attachment]'s clip, with no kind, since the file read says what it is. Null for none. Its
+     * message is the translator's too, with the notification's words as text (#70).
+     */
     private static Found heldFor(Object attachment) {
         if (!kept(VIDEO) && !kept(AUDIO)) return null;
         String key = textOf(attachment);
         String[] addresses = key == null ? null : HELD.get(key);
-        return addresses == null ? null : new Found(addresses, null);
+        return addresses == null ? null : new Found(addresses, null, true);
     }
 
     /** VIDEO or AUDIO by the type [attachment] names, or null for anything else. */
@@ -635,6 +641,84 @@ final class MessageLogAttachment {
                     Settings.hookFailedPrivately(MessageLog.KEY, "Can't look an encrypted chat's new media up", failed);
                 }
             }, LOOK_UP_AFTER_MS[i]);
+        }
+    }
+
+    /** What an encrypted chat's notification prints right before its message's key in the crypto layer. */
+    static final String MESSAGE_KEY = ", messagePk=";
+    /** What it prints when no attachment came with it, as a voice clip's doesn't. */
+    static final String BARE_PUSH = ", attachment=null";
+    /** Messages whose attachments were already asked for, by that key, so a notification drawn again doesn't ask again. */
+    private static final java.util.Set<String> ASKED = Collections.synchronizedSet(Collections.newSetFromMap(
+        new LinkedHashMap<String, Boolean>() {
+            @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+                return size() > 4 * MAX_HELD;
+            }
+        }));
+    /** Asks Messenger's media prefetcher for a message's attachments with an account. The patch fills it in; tests swap it. */
+    static java.util.function.BiPredicate<Object, String> askForAttachments = Settings::encryptedPrefetchAsk;
+    private static final Map<Class<?>, Field> SESSION_FIELDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final String SESSION_TYPE = "com.facebook.auth.usersession.FbUserSession";
+    private static volatile boolean cantAskSaid;
+
+    /**
+     * #239: the crypto layer tells the app about a new photo or video in an encrypted chat, which has Messenger look its
+     * file up (see {@link #prefetchQueued}), but never about a voice clip, whose notification comes to the translator as
+     * words alone. So nothing looked the clip up until its chat was opened, and one unsent before then was gone. The
+     * [notification] still names the message by its key in the crypto layer, the key the photo's lookup goes by. While
+     * voice messages are kept, a notification with no attachment on it has Messenger's media prefetcher asked for that
+     * message's attachments with the [translator]'s account. The lookup comes to {@link #lookedUp} like a photo's and goes
+     * with the logged message by time. A text message has nothing to find.
+     */
+    static void notificationTranslated(Object translator, Object notification) {
+        if (translator == null || notification == null || !kept(AUDIO)) return;
+        String said = notification.toString();
+        if (!said.contains(BARE_PUSH)) return;
+        String key = digitsAfter(said, MESSAGE_KEY);
+        if (key == null) return;
+        Object session = sessionOf(translator);
+        if (session == null || !ASKED.add(key)) return;
+        if (askForAttachments.test(session, key)) {
+            android.util.Log.i("HushMessenger", "message_log: an encrypted chat's message came with no attachment on its "
+                + "notification, so its attachments were asked for");
+        } else if (!cantAskSaid) {
+            cantAskSaid = true;
+            android.util.Log.i("HushMessenger", "message_log: this Messenger can't be asked for an encrypted chat's "
+                + "attachments, so a voice message is kept once its chat shows it");
+        }
+    }
+
+    /** The digits right after [label] in [text], or null when there are none. */
+    static String digitsAfter(String text, String label) {
+        int at = text.indexOf(label);
+        if (at < 0) return null;
+        int start = at + label.length();
+        int end = start;
+        while (end < text.length() && Character.isDigit(text.charAt(end))) end++;
+        return end > start ? text.substring(start, end) : null;
+    }
+
+    /** The account [translator] holds: its one field, its superclasses' included, declared as Messenger's account. */
+    private static Object sessionOf(Object translator) {
+        Class<?> type = translator.getClass();
+        Field field = SESSION_FIELDS.get(type);
+        if (field == null) {
+            field = NO_FIELD;
+            for (Class<?> each = type; each != null && each != Object.class && field == NO_FIELD; each = each.getSuperclass()) {
+                for (Field candidate : each.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(candidate.getModifiers()) || !SESSION_TYPE.equals(candidate.getType().getName())) continue;
+                    candidate.setAccessible(true);
+                    field = candidate;
+                    break;
+                }
+            }
+            SESSION_FIELDS.put(type, field);
+        }
+        if (field == NO_FIELD) return null;
+        try {
+            return field.get(translator);
+        } catch (IllegalAccessException sealed) {
+            return null;
         }
     }
 
@@ -1078,6 +1162,8 @@ final class MessageLogAttachment {
         IN_APP_MISS.remove();
         IN_APP_PREVIEW.remove();
         FULL.clear();
+        ASKED.clear();
+        cantAskSaid = false;
         synchronized (LOOKED) {
             LOOKED.clear();
             VOICES.clear();

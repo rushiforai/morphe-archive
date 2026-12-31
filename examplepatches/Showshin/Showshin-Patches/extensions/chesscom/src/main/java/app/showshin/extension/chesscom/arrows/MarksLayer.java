@@ -13,6 +13,7 @@ import java.util.Locale;
 import app.showshin.extension.chesscom.board.Board;
 import app.showshin.extension.chesscom.board.BoardViews;
 import app.showshin.extension.chesscom.board.Coordinates;
+import app.showshin.extension.chesscom.stockfish.Analysis;
 
 /**
  * A board's marked squares (under the pieces) or arrows (over the resting pieces), in the
@@ -23,8 +24,6 @@ final class MarksLayer extends View {
     private static final float HEAD_LENGTH = 8 * 0.045f;
     private static final float HEAD_HALF_WIDTH = 8 * 0.065f / 2;
     private static final float TAIL_PADDING = 8 * 0.045f;
-    /** Stockfish's lines, best first: blue, fading for the weaker ones. */
-    private static final int[] ENGINE_COLORS = {0xCC1D6FD6, 0x801D6FD6, 0x501D6FD6};
     private static final String[] SQUARE_NAMES = new String[64];
 
     static {
@@ -96,7 +95,7 @@ final class MarksLayer extends View {
         }
         int[][] engine = marks.engineMoves;
         for (int i = engine.length - 1; i >= 0; i--) {
-            paint.setColor(ENGINE_COLORS[Math.min(i, ENGINE_COLORS.length - 1)]);
+            paint.setColor(Analysis.arrowArgb(Math.min(i, 2)));
             drawArrow(canvas, engine[i][0], engine[i][1], size, flip);
         }
         if (!Float.isNaN(marks.engineScore)) drawEval(canvas, size, flip);

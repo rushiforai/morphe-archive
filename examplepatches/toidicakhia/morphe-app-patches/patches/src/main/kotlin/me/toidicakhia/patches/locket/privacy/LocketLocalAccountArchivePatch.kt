@@ -15,6 +15,7 @@ import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketUploadBitmapWriteFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.locket.extractArgRegister
+import me.toidicakhia.patches.locket.friends.locketFriendObservationPatch
 import me.toidicakhia.patches.locket.history.locketHistoryBridgePatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -30,7 +31,7 @@ val locketLocalAccountArchivePatch = patch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
-    dependsOn(locketExtraMenuPatch, locketHistoryBridgePatch)
+    dependsOn(locketExtraMenuPatch, locketHistoryBridgePatch, locketFriendObservationPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

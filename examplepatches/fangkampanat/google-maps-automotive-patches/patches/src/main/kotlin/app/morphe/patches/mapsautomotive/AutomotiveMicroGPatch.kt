@@ -206,6 +206,7 @@ val automotiveMicroGPatch = bytecodePatch(
         guardCarCreation()
         guardCarPower()
         skipSystemUserExit()
+        keepMapsWithoutSystemPages()
         applyUiDensity()
         useDriverSide()
         useColorScheme()

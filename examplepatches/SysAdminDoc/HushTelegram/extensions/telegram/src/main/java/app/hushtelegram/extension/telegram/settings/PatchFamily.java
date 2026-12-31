@@ -15,7 +15,9 @@ import androidx.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -66,7 +68,7 @@ public enum PatchFamily {
     NORMAL_PASTE(FamilyNames.NORMAL_PASTE, "normalPaste", null, Settings.NORMAL_PASTE, Settings.MENTION_BY_ID, Settings.TEXT_REPLACEMENTS,
             Settings.LENGTH_COUNTER, Settings.MESSAGE_UNDO),
     SHOW_LOCAL_IDS(FamilyNames.SHOW_LOCAL_IDS, "showLocalIds", null, Settings.SHOW_LOCAL_IDS, Settings.PROFILE_DATA_CENTER,
-            Settings.REGISTRATION_DATE, Settings.MEMBER_JOIN_DATES, Settings.FORWARD_DATES,
+            Settings.REGISTRATION_DATE, Settings.MEMBER_JOIN_DATES, Settings.FORWARD_DATES, Settings.FORWARD_COUNTS,
             Settings.MEDIA_SIZES, Settings.STICKER_SIZES,
             Settings.SPECIAL_CONTACTS, Settings.LOCAL_NAMES, Settings.HIDE_PROFILE_PICTURES, Settings.COPY_PROFILE_NAME, Settings.ADMIN_LIST,
             Settings.SHOW_PACK_CREATOR),
@@ -75,8 +77,8 @@ public enum PatchFamily {
     QUIET_CONTACTS_NAG(FamilyNames.QUIET_CONTACTS_NAG, "quietContactsNag", null,
             Settings.QUIET_CONTACTS_NAG),
     HOLIDAY_LOOK(FamilyNames.HOLIDAY_LOOK, "holidayLook", null,
-            Settings.HOLIDAY_LOOK, Settings.CHAT_LIST_TITLE),
-    USE_SYSTEM_FONT(FamilyNames.USE_SYSTEM_FONT, "useSystemFont", null, Settings.USE_SYSTEM_FONT),
+            Settings.HOLIDAY_LOOK, Settings.CHAT_LIST_TITLE, Settings.CENTERED_TITLES),
+    USE_SYSTEM_FONT(FamilyNames.USE_SYSTEM_FONT, "useSystemFont", null, Settings.USE_SYSTEM_FONT, Settings.USE_SYSTEM_EMOJI),
     AMOLED_BLACK(FamilyNames.AMOLED_BLACK, "amoledBlack", null, Settings.AMOLED_BLACK, Settings.LIST_BACKGROUND, Settings.IGNORE_CHAT_WALLPAPERS, Settings.PLAIN_REPLIES),
     DYNAMIC_COLORS(FamilyNames.DYNAMIC_COLORS, "dynamicColors", null, Settings.DYNAMIC_COLORS),
     HIDE_TRANSLATE_BAR(FamilyNames.HIDE_TRANSLATE_BAR, "hideTranslateBar", null, Settings.HIDE_TRANSLATE_BAR,
@@ -87,7 +89,7 @@ public enum PatchFamily {
     HIDE_KEYBOARD_ON_SCROLL(FamilyNames.HIDE_KEYBOARD_ON_SCROLL, "hideKeyboardOnScroll", null, Settings.HIDE_KEYBOARD_ON_SCROLL),
     KEEP_VIDEOS_MUTED(FamilyNames.KEEP_VIDEOS_MUTED, "keepVideosMuted", null, Settings.KEEP_VIDEOS_MUTED, Settings.VIDEO_EITHER_LANDSCAPE,
             Settings.VIDEO_ONLY_FROM_BUTTON, Settings.VIDEO_STARTS_SILENT, Settings.VIDEO_TRACKS, Settings.VIDEO_MUTE_BUTTON, Settings.EXTERNAL_PLAYER,
-            Settings.VIDEO_FILES, Settings.PAUSE_BACKGROUND_VIDEO),
+            Settings.VIDEO_FILES, Settings.PAUSE_BACKGROUND_VIDEO, Settings.STOP_VIDEO_DOWNLOADS),
     SWIPE_BACK_ON_PROFILES(FamilyNames.SWIPE_BACK_ON_PROFILES, "swipeBackOnProfiles", null, Settings.SWIPE_BACK_ON_PROFILES),
     HIDE_PHONE_NUMBER(FamilyNames.HIDE_PHONE_NUMBER, "hidePhoneNumber", null, Settings.HIDE_PHONE_NUMBER,
             Settings.SHARE_NUMBER_UNTICKED),
@@ -95,12 +97,12 @@ public enum PatchFamily {
     ALLOW_CHAT_BLUR(FamilyNames.ALLOW_CHAT_BLUR, "allowChatBlur", null, Settings.ALLOW_CHAT_BLUR, Settings.SLOWER_PHONE,
             Settings.LIMIT_60_HZ, Settings.PHONE_LAYOUT),
     VOICE_ONE_AT_A_TIME(FamilyNames.VOICE_ONE_AT_A_TIME, "voiceOneAtATime", null, Settings.VOICE_ONE_AT_A_TIME,
-            Settings.LOCKED_VOICE_GUARD),
+            Settings.LOCKED_VOICE_GUARD, Settings.PROFILE_MUSIC_KEEPS_PLAYING),
     NO_HAPTICS(FamilyNames.NO_HAPTICS, "noHaptics", null, Settings.NO_HAPTICS),
     REACTION_EFFECTS_OFF(FamilyNames.REACTION_EFFECTS_OFF, "reactionEffectsOff", null, Settings.REACTION_EFFECTS_OFF),
     HIDE_FOLDER_COUNTERS(FamilyNames.HIDE_FOLDER_COUNTERS, "hideFolderCounters", null, Settings.HIDE_FOLDER_COUNTERS,
             Settings.LAUNCH_FOLDER, Settings.HIDE_ALL_CHATS, Settings.HIDDEN_CHATS, Settings.SORT_BY_DATE,
-            Settings.SORT_OLDEST_FIRST, Settings.HIDDEN_CHATS_PASSCODE, Settings.ADMIN_CHATS,
+            Settings.SORT_OLDEST_FIRST, Settings.HIDDEN_CHATS_PASSCODE, Settings.CHAT_LOCK, Settings.ADMIN_CHATS,
             Settings.HIDE_ACCOUNTS, Settings.HIDDEN_ACCOUNTS_LOCK, Settings.FIT_ALL_TABS, Settings.FOLDER_TABS_BOTTOM, Settings.FOLDER_TAB_ICONS,
             Settings.CHAT_LIST_AVATAR,
             Settings.SAVED_MEDIA_FIRST),
@@ -124,7 +126,7 @@ public enum PatchFamily {
     MESSAGE_MENU_REPEAT(FamilyNames.MESSAGE_MENU_REPEAT, "messageMenuRepeat", null, Settings.MESSAGE_MENU_REPEAT, Settings.MESSAGE_MENU_COPY_PHOTO, Settings.MESSAGE_MENU_DETAILS, Settings.MESSAGE_MENU_QUICK_FORWARD, Settings.MESSAGE_MENU_COPY_PROTECTED, Settings.MESSAGE_MENU_SAVE_PROTECTED, Settings.MESSAGE_MENU_FORWARD_COPY, Settings.MESSAGE_MENU_FAST_FORWARD, Settings.MESSAGE_MENU_FORWARD_SAVED, Settings.MESSAGE_MENU_SAVE_COVER, Settings.MESSAGE_MENU_SAVE_ART, Settings.MESSAGE_MENU_CLEAR_CACHE, Settings.MESSAGE_MENU_HIDE, Settings.MESSAGE_MENU_PLAIN_FORWARD, Settings.MESSAGE_MENU_DELETE_FOR_THEM, Settings.MESSAGE_MENU_BOOKMARKS, Settings.MESSAGE_MENU_REMIND, Settings.MESSAGE_MENU_HISTORY, Settings.MESSAGE_MENU_EDIT_COPY, Settings.MESSAGE_MENU_READ_AS_TEXT, Settings.READ_AS_TEXT_SERVICE, Settings.ALLOW_SCREENSHOTS, Settings.SECRET_CHAT_SCREENSHOTS, Settings.TIMED_MEDIA_SCREENSHOTS, Settings.SELECT_BETWEEN, Settings.SELECTION_SCREENSHOT, Settings.SELECTION_REDACTION, Settings.SELECT_ALL, Settings.SELECTION_HIDE, Settings.ALSO_DELETE_CHECKED, Settings.LINK_PREVIEW_PHOTO, Settings.VIEW_JSON, Settings.MESSAGE_MENU_ASSISTANT, Settings.MESSAGE_MENU_ASSISTANT_FILES, Settings.MESSAGE_MENU_ASSISTANT_UNREAD, Settings.MESSAGE_COMBINE, Settings.HIDE_PICKED, Settings.MESSAGE_MENU_ADD_FILTER, Settings.MESSAGE_MENU_RELOAD, Settings.MESSAGE_MENU_VIEW_THREAD, Settings.CHAT_SEARCH_BUTTON, Settings.CHAT_MEDIA_BUTTON, Settings.MESSAGE_MENU_GROUP),
     KEEP_DELETED_MESSAGES(FamilyNames.KEEP_DELETED_MESSAGES, "keepDeleted", null, Settings.KEEP_DELETED_MESSAGES, Settings.RED_DELETED_LABEL, Settings.FADE_DELETED,
             Settings.KEEP_OWN_DELETED, Settings.KEEP_DELETED_SKIP_BOTS,
-            Settings.KEEP_EDIT_HISTORY, Settings.KEEP_TIMED_MEDIA, Settings.KEEP_SECRET_TIMED, Settings.KEEP_REMOVED_CHATS),
+            Settings.KEEP_EDIT_HISTORY, Settings.KEEP_TIMED_MEDIA, Settings.KEEP_TIMED_OPENED, Settings.KEEP_SECRET_TIMED, Settings.KEEP_REMOVED_CHATS),
     ASK_BEFORE_STICKER(FamilyNames.ASK_BEFORE_STICKER, "askBeforeSending", null, Settings.ASK_BEFORE_STICKER, Settings.ASK_BEFORE_GIF, Settings.ASK_BEFORE_VOICE_VIDEO, Settings.ASK_BEFORE_ROUND_VIDEO, Settings.ASK_BEFORE_MESSAGE, Settings.ASK_BEFORE_CALL, Settings.ASK_BEFORE_JOIN, Settings.HIDE_RECORD_BUTTON, Settings.RECORD_VOICE_ONLY, Settings.RECORD_ROUND_ONLY, Settings.SEND_SILENTLY, Settings.ASK_BEFORE_COMMAND),
     OUTSIDE_TRANSLATE(FamilyNames.OUTSIDE_TRANSLATE, "outsideTranslate", null, Settings.OUTSIDE_TRANSLATE, Settings.TRANSLATE_MARK,
             Settings.TRANSLATE_TYPED),
@@ -230,6 +232,24 @@ public enum PatchFamily {
     /** Overrides target facts for partial-build tests. Null uses the flags injected when patching. */
     @Nullable
     static volatile Set<Capability> capabilitiesForTests;
+
+    /** What {@link SettingsStatus} answered for this family, once asked. */
+    @Nullable
+    private volatile Boolean builtIn;
+
+    /**
+     * What a {@link SettingsStatus} method answers. Patching rewrote it, so the answer can't change
+     * while the app runs, and each family and target asks once and keeps it. One that can't be read
+     * counts as not in this build.
+     */
+    static boolean buildFact(String statusMethod, Logger.LogMessage failed) {
+        try {
+            return Boolean.TRUE.equals(SettingsStatus.class.getMethod(statusMethod).invoke(null));
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            Logger.printException(failed, failure);
+            return false;
+        }
+    }
 
     /**
      * The settings pages that hold switches, in the order they're drawn, each with the families
@@ -337,10 +357,20 @@ public enum PatchFamily {
         /** The family whose switch carries this key, or null for a row that isn't a family's switch. */
         @Nullable
         static PatchFamily owner(String key) {
-            for (PatchFamily family : PatchFamily.values()) {
-                for (BooleanSetting setting : family.switches) if (setting.key.equals(key)) return family;
+            return Owners.BY_KEY.get(key);
+        }
+
+        /** Every family switch's key with its family, gathered the first time a row asks. */
+        private static final class Owners {
+            static final Map<String, PatchFamily> BY_KEY = gather();
+
+            private static Map<String, PatchFamily> gather() {
+                Map<String, PatchFamily> owners = new HashMap<>();
+                for (PatchFamily family : PatchFamily.values()) {
+                    for (BooleanSetting setting : family.switches) owners.putIfAbsent(setting.key, family);
+                }
+                return owners;
             }
-            return null;
         }
 
         /** The heading as shown, written out so the translation check sees each one. */
@@ -442,6 +472,7 @@ public enum PatchFamily {
         REGISTRATION_DATE(SHOW_LOCAL_IDS, "registrationDate", "account registration dates", true),
         MEMBER_JOIN_DATES(SHOW_LOCAL_IDS, "memberJoinDates", "member join dates", true),
         FORWARD_DATES(SHOW_LOCAL_IDS, "forwardDates", "forward dates", true),
+        FORWARD_COUNTS(SHOW_LOCAL_IDS, "forwardCounts", "forward counts on channel posts", true),
         MEDIA_SIZES(SHOW_LOCAL_IDS, "mediaSizes", "file sizes on media", true),
         LOCAL_NAMES(SHOW_LOCAL_IDS, "localNames", "names given on this phone", true),
         HIDDEN_PHOTOS(SHOW_LOCAL_IDS, "hiddenPhotos", "hiding a person's profile picture", true),
@@ -521,6 +552,7 @@ public enum PatchFamily {
         BOTTOM_TABS(HIDE_FOLDER_COUNTERS, "bottomTabs", "the folder tabs at the bottom", true),
         HIDDEN_ACCOUNTS(HIDE_FOLDER_COUNTERS, "hiddenAccounts", "the hidden accounts", true),
         HIDDEN_PASSCODE(HIDE_FOLDER_COUNTERS, "hiddenPasscode", "the app passcode for hidden chats", true),
+        CHAT_LOCK(HIDE_FOLDER_COUNTERS, "chatLock", "locking picked chats", true),
         HIDDEN_UNREAD(HIDE_FOLDER_COUNTERS, "hiddenUnread", "hidden chats in the unread counts", true),
         CHAT_LIST_MENU(HIDE_FOLDER_COUNTERS, "chatListMenu", "the chat list's long press menu", true),
         CHAT_LIST_AVATAR(HIDE_FOLDER_COUNTERS, "chatListAvatar", "avatar size in the chat list", true),
@@ -528,6 +560,7 @@ public enum PatchFamily {
         CAMERA_SHUTTER(REAR_CAMERA_FIRST, "cameraShutter", "the camera's shutter sound", true),
         LOCKED_VOICE(VOICE_ONE_AT_A_TIME, "lockedVoice", "voice playback while locked", true),
         VOICE_CHANGER(VOICE_ONE_AT_A_TIME, "voiceChanger", "the voice changer", true),
+        PROFILE_MUSIC(VOICE_ONE_AT_A_TIME, "profileMusic", "taps on a profile's music", true),
         PLAYBACK_POSITION(VOICE_MUSIC_PLAYER, "playbackPosition", "remembering where playback stopped", true),
         VOICE_SKIP(VOICE_MUSIC_PLAYER, "voiceSkip", "skipping between voice messages", true),
         READ_NOTICES(SILENCE_NON_CONTACTS, "readNotices", "notifications when your messages are read", true),
@@ -540,6 +573,7 @@ public enum PatchFamily {
         ULTRA_LITE(FASTER_DOWNLOADS, "ultraLite", "ultra lite mode", true),
         SPEED_LIMIT(FASTER_DOWNLOADS, "speedLimit", "the download speed limit", true),
         GALLERY_FOLDER(SAVE_DOWNLOADS, "galleryFolder", "gallery folder for saved photos and videos", true),
+        GALLERY_SCAN(SAVE_DOWNLOADS, "galleryScan", "camera photos and automatic saves in the gallery folder", true),
         STORAGE_FOLDER(SAVE_DOWNLOADS, "storageFolder", "Telegram's own files in internal storage", true),
         STORAGE_KINDS(SAVE_DOWNLOADS, "storageKinds", "the choice of folders in shared storage", true),
         SLOWER_PHONE(ALLOW_CHAT_BLUR, "slowerPhone", "the phone's speed rating", true),
@@ -554,11 +588,13 @@ public enum PatchFamily {
         TITLE_EMOJI(HOLIDAY_LOOK, "titleEmoji", "emoji next to the chat list title", true),
         CHAT_LIST_TITLE(HOLIDAY_LOOK, "chatListTitle", "your own chat list title", true),
         CHAT_LIST_BANNER(HOLIDAY_LOOK, "chatListBanner", "the chat list banner", true),
+        CENTERED_TITLES(HOLIDAY_LOOK, "centeredTitles", "centered titles", true),
         LIST_BACKGROUND(AMOLED_BLACK, "listBackground", "a picture behind the lists", true),
         CHAT_WALLPAPERS(AMOLED_BLACK, "ignoreChatWallpapers", "ignoring wallpapers others set", true),
         PLAIN_REPLIES(AMOLED_BLACK, "plainReplies", "plain replies and quotes", true),
         CUSTOM_FONT(USE_SYSTEM_FONT, "customFont", "a font file of your own", true),
         CODE_FONT(USE_SYSTEM_FONT, "codeFont", "the font for code", true),
+        SYSTEM_EMOJI(USE_SYSTEM_FONT, "systemEmoji", "emoji in your phone's style", true),
         HIDE_PINNED_BAR(HIDE_TRANSLATE_BAR, "hidePinnedBar", "pinned message bar in chats", true),
         ALWAYS_TRANSLATE_BAR(HIDE_TRANSLATE_BAR, "alwaysTranslateBar", "translate bar in every chat", true),
         RED_DELETED_LABEL(KEEP_DELETED_MESSAGES, "redDeletedLabel", "red deleted label", true),
@@ -570,6 +606,8 @@ public enum PatchFamily {
         TIMED_MEDIA(KEEP_DELETED_MESSAGES, "keepTimedMedia", "view-once and timed media", true),
         SECRET_TIMED(KEEP_DELETED_MESSAGES, "keepSecretTimed", "self-destructing secret chat messages", true),
         SECRET_DELETES(KEEP_DELETED_MESSAGES, "keepSecretDeletes", "secret chat messages the other person deletes", true),
+        SECRET_HISTORY(KEEP_DELETED_MESSAGES, "keepSecretHistory", "secret chats the other person deletes", true),
+        SECRET_CLEARED(KEEP_DELETED_MESSAGES, "keepSecretCleared", "secret chat history the other person clears", true),
         REMOVED_CHATS(KEEP_DELETED_MESSAGES, "keepRemovedChats", "chats you're removed from", true),
         CHAT_REVEAL_MENU(REVEAL_SPOILERS, "chatRevealMenu", "spoiler and quote items in the chat menu", true),
         SEARCH_HIT_QUOTES(REVEAL_SPOILERS, "searchHitQuotes", "quotes opened on search hits", true),
@@ -584,6 +622,7 @@ public enum PatchFamily {
         VIDEO_SEEK(KEEP_VIDEOS_MUTED, "videoSeek", "double tap skip length", true),
         VIDEO_FILES(KEEP_VIDEOS_MUTED, "videoFiles", "video files playing in Telegram's player", true),
         BACKGROUND_VIDEO(KEEP_VIDEOS_MUTED, "backgroundVideo", "pausing videos when you leave Telegram", true),
+        STOP_VIDEO_DOWNLOADS(KEEP_VIDEOS_MUTED, "stopVideoDownloads", "stopping a video's download when you close it", true),
         HIDE_CHANNEL_MUTE(HIDE_CHANNEL_BUTTONS, "hideChannelMute", "Mute button on the channel bar", true),
         HIDE_CHANNEL_SHARE(HIDE_CHANNEL_BUTTONS, "hideChannelShare", "share button beside channel posts", true),
         CLASSIC_CHANNEL_BAR(HIDE_CHANNEL_BUTTONS, "classicChannelBar", "classic channel bottom bar", true),
@@ -643,22 +682,37 @@ public enum PatchFamily {
             Set<PatchFamily> forcedBuild = inBuildForTests;
             // Existing whole-family tests represent complete builds unless they specify targets.
             if (forcedBuild != null) return forcedBuild.contains(family);
-            try {
-                return Boolean.TRUE.equals(SettingsStatus.class.getMethod(statusMethod).invoke(null));
-            } catch (ReflectiveOperationException | RuntimeException failure) {
-                Logger.printException(() -> "Could not ask whether " + label + " is covered in this build", failure);
-                return false;
+            Boolean known = covered;
+            if (known == null) {
+                known = buildFact(statusMethod, () -> "Could not ask whether " + label + " is covered in this build");
+                covered = known;
             }
+            return known;
+        }
+
+        /** What {@link SettingsStatus} answered for this target, once asked. */
+        @Nullable
+        private volatile Boolean covered;
+    }
+
+    /** Each family's targets in declaration order, grouped the first time one is asked for. */
+    private static final class CapabilitiesByFamily {
+        static final Map<PatchFamily, Set<Capability>> GROUPED = group();
+
+        private static Map<PatchFamily, Set<Capability>> group() {
+            Map<PatchFamily, Set<Capability>> grouped = new EnumMap<>(PatchFamily.class);
+            for (PatchFamily family : PatchFamily.values()) grouped.put(family, EnumSet.noneOf(Capability.class));
+            for (Capability capability : Capability.values()) grouped.get(capability.family).add(capability);
+            for (Map.Entry<PatchFamily, Set<Capability>> entry : grouped.entrySet()) {
+                entry.setValue(Collections.unmodifiableSet(entry.getValue()));
+            }
+            return grouped;
         }
     }
 
     /** All independently tracked targets this family is expected to cover, in declaration order. */
     public Set<Capability> expectedCapabilities() {
-        Set<Capability> expected = EnumSet.noneOf(Capability.class);
-        for (Capability capability : Capability.values()) {
-            if (capability.family == this) expected.add(capability);
-        }
-        return Collections.unmodifiableSet(expected);
+        return CapabilitiesByFamily.GROUPED.get(this);
     }
 
     /** An immutable snapshot of the targets whose hooks were inserted into this build. */
@@ -722,12 +776,12 @@ public enum PatchFamily {
     public boolean inBuild() {
         Set<PatchFamily> forced = inBuildForTests;
         if (forced != null) return forced.contains(this);
-        try {
-            return Boolean.TRUE.equals(SettingsStatus.class.getMethod(statusMethod).invoke(null));
-        } catch (ReflectiveOperationException | RuntimeException failure) {
-            Logger.printException(() -> "Could not ask whether " + patchName + " is in this build", failure);
-            return false;
+        Boolean known = builtIn;
+        if (known == null) {
+            known = buildFact(statusMethod, () -> "Could not ask whether " + patchName + " is in this build");
+            builtIn = known;
         }
+        return known;
     }
 
     /** The families this build carries, in declaration order. */

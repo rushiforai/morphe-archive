@@ -1,0 +1,414 @@
+/*
+ * Copyright 2026 Hushfeed contributors
+ * https://github.com/SysAdminDoc/hushfeed
+ *
+ * Modified for HushPine (PineDrama), 2026.
+ */
+package app.morphe.extension.pinedrama.translation;
+
+import android.graphics.Typeface;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
+import app.morphe.extension.pinedrama.blockauthor.Reflect;
+import app.morphe.extension.pinedrama.settings.L10n;
+import app.morphe.extension.pinedrama.settings.Settings;
+import app.morphe.extension.pinedrama.settings.SettingsStatus;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * Tap-only translations under each comment and reply, apart from the comment sheet's automatic
+ * translator. A tap asks PineDrama's own comment translator for each language in the list, one
+ * after another, and the original stays where it is.
+ *
+ * <p>The answer is PineDrama's CommentMultiTranslationResult (status_code from BaseResponse, and
+ * results, a list of CommentTranslationResult with contentId, translatedContent and
+ * translationStatusCode). Those names are kept in PineDrama's dex, and
+ * TranslateOneCommentAnchorsTest holds them to the 48.3.4 fixture.
+ */
+public final class CommentLanguages extends LinearLayout {
+    interface Translator { Object request(Object comment, String language, String group); }
+
+    static Translator translator = (comment, language, group) -> request(comment, language, group, null, null);
+
+    private static final int MAX_DEPTH = 8;
+    private static final int MIN_CHARS_PER_LINE = 10;
+    private static final int MAX_MORE_CHARS = 24;
+    private static final char ELLIPSIS = (char) 0x2026;
+    private static final String ZERO_WIDTH_SPACE = String.valueOf((char) 0x200B);
+
+    /** The patch copies PineDrama's text comment request here, with room for the API and its arguments. */
+    private static Object request(Object comment, String language, String group, Object body, Object api) {
+        return null;
+    }
+
+    public static String problem(String value) {
+        if (value == null) return null;
+        for (String item : value.split("[,\\s]+")) {
+            String reason = TranslateInto.languageProblem(item);
+            if (reason != null) return reason;
+        }
+        return null;
+    }
+
+    private static Set<String> languages(String setting) {
+        Set<String> result = new LinkedHashSet<>();
+        for (String entry : setting.split("[,\\s]+")) {
+            String code = TranslateInto.code(entry);
+            if (code != null) result.add(code);
+        }
+        return result;
+    }
+
+    /** A reply can occupy a cell that displayed a top-level comment a moment ago. */
+    public static void bind(View cell, Object comment) {
+        if (!(cell instanceof ViewGroup)) return;
+        try {
+            ViewGroup row = (ViewGroup) cell;
+            CommentLanguages previous = null;
+            for (int i = row.getChildCount() - 1; i >= 0; i--) {
+                if (row.getChildAt(i) instanceof CommentLanguages) {
+                    previous = (CommentLanguages) row.getChildAt(i);
+                    break;
+                }
+            }
+            String setting = SettingsStatus.commentLanguagesEnabled
+                    ? Settings.COMMENT_TRANSLATION_LANGUAGES.get() : "";
+            if (comment == null || setting.trim().isEmpty()) {
+                if (previous != null) previous.removeFrom(row);
+                return;
+            }
+            String id = Reflect.string(comment, "getCid", "cid");
+            String group = Reflect.string(comment, "getAwemeId", "awemeId");
+            String words = Reflect.string(comment, "getText", "text");
+            if (previous != null) {
+                if (previous.id.equals(id) && Objects.equals(previous.group, group)
+                        && previous.words.equals(words) && previous.setting.equals(setting)) {
+                    previous.comment = comment;
+                    return;
+                }
+                previous.removeFrom(row);
+            }
+            if (id == null || words == null) return;
+            Set<String> languages = languages(setting);
+            if (languages.isEmpty()) return;
+            CommentLanguages panel = new CommentLanguages(row, comment, id, group, words, setting, languages);
+            row.addView(panel, LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            if (!panel.stacked) {
+                row.setClipToPadding(false);
+                row.addOnLayoutChangeListener(panel.align);
+            }
+            // The hook runs before PineDrama binds the text. Its theme may differ from Android's.
+            TextView bound = commentText(row, words);
+            if (bound != null) panel.follow(bound);
+            else row.post(() -> {
+                if (panel.getParent() != row) return;
+                TextView original = commentText(row, words);
+                if (original != null) panel.follow(original);
+            });
+        } catch (RuntimeException | LinkageError error) {
+            Logger.printException(() -> "Comment translations: no row", error);
+        }
+    }
+
+    private Object comment;
+    private final String id;
+    private final String group;
+    private final String words;
+    private final String setting;
+    private final TextView action;
+    private final boolean stacked;
+    private final boolean clip;
+    private final int bottom;
+    private volatile int generation;
+    /** PineDrama's own text for this comment, whose color and start edge the lines here take. */
+    private TextView original;
+    /** Where the text last started in a reply's row and in a comment's, so a new line starts there. */
+    private static final int[] STARTS = new int[2];
+
+    private CommentLanguages(ViewGroup row, Object comment, String id, String group, String words,
+                             String setting, Set<String> targets) {
+        super(row.getContext());
+        this.comment = comment;
+        this.id = id;
+        this.group = group;
+        this.words = words;
+        this.setting = setting;
+        setOrientation(VERTICAL);
+        stacked = row instanceof FrameLayout
+                || row instanceof LinearLayout && ((LinearLayout) row).getOrientation() == VERTICAL;
+        clip = row.getClipToPadding();
+        bottom = row.getPaddingBottom();
+        setPaddingRelative(STARTS[row instanceof FrameLayout ? 0 : 1], 0, 0, 0);
+        action = languageLabel(L10n.t(getContext(), "Translate"), true);
+        addView(action);
+        action.setOnClickListener(button -> {
+            int requestId = ++generation;
+            if (getChildCount() > 1) {
+                removeViews(1, getChildCount() - 1);
+                action.setText(L10n.t(getContext(), "Translate"));
+                return;
+            }
+            action.setText(L10n.t(getContext(), "Show original"));
+            for (String code : targets) {
+                Locale locale = Locale.forLanguageTag(code);
+                TextView heading = languageLabel(locale.getDisplayName(), true);
+                TextView translation = languageLabel(L10n.t(getContext(), "Translating…"), false);
+                heading.setOnClickListener(view ->
+                        translation.setVisibility(translation.getVisibility() == VISIBLE ? GONE : VISIBLE));
+                addView(heading);
+                addView(translation);
+            }
+            start(new ArrayList<>(targets), 2, requestId);
+        });
+    }
+
+    /** Asks for {@code codes} in turn, the first one's words going to the child at {@code first}. */
+    private void start(List<String> codes, int first, int requestId) {
+        Object current = comment;
+        if (Utils.runOnBackgroundThread(() -> translate(current, codes, first, requestId))) return;
+        for (int i = 0; i < codes.size(); i++) showLanguageResult(first + 2 * i, codes.get(i), null, requestId);
+    }
+
+    /** The languages can change in HushPine's settings while the comments stay open behind them. */
+    @Override protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (visibility != VISIBLE || setting.equals(Settings.COMMENT_TRANSLATION_LANGUAGES.get())) return;
+        post(() -> {
+            if (getParent() instanceof ViewGroup) bind((ViewGroup) getParent(), comment);
+        });
+    }
+
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        super.onMeasure(widthSpec, heightSpec);
+        if (!(getParent() instanceof ViewGroup)) return;
+        ViewGroup row = (ViewGroup) getParent();
+        if (row instanceof FrameLayout) {
+            // FrameLayout measures in child order and includes our margins in its height.
+            // This panel is last, after the original comment and any of its controls. A child as
+            // tall as the row (a reply's thread line) is measured again with this panel's height
+            // in it, so counting it would push the panel out of the row.
+            int above = 0;
+            for (int i = 0; i < row.getChildCount(); i++) {
+                View view = row.getChildAt(i);
+                if (view == this || view.getVisibility() == GONE) continue;
+                ViewGroup.LayoutParams params = view.getLayoutParams();
+                if (params.height == LayoutParams.MATCH_PARENT) continue;
+                int space = view.getMeasuredHeight();
+                if (params instanceof MarginLayoutParams) {
+                    MarginLayoutParams margins = (MarginLayoutParams) params;
+                    space += margins.topMargin + margins.bottomMargin;
+                }
+                above = Math.max(above, space);
+            }
+            ((MarginLayoutParams) getLayoutParams()).topMargin = above;
+        } else if (!stacked) {
+            // Reserving space from onLayout is too late. Android can drop that request.
+            int reserved = bottom + getMeasuredHeight();
+            if (row.getPaddingBottom() != reserved) {
+                row.setPaddingRelative(row.getPaddingStart(), row.getPaddingTop(), row.getPaddingEnd(), reserved);
+            }
+        }
+    }
+
+    private final OnLayoutChangeListener align = (parent, l, t, r, b, oldL, oldT, oldR, oldB) -> align();
+
+    private void align() {
+        if (stacked || !(getParent() instanceof ViewGroup)) return;
+        ViewGroup row = (ViewGroup) getParent();
+        int reserved = bottom + getMeasuredHeight();
+        setTranslationY(row.getHeight() - reserved - getTop());
+    }
+
+    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        align();
+        startWithText();
+    }
+
+    private void follow(TextView text) {
+        original = text;
+        useTextColor(text.getCurrentTextColor());
+        startWithText();
+    }
+
+    /** Starts the lines where the comment's text starts, past the avatar and a reply's thread line. */
+    private void startWithText() {
+        TextView text = original;
+        if (text == null || text.getWidth() == 0 || getWidth() == 0 || !(getParent() instanceof ViewGroup)) return;
+        ViewGroup row = (ViewGroup) getParent();
+        int left = 0;
+        for (View view = text; view != row; ) {
+            left += view.getLeft();
+            ViewParent parent = view.getParent();
+            if (!(parent instanceof View)) return;
+            view = (View) parent;
+        }
+        int space = getLayoutDirection() == LAYOUT_DIRECTION_RTL
+                ? getRight() - left - text.getWidth() : left - getLeft();
+        int start = Math.max(0, space + text.getPaddingStart() - action.getPaddingStart());
+        STARTS[row instanceof FrameLayout ? 0 : 1] = start;
+        if (getPaddingStart() == start) return;
+        setPaddingRelative(start, 0, 0, 0);
+        // Android can drop a layout asked for from inside one.
+        post(this::requestLayout);
+    }
+
+    private void removeFrom(ViewGroup row) {
+        generation++;
+        if (!stacked) {
+            row.removeOnLayoutChangeListener(align);
+            row.setClipToPadding(clip);
+            row.setPaddingRelative(row.getPaddingStart(), row.getPaddingTop(), row.getPaddingEnd(), bottom);
+        }
+        row.removeView(this);
+    }
+
+    private void useTextColor(int color) {
+        for (int i = 0; i < getChildCount(); i++) ((TextView) getChildAt(i)).setTextColor(color);
+    }
+
+    private TextView languageLabel(String text, boolean button) {
+        TextView label = new TextView(getContext());
+        int unit = Math.round(4 * getResources().getDisplayMetrics().density);
+        if (action != null) label.setTextColor(action.getCurrentTextColor());
+        label.setText(text);
+        label.setTextSize(button ? 14 : 16);
+        label.setPaddingRelative(unit * 2, unit, unit * 2, unit);
+        if (button) {
+            label.setTypeface(Typeface.DEFAULT_BOLD);
+            label.setMinHeight(10 * unit);
+            label.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            label.setFocusable(true);
+        } else {
+            label.setTextDirection(TEXT_DIRECTION_FIRST_STRONG);
+        }
+        return label;
+    }
+
+    private void translate(Object comment, List<String> codes, int first, int requestId) {
+        int child = first;
+        for (String code : codes) {
+            if (requestId != generation || !id.equals(Reflect.string(comment, "getCid", "cid"))) return;
+            String translated = null;
+            try {
+                Object response = translator.request(comment, code, group);
+                translated = result(response, id);
+                if (translated == null || translated.isEmpty()) {
+                    String answered = codes(response);
+                    Logger.printInfo(() -> "Comment translation into " + code + " came back empty, " + answered);
+                }
+            } catch (RuntimeException | LinkageError unavailable) {
+                // An exception from PineDrama's service can contain the comment itself.
+                Logger.printInfo(() -> "Comment translation unavailable");
+            }
+            int index = child;
+            String answer = translated;
+            Utils.runOnMainThread(() -> showLanguageResult(index, code, answer, requestId));
+            child += 2;
+        }
+    }
+
+    private void showLanguageResult(int index, String code, String translated, int requestId) {
+        if (requestId != generation || getParent() == null) return;
+        TextView label = (TextView) getChildAt(index);
+        if (translated != null) {
+            // Asking again gets the same empty answer, so this one isn't a button.
+            label.setText(translated.isEmpty()
+                    ? L10n.t(getContext(), "PineDrama has no translation for this comment.") : translated);
+            return;
+        }
+        label.setText(L10n.t(getContext(), "Couldn't translate this message. Try again."));
+        label.setFocusable(true);
+        label.setOnClickListener(view -> {
+            label.setOnClickListener(null);
+            label.setClickable(false);
+            label.setFocusable(false);
+            label.setText(L10n.t(getContext(), "Translating…"));
+            start(List.of(code), index, requestId);
+        });
+    }
+
+    /** PineDrama's codes for an answer without a translation. Its own message can quote the comment, so it stays out. */
+    static String codes(Object response) {
+        Object values = Reflect.readField(response, "results");
+        int count = values instanceof List ? ((List<?>) values).size() : 0;
+        Object value = count == 0 ? null : ((List<?>) values).get(0);
+        return "status " + Reflect.readField(response, "status_code") + ", " + count + " results, item status "
+                + Reflect.readField(value, "translationStatusCode");
+    }
+
+    /**
+     * The translation {@code response} holds for comment {@code id}: null when it failed or is for
+     * another comment, and empty when PineDrama took the comment and has no text for it, which is
+     * how it answers every comment in a language it doesn't translate into.
+     */
+    static String result(Object response, String id) {
+        if (!Integer.valueOf(0).equals(Reflect.readField(response, "status_code"))) return null;
+        Object values = Reflect.readField(response, "results");
+        if (!(values instanceof List) || ((List<?>) values).size() != 1) return null;
+        Object value = ((List<?>) values).get(0);
+        if (!Integer.valueOf(0).equals(Reflect.readField(value, "translationStatusCode"))) return null;
+        String received = Reflect.string(value, "getContentId", "contentId");
+        if (received != null && !received.equals(id)) return null;
+        String text = Reflect.string(value, "getTranslatedContent", "translatedContent");
+        return text == null ? "" : text;
+    }
+
+    /**
+     * The view showing a comment's own words: one whose text is the comment, else PineDrama's cut
+     * of a long one. A name can hold a short comment's letters, so a short one must match whole.
+     */
+    static TextView commentText(View cell, String comment) {
+        String said = comment.replace(ZERO_WIDTH_SPACE, "").trim();
+        if (said.isEmpty()) return null;
+        TextView whole = findText(cell, said, 0, true);
+        if (whole != null || said.length() < MIN_CHARS_PER_LINE) return whole;
+        return findText(cell, said, 0, false);
+    }
+
+    private static TextView findText(View view, String said, int depth, boolean whole) {
+        if (view == null || depth > MAX_DEPTH) return null;
+        if (view instanceof TextView) {
+            CharSequence shown = ((TextView) view).getText();
+            boolean match = whole
+                    ? shown != null && shown.toString().replace(ZERO_WIDTH_SPACE, "").trim().equals(said)
+                    : shows(shown, said);
+            return match ? (TextView) view : null;
+        }
+        if (!(view instanceof ViewGroup) || view instanceof CommentLanguages) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int index = 0; index < group.getChildCount(); index++) {
+            TextView found = findText(group.getChildAt(index), said, depth + 1, whole);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** Whether {@code shown} carries the comment: whole, or PineDrama's cut ending in an ellipsis. */
+    private static boolean shows(CharSequence shown, String said) {
+        if (shown == null) return false;
+        String text = shown.toString().replace(ZERO_WIDTH_SPACE, "");
+        if (text.contains(said)) return true;
+        int ellipsis = text.lastIndexOf(ELLIPSIS);
+        if (ellipsis < 0 || text.length() - ellipsis > MAX_MORE_CHARS || text.indexOf('\n', ellipsis) >= 0) {
+            return false;
+        }
+        int end = ellipsis;
+        while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) end--;
+        // The username's view never ends in an ellipsis, and a cut this short isn't PineDrama's.
+        return end >= Math.min(said.length(), MIN_CHARS_PER_LINE) && said.startsWith(text.substring(0, end));
+    }
+}

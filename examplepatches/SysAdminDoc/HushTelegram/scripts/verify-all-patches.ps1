@@ -54,7 +54,10 @@ param(
     [string]$KeepIn,
     # The checkout the bundle and patch list belong to, and whose commit the stamp names. This
     # script's own by default.
-    [string]$Root
+    [string]$Root,
+    # -Apk is the declared build of the package only some patches declare (Plus Messenger), and the
+    # run applies those patches and is held to that build. The shared release driver passes it.
+    [switch]$Partial
 )
 
 $ErrorActionPreference = 'Stop'
@@ -124,7 +127,20 @@ $stockApk = Get-BaseApk -Apk $Apk -Destination (Resolve-WithinRoot -Path (Join-P
 . (Join-Path $PSScriptRoot 'release-receipt.ps1')
 $Aapt2 = Resolve-Aapt2 -Explicit $Aapt2 -Root $root
 $stock = Get-ApkManifestFacts -Apk $stockApk -Aapt2 $Aapt2
-$expectedTarget = Get-PatchTarget -PatchList $catalog -PackageName ([string]$stock.package)
+if ($Partial) {
+    if ($Force) { throw '-Partial patches a declared build only. Remove -Force.' }
+    $expectedTarget = Get-PatchTarget -PatchList $catalog -Lite
+    if ([string]$stock.package -cne $expectedTarget.PackageName) {
+        throw "$(Split-Path -Leaf $Apk) is $($stock.package), and -Partial patches $($expectedTarget.PackageName)."
+    }
+    # Only the patches that declare it: the CLI refuses the rest on this package.
+    $names = @($names | Where-Object { @($expectedTarget.PatchNames) -ccontains $_ })
+    if ($names.Count -eq 0) { throw "No patch in $PatchList declares $($expectedTarget.PackageName)." }
+    $dependencyNames = @(Get-PatchDependencyNames -PatchList $catalog -RequestedNames $names)
+    Write-Host "[verify] $($names.Count) of them declare $($expectedTarget.PackageName)"
+} else {
+    $expectedTarget = Get-PatchTarget -PatchList $catalog -PackageName ([string]$stock.package)
+}
 if ([string]::IsNullOrWhiteSpace($stock.versionName)) {
     throw "$(Split-Path -Leaf $Apk) carries no versionName, so there is nothing to hold the result to."
 }
@@ -259,7 +275,7 @@ try {
             $registerReport = Resolve-WithinRoot -Path (Join-Path $workRoot "verify-all-registers-$runId.txt") -Root $workRoot
             $global:LASTEXITCODE = 0
             & (Join-Path $PSScriptRoot 'verify-injected-registers.ps1') -CleanApk $stockApk -CleanMerged $patchInput `
-                -PatchedApk $out -ReportPath $registerReport -Java $Java -DesktopJar $DesktopJar -Aapt2 $Aapt2
+                -PatchedApk $out -ReportPath $registerReport -Java $Java -DesktopJar $DesktopJar -Aapt2 $Aapt2 -Partial:$Partial
             $registerExitCode = $LASTEXITCODE
             Write-Host "[verify] register report: $registerReport"
             if ($registerExitCode -eq 0) {

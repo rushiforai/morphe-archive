@@ -523,6 +523,8 @@ public final class IntroSkipBridge {
         private boolean everPlayed;
         private double initialPos = -1;
         private boolean preSkipDone;
+        /** Raw per-source IntroDB ranges handed off from PreSkips (when introChain is null). */
+        private List<Segment> preIntroRaw;
         private boolean preSkipMissLogged;
         private boolean preSkipDeferLogged;
         private boolean buttonHoldLogged;
@@ -874,6 +876,7 @@ public final class IntroSkipBridge {
                 introChain.superseded = true;
                 introChain = null;
             }
+            preIntroRaw = null;
             introResult = null;
             aniResult = null;
             aniRetryPending = false;
@@ -1208,6 +1211,27 @@ public final class IntroSkipBridge {
             } else if (moved > 0) {
                 flowTicks++;
                 if (steadyTicks < 10) steadyTicks++;
+            }
+            // Compose engines (PortSkipPlayer) never emit Media3's onFirstFrameRendered or
+            // onIsPlayingChanged callbacks. Mark playback live as soon as the playhead advances
+            // so at-start Skip buttons never sit hidden for PreSkip.HOLD_MAX_MS (10 s) and
+            // held pre-frame skip notices display immediately on first moving picture.
+            if (!(player instanceof Media3SkipPlayer) && playing && flowTicks >= 1) {
+                everPlayed = true;
+                if (!firstFrameRendered) {
+                    firstFrameRendered = true;
+                    log("First frame inferred (PortSkipPlayer, pos=" + fmt3(pos) + "s)");
+                    if (pendingPreSkipNotice != null) {
+                        String held = pendingPreSkipNotice;
+                        pendingPreSkipNotice = null;
+                        undoFromSec = pendingPreSkipUndoFromSec;
+                        undoSegment = pendingPreSkipUndoSeg;
+                        pendingPreSkipUndoFromSec = -1;
+                        pendingPreSkipUndoSeg = null;
+                        showNotice(held, PREFRAME_NOTICE_MS);
+                    }
+                    sp300PushFirstFramePlayingTick();
+                }
             }
             // If the user rewinds to before a previously skipped segment (> 2 s before its start),
             // re-arm auto-skip for that segment so playing naturally into it skips again.
@@ -1965,6 +1989,21 @@ public final class IntroSkipBridge {
                 if (movie || !kindResolved || cur == null || cur.isEmpty()
                         || !IntroSkipPrefs.isEnabled(activity)
                         || !IntroSkipPrefs.isRecapsEnabled(activity)) return;
+                if (TestSources.withholds(testMode(), "sub-recap")) {
+                    boolean removed = false;
+                    for (java.util.Iterator<Segment> it = segments.iterator(); it.hasNext(); ) {
+                        if ("sub-recap".equals(it.next().source)) {
+                            it.remove();
+                            removed = true;
+                        }
+                    }
+                    if (removed) {
+                        markSig = -1L;
+                        op26cCheckedKey = "";
+                        op26cOffered = "";
+                    }
+                    return;
+                }
                 double firstOpStart = 0.0;
                 for (Segment s : segments) {
                     if (s.isRecap() && !"sub-recap".equals(s.source)) {
@@ -2086,13 +2125,16 @@ public final class IntroSkipBridge {
                     if (s.isCredits()) in.heldCreditsS = in.heldCreditsS >= 0 && app.tikkamasalla.stremio.oneahead.EdgeMerge.isDetectorExact(s.source)
                             ? Math.max(in.heldCreditsS, s.endSeconds - s.startSeconds) : -1;
                 if (textCreditsAuto) in.heldCreditsS = -1; // the names' start and end stand (cr3Replaced)
+                final String themeTestMode = testMode();
                 for (Segment s : segments) {
+                    if (TestSources.withholds(themeTestMode, s.source)) continue;
                     if (themeOpen(s)) continue; // SP-139
                     if (waitsForSong(s)) continue; // SP-355: does not end the theme's work
                     if (s.isCredits()) in.hasCredits = true;
                     else if ("OP".equals(s.label)) in.hasOp = true;
                 }
                 for (Segment s : oneAheadSegs) {
+                    if (TestSources.withholds(themeTestMode, s.source)) continue;
                     if (themeOpen(s)) continue; // SP-139
                     if (waitsForSong(s)) continue; // SP-355: does not end the theme's work
                     if (s.isCredits()) in.hasCredits = true;
@@ -3114,7 +3156,11 @@ public final class IntroSkipBridge {
                 boolean typeEnabled = (!candidate.isRecap() || IntroSkipPrefs.isRecapsEnabled(activity))
                         && (!candidate.isCredits() || !IntroSkipPrefs.isCreditsOff(activity))
                         && (!candidate.isPreview() || IntroSkipPrefs.isPreviewsEnabled(activity));
-                String deny = PreSkip.denyReason(player instanceof Media3SkipPlayer,
+                // Compose engines (PortSkipPlayer) have no Media3 listener, so permit pre-frame skip
+                // once the stream timeline is prepared (STATE_READY + known duration) before motion starts.
+                boolean preSkipEngineOk = (player instanceof Media3SkipPlayer)
+                        || (state == SkipPlayer.STATE_READY && durationMs > 0);
+                String deny = PreSkip.denyReason(preSkipEngineOk,
                         IntroSkipPrefs.isEnabled(activity), movie || !kindResolved, typeEnabled,
                         wantsAuto(candidate), wasSkipped(candidate), preSkipDone, everPlayed,
                         lastSeekKeyAt != 0, state, candidate.startSeconds, candidate.endSeconds,
@@ -3438,6 +3484,7 @@ public final class IntroSkipBridge {
                 introChain.superseded = true;
                 introChain = null;
             }
+            preIntroRaw = null;
             mediaGeneration = nextMediaGeneration();
             liveEarGen = 0;
             sawIdleAfterAlive = false;
@@ -3528,6 +3575,7 @@ public final class IntroSkipBridge {
                 // Looked up while the previous episode played (same lookups, length within tolerance).
                 log("Lookup: prepared during the previous episode (length " + pre.length + "s)");
                 PlaybackDiary.ev(activity, "next.skips", "used", true, "s", season, "e", episode);
+                preIntroRaw = pre.introRaw != null ? new ArrayList<Segment>(pre.introRaw) : null;
                 if (pre.ani != null) {
                     onAniSkip(generation, new ArrayList<Segment>(pre.ani), startedAt, false, 0, null);
                 } else {
@@ -3824,6 +3872,37 @@ public final class IntroSkipBridge {
                     }
                 }
             }
+            // Within the IntroDB chain (TheIntroDB vs IntroDB.app vs SkipDB), prefer a DB OP
+            // that aligns on both ends to the file's real MKV chapters over an unaligned wrong-cut DB OP.
+            if (chapters != null && !chapters.isEmpty()) {
+                IntroChain ch = introChain;
+                List<Segment> rawIntro = ch != null ? ch.rawRanges()
+                        : (preIntroRaw != null && !preIntroRaw.isEmpty() ? preIntroRaw : null);
+                if (rawIntro != null && !rawIntro.isEmpty()) {
+                    for (int i = 0; i < merged.size(); i++) {
+                        Segment p = merged.get(i);
+                        if (!"OP".equals(p.label) || OwnTimes.isOwn(p.source)
+                                || !app.tikkamasalla.stremio.oneahead.EdgeMerge.isOnlineDatabase(p.source)) continue;
+                        double pcs = nearestBoundary(p.startSeconds, chapters);
+                        double pce = nearestBoundary(p.endSeconds, chapters);
+                        if (pcs >= 0 && pce >= 0 && Math.abs((pce - pcs) - (p.endSeconds - p.startSeconds)) <= 5.0) continue;
+                        for (Segment alt : rawIntro) {
+                            if (alt == null || !"OP".equals(alt.label) || alt == p) continue;
+                            if (!app.tikkamasalla.stremio.oneahead.EdgeMerge.isOnlineDatabase(alt.source)) continue;
+                            double acs = nearestBoundary(alt.startSeconds, chapters);
+                            double ace = nearestBoundary(alt.endSeconds, chapters);
+                            if (acs >= 0 && ace >= 0 && (ace - acs) >= 10.0 && (ace - acs) <= 300.0
+                                    && Math.abs((ace - acs) - (alt.endSeconds - alt.startSeconds)) <= 5.0) {
+                                log("Preferring chapter-aligned " + alt.source + " OP (" + fmt3(alt.startSeconds)
+                                        + "-" + fmt3(alt.endSeconds) + ") over unaligned " + p.source + " OP ("
+                                        + fmt3(p.startSeconds) + "-" + fmt3(p.endSeconds) + ")");
+                                merged.set(i, alt);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
             if (fallback != null) {
                 // Inner bounds vs the IntroDB chain (15 s agreement -> overlap only).
                 // A segment on chapter boundaries (snap both-ends rule) never narrows.
@@ -4017,7 +4096,7 @@ public final class IntroSkipBridge {
             log("File chapters (" + (SystemClock.uptimeMillis() - chaptersStartedAt)
                     + " ms): " + found.size() + list);
             PlaybackDiary.ev(activity, "chapters", "n", found.size(), "ms", SystemClock.uptimeMillis() - chaptersStartedAt);
-            combine(SystemClock.uptimeMillis());
+            remergeOnline();
         }
 
         /**
@@ -4217,8 +4296,10 @@ public final class IntroSkipBridge {
                 }
             }
             IntroChain chain = introChain;
-            if (chain != null) {
-                for (Segment r : chain.rawRanges()) {
+            List<Segment> introRawList = chain != null ? chain.rawRanges()
+                    : (preIntroRaw != null && !preIntroRaw.isEmpty() ? preIntroRaw : null);
+            if (introRawList != null) {
+                for (Segment r : introRawList) {
                     if (r != null && w.label.equals(r.label)
                             && app.tikkamasalla.stremio.oneahead.EdgeMerge.isOnlineDatabase(r.source)) {
                         ranges.add(new double[]{r.startSeconds, r.endSeconds,
@@ -4558,10 +4639,11 @@ public final class IntroSkipBridge {
                             + "|" + best.endSeconds);
                     int detRefs = raw == null ? 0 : raw.refCount;
                     boolean detTrough = raw != null && raw.startTrough;
+                    boolean detProvisional = raw != null && raw.provisional;
                     String word = app.tikkamasalla.stremio.oneahead.EdgeMerge.detectorFirst(
                             w.label, w.source, w.startSeconds, w.endSeconds,
                             detLabel, detSource, detStart, detEnd, true,
-                            detectorFirstQuorum(w), detRefs, detTrough);
+                            detectorFirstQuorum(w), detRefs, detTrough, detProvisional);
                     if (word == null) continue;
                     if (best != null && app.tikkamasalla.stremio.oneahead.EdgeMerge.keepsDetector(word)
                             && !mergeMayMove(aniDone, introDone, w.endSeconds, best.endSeconds)) {
@@ -5410,10 +5492,14 @@ public final class IntroSkipBridge {
 
         private void apply(List<Segment> found, String source, long startedAt) {
             if (found != null) {
+                final List<MkvChapters.Chapter> chaps = chaptersV(testMode());
                 for (int i = 0; i < found.size(); i++) {
                     Segment s = found.get(i);
                     if (s.buttonOnly || !("OP".equals(s.label) || s.isRecap())
                             || InnerBounds.familyOf(s.source) == 0) continue;
+                    // A DB segment confirmed on both ends by the file's real MKV chapters
+                    // must not be demoted to button-only by an unaligned wrong-cut DB row.
+                    if (alignsBothEndsToChapters(s.startSeconds, s.endSeconds, chaps)) continue;
                     Segment hit = s.zeroConflictIn(aniResult);
                     if (hit == null) hit = s.zeroConflictIn(introResult);
                     if (hit == null) hit = s.buttonOnlyOverlapIn(introResult);
@@ -7131,6 +7217,13 @@ public final class IntroSkipBridge {
                 false, segment.groupDurationSeconds, segment.buttonOnly, segment.nullStart);
     }
 
+    static boolean alignsBothEndsToChapters(double start, double end, List<MkvChapters.Chapter> chapters) {
+        if (chapters == null || chapters.isEmpty() || end <= start) return false;
+        double cs = nearestBoundary(start, chapters);
+        double ce = nearestBoundary(end, chapters);
+        return cs >= 0 && ce >= 0 && Math.abs((ce - cs) - (end - start)) <= 5.0;
+    }
+
     private static double nearestBoundary(double time, List<MkvChapters.Chapter> chapters) {
         double best = -1;
         for (MkvChapters.Chapter chapter : chapters) {
@@ -8204,12 +8297,14 @@ public final class IntroSkipBridge {
     private static final class PreSkips {
         final List<Segment> ani;
         final List<Segment> intro;
+        final List<Segment> introRaw;
         final long length;
         final boolean anime;
 
-        PreSkips(List<Segment> ani, List<Segment> intro, long length, boolean anime) {
+        PreSkips(List<Segment> ani, List<Segment> intro, List<Segment> introRaw, long length, boolean anime) {
             this.ani = ani;
             this.intro = intro;
+            this.introRaw = introRaw;
             this.length = length;
             this.anime = anime;
         }
@@ -8961,6 +9056,7 @@ public final class IntroSkipBridge {
                         }
                     }
                     List<Segment> intro = null;
+                    List<Segment> introRaw = null;
                     if (!isKitsuId(imdbId)) {
                         IntroChain chain = new IntroChain(ctx, imdbId, title, season, episode, length);
                         Set<String> failed = chain.run(null, new IntroSink() {
@@ -8977,9 +9073,10 @@ public final class IntroSkipBridge {
                             return;
                         }
                         intro = chain.result();
+                        introRaw = chain.rawRanges();
                     }
                     if (PRE_SKIPS.size() >= 4) PRE_SKIPS.clear();
-                    PRE_SKIPS.put(key, new PreSkips(ani, intro, length, anime));
+                    PRE_SKIPS.put(key, new PreSkips(ani, intro, introRaw, length, anime));
                     reported = true;
                     oneAheadLookupDone(ctx, nextVideoId, ani, intro, curId, curUrl, length);
                     PlaybackDiary.ev(ctx, "next.skips", "ready", true, "s", season, "e", episode,

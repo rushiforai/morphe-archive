@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@material/material-color-utilities": "0.4.0",
+    "lucide-static": "1.96.0",
+    "svgpath": "2.8.0"
+  }
+}

@@ -9,8 +9,10 @@ import android.content.Context;
 import androidx.annotation.Nullable;
 
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
+import app.hushtelegram.extension.telegram.settings.Settings;
 
 import java.lang.reflect.Proxy;
 import java.util.HashSet;
@@ -27,6 +29,10 @@ import java.util.Set;
  *
  * <p>Offered on view-once or timed media someone else sent you, outside secret chats, which mark
  * media opened through their own encrypted service message.
+ *
+ * <p>Mark kept media opened with your read receipts, a switch under Keep view-once and timed media
+ * that waits for it, sends the mark when such media opens, unless Ghost mode keeps reads back there,
+ * and has this row send the message's read receipt too while Ghost mode keeps it back (#82).
  */
 public final class OpenedMark {
     private OpenedMark() {}
@@ -44,6 +50,9 @@ public final class OpenedMark {
 
         /** Sends [request] on [account]'s connection, for a build without Ghost mode. False when it can't. */
         boolean send(int account, Object request);
+
+        /** The message's account, chat and ID, read off the message itself. */
+        long[] place(Object message) throws ReflectiveOperationException;
     }
 
     static volatile Telegram telegram = new Bridge();
@@ -80,12 +89,70 @@ public final class OpenedMark {
                     SENT.add(key(account, dialog, id));
                 }
                 HookStatus.counted(FAMILY, "media marked opened from the message menu");
+                if (withReads()) sendRead(account, dialog, id, MessageMenu.date(message));
             }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "mark as opened", failure);
         }
         MessageMenu.feedback(context, sent ? L10n.t(context, "Marked as opened.")
                 : L10n.t(context, "Couldn't complete that action. Try again."));
+    }
+
+    /**
+     * Mark kept media opened with your read receipts (#82): the message's read receipt goes with its
+     * opened mark when Ghost mode keeps that chat's reads back. Elsewhere it went out when the chat
+     * was read.
+     */
+    private static void sendRead(int account, long dialog, int id, int date) {
+        try {
+            Object read = ReadReceipt.telegram.request(account, dialog, id, date);
+            if (read == null || !GhostMode.keepsBack(read)) return;
+            if (GhostMode.sendOwn(account, read)) HookStatus.counted(FAMILY, "read receipts sent with an opened mark");
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "read receipt with an opened mark", failure);
+        }
+    }
+
+    /**
+     * Called when kept view-once or timed media opens, where Keep view-once and timed media held its
+     * timer back. With Mark kept media opened with your read receipts on, the opened mark goes out
+     * the way Telegram sends it, once per message, unless Ghost mode keeps reads back there (#82).
+     * The copy on this phone stays either way.
+     */
+    static void opened(Object message) {
+        try {
+            if (!withReads()) return;
+            long[] place = telegram.place(message);
+            int account = (int) place[0];
+            long dialog = place[1];
+            int id = (int) place[2];
+            if (id <= 0 || dialog == 0) return;
+            String key = key(account, dialog, id);
+            if (sent(key)) return;
+            Object request = telegram.request(account, dialog, id);
+            if (request == null) return;
+            if (GhostMode.keepsBack(request)) {
+                HookStatus.counted(FAMILY, "opened marks kept back with read receipts");
+                return;
+            }
+            if (!telegram.send(account, request)) return;
+            synchronized (SENT) {
+                SENT.add(key);
+            }
+            HookStatus.counted(FAMILY, "media marked opened with read receipts");
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "opened mark with read receipts", failure);
+        }
+    }
+
+    /** Whether Mark kept media opened with your read receipts is on and HushTelegram isn't paused. */
+    static boolean withReads() {
+        try {
+            return Utils.settingsReady() && Settings.KEEP_TIMED_OPENED.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "opened with read receipts switch", failure);
+            return false;
+        }
     }
 
     private static String key(int account, long dialog, int id) {
@@ -134,6 +201,16 @@ public final class OpenedMark {
             if (ids == null) return null;
             ids.add(id);
             return request;
+        }
+
+        /** {@code currentAccount}, {@code getDialogId()} and {@code getId()} of the MessageObject. */
+        @Override public long[] place(Object message) throws ReflectiveOperationException {
+            Class<?> type = message.getClass();
+            return new long[] {
+                HostNames.field(type, "currentAccount").getInt(message),
+                ((Number) HostNames.method(type, "getDialogId").invoke(message)).longValue(),
+                ((Number) HostNames.method(type, "getId").invoke(message)).longValue(),
+            };
         }
 
         /** {@code ConnectionsManager.getInstance(account).sendRequest(request, callback)}, the answer left to Telegram's updates. */

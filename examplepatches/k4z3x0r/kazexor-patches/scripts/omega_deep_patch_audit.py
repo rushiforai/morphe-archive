@@ -39,6 +39,7 @@ PKG_TO_SLUG = {
     "com.facebook.lite": "fblite",
     "com.google.android.apps.maps": "maps",
     "com.google.android.apps.photos": "photos",
+    "com.google.android.gm": "gmail",
     "com.instagram.android": "instagram",
     "com.locket.Locket": "locket",
     "com.facebook.orca": "messenger",
@@ -182,7 +183,7 @@ def has_local_bytecode_mutation(src: str, execute: str) -> bool:
 def parse_kotlin_patches() -> Tuple[Dict[str, Dict[str, Any]], Dict[str, Dict[str, Any]]]:
     """Return (by_patch_name, by_var_name) with full metadata & body analysis."""
     decl_re = re.compile(
-        r'val\s+([A-Za-z0-9_]+)\s*=\s*(bytecodePatch|resourcePatch|patch)\s*(?:\((.*?)\))?\s*\{',
+        r'val\s+([A-Za-z0-9_]+)(?:\s*:\s*[A-Za-z0-9_]+)?\s*=\s*(bytecodePatch|resourcePatch|patch)\s*(?:\((.*?)\))?\s*\{',
         re.DOTALL,
     )
     name_re = re.compile(r'name\s*=\s*"([^"]+)"')
@@ -267,7 +268,7 @@ def parse_kotlin_patches() -> Tuple[Dict[str, Dict[str, Any]], Dict[str, Dict[st
                 "dependsOnVars": deps,
                 "featureIds": feat_ids,
                 "ensureHooks": ensure_calls,
-                "hasDirectMutation": has_direct_mutation,
+                "hasDirectMutation": has_direct_mutation or (kind == "resourcePatch"),
                 "hasEnsureHook": has_ensure_hook,
             }
             by_var[f"{app_slug}:{var_name}"] = rec

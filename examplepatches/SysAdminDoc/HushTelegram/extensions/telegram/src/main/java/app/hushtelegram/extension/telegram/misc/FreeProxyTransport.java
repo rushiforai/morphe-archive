@@ -6,6 +6,7 @@ package app.hushtelegram.extension.telegram.misc;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URL;
@@ -45,8 +46,15 @@ final class FreeProxyTransport implements FreeProxies.Transport {
     @Override
     public long connectMs(String host, int port, int timeoutMs) throws IOException {
         long start = System.nanoTime();
+        // A list's proxy name can lead back to the phone or its network: such a proxy isn't timed.
+        InetAddress[] found = InetAddress.getAllByName(host);
+        for (InetAddress address : found) {
+            if (!FreeProxies.globalAddress(address.getAddress())) {
+                throw new IOException("a proxy can't be on this phone or its network");
+            }
+        }
         try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), timeoutMs);
+            socket.connect(new InetSocketAddress(found[0], port), timeoutMs);
         }
         return Math.max(1L, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
     }

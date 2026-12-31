@@ -60,7 +60,12 @@ public final class LocketHistoryMoment {
 
     /** Returns epoch milliseconds derived from {@link #dateSeconds}. */
     public long timestampMs() {
-        return dateSeconds > 0L ? dateSeconds * 1000L : 0L;
+        if (dateSeconds <= 0L) {
+            return 0L;
+        }
+        // History data is external input; avoid wrapping a malformed far-future timestamp into
+        // a negative value when converting seconds to milliseconds.
+        return dateSeconds > Long.MAX_VALUE / 1000L ? Long.MAX_VALUE : dateSeconds * 1000L;
     }
 
     /**

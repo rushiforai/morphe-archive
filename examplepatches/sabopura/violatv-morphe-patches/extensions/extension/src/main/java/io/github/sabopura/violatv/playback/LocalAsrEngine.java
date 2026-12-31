@@ -3,6 +3,7 @@ package io.github.sabopura.violatv.playback;
 import android.util.Log;
 
 import java.io.File;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import io.github.sabopura.violatv.core.Guard;
@@ -158,9 +159,11 @@ final class LocalAsrEngine {
         }
     }
 
-    static void closeVad() {
+    static boolean closeVadIfIdle(BooleanSupplier idle) {
         synchronized (VAD_LOCK) {
+            if (!idle.getAsBoolean()) return false;
             closeVadLocked();
+            return true;
         }
     }
 
@@ -176,11 +179,14 @@ final class LocalAsrEngine {
         return transcribeFn.transcribe(ptr, pcm, lang, cleanStyle);
     }
 
-    static void close() {
+    static boolean closeIfIdle(BooleanSupplier idle) {
         synchronized (ASR_LOCK) {
+            // Check ownership under both locks. Release the detector before the decoder waits for inference,
+            // so a new reader can open its detector immediately and cannot lose it to this eviction.
+            if (!closeVadIfIdle(idle)) return false;
             closeLocked();
+            return true;
         }
-        closeVad();
     }
 
     private static void closeLocked() {

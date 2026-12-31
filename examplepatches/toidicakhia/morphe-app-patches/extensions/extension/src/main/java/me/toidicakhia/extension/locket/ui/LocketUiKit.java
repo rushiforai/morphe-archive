@@ -665,6 +665,27 @@ public final class LocketUiKit {
         void onSaved(String validInput);
     }
 
+    public static EditText createTextField(Context context, String hint, String value, int inputType) {
+        EditText input = new EditText(context);
+        if (inputType != 0) input.setInputType(inputType);
+        input.setText(value);
+        input.setHint(hint != null ? LocketStrings.t(hint) : null);
+        input.setTextColor(COLOR_TEXT_PRIMARY);
+        input.setHintTextColor(COLOR_TEXT_SECONDARY);
+        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        input.setTypeface(LocketFonts.brandRegular(context));
+        input.setMinimumHeight(dp(context, TOUCH_TARGET_DP));
+        int radius = dp(context, 12);
+        int stroke = dp(context, 1);
+        android.graphics.drawable.StateListDrawable background = new android.graphics.drawable.StateListDrawable();
+        background.addState(new int[] {android.R.attr.state_focused},
+                roundedRect(COLOR_CARD_ELEVATED, radius, stroke, COLOR_ACCENT));
+        background.addState(new int[0], roundedRect(COLOR_CARD_ELEVATED, radius, stroke, COLOR_STROKE));
+        input.setBackground(background);
+        input.setPaddingRelative(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 12));
+        input.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        return input;
+    }
     public static Dialog showTextInputDialog(Activity activity, String title, String subtitle, String initialValue,
             String hint, int inputType, InputValidator validator, OnTextSaved onSave) {
         return showTextInputDialog(activity, title, subtitle, initialValue, hint, inputType, "locket.save", validator, onSave);

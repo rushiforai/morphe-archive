@@ -34,6 +34,8 @@ val hideBusinessBoxPatch = patch(
     description = "Hides the Business Box row in Messages.",
     default = true,
 ) {
+    category("Ads & clutter")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

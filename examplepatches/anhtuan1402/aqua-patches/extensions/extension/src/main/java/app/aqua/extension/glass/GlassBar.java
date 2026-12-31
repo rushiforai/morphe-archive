@@ -8,6 +8,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
@@ -715,7 +716,11 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         }
     }
 
-    private static SplitIcon split(Bitmap bm) {
+    private static int badgePadding(int top, int bottom) {
+        return Math.max(2, Math.round((bottom - top + 1) * 0.15f));
+    }
+
+    private static SplitIcon split(Bitmap bm, boolean night) {
         int w = bm.getWidth(), h = bm.getHeight();
         int[] px = new int[w * h];
         bm.getPixels(px, 0, w, 0, 0, w, h);
@@ -739,9 +744,12 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
             return new SplitIcon(bm, null, 0f, 0f, 0f, 0f);
         }
 
-        // Move white digits and anti-aliased edge/cutout ring pixels belonging to the badge.
-        int badgeDim = Math.max(br - bl + 1, bb - bt + 1);
-        int pad = Math.max(10, Math.min(36, Math.round(badgeDim * 0.60f)));
+        // Follow the circular ends of the badge, including the opaque cutout ring.
+        // A rectangular mask also steals strokes from the icon at the lower left.
+        int pad = badgePadding(bt, bb);
+        float radius = Math.min(br - bl + 1, bb - bt + 1) * 0.5f;
+        float left = bl + radius - 0.5f, right = br - radius + 0.5f;
+        float cy = (bt + bb) * 0.5f;
         int el = Math.max(0, bl - pad);
         int et = Math.max(0, bt - pad);
         int er = Math.min(w - 1, br + pad);
@@ -752,11 +760,14 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
                 int i = y * w + x;
                 int p = px[i];
                 if (p == 0) continue;
-                boolean insideStrict = x >= bl && x <= br && y >= bt && y <= bb;
-                boolean outerProtruding = (y < bt) || (x > br);
-                boolean pinkishOrSoft = Color.alpha(p) < 180
-                    || (Color.red(p) > 120 && Color.red(p) - Color.green(p) > 25);
-                if (insideStrict || outerProtruding || pinkishOrSoft) {
+                float dx = Math.max(0f, Math.max(left - x, x - right));
+                float dy = y - cy;
+                float distanceSq = dx * dx + dy * dy;
+                boolean rim = Color.alpha(p) < 180 || (night
+                    ? Color.red(p) < 65 && Color.green(p) < 65 && Color.blue(p) < 65
+                    : Color.red(p) > 200 && Color.green(p) > 200 && Color.blue(p) > 200);
+                float limit = rim ? radius + pad : radius;
+                if (distanceSq <= limit * limit) {
                     badge[i] = p;
                     px[i] = 0;
                     if (x < fbl) fbl = x;
@@ -932,10 +943,11 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
     private void setIcon(int i, Bitmap bm, boolean on) {
         int[] bBounds = findBadgeBounds(bm);
+        int pad = bBounds == null ? 0 : badgePadding(bBounds[1], bBounds[3]);
         boolean pic = bBounds != null
-            ? pictureExcluding(bm, bBounds[0] - 4, bBounds[1] - 4, bBounds[2] + 4, bBounds[3] + 4)
+            ? pictureExcluding(bm, bBounds[0] - pad, bBounds[1] - pad, bBounds[2] + pad, bBounds[3] + pad)
             : picture(bm);
-        SplitIcon parts = pic ? new SplitIcon(bm, null, 0f, 0f, 0f, 0f) : split(bm);
+        SplitIcon parts = pic ? new SplitIcon(bm, null, 0f, 0f, 0f, 0f) : split(bm, night);
         Bitmap had = on ? onBmp.get(i) : offBmp.get(i);
         if (on) onBmp.set(i, parts.icon);
         else offBmp.set(i, parts.icon);
@@ -991,7 +1003,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
     private File formFile(int i, boolean on) {
         String name = act.getPackageName() + "_" + src.name(i)
-            + "_" + (night ? "d" : "l") + "_" + (on ? "on" : "off") + "_v3.png";
+            + "_" + (night ? "d" : "l") + "_" + (on ? "on" : "off") + "_v4.png";
         File dir = new File(act.getCacheDir(), "aquaglass_icons");
         if (!dir.isDirectory()) dir.mkdirs();
         return new File(dir, name);
@@ -1256,6 +1268,34 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
     // ------------------------------------------------------------------ per-frame sync
 
+    // Fragment callbacks and pre-draw both run on the UI thread. A destroyed
+    // viewer must not retain its Activity, even across configuration changes.
+    private static final WeakHashMap<View, Boolean> viewers = new WeakHashMap<>();
+    private final Rect viewerBounds = new Rect();
+
+    public static void trackViewer(View view) {
+        if (view != null) viewers.put(view, Boolean.TRUE);
+    }
+
+    private boolean viewerCoversDock() {
+        if (viewers.isEmpty()) return false;
+        int width = decor.getWidth();
+        int height = decor.getHeight();
+        int centerY = height - dockBottomMargin() - dp(23);
+        for (View view : viewers.keySet()) {
+            if (view == null || !view.isShown() || view.getRootView() != decor.getRootView()
+                    || !view.getGlobalVisibleRect(viewerBounds)) continue;
+            if (viewerBounds.width() < width * 0.8f || viewerBounds.height() < height * 0.7f
+                    || !viewerBounds.contains(width / 2, centerY)) continue;
+            View parent = view;
+            while (parent.getAlpha() > 0.01f) {
+                if (!(parent.getParent() instanceof View)) return true;
+                parent = (View) parent.getParent();
+            }
+        }
+        return false;
+    }
+
     private void frame() {
         if (src == null || !src.attached()) {
             if (!rebind()) {
@@ -1309,6 +1349,10 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
             resetScrollTracking();
         }
 
+        if (appBarActive && viewerCoversDock()) {
+            hideDock();
+            return;
+        }
         if (appBarActive) {
             if (now - lastCoverCheckMs >= 120L) {
                 lastCoverCheckMs = now;

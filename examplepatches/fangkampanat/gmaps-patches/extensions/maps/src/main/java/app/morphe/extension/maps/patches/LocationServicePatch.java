@@ -10,11 +10,11 @@ import app.morphe.extension.shared.Utils;
 
 /** Selects the location action supported by the installed GmsCore provider. */
 public final class LocationServicePatch {
-    private static final String PROVIDER_PACKAGE = "app.revanced.android.gms";
+    private static final String PROVIDER_PACKAGE = "app.morphe.android.gms";
     private static final String GOOGLE_ACTION =
             "com.google.android.location.internal.GoogleLocationManagerService.START";
     private static final String RENAMED_ACTION =
-            "app.revanced.android.location.internal.GoogleLocationManagerService.START";
+            "app.morphe.android.location.internal.GoogleLocationManagerService.START";
 
     private LocationServicePatch() {
     }

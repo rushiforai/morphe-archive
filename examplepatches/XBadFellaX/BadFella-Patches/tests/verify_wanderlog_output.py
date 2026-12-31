@@ -1,7 +1,7 @@
 """Verify Wanderlog APKM output: reviewed HBC98 edits, footer, OTA guard and unchanged payloads.
 
 The expected bundle is rebuilt from the stock bundle using function names and semantic site
-patterns, so every reviewed version (2.227 through 2.230) is checked without absolute offsets.
+patterns, so every reviewed version (2.227 through 2.233) is checked without absolute offsets.
 """
 import argparse
 import hashlib

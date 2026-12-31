@@ -11,6 +11,8 @@ Use **Gemini 1.0.411.1041356000.0-release (444)** with a Google APK listed for y
 | Component | Current local build input / tested version | Minimum Android |
 | --- | --- | --- |
 | Google app, [standalone stable APK](https://www.apkmirror.com/apk/google-inc/google-search/google-app-17-86-11-release/google-app-17-86-11-sa-arm64-3-android-apk-download/) | `17.86.11.sa.arm64` / versionCode `301855509` | API 30 |
+| Google app, standalone beta (0.3.39+) | `17.88.13.ve.arm64` / versionCode `301859392` | API 30 |
+| Google app, standalone beta (0.3.39+) | `17.88.13.sa.arm64` / versionCode `301859397` | API 30 |
 | Google app, default standalone input (beta) | `17.86.10.ve.arm64` / versionCode `301855468` | API 30 |
 | Google app, standalone beta | `17.86.10.sa.arm64` / versionCode `301855473` | API 30 |
 | Google app, standalone beta | `17.85.20.ve.arm64` / versionCode `301853776` | API 30 |
@@ -30,9 +32,7 @@ The default Gemini build input requires Android 12L or later. For Android 12, ch
 
 No root operation or de-Googled ROM is required by the install procedure. The Issue #8 regression passed on Google APIs emulators running **Android 12 / API 31** and API 36, with the original Google system app present, using shell UID 2000 and without `adb root`/`su`. The API 31 run used the API 30/API 29 variants above and passed all 26 assertions. See the [Android 12 verification and exact input hashes](testing/issue-8-android12.md). Account login/chat and the reporter's physical OnePlus 8 were not tested in these emulators.
 
-The Google 17.82.19.ve.arm64 standalone APK requires Android 11 or later. [Download and variant details](testing/apps-2026-12-12.md)
-
-The Google 17.82.15.ve.arm64 standalone APK requires Android 11 or later. The recorded arm64/mdpi split bundle requires Android 12L or later. Gemini 1.0.1029085851 has recorded API 28 and 32 bases. [Downloads and variant details](testing/apps-2026-12-10.md)
+Gemini 1.0.1029085851 has recorded API 28 and 32 bases. [Downloads and variant details](testing/apps-2026-12-10.md)
 
 ## Morphe Manager configuration
 

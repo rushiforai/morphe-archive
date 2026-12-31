@@ -125,7 +125,10 @@ internal fun youTubeMusicAutoplay(everyRequest: Boolean) {
     allowYouTubeMusicCaller(AUTOPLAY_CLASS)
 }
 
-/** Live card: Now playing support, YouTube Music: its player allowlist also accepts Maps (YouTubeMusicSupport). */
+/**
+ * Live card: Now playing support, YouTube Music: its player allowlist also accepts Maps (YouTubeMusicSupport). Optional
+ * since Maps' 1.5.3-dev.4, which sees the player without it.
+ */
 internal fun youTubeMusicAllowsMaps() = allowYouTubeMusicCaller(YOUTUBE_MUSIC_SUPPORT_CLASS)
 
 /** YouTube Music's player allowlist also accepts the apps [extensionClass].allowCaller(caller) lets in. p1 = the caller. */

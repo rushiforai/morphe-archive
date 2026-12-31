@@ -16,7 +16,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 Patches are pinned to the versions shown below. A newer app version may not work until support is added — open an issue with the app version if a supported app has updated.
 
 <!-- PATCHES_START -->
-> **[v1.48.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.48.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;66 patches total
+> **[v1.51.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.51.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;68 patches total
 
 **Apps at a glance:**
 
@@ -28,10 +28,11 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [C25K](#app-c25k) | 144.27 | APK |  | 1 |
 | [Calisteniapp](#app-calisteniapp) | 26.11.0 | XAPK |  | 1 |
 | [Calisthenics Lab](#app-calisthenics-lab) | 2026.11.9 | APK |  | 2 |
-| [Carbon](#app-carbon) | 2.77.6010 | XAPK |  | 1 |
+| [Carbon](#app-carbon) | 2.78.6162 | APKS |  | 1 |
 | [Couch to 10K](#app-couch-to-10k) | 117.19 | APK |  | 1 |
 | [CRICFy TV](#app-cricfy-tv) | 7.5 | APK |  | 5 |
 | [Crossrope](#app-crossrope) | 9.3.9 | XAPK |  | 1 |
+| [Day One](#app-day-one) | 2026.25 | XAPK |  | 1 |
 | [Gravl](#app-gravl) | 1.55.6 | APKS |  | 1 |
 | [Gym Day](#app-gym-day) | 1.62.0 | APK |  | 2 |
 | [Half Marathon 13.1](#app-half-marathon-13-1) | 96.03 | APK |  | 1 |
@@ -48,6 +49,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [Marathon 26.2](#app-marathon-26-2) | 2.61 | APK |  | 1 |
 | [Mi Fitness](#app-mi-fitness) | 3.60.0i | APKS |  | 5 |
 | [MovieBox TV](#app-moviebox-tv) | 1.2.3.1113.03 | APK |  | 5 |
+| [RP Diet](#app-rp-diet) | 1.58.10 | APKS |  | 1 |
 | [RP Hypertrophy](#app-rp-hypertrophy) | 1.11.0<br>1.12.0 | XAPK |  | 1 |
 | [Runna](#app-runna) | 8.61.0 | APKS |  | 1 |
 | [Stamina Triathlon Training](#app-stamina-triathlon-training) | 1.24.2 | APKS |  | 2 |
@@ -160,12 +162,12 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 <a id="app-carbon"></a>
 <details>
-<summary>Carbon&nbsp;&nbsp;•&nbsp;&nbsp;1 patch&nbsp;&nbsp;•&nbsp;&nbsp;XAPK</summary>
+<summary>Carbon&nbsp;&nbsp;•&nbsp;&nbsp;1 patch&nbsp;&nbsp;•&nbsp;&nbsp;APKS</summary>
 <br>
 
 **Supported versions:**
 
-| 2.77.6010 |
+| 2.78.6162 |
 | :---: |
 
 | Patch | Description | Options |
@@ -223,6 +225,22 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | Patch | Description | Options |
 |----------|----------------|-----------|
 | **Unlock Premium** | Reports the account as premium by forcing the stored `is_premium` check to true and the `membership_tier` getter to the `Standard` tier, which unlocks the paid workout, class, program, benchmark and profile surfaces. Billing is untouched; media the server refuses to serve to free accounts may still fail to load. |  |
+
+</details>
+
+<a id="app-day-one"></a>
+<details>
+<summary>Day One&nbsp;&nbsp;•&nbsp;&nbsp;1 patch&nbsp;&nbsp;•&nbsp;&nbsp;XAPK</summary>
+<br>
+
+**Supported versions:**
+
+| 2026.25 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Unlock Day One Premium** | Unlocks the client-side Day One Premium gates: sets the subscription tier to Gold, enables every feature entitlement with unlimited limits, turns on every remote feature flag (including AI/Labs flags and per-feature Superwall entitlements), and unlocks the pre-login tier. Day One's server-issued entitlement is unchanged, so features the server validates per account (AI summaries, daily chat, sync/backup) may still be refused for a free account. |  |
 
 </details>
 
@@ -499,6 +517,22 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | **Prefer highest resolution** | Starts videos at the highest available quality instead of 480p. |  |
 | **Serve requested resolution** | Makes quality selection work: 480p, 720p, 1080p and 4K actually switch to that resolution. |  |
 | **Unlock VIP** | Unlocks VIP-only content and removes region restrictions. |  |
+
+</details>
+
+<a id="app-rp-diet"></a>
+<details>
+<summary>RP Diet&nbsp;&nbsp;•&nbsp;&nbsp;1 patch&nbsp;&nbsp;•&nbsp;&nbsp;APKS</summary>
+<br>
+
+**Supported versions:**
+
+| 1.58.10 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Unlock Premium** | Unlocks RP Diet premium access by rewriting the client-side subscription gates in the Hermes bytecode bundle: the onboarding `showSubscribeModal` check that routes to the Subscribe screen, the `validateSubscription` thunk that throws `SubExpiredError` for accounts without a diet subscription, and the periodic `PurchaseManager.check` validator. The stock bundle is verified before patching and the bundle's SHA-1 trailer is refreshed. Server-side account data and Google Play Billing are not affected. |  |
 
 </details>
 

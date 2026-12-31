@@ -20,7 +20,7 @@ import app.morphe.extension.shared.Utils;
 @SuppressWarnings("unused")
 public final class BydNavigationAudioPatch {
     private static final String TAG = "MorpheBydAudio";
-    private static final int STREAM_NAVI = 14;
+    static final int STREAM_NAVI = 14;
     private static volatile boolean logged;
 
     private BydNavigationAudioPatch() {

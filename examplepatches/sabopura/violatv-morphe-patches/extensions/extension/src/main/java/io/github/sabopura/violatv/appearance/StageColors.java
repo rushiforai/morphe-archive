@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 final class StageColors {
     /** Ids looked up once each, by type and name (0 for a name the app doesn't have). */
     private static final Map<String, Integer> IDS = new ConcurrentHashMap<>();
+    final int base;
     final int face;
     final int text;
     final int text2;
@@ -29,6 +30,7 @@ final class StageColors {
 
     StageColors(Context context) {
         face = color(context, "message_input_view_bg_color", 0xFF1F1F23);
+        base = color(context, "background_body", face);
         text = color(context, "text_base", 0xFFEFEFF1);
         text2 = color(context, "text_alt", 0xFFADADB8);
         accent = color(context, "text_link", 0xFFBF94FF);

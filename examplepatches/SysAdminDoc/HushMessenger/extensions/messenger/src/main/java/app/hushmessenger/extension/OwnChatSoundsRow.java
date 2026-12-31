@@ -33,6 +33,7 @@ final class OwnChatSoundsRow {
     private final SettingsActivity page;
     private LinearLayout list;
     private final java.util.List<RadioButton> volumes = new java.util.ArrayList<>();
+    private final java.util.List<RadioButton> levels = new java.util.ArrayList<>();
 
     OwnChatSoundsRow(SettingsActivity page) {
         this.page = page;
@@ -44,6 +45,7 @@ final class OwnChatSoundsRow {
         list.setTag("own_chat_sounds_list");
         page.ui.add(content, list, 0);
         addVolume(content);
+        addLevel(content);
         page.ui.add(content, page.ui.text(page.text.get("own_chat_sounds_help", OwnChatSounds.MAX_MEGABYTES), 13, page.ui.muted, false), 8);
         fill(null);
     }
@@ -129,6 +131,34 @@ final class OwnChatSoundsRow {
         if (Settings.preferences != null) Settings.preferences.edit().putString(OwnChatSounds.VOLUME, volume).apply();
         checkVolume();
         page.feedback(page.text.get("own_chat_sounds_volume_picked", page.text.get(OwnChatSounds.VOLUME + "_" + volume)), Toast.LENGTH_SHORT);
+    }
+
+    /** How loud the sounds play, Full down to a quarter, under the volume they follow. */
+    private void addLevel(LinearLayout content) {
+        levels.clear();
+        page.ui.add(content, page.ui.text(page.text.get("own_chat_sounds_level_title"), 14, page.ui.text, true), 8);
+        RadioGroup group = new RadioGroup(page);
+        group.setTag("own_chat_sounds_level_choices");
+        group.setOrientation(LinearLayout.VERTICAL);
+        for (String level : OwnChatSounds.LEVELS) {
+            RadioButton choice = page.radio(OwnChatSounds.LEVEL + "_" + level, page.text.get(OwnChatSounds.LEVEL + "_" + level));
+            choice.setOnClickListener(clicked -> pickLevel(level));
+            group.addView(choice, new RadioGroup.LayoutParams(-1, -2));
+            levels.add(choice);
+        }
+        page.ui.add(content, group, 4);
+        checkLevel();
+    }
+
+    private void checkLevel() {
+        String checked = OwnChatSounds.LEVEL + "_" + OwnChatSounds.levelPicked(Settings.preferences);
+        for (RadioButton choice : levels) choice.setChecked(choice.getTag().equals(checked));
+    }
+
+    private void pickLevel(String level) {
+        if (Settings.preferences != null) Settings.preferences.edit().putString(OwnChatSounds.LEVEL, level).apply();
+        checkLevel();
+        page.feedback(page.text.get("own_chat_sounds_level_picked", page.text.get(OwnChatSounds.LEVEL + "_" + level)), Toast.LENGTH_SHORT);
     }
 
     private void addButton(LinearLayout buttons, Button button) {

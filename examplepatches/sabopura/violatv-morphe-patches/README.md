@@ -5,7 +5,7 @@
 </p>
 
 **Ad-free Twitch for Android** ([Morphe](https://github.com/MorpheApp/morphe-manager) patches) — full-quality stream ad avoidance, on-device live speech captions & translation, Niconico-style danmaku, and 7TV/BTTV/FFZ emotes.<br>
-**Switch 117 features live inside Twitch's settings** (English & Japanese) with pinned real-time previews — no re-patching needed.<br>
+**Customize 118 features in English or Japanese.** Keep the settings you use most in Favorites and preview changes inside Twitch.<br>
 **Installs beside the official Twitch app**, isolates and repairs any failing feature automatically, and keeps local speech recognition on your phone.
 
 <p align="center">
@@ -20,15 +20,17 @@
 
 | Twitch version | Feature support | Direct APKMirror bundle |
 | --- | --- | --- |
-| **`32.5.0`** *(recommended)* | Every feature (117/117) | [Twitch 32.5.0 on APKMirror](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-5-0-release/) |
-| **`32.4.0`** | Every feature (117/117) | [Twitch 32.4.0 on APKMirror](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-4-0-release/) |
+| **`32.5.0`** *(recommended)* | Every feature (118/118) | [Twitch 32.5.0 on APKMirror](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-5-0-release/) |
+| **`32.4.0`** | Every feature (118/118) | [Twitch 32.4.0 on APKMirror](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-4-0-release/) |
 
 1. Install **[Morphe Manager](https://morphe.software)** and tap **Add to Morphe** above.
 2. Download the recommended **Twitch bundle** from the table above and select it in Morphe Manager (turn on **Separate app** and **App name and icon** if you want ViolaTV installed alongside official Twitch).
 3. Patch, install, and back up your signing key in Morphe Manager so future updates keep your login and settings. Open **Twitch Settings → ViolaTV** anytime.
 
+https://github.com/user-attachments/assets/86f41187-30b1-4ef9-ae34-691135af7c7f
+
 <p align="center">
-  <img src="docs/images/screens.png" alt="ViolaTV settings: the list of areas, danmaku and chat" width="720">
+  <img src="docs/images/screens.png" alt="ViolaTV settings with Favorites on the left and a live preview of the theme and chat controls on the right" width="720">
 </p>
 
 > [!NOTE]
@@ -37,17 +39,18 @@
 ## Highlights
 
 - **Ads**: stops display and video ads, and replaces stitched stream ads with an ad-free stream at full quality when available (with optional ad-break-only custom proxy support). Unavoidable ads are muted and covered—in the mini-player too—while an allowlist lets ads play on channels you support.
-- **Live captions, translation & history**: transcribes live speech on your phone with a local speech model (downloaded once in settings, no account or API key, audio stays on your phone, pauses automatically when the screen turns off) or via Deepgram / OpenAI. Includes rolling bilingual captions, **Transcribe last 30s**, and a **Caption history** sheet with tap-to-copy.
+- **Live captions, translation & history**: transcribes live speech on your phone with a local Cohere Transcribe + Silero VAD engine (downloaded once in settings, no account or API key, audio stays on your phone, pauses automatically when the screen turns off) or via Deepgram / OpenAI. Includes rolling bilingual captions, **Transcribe last 30s**, and a **Caption history** sheet with tap-to-copy.
 - **Danmaku**: live chat and VOD chat replay fly across the player as on Niconico—emotes included—with custom styling, filters, and automatic translation.
 - **Chat & 7TV/BTTV/FFZ emotes**: animated and zero-width emotes in chat, autocomplete and emote picker with favorites; on-device or cloud message translation; fast-chat reaction rail, chat search, pinned streamer notes, deleted messages, timestamps, highlights and user notes.
-- **Player**: 1-tap audio-only mode (and automatic audio fallback on mobile data or face down), playback speed (live too), sleep timer, volume leveling, per-channel volume/speed/captions/danmaku memory, clean media notification artwork, VOD chapters, skip muted parts, clip downloads, camera cutout fill in landscape, swipe for brightness and volume, latency control and more.
+- **Player**: Choose speed presets, fine-tune playback in 0.25× steps or catch up to a live stream at 1.5×. Pick up to five tools for the hold menu and choose which controls appear beside chat.
+- **Playback options**: One-tap audio-only mode, automatic audio fallback on mobile data or when your phone is face down, a sleep timer, volume leveling, per-channel volume/speed/captions/danmaku memory, clean media notification artwork, VOD chapters, skip muted parts, clip downloads, camera cutout fill in landscape, swipe for brightness and volume, latency control and more.
 - **Channel points & Drops**: bonuses and Drops claimed automatically.
-- **Appearance, home & privacy**: calmer dark and light theme with readable chat names, thumb-reach player tools beside the chat box, optional ambient stream tinting, 1-tap battery check, tidier home tabs, no upsells, and no analytics or tracking.
+- **Appearance, home & privacy**: The ViolaTV theme in light and dark modes, optional black backgrounds for AMOLED screens, readable chat names, stream tinting, 1-tap battery check, tidier home tabs, no upsells, and no analytics or tracking.
 
 <details>
 <summary>Ways to start — 1-tap presets (3)</summary>
 
-At the top of ViolaTV's settings, three presets turn a curated set of features on in one tap. Every feature keeps its own switch, and **Undo** restores only what the tap changed.
+Open **ViolaTV → Ways to start** to choose from three presets. Every feature keeps its own switch, and **Undo** restores only what the tap changed.
 
 - **Quiet watching**: One tap turns on what hides Twitch's pushes: subscription and Turbo offers, Bits around the chat, the banners above the chat (hype trains, leaderboards), watch streak pop-ups and celebrations, the column over the video in landscape full screen, Stories and stream recaps on Home, and Twitch's own vibrations.
 - **Save data and battery**: One tap starts videos at 480p on mobile data, plays only the sound while the phone lies face down, keeps previews, clips and the next video from playing by themselves, and stops what Twitch fetches in the background: new code for its screens, its experiments every 15 minutes, and what it shows on Google's screens.
@@ -55,7 +58,7 @@ At the top of ViolaTV's settings, three presets turn a curated set of features o
 
 </details>
 
-### All 117 features
+### All 118 features
 
 <details>
 <summary>Ads (7)</summary>
@@ -64,7 +67,7 @@ At the top of ViolaTV's settings, three presets turn a curated set of features o
 - **Avoid ads in the stream**: When Twitch puts ads into the stream you watch, races candidate viewing sessions in parallel to play the same stream without ads, at full quality right away where Twitch allows it (or bridging at 360p and upgrading automatically mid-break as soon as a full-quality session is ready), and goes back to yours when the ads end.
 - **Stop the app's own video ads**: Stops the video ads the app fetches by itself before a stream starts or during it (the ads inside the stream are for "Avoid ads in the stream"). The app's check whether you should get one gets Twitch's own answer "no ad", so it fetches none.
 - **Cover ads in the stream**: Skips overlaid audio and display ad cues over live video, and while a stitched ad inside the stream plays (one "Avoid ads in the stream" couldn't avoid, or any while that is off), turns its sound off and covers the video and Twitch's countdown with a quiet notice (and a shortcut to the ad-free proxy setting while that is off). The sound comes back as it was when the stream returns.
-- **Get live streams through an ad-free proxy (advanced)** (off by default): Fetches live stream playlists through an ad-free proxy (Luminous, PerfProd, or your own HTTPS URL) so streams play without Twitch's ads, with an in-settings live status check, usual reliability notes, and automatic failover when a preset is down. With "Only during ads" (default in the Android player), streams connect directly to Twitch until an ad break starts; "Every stream open" routes through the proxy from the start.
+- **Get live streams through an ad-free proxy (advanced)** (off by default): Fetches live stream playlists through an ad-free proxy (Luminous, PerfProd, or your own HTTPS URL) so streams play without Twitch's ads. With "Only during ads" (default in the Android player), streams connect directly to Twitch until an ad break starts; "Every stream open" routes through the proxy from the start.
 - **Watch ads on channels you support**: On the live streams of the channels in the list below, the ad features above step aside, so the streamer earns from your views as without ViolaTV: the ads in the stream play and are heard, the stream is fetched from Twitch rather than a proxy, and the app's own video ads are checked and fetched as Twitch does.
 - **Hide the ad notice under the video**: When an ad break is avoided or covered, hides Twitch's line under the video about the ad, such as "Thanks for watching this ad to support …". Twitch shows it when an ad begins and keeps it until the last ad of the break ends, so it can stay while the stream plays; once hidden, it stays hidden until Twitch writes it again.
 
@@ -124,9 +127,9 @@ At the top of ViolaTV's settings, three presets turn a curated set of features o
 - **Turn off low latency** (off by default): Plays live streams with normal latency instead of Twitch's low latency, which keeps a larger buffer and stalls less on a weak connection.
 - **Hide player buttons** (off by default): Hides the buttons you tick on the player, each on its own: Clip, Cast and Share, and the column over the video in landscape full screen: Follow or Subscribe, Bits, channel points and Combos.
 - **Add a video stats button** (off by default): Adds an ⓘ button to the player's controls; tapping it shows Twitch's panel of video stats over the player: bit rate, buffer, latency, resolution and more.
-- **Reload a stalled stream** (off by default): A long press on a live video, or the row in the player's settings, reloads the stream the way Twitch's Retry does; a live stream that buffers for 12 seconds is reloaded by itself, at most every 30 seconds.
+- **Reload a stalled stream** (off by default): A long press outside the hold menu area on a live video, or the row in the player's settings, reloads the stream the way Twitch's Retry does; a live stream that buffers for 12 seconds is reloaded by itself, at most every 30 seconds.
 - **Open streams and videos in landscape** (off by default): Turns the screen to landscape when a stream or video opens, however the phone is held, and back when you leave it.
-- **Add playback speed, live too** (off by default): Adds a speed row (0.5x to 2x) to the player's settings, for live streams too. A live stream faster than 1x goes back to 1x once it catches up with the broadcaster.
+- **Add playback speed, live too** (off by default): Adds a speed row (0.5x to 2x) to the player's settings, for live streams too. A live stream faster than 1x goes back to 1x once it catches up with the broadcaster. Catch up temporarily plays a delayed live stream at 1.5x without skipping.
 - **Add a sleep timer** (off by default): Adds a sleep timer row to the player's settings: after the chosen time (15 minutes to 2 hours), or at the end of the video you are watching, the player pauses, background audio too. With Fade out ticked, the sound goes down over the last minute first, and is back at its volume for the next play.
 - **Keep the video's place**: Restores your playback position with a short note if a video drops its connection and reloads minutes back, at the start, or at the live edge.
 - **Close the player with Back** (off by default): Back closes the player instead of shrinking it to the mini player, as the mini player's close button does. The minimize button and swiping the player down still give the mini player.
@@ -135,17 +138,17 @@ At the top of ViolaTV's settings, three presets turn a curated set of features o
 - **Ride out a weak connection** (off by default): Plays buffered video through brief signal drops and resumes automatically when the connection returns, temporarily switching to audio-only after 4 seconds of buffering so playback keeps moving. Once the connection steadies, video returns on its own and live streams catch up with the broadcaster.
 - **Use the camera cutout area in landscape** (off by default): Removes the black bar beside the camera cutout in landscape streams, including when chat sits next to the video, without cropping the picture.
 - **Fill the screen in landscape** (off by default): When a stream fills the screen in landscape, shows it without the black bars at the sides, reaching into the camera cutout; a little of the top and bottom is cut off.
-- **Set seek steps, swipe for brightness and volume** (off by default): Rewind and fast forward in videos (the buttons, double taps and the media notification) jump by the seconds chosen here. In landscape, dragging up or down on the left of a stream sets the brightness, on the right the volume.
+- **Set up the hold menu, seek steps and swipes** (off by default): Rewind and fast forward in videos (the buttons, double taps and the media notification) jump by the seconds chosen here. In landscape, dragging up or down on the left of a stream sets the brightness, on the right the volume. Hold the lower middle of the video, slide to a tool and release. Choose and arrange up to five tools independently of chat pins. With playback speed on, pause briefly on Speed, then drag sideways to adjust. Drag down to cancel.
 - **Add chapters to videos** (off by default): Adds a Chapters row to the player's settings of a video: the games and categories the broadcaster played, with their start times. A tap on one jumps there.
 - **Save clips** (off by default): Adds a Download clip row to a clip's (⋮) menu in the clips feed. It saves the clip's best quality as an MP4 in Downloads/Twitch; the progress shows in your notifications.
 - **Even out the sound** (off by default): Evens out the sound of the stream or video you watch: loud moments, such as an alert or an ad that gets through, are brought down and quiet streams are brought up, so you reach for the volume less. Android's own sound processing does it on the player's sound alone.
 - **Skip muted parts of videos** (off by default): When a video plays into a part Twitch muted for copyrighted music, it jumps to where the sound comes back, with a short note.
-- **Remember settings per channel** (off by default): Each channel keeps its own volume and video speed. A row in the player's settings sets this channel's volume (25% to 100%), which comes back whenever you open it, also while muted; the speed a channel's video is left at is where its next video starts.
+- **Remember settings per channel** (off by default): Each channel remembers its player volume, video speed and switches for captions, caption translation and danmaku. Open Channel memory in the player to set the volume (25% to 100%), reset volume and speed, or exclude the channel. Including it again restores its saved settings.
 - **Hide video lengths** (off by default): Keeps a video's length from giving its end away (a final that lasts an hour and a half was a sweep): the video player hides, as you tick, the total length and the seek bar with its muted marks. The time played so far and the jump buttons stay.
 - **Show how long the stream usually runs** (off by default): Adds how long the channel's streams usually run (the middle of its last 30) after the time live that Twitch's player shows with its controls, as in 1:01:46 · usually 3h, or says that this one runs longer than usual: whether starting it before bed is worth it.
 - **Start videos at a set quality**: Starts videos at the quality chosen here, and at a second one on mobile data if you like, until you pick a quality in the player; Twitch remembers what you pick there.
 - **Show the stream delay** (off by default): Shows how far behind the broadcast a live stream plays, after the viewer count on the player, every second.
-- **Show live captions and translation** (off by default): Transcribes the on-screen stream's audio on this phone (Cohere Transcribe 2.0 Nano, in an isolated process) or with Deepgram / OpenAI, rolls finalized captions over or below the video with customizable look, and optionally translates them with Google Translate, this phone (Android 12+), DeepL or MyMemory. Also adds a "Transcribe last 30s" row to the player's gear menu.
+- **Show live captions and translation** (off by default): Transcribes the on-screen stream's audio on this phone (Cohere Transcribe 2.0 Nano, in an isolated process) or with Deepgram / OpenAI, rolls finalized captions over or below the video with customizable look, and optionally translates them with Google Translate, this phone (Android 12+), DeepL or MyMemory. The player menu lets you transcribe the last 30 seconds and view, copy or clear recent captions.
 
 </details>
 <details>
@@ -157,12 +160,13 @@ At the top of ViolaTV's settings, three presets turn a curated set of features o
 
 </details>
 <details>
-<summary>Appearance (4)</summary>
+<summary>Appearance (5)</summary>
 
-- **Use a calmer theme**: Gives Twitch's Android screens (the player, chat, settings, the bottom bar) quiet ink backgrounds, softer white text, one lilac accent and Inter type, in dark and light mode. Turn it off to bring back Twitch's original look.
-- **Put player tools by the message box**: Puts up to two pinned player tools and a tools menu button right beside the chat message box, within thumb reach and adding no bar height. The menu opens quality, audio only, live captions, reload, sleep timer and danmaku, plus speed, mute, lock and chapters while their features are on; Edit pins picks which stay beside the box.
+- **Use the ViolaTV theme**: Applies ViolaTV's colors, fonts and rounded controls to the player, chat, settings and bottom bar. Supports light and dark modes. Turn it off and restart the app to restore Twitch's original look.
+- **Put player tools by the message box**: Puts up to two pinned player tools and a tools menu button right beside the chat message box, within thumb reach and adding no bar height. The menu opens quality, audio only, live captions, reload, sleep timer and danmaku, plus speed, catch up, mute, lock and chapters while their features are on; showing a tool also enables its required feature. Hiding one leaves its feature, pins and hold menu preferences unchanged.
+- **Use custom fonts and emoji** (off by default): Pick separate TTF files for text and emoji on Home, Browse, in chat, danmaku and ViolaTV settings. Files stay on this device and out of backups. Remove either file to restore the default.
 - **Tint the screen with the stream's color** (off by default): On the stream screen, gives the backgrounds, the message box, the player tool buttons and the accent a faint tint of the stream's own color, with a soft glow under the video at night. It looks at the video every 5 seconds, and moves to a new color over 1.2 seconds. The slider sets how strong it is.
-- **Make chat names readable**: With the calmer theme on, brightens a chat name whose color is too dark to read on the chat's background (darkens it in light mode), keeping its hue.
+- **Make chat names readable**: With the ViolaTV theme on, brightens a chat name whose color is too dark to read on the chat's background (darkens it in light mode), keeping its hue.
 
 </details>
 <details>
@@ -174,7 +178,7 @@ At the top of ViolaTV's settings, three presets turn a curated set of features o
 - **Start on another tab** (off by default): Opens the app on the tab you choose instead of Home.
 - **Hide Bits around the chat** (off by default): Hides the Bits button and picker by the chat's message box, the Bits spending trays, and the buttons to buy Bits, Get Bits above the chat among them.
 - **Hide Follow button above chat** (off by default): Hides the Follow button Twitch shows in the bar above the chat on channels you don't follow. When Subscribe, Gift a Sub, and Get Bits are already hidden, the whole bar collapses.
-- **Hide the paid promotion banner** (off by default): Hides the "Includes Paid Promotion" banner Twitch shows under the player while a stream is sponsored, and the same label among the stream's or video's details.
+- **Hide the paid promotion banner** (off by default): Hides the "Includes Paid Promotion" banner Twitch shows on or below the player while a stream is sponsored, and the same label among the stream's or video's details.
 - **Tidy the bottom bar** (off by default): Hides what you tick on the bottom bar: the Create button and the tabs' labels, each on its own.
 - **Stop Twitch's own vibrations** (off by default): Stops the vibrations Twitch's newer screens (such as the Home you get signed in) make with the phone's vibrator, which Android's touch vibration setting can't turn off, each on its own: the buzz when you claim channel points, tap a button or pick an item there; and its success and error buzzes.
 - **Hide parts of Home** (off by default): Hides the parts of Home you tick, each on its own: Continue Watching and offline channels; Stories and stream recaps; the recommended live channels and the Live tab (with all three, the live channels you follow are what is left).
@@ -218,7 +222,7 @@ At the top of ViolaTV's settings, three presets turn a curated set of features o
 - **Don't wait long at the start screen**: Moves on from Twitch's start screen after 3 seconds when Branch, the link service Twitch asks on every start, has not answered. When an ad blocker or firewall drops Branch, Twitch otherwise waits about 16 seconds.
 - **Don't ask to update**: Stops Twitch from asking you to update the app from Google Play. A patched app can't be updated from Google Play; update it by patching a newer Twitch.
 - **Don't let Twitch swap its screens' code**: Stops Twitch from replacing the code of its newer screens over the air (about 20 MB from assets.twitch.tv) without an app update, so ViolaTV's features don't suddenly break between updates. Any code downloaded earlier stays on the phone and returns if you turn this off.
-- **Open links properly during picture in picture**: Fixes links opened while a video plays in picture in picture: the channel opens and the video goes to the mini player, instead of the old video coming back full screen. Also hides watch-streak pop-up banners while the video is in picture in picture.
+- **Open links properly during picture in picture**: Fixes links opened while a video plays in picture in picture: the channel opens and the video goes to the mini player, instead of the old video coming back full screen. Also hides watch streak pop-ups while the video is in picture in picture.
 - **Keep in-app web pages open**: Keeps Twitch's in-app web pages (Create Clip, Report, Sign up and others) open when a request they make to another site fails its certificate check, as it can behind an ad blocker or VPN that filters HTTPS.
 
 </details>

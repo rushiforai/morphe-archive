@@ -36,7 +36,7 @@ public class BestMixRunTest {
     public void pickBlockChainsFromTheSongBeforeThenTheBlindAtTheirShare() {
         BestMix.Song before = at("now", 120);
         List<BestMix.Song> drawn = Arrays.asList(at("slow1", 70), at("a", 121), blind("x"), at("fast", 200), at("b", 119), blind("y"), at("c", 120), at("slow2", 72));
-        BestMix.Block b = BestMix.pickBlock(drawn, before, 5);
+        BestMix.Block b = BestMix.pickBlock(drawn, before, 5, null);
         // 2 of 8 drawn have no summary: their share of 5 is 1 (rounded)
         assertEquals(Arrays.asList("c", "a", "b", "slow1", "x"), keys(drawn, b.take));
         List<String> rest = keys(drawn, b.rest);
@@ -52,24 +52,134 @@ public class BestMixRunTest {
     public void pickBlockEdges() {
         BestMix.Song before = at("now", 120);
         // too few with a summary: more with none fill the block
-        BestMix.Block few = BestMix.pickBlock(Arrays.asList(at("d", 120), blind("p"), blind("q"), blind("r"), blind("s"), blind("t")), before, 4);
+        BestMix.Block few = BestMix.pickBlock(Arrays.asList(at("d", 120), blind("p"), blind("q"), blind("r"), blind("s"), blind("t")), before, 4, null);
         assertEquals("[0, 1, 2, 3]", Arrays.toString(few.take));
         // fewer drawn than a block: all of them
         List<BestMix.Song> four = Arrays.asList(at("slow1", 70), at("a", 121), blind("x"), at("fast", 200));
-        BestMix.Block all = BestMix.pickBlock(four, before, 5);
+        BestMix.Block all = BestMix.pickBlock(four, before, 5, null);
         assertEquals(4, all.take.length);
         assertEquals(0, all.rest.length);
         // none with a summary: the first 5 drawn (they are drawn at random)
         List<BestMix.Song> none = new ArrayList<>();
         for (int i = 0; i < 8; i++) none.add(blind("n" + i));
-        BestMix.Block noData = BestMix.pickBlock(none, before, 5);
+        BestMix.Block noData = BestMix.pickBlock(none, before, 5, null);
         assertEquals("[0, 1, 2, 3, 4]", Arrays.toString(noData.take));
         assertEquals(3, noData.rest.length);
         // a copy of the song before never comes right after it
-        BestMix.Block again = BestMix.pickBlock(Arrays.asList(at("now", 120), at("d", 120), at("e", 120)), before, 2);
+        BestMix.Block again = BestMix.pickBlock(Arrays.asList(at("now", 120), at("d", 120), at("e", 120)), before, 2, null);
         assertTrue(again.take[0] != 0);
         assertEquals(100, BestMix.DRAW);
         assertEquals(50, BestMix.MAX_SONGS);
+    }
+
+    private static BestMix.SavedPair mixes(String... pairs) {
+        return (a, b) -> Arrays.asList(pairs).contains(a + ">" + b);
+    }
+
+    /** A saved mix leads the draw, whatever the tempo, and the song that leads into a picked one by a saved mix comes first. */
+    @Test
+    public void pickBlockTakesSavedMixesTogether() {
+        BestMix.Song before = at("now", 120);
+        List<BestMix.Song> drawn = Arrays.asList(at("near", 120), at("slow", 70), at("lead", 200), at("first", 90), at("other", 121));
+        // the playing song's own saved mix first
+        assertEquals("slow", keys(drawn, BestMix.pickBlock(drawn, before, 2, mixes("now>slow")).take).get(0));
+        // "near" is the cheapest, but "first" leads into "lead" and "lead" into "near"
+        assertEquals(Arrays.asList("first", "lead", "near"), keys(drawn, BestMix.pickBlock(drawn, before, 3, mixes("lead>near", "first>lead")).take));
+        // a saved mix from the playing song into the picked one isn't cut by another song that leads into it
+        assertEquals("near", keys(drawn, BestMix.pickBlock(drawn, before, 2, mixes("now>near", "lead>near")).take).get(0));
+        // a ring of saved mixes ends
+        assertEquals(4, BestMix.pickBlock(drawn, before, 4, mixes("near>lead", "lead>near")).take.length);
+    }
+
+    /** Pairs with a saved mix stand next to each other, one way only, unplanned and counted. */
+    @Test
+    public void sortPutsSavedMixesNextToEachOther() {
+        List<BestMix.Song> songs = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            BestMix.Edge e = new BestMix.Edge();
+            e.bpm = 80 + (i * 17) % 90;
+            songs.add(new BestMix.Song("s" + i, new BestMix.Summary("ours", e, e), true));
+        }
+        BestMix.SavedPair saved = mixes("s0>s7", "s7>s3", "s9>s1", "now>s5");
+        List<String> planned = new ArrayList<>();
+        BestMix.Result r = BestMix.sortQueue(songs, at("now", 120), (a, b) -> {
+            planned.add(a + ">" + b);
+            return 0;
+        }, saved);
+        List<String> got = new ArrayList<>();
+        for (int i : r.order) got.add(songs.get(i).key);
+        assertEquals("s5", got.get(0));
+        assertEquals(got.indexOf("s0") + 1, got.indexOf("s7"));
+        assertEquals(got.indexOf("s7") + 1, got.indexOf("s3"));
+        assertEquals(got.indexOf("s9") + 1, got.indexOf("s1"));
+        assertEquals(4, r.saved);
+        for (String p : planned) assertTrue(p, !saved.has(p.split(">")[0], p.split(">")[1]));
+        assertTrue(BestMix.said(r), BestMix.said(r).startsWith("Best Mix: 12 songs sorted, 4 with your saved mix, "));
+    }
+
+    /** A long row of saved mixes, shuffled among other songs, stays whole; a circle of them ends and breaks once. */
+    @Test
+    public void longRowsOfSavedMixesStayWhole() {
+        for (int seed = 0; seed < 20; seed++) {
+            java.util.Random rnd = new java.util.Random(seed);
+            for (int size : new int[]{25, 40}) {
+                List<BestMix.Song> songs = new ArrayList<>();
+                for (int i = 0; i < 50; i++) songs.add(at((i < size ? "r" : "x") + i, 70 + rnd.nextInt(110)));
+                java.util.Collections.shuffle(songs, rnd);
+                BestMix.SavedPair row = (a, b) -> a.startsWith("r") && b.startsWith("r")
+                        && Integer.parseInt(b.substring(1)) == Integer.parseInt(a.substring(1)) + 1;
+                BestMix.Result r = BestMix.sortQueue(songs, at("now", 120), null, row);
+                assertEquals("a row of " + size + ", seed " + seed, size - 1, r.saved);
+            }
+            List<BestMix.Song> ring = new ArrayList<>();
+            for (int i = 0; i < 10; i++) ring.add(at("r" + i, 70 + rnd.nextInt(110)));
+            BestMix.SavedPair round = (a, b) -> a.startsWith("r") && b.equals("r" + (Integer.parseInt(a.substring(1)) + 1) % 10);
+            BestMix.Result r = BestMix.sortQueue(ring, at("now", 120), null, round);
+            assertEquals("a circle, seed " + seed, 9, r.saved);
+            assertEquals(10, new HashSet<>(keys(ring, r.order)).size());
+        }
+    }
+
+    @Test
+    public void onlyAPresetOrAPlaceIsASavedMix() {
+        assertTrue(!BestMix.isMix(null));
+        MixOverride o = new MixOverride();
+        o.bars = 8;
+        o.beatMatch = "sync";
+        o.family = "filter";
+        assertTrue("a length, a beat match or a family alone", !BestMix.isMix(o));
+        o.preset = "none";
+        assertTrue("No transition", !BestMix.isMix(o));
+        o.preset = "slam";
+        assertTrue(BestMix.isMix(o));
+        o.preset = null;
+        o.in = new MixOverride.Position(1, 0, 0, 2);
+        assertTrue("a place", BestMix.isMix(o));
+    }
+
+    /** The search's move, against the block taken out of a list and put back. */
+    @Test
+    public void aMoveTakesTheBlockOutAndPutsItBack() {
+        Random r = new Random(1);
+        for (int n = 2; n <= 50; n++) {
+            List<Integer> all = new ArrayList<>();
+            for (int i = 0; i < n; i++) all.add(i);
+            java.util.Collections.shuffle(all, r);
+            int[] order = new int[n], out = new int[n];
+            for (int i = 0; i < n; i++) order[i] = all.get(i);
+            for (int len = 1; len <= Math.min(3, n - 1); len++) {
+                for (int from = 0; from + len <= n; from++) {
+                    for (int to = 0; to + len <= n; to++) {
+                        List<Integer> want = new ArrayList<>(all), block = new ArrayList<>(all.subList(from, from + len));
+                        want.subList(from, from + len).clear();
+                        want.addAll(to, block);
+                        Arrays.fill(out, -1);
+                        BestMix.move(order, from, len, to, out);
+                        assertEquals(len + " at " + from + " to " + to, want.toString(), Arrays.toString(out));
+                    }
+                }
+            }
+        }
     }
 
     private static List<String> songs(int n) {

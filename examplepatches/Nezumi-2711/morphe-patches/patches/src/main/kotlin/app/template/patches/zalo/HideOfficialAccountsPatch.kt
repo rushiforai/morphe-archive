@@ -59,6 +59,8 @@ val hideOfficialAccountsPatch = patch(
     description = "Hides OA accounts in Messages and/or mutes their notifications.",
     default = true,
 ) {
+    category("Ads & clutter")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

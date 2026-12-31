@@ -1,3 +1,60 @@
+## [0.0.12](https://github.com/Rov3r/morphe-patches/compare/v0.0.11...v0.0.12) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **ci:** install emulator host library and isolate AVD directory ([72ae8ec](https://github.com/Rov3r/morphe-patches/commit/72ae8ec01d3cd7e5c1ba80ee9382ac6fab6690a2))
+* **ci:** make patch health emulator startup reliable and diagnosable ([2c49892](https://github.com/Rov3r/morphe-patches/commit/2c4989260588ab89bb4f2fa808047a933fe4a513))
+* **ci:** preserve branch history during release backmerges ([0808e93](https://github.com/Rov3r/morphe-patches/commit/0808e9318fa44745cf99deb3fd200ed737317ea8))
+* **ci:** resolve patch-health Android SDK tools explicitly ([e9cce02](https://github.com/Rov3r/morphe-patches/commit/e9cce02cc28a7d712fcd84472cfe0fce3ce8dda2))
+
+## [0.0.12-dev.4](https://github.com/Rov3r/morphe-patches/compare/v0.0.12-dev.3...v0.0.12-dev.4) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **ci:** install emulator host library and isolate AVD directory ([72ae8ec](https://github.com/Rov3r/morphe-patches/commit/72ae8ec01d3cd7e5c1ba80ee9382ac6fab6690a2))
+
+## [0.0.12-dev.3](https://github.com/Rov3r/morphe-patches/compare/v0.0.12-dev.2...v0.0.12-dev.3) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **ci:** make patch health emulator startup reliable and diagnosable ([2c49892](https://github.com/Rov3r/morphe-patches/commit/2c4989260588ab89bb4f2fa808047a933fe4a513))
+
+## [0.0.12-dev.2](https://github.com/Rov3r/morphe-patches/compare/v0.0.12-dev.1...v0.0.12-dev.2) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **ci:** resolve patch-health Android SDK tools explicitly ([e9cce02](https://github.com/Rov3r/morphe-patches/commit/e9cce02cc28a7d712fcd84472cfe0fce3ce8dda2))
+
+## [0.0.12-dev.1](https://github.com/Rov3r/morphe-patches/compare/v0.0.11...v0.0.12-dev.1) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **ci:** preserve branch history during release backmerges ([0808e93](https://github.com/Rov3r/morphe-patches/commit/0808e9318fa44745cf99deb3fd200ed737317ea8))
+
+## [0.0.11](https://github.com/Rov3r/morphe-patches/compare/v0.0.10...v0.0.11) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **ci:** restore compatible semantic-release dependencies ([0b542f3](https://github.com/Rov3r/morphe-patches/commit/0b542f31c29d158fa8bf754d85658dcab0833dae))
+* **ci:** run locked semantic-release directly ([5cbef11](https://github.com/Rov3r/morphe-patches/commit/5cbef11da356daf3f90b73cfbb6a1836b8c5506a))
+
+### 🚀 Updated App Support
+
+* **vsco:** support VSCO 508 ([749df1f](https://github.com/Rov3r/morphe-patches/commit/749df1f9069d3ac7666c5bc158e21575f1c81b3f))
+
+## [0.0.11-dev.2](https://github.com/Rov3r/morphe-patches/compare/v0.0.11-dev.1...v0.0.11-dev.2) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* **ci:** restore compatible semantic-release dependencies ([0b542f3](https://github.com/Rov3r/morphe-patches/commit/0b542f31c29d158fa8bf754d85658dcab0833dae))
+* **ci:** run locked semantic-release directly ([5cbef11](https://github.com/Rov3r/morphe-patches/commit/5cbef11da356daf3f90b73cfbb6a1836b8c5506a))
+
+## [0.0.11-dev.1](https://github.com/Rov3r/morphe-patches/compare/v0.0.10...v0.0.11-dev.1) (2026-12-30)
+
+### 🚀 Updated App Support
+
+* **vsco:** support VSCO 508 ([749df1f](https://github.com/Rov3r/morphe-patches/commit/749df1f9069d3ac7666c5bc158e21575f1c81b3f))
+
 ## [0.0.10](https://github.com/Rov3r/morphe-patches/compare/v0.0.9...v0.0.10) (2026-10-23)
 
 ### 🐛 Bug Fixes

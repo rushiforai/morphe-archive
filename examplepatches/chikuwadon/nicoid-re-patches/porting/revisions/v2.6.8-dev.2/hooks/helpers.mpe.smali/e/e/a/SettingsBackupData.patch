@@ -1,0 +1,148 @@
+--- a/e/e/a/SettingsBackupData.smali
++++ b/e/e/a/SettingsBackupData.smali
+@@ -242,6 +242,28 @@
+     invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ 
+     invoke-static {}, Le/e/a/SettingsBackupData;->registerCommentFps()V
++
++    sget-object v0, Le/e/a/SettingsBackupData;->TYPES:Ljava/util/Map;
++
++    const-string v1, "nicoid_local_ng_rules_268"
++
++    const-string v2, "string"
++
++    invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "nicoid_watch_stats_268"
++
++    invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "show_watch_stats_menu"
++    const-string v2, "boolean"
++    invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const-string v1, "nicoid_watch_stats_enabled_268"
++
++    const-string v2, "boolean"
++
++    invoke-interface {v0, v1, v2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ 
+     return-void
+ .end method
+@@ -294,7 +316,7 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_1cc
++    if-eqz v0, :cond_1e2
+ 
+     const-string v0, "version"
+ 
+@@ -304,7 +326,7 @@
+ 
+     const/4 v1, 0x1
+ 
+-    if-ne v0, v1, :cond_1cc
++    if-ne v0, v1, :cond_1e2
+ 
+     const-string v0, "settings"
+ 
+@@ -397,16 +419,16 @@
+ 
+     move-result v5
+ 
+-    if-eqz v5, :cond_1c4
++    if-eqz v5, :cond_1da
+ 
+     invoke-virtual {v4}, Ljava/lang/String;->hashCode()I
+ 
+     move-result v5
+ 
+-    sparse-switch v5, :sswitch_data_1d4
++    sparse-switch v5, :sswitch_data_1ea
+ 
+     :cond_7b
+-    goto/16 :goto_1bc
++    goto/16 :goto_1d2
+ 
+     :sswitch_7d
+     const-string v5, "float"
+@@ -719,7 +741,7 @@
+ 
+     instance-of v3, v7, Ljava/lang/String;
+ 
+-    if-eqz v3, :cond_1b6
++    if-eqz v3, :cond_1cc
+ 
+     sget-object v3, Le/e/a/SettingsBackupData;->VALUES:Ljava/util/Map;
+ 
+@@ -749,18 +771,40 @@
+     throw p0
+ 
+     :goto_1b1
++    const-string v3, "nicoid_local_ng_rules_268"
++
++    invoke-virtual {v3, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v3
++
++    if-eqz v3, :cond_1bc
++
++    invoke-static {v2, v7}, Le/e/a/LocalNgStore268;->validateBackup(Ljava/lang/String;Ljava/lang/Object;)V
++
++    :cond_1bc
++    const-string v3, "nicoid_watch_stats_268"
++
++    invoke-virtual {v3, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v3
++
++    if-eqz v3, :cond_1c7
++
++    invoke-static {v2, v7}, Le/e/a/WatchStats268;->validateBackup(Ljava/lang/String;Ljava/lang/Object;)V
++
++    :cond_1c7
+     invoke-interface {v0, v2, v7}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+ 
+     goto/16 :goto_2c
+ 
+-    :cond_1b6
++    :cond_1cc
+     new-instance p0, Ljava/io/IOException;
+ 
+     invoke-direct {p0}, Ljava/io/IOException;-><init>()V
+ 
+     throw p0
+ 
+-    :goto_1bc
++    :goto_1d2
+     new-instance p0, Ljava/io/IOException;
+ 
+     const-string v0, "Unknown setting type"
+@@ -769,7 +813,7 @@
+ 
+     throw p0
+ 
+-    :cond_1c4
++    :cond_1da
+     new-instance p0, Ljava/io/IOException;
+ 
+     const-string v0, "Invalid setting type"
+@@ -778,7 +822,7 @@
+ 
+     throw p0
+ 
+-    :cond_1cc
++    :cond_1e2
+     new-instance p0, Ljava/io/IOException;
+ 
+     const-string v0, "Unsupported settings file"
+@@ -787,7 +831,7 @@
+ 
+     throw p0
+ 
+-    :sswitch_data_1d4
++    :sswitch_data_1ea
+     .sparse-switch
+         -0x352a9fef -> :sswitch_18b
+         0x197ef -> :sswitch_103

@@ -98,7 +98,7 @@ public final class Features {
             "Your own squares or chess.com's.",
             PAGE_BOARD_COLORS, Features::boardColorsPatched),
         new Feature(ARROWS, "Board", "glyph_arrow_line_diagonal_top_right", "Arrows in games",
-            "As on the website, in game bars.",
+            "As on the website, in games and puzzles.",
             null, Features::arrowsPatched),
         new Feature(ARROWS_REVIEWS, "Board", "glyph_board_analysis", "Arrows in reviews",
             "In Game Review and analysis.",

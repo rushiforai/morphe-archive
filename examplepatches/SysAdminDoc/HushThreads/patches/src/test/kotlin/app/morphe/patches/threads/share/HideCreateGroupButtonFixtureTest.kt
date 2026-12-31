@@ -117,6 +117,52 @@ class HideCreateGroupButtonFixtureTest {
     }
 
     @Test
+    fun `each declared build asks the extension whether the search box gets a Create group button`() {
+        val extension = ExtensionDex.classDef(CREATE_GROUP_BUTTON).methods.single { it.name == "besideSearch" }
+        assertTrue(AccessFlags.STATIC.isSet(extension.accessFlags) && AccessFlags.PUBLIC.isSet(extension.accessFlags))
+        assertEquals("Z", extension.parameterTypes.joinToString(""))
+        assertEquals("Z", extension.returnType)
+
+        for (build in Fixtures.declaredBuilds()) {
+            val where = build.name
+            // Read apart from the patch: one method tags the button, and an if-eqz before the tag
+            // jumps past it on a flag that's one when a boolean answer says yes.
+            val rows = classes(build).flatMap { it.methods }.filter { method -> method.body().any { it.isGroupsButtonTag() } }
+            assertEquals("$where: methods tagging the button", 1, rows.size)
+            val stock = rows.single()
+            val stockBody = stock.body()
+            val tag = stockBody.indexOfFirst { it.isGroupsButtonTag() }
+
+            val context = context(build)
+            val header = shareSheetHeader()
+            assertEquals(where, stock.signature(), header.method.signature())
+            assertTrue(where, header.guard < tag)
+            assertTrue(where, ControlFlow.of(stock).normal[header.guard].any { it > tag })
+            val flag = (stockBody[header.guard] as OneRegisterInstruction).registerA
+            assertEquals(where, Opcode.CONST_4, stockBody[header.hook].opcode)
+            assertEquals(where, flag, (stockBody[header.hook] as OneRegisterInstruction).registerA)
+            assertEquals(where, 1, (stockBody[header.hook] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals(where, Opcode.MOVE_RESULT, stockBody[header.hook - 1].opcode)
+            assertEquals(where, header.answer, (stockBody[header.hook - 1] as OneRegisterInstruction).registerA)
+            assertEquals(where, Opcode.IF_NEZ, stockBody[header.hook + 1].opcode)
+            assertEquals(where, header.answer, (stockBody[header.hook + 1] as OneRegisterInstruction).registerA)
+            hideCreateGroupButtonPatch.execute(context)
+
+            val patched = context.mutable(stock).body()
+            assertEquals(where, stockBody.size + 2, patched.size)
+            assertEquals(where, stockBody.take(header.hook).map { it.opcode }, patched.take(header.hook).map { it.opcode })
+            assertEquals(where, SHOW_BESIDE_SEARCH, patched[header.hook].getReference<MethodReference>().toString())
+            assertEquals(where, header.answer, (patched[header.hook] as RegisterRangeInstruction).startRegister)
+            assertEquals(where, 1, (patched[header.hook] as RegisterRangeInstruction).registerCount)
+            // The answer goes back in its own register, which the kept one still reads.
+            assertEquals(where, Opcode.MOVE_RESULT, patched[header.hook + 1].opcode)
+            assertEquals(where, header.answer, (patched[header.hook + 1] as OneRegisterInstruction).registerA)
+            assertEquals(where, stockBody.drop(header.hook).map { it.opcode }, patched.drop(header.hook + 2).map { it.opcode })
+            assertEquals(where, 1, status(context))
+        }
+    }
+
+    @Test
     fun `a flag written over before its check is refused`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
@@ -166,10 +212,10 @@ class HideCreateGroupButtonFixtureTest {
 
     private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + classes(build))
 
-    /** The send button's class, whole: the bar is another of its methods. */
+    /** The send button's class, whole (the bar is another of its methods), and the top row's class. */
     private fun classes(build: File): List<ClassDef> = fixtures.getOrPut(build) {
-        FixtureDex.classesWhere(build, { dex -> SEND_BUTTON_TAG in dex.stringSection }) { method ->
-            method.implementation?.instructions?.any { it.isSendButtonTag() } == true
+        FixtureDex.classesWhere(build, { dex -> SEND_BUTTON_TAG in dex.stringSection || GROUPS_BUTTON_TAG in dex.stringSection }) { method ->
+            method.implementation?.instructions?.any { it.isSendButtonTag() || it.isGroupsButtonTag() } == true
         }
     }
 

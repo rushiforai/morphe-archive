@@ -16,12 +16,16 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.InstallerType
+import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -29,10 +33,13 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import org.w3c.dom.Element
 
 private val driveCompatibility = Compatibility(
@@ -94,6 +101,16 @@ private const val SYNC_VIEW = "Lcom/zing/zalo/ui/backuprestore/drive/SyncGoogleA
 private const val MANAGE_VIEW = "Lcom/zing/zalo/ui/backuprestore/drive/ManageGoogleAccountView;"
 private const val CHOOSE_ACCOUNT_SHEET = "Lcom/zing/zalo/ui/backuprestore/encryption/setup/drive/ChooseDriveAccountBS;"
 private const val ZCLOUD_LOGIN_SHEET = "Lcom/zing/zalo/ui/zalocloud/migration/ZCloudDriveLoginBS;"
+private const val RESTORE_VIEW = "Lcom/zing/zalo/ui/backuprestore/drive/SyncGoogleAccountMediaRestoreView;"
+private const val ON_ACTIVITY_RESULT = "onActivityResult(IILandroid/content/Intent;)V"
+
+/** Every Drive screen that asks for Contacts and handles the answer. */
+private val CONTACTS_PERMISSION_VIEWS = listOf(
+    MANAGE_VIEW, RESTORE_VIEW, ZCLOUD_LOGIN_SHEET,
+    "Lcom/zing/zalo/ui/backuprestore/intro/BackupRestoreIntroView;",
+    "Lcom/zing/zalo/ui/backuprestore/syncmessage/SyncRestoreExplainContactPermissionView;",
+)
+
 private fun replaceBody(method: MutableMethod, minRegisters: Int, body: String) {
     val implementation = method.implementation ?: error("Missing Drive method body")
     check(implementation.tryBlocks.isEmpty()) { "Drive method has unexpected try blocks" }
@@ -208,9 +225,19 @@ private fun Method.invokes(predicate: (MethodReference) -> Boolean) =
 @Suppress("unused")
 val replaceGoogleServicesMicroGPatch = patch(
     name = "Replace Google services via microG",
-    description = "Uses microG for Google Drive photo backup. Requires microG 7 or newer.",
+    description = "Uses microG for Google Drive photo backup, without asking for Contacts. Requires microG 7 or newer.",
     default = true,
 ) {
+    category("Backup & export")
+
+    // A root mount keeps Zalo's own signature, so Google's services work there without microG.
+    availability { installer, _ ->
+        when (installer) {
+            InstallerType.MOUNT -> PatchAvailability.UNAVAILABLE
+            InstallerType.STANDARD, InstallerType.SHIZUKU -> PatchAvailability.REQUIRED
+        }
+    }
+
     compatibleWith(driveCompatibility)
     dependsOn(nativeSignaturePatch)
     dependsOn(driveMicroGManifest, browserQueriesPatch)
@@ -237,7 +264,7 @@ val replaceGoogleServicesMicroGPatch = patch(
             GoogleAuthTokenService.classDef.type, GoogleAccountIdProvider.classDef.type, DriveTokenRefresher.classDef.type,
         )
         val scopedAccounts = setOf(
-            SYNC_VIEW, MANAGE_VIEW, "Lcom/zing/zalo/ui/backuprestore/drive/SyncGoogleAccountMediaRestoreView;",
+            SYNC_VIEW, MANAGE_VIEW, RESTORE_VIEW,
             CHOOSE_ACCOUNT_SHEET, ZCLOUD_LOGIN_SHEET,
         )
         val owners = scopedAccounts + authOwners
@@ -301,12 +328,77 @@ val replaceGoogleServicesMicroGPatch = patch(
         check(counts == mapOf("binding" to 1, "type" to TYPES_LATEST, "picker" to 2, "refresh" to 1, "result" to 1)) {
             "Unexpected Zalo Drive microG targets: $counts"
         }
+        modified += skipContactsPermission()
+        modified += useAccountPickerForZCloud()
         wrapDriveTokenRefresh(DriveTokenGetter.also { check(it.matchAll(1..1).size == 1) }.method,
             DriveTokenRefresher.classDef.type, DriveTokenRefresher.method.name)
         wrapDriveGetToken(DriveTokenRefresher.method, GoogleAuthTokenService.originalClassDef)
+        wrapDriveClearToken(DriveTokenRefresher.method, GoogleAccountIdProvider.classDef.type)
+        bakeTokenRepository(DriveTokenGetter.originalClassDef, DriveTokenGetter.method.name)
         registerHooks(PatchId.REPLACE_GOOGLE_SERVICES_VIA_MICROG, BackupConfiguration.method, eligibility, *modified.toTypedArray(),
             DriveTokenGetter.method, DriveTokenRefresher.method)
     }
+}
+
+/**
+ * The Contacts check shared by the Drive screens (and by nothing else) always passes: the system's account picker
+ * needs no permission, and Android lets Zalo see an account that was picked there.
+ */
+private fun skipContactsPermission(): MutableMethod {
+    val check = CONTACTS_PERMISSION_VIEWS.map { view ->
+        val onPermissionResult = classDefBy(view).methods.single {
+            it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("I", "[Ljava/lang/String;", "[I")
+        }
+        onPermissionResult.implementation!!.instructions.filter { it.opcode == Opcode.INVOKE_STATIC }
+            .map { (it as ReferenceInstruction).reference as MethodReference }
+            .filter { it.returnType == "Z" && it.parameterTypes.singleOrNull()?.toString() !in listOf(null, "Ljava/lang/String;") }
+            .distinctBy { it.toString() }.single()
+    }.distinctBy { it.toString() }.single()
+    val method = mutableClassDefBy(check.definingClass).methods.single {
+        it.name == check.name && it.returnType == "Z" && it.parameterTypes == check.parameterTypes
+    }
+    check(method.implementation!!.registerCount >= 2) { "Contacts check has no free register" }
+    method.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
+    return method
+}
+
+/**
+ * The zCloud sheet looks the account up in the account list and adds it when it is missing. Without Contacts an account
+ * microG already has can be missing there, and microG refuses to add it twice, so the sheet opens the picker instead.
+ */
+private fun useAccountPickerForZCloud(): Set<MutableMethod> {
+    val sheet = mutableClassDefBy(ZCLOUD_LOGIN_SHEET)
+    val login = sheet.methods.single { m -> m.invokes { it.definingClass == "Landroid/accounts/AccountManager;" && it.name == "addAccount" } }
+    val instructions = login.implementation!!.instructions.toList()
+    val accountChosen = instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.single {
+        it.definingClass == ZCLOUD_LOGIN_SHEET && it.returnType == "V" &&
+            it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+    }.name
+    val addAccount = instructions.indexOfFirst {
+        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "addAccount"
+    }
+    // addAccount(this, type, tokenType, features, options, activity, callback, handler)
+    val first = (instructions[addAccount] as RegisterRangeInstruction).startRegister
+    login.replaceInstruction(addAccount, "invoke-static/range {v${first + 4} .. v${first + 5}}, " +
+        "$MICROG_SUPPORT->pickAccount(Landroid/os/Bundle;Landroid/app/Activity;)V")
+
+    check(sheet.methods.none { it.name == "onActivityResult" }) { "The zCloud sheet handles activity results itself" }
+    val onResult = ImmutableMethod(
+        sheet.type, "onActivityResult",
+        listOf("I", "I", "Landroid/content/Intent;").map { ImmutableMethodParameter(it, null, null) },
+        "V", AccessFlags.PUBLIC.value, null, null, MutableMethodImplementation(5),
+    ).toMutable()
+    onResult.addInstructionsWithLabels(0, """
+        invoke-super {p0, p1, p2, p3}, ${sheet.superclass}->$ON_ACTIVITY_RESULT
+        invoke-static {p1, p2, p3}, $MICROG_SUPPORT->pickedAccount(IILandroid/content/Intent;)Ljava/lang/String;
+        move-result-object v0
+        if-eqz v0, :none
+        invoke-virtual {p0, v0}, ${sheet.type}->$accountChosen(Ljava/lang/String;)V
+        :none
+        return-void
+    """.trimIndent())
+    sheet.methods.add(onResult)
+    return setOf(login, onResult)
 }
 
 // Routes the background token refresh through DriveTokenRecovery: retries transient failures with a forced
@@ -372,13 +464,44 @@ private fun wrapDriveGetToken(refresher: MutableMethod, authUtil: ClassDef) {
                 (it as? WideLiteralInstruction)?.wideLiteral == GMS_TOKEN_API_MIN_VERSION
             } == true
     }
-    val recovery = mutableClassDefBy(DRIVE_TOKEN_RECOVERY)
-    fun bakeString(stub: String, value: String) {
-        val method = recovery.methods.single { it.name == stub && it.parameterTypes.isEmpty() }
-        repeat(method.implementation!!.instructions.size) { method.implementation!!.removeInstruction(0) }
-        method.addInstructions(0, "const-string v0, \"$value\"\nreturn-object v0")
-    }
-    bakeString("googleAuthUtilClass", authUtil.type.removePrefix("L").removeSuffix(";").replace('/', '.'))
+    bakeString("googleAuthUtilClass", authUtil.type.toJavaName())
     bakeString("googleAuthGetTokenMethod", getTokenName)
     if (pathCheck.size == 1) bakeString("googleAuthPathMethod", pathCheck.single().name)
+}
+
+private fun String.toJavaName() = removePrefix("L").removeSuffix(";").replace('/', '.')
+
+/** Makes DriveTokenRecovery's [stub] return [value]. */
+private fun bakeString(stub: String, value: String) {
+    val method = mutableClassDefBy(DRIVE_TOKEN_RECOVERY).methods.single { it.name == stub && it.parameterTypes.isEmpty() }
+    repeat(method.implementation!!.instructions.size) { method.implementation!!.removeInstruction(0) }
+    method.addInstructions(0, "const-string v0, \"$value\"\nreturn-object v0")
+}
+
+// Zalo clears a token whose last refresh failed before it fetches a new one. GoogleAuthUtil binds microG for that
+// too, so a refused bind would end the refresh before getToken is reached.
+private fun wrapDriveClearToken(refresher: MutableMethod, authProvider: String) {
+    val calls = refresher.implementation!!.instructions.withIndex().filter { (_, instruction) ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        instruction.opcode == Opcode.INVOKE_STATIC && reference?.definingClass == authProvider &&
+            reference.parameterTypes == listOf("Landroid/content/Context;", "Ljava/lang/String;") && reference.returnType == "V"
+    }
+    check(calls.size == 1) { "Expected one Drive clearToken call, found ${calls.size}" }
+    val (index, instruction) = calls.single()
+    val invoke = instruction as FiveRegisterInstruction
+    refresher.replaceInstruction(index, "invoke-static {v${invoke.registerC}, v${invoke.registerD}}, " +
+        "$DRIVE_TOKEN_RECOVERY->clearToken(Landroid/content/Context;Ljava/lang/String;)V")
+}
+
+// The repository is a singleton behind a static no-argument method of its companion class. The extension calls its
+// token getter when Zalo is opened after a failed background refresh.
+private fun bakeTokenRepository(repository: ClassDef, getter: String) {
+    val holders = repository.staticFields.map { it.type }.distinct().filter { it.startsWith("L") }
+        .mapNotNull { type -> classDefByOrNull(type) }
+        .flatMap { it.methods }
+        .filter { it.accessFlags and AccessFlags.STATIC.value != 0 && it.parameterTypes.isEmpty() && it.returnType == repository.type }
+    check(holders.size == 1) { "Expected one Drive token repository accessor, found ${holders.size}" }
+    bakeString("tokenRepositoryHolderClass", holders.single().definingClass.toJavaName())
+    bakeString("tokenRepositoryHolderMethod", holders.single().name)
+    bakeString("tokenGetterMethod", getter)
 }

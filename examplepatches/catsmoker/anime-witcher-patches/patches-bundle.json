@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-05T18:12:10",
-  "description": "Consolidated patch set for Anime Witcher 1.5.0: eight selectable patches (seven enabled by default), Start.io banner support, in-app manga reader and rebranding.",
-  "download_url": "https://github.com/catsmoker/anime-witcher-patches/releases/download/v1.5.2/patches-1.5.2.mpp",
+  "created_at": "2026-12-30T22:29:40",
+  "description": "## [1.5.5](https://github.com/catsmoker/anime-witcher-patches/compare/v1.5.4...v1.5.5) (2026-12-30)\n\n### 🐛 Bug Fixes\n\n* Start.io banner works with rebranding; use addInstructions ([15af3bc](https://github.com/catsmoker/anime-witcher-patches/commit/15af3bc5795d4e7227bf212c649592c888efa323))",
+  "download_url": "https://github.com/catsmoker/anime-witcher-patches/releases/download/v1.5.5/patches-1.5.5.mpp",
   "signature_download_url": "",
-  "version": "1.5.2"
+  "version": "1.5.5"
 }

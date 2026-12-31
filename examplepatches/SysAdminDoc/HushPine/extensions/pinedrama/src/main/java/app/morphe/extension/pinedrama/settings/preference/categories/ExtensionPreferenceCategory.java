@@ -49,6 +49,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                 || SettingsStatus.amoledDarkModeEnabled
                 || SettingsStatus.systemFontEnabled
                 || SettingsStatus.uiScaleEnabled
+                || SettingsStatus.smallerTextSizesEnabled
                 || SettingsStatus.turnOffHapticsEnabled
                 || SettingsStatus.screenTransitionsEnabled
                 || SettingsStatus.nonPersonalizedSearchEnabled
@@ -119,6 +120,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
         }
         if (SettingsStatus.amoledDarkModeEnabled
                 || SettingsStatus.systemFontEnabled || SettingsStatus.uiScaleEnabled
+                || SettingsStatus.smallerTextSizesEnabled
                 || SettingsStatus.turnOffHapticsEnabled
                 || SettingsStatus.screenTransitionsEnabled) {
             addPreference(new SectionHeadingPreference(context, "Appearance"));
@@ -139,6 +141,17 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                     "Makes PineDrama's whole interface smaller, text and buttons alike, so more fits "
                             + "on screen. 100 leaves it as it is. Restart PineDrama to see the change.",
                     Settings.UI_SCALE_PERCENT, "%1$s%%"));
+        }
+        if (SettingsStatus.smallerTextSizesEnabled) {
+            // The stops are on PineDrama's own page, so this row only says where they are.
+            addPreference(new TogglePreference(
+                    context,
+                    "Smaller text sizes",
+                    "Adds three stops below the smallest size on PineDrama's own Text size slider, in "
+                            + "Settings and privacy > Accessibility. Pick one there, then restart "
+                            + "PineDrama.",
+                    Settings.SMALLER_TEXT_SIZES
+            ));
         }
         if (SettingsStatus.systemFontEnabled) {
             addPreference(new TogglePreference(

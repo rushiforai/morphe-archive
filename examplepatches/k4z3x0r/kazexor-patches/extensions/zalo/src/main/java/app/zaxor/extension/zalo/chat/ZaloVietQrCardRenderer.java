@@ -573,18 +573,22 @@ public final class ZaloVietQrCardRenderer {
     private static final app.zaxor.aurora.AuroraSealedValues DEFAULTS =
         new app.zaxor.aurora.AuroraSealedValues("app.zaxor.zalo.vietqr.v1");
 
-    public static boolean saveDefaultAccount(Context ctx, String bankName, String accountNumber) {
-        if (ctx == null || bankName == null || accountNumber == null) return false;
-        String account = accountNumber.replaceAll("[^0-9A-Za-z]", "");
-        if (bankName.trim().isEmpty() || account.isEmpty()) return false;
+    public static boolean saveDefaultAccount(Context ctx, String bankLabel, String digits) {
+        if (ctx == null || bankLabel == null || digits == null) return false;
+        String cleanDigits = digits.replaceAll("[^0-9A-Za-z]", "");
+        if (bankLabel.trim().isEmpty() || cleanDigits.isEmpty()) return false;
         try {
-            String bank = DEFAULTS.encode(ZaxorPrefs.VIETQR_DEFAULT_BANK, bankName.trim());
-            String number = DEFAULTS.encode(ZaxorPrefs.VIETQR_DEFAULT_ACCOUNT, account);
-            return ZaxorPrefs.of(ctx).edit().putString(ZaxorPrefs.VIETQR_DEFAULT_BANK, bank)
-                .putString(ZaxorPrefs.VIETQR_DEFAULT_ACCOUNT, number).commit();
+            String sealedBank = DEFAULTS.encode(ZaxorPrefs.VIETQR_DEFAULT_BANK, bankLabel.trim());
+            String sealedDigits = DEFAULTS.encode(ZaxorPrefs.VIETQR_DEFAULT_ACCOUNT, cleanDigits);
+            return persistSealedDefaults(ctx, sealedBank, sealedDigits);
         } catch (java.security.GeneralSecurityException | RuntimeException unavailable) {
             return false;
         }
+    }
+
+    private static boolean persistSealedDefaults(Context ctx, String sealedBank, String sealedDigits) {
+        return ZaxorPrefs.of(ctx).edit().putString(ZaxorPrefs.VIETQR_DEFAULT_BANK, sealedBank)
+            .putString(ZaxorPrefs.VIETQR_DEFAULT_ACCOUNT, sealedDigits).commit();
     }
 
     private static String savedDefault(Context ctx, String key) {

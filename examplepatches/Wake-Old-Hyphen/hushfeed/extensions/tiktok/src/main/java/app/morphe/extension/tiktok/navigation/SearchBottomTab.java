@@ -7,6 +7,8 @@ package app.morphe.extension.tiktok.navigation;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.RectF;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -26,6 +28,7 @@ import java.lang.reflect.Method;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.comment.CommentSearch;
+import app.morphe.extension.tiktok.feed.TapOnlyCell;
 import app.morphe.extension.tiktok.interaction.GestureActions;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
@@ -125,7 +128,9 @@ public final class SearchBottomTab {
      * The Search tab, a magnifier over the name Search, or the extra button (#659), the page's
      * mark over its name, drawn like TikTok's tab beside it.
      */
-    static final class Cell extends FrameLayout implements ViewTreeObserver.OnPreDrawListener {
+    static class Cell extends FrameLayout implements TapOnlyCell, ViewTreeObserver.OnPreDrawListener {
+        /** Which button this is, as {@link BottomBarLayout} calls it. */
+        final String key;
         final ImageView icon;
         final TextView name;
         /** The Search tab's magnifier, or null on the extra button. */
@@ -136,6 +141,8 @@ public final class SearchBottomTab {
         final ShortcutGlyph shortcut;
         /** Set once TikTok's tab view turns out to have no icon or name getter, so frames cost nothing. */
         private boolean missing;
+        /** Where a view of TikTok's tab shows, kept so a frame makes none. */
+        private final RectF spot = new RectF();
         @Nullable
         private Class<?> modelType;
         @Nullable
@@ -144,18 +151,20 @@ public final class SearchBottomTab {
         private Method titleGetter;
 
         Cell(Context context) {
-            this(context, new CommentSearch.SearchGlyphDrawable(context, Color.WHITE), null,
-                    L10n.t("Search"), view -> GestureActions.openSearchPage(view.getContext()));
+            this(context, BottomBarLayout.SEARCH, new CommentSearch.SearchGlyphDrawable(context, Color.WHITE), null,
+                    BottomTabLabels.nameOr(BottomBarLayout.SEARCH, L10n.t("Search")),
+                    view -> GestureActions.openSearchPage(view.getContext()));
         }
 
         /** The extra button: [mark] over [label], and [click] to open its page. */
-        Cell(Context context, ShortcutGlyph mark, String label, OnClickListener click) {
-            this(context, null, mark, label, click);
+        Cell(Context context, String key, ShortcutGlyph mark, String label, OnClickListener click) {
+            this(context, key, null, mark, label, click);
         }
 
-        private Cell(Context context, @Nullable CommentSearch.SearchGlyphDrawable glyph,
+        private Cell(Context context, String key, @Nullable CommentSearch.SearchGlyphDrawable glyph,
                 @Nullable ShortcutGlyph shortcut, String label, OnClickListener click) {
             super(context);
+            this.key = key;
             this.glyph = glyph;
             this.shortcut = shortcut;
             icon = new ImageView(context);
@@ -172,6 +181,11 @@ public final class SearchBottomTab {
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
             setContentDescription(label);
             setOnClickListener(click);
+        }
+
+        /** The mark's color where the tab beside it is {@code tab}. */
+        int markColor(int tab) {
+            return tab;
         }
 
         private int markColor() {
@@ -223,42 +237,87 @@ public final class SearchBottomTab {
                     name.setTextColor(color);
                     changed = true;
                 }
-                if (markColor() != color) {
-                    paintMark(color);
+                int mark = markColor(color);
+                if (markColor() != mark) {
+                    paintMark(mark);
                     changed = true;
                 }
-                if (name.getTextSize() != title.getTextSize()) {
-                    name.setTextSize(TypedValue.COMPLEX_UNIT_PX, title.getTextSize());
+                boolean placed = title.getHeight() > 0 && BottomBarHeight.drawnIn(title, model, spot);
+                // A shorter bar draws TikTok's names smaller, with their text size as it was.
+                float scale = placed ? spot.height() / title.getHeight() : 1f;
+                float size = title.getTextSize() * scale;
+                if (Math.abs(name.getTextSize() - size) > 0.01f) {
+                    name.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
                     changed = true;
                 }
                 if (name.getTypeface() != title.getTypeface()) {
                     name.setTypeface(title.getTypeface());
                     changed = true;
                 }
+                changed |= copyLetters(title);
                 // Hide the bottom tab names, or TikTok's own nameless bar, leaves the icon alone.
                 int shown = title.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE;
                 if (name.getVisibility() != shown) {
                     name.setVisibility(shown);
                     changed = true;
                 }
-                int top = topIn(title, model);
-                if (top >= 0 && title.getHeight() > 0) changed |= place(name, top, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (placed) changed |= place(name, nameTop(title, scale), ViewGroup.LayoutParams.WRAP_CONTENT);
             }
             View theirs = viewOf(model, iconGetter);
             if (theirs != null && theirs.getWidth() > 0 && theirs.getHeight() > 0) {
-                int top = topIn(theirs, model);
-                if (top >= 0) {
+                // With the tab names hidden TikTok's icon is drawn lower than it's laid out.
+                if (BottomBarHeight.drawnIn(theirs, model, spot)) {
                     LayoutParams params = (LayoutParams) icon.getLayoutParams();
-                    if (params.width != theirs.getWidth() || params.height != theirs.getHeight()) {
-                        params.width = theirs.getWidth();
-                        params.height = theirs.getHeight();
+                    int width = Math.round(spot.width()), height = Math.round(spot.height());
+                    if (params.width != width || params.height != height) {
+                        params.width = width;
+                        params.height = height;
                         icon.setLayoutParams(params);
                         changed = true;
                     }
-                    changed |= place(icon, top, params.height);
+                    changed |= place(icon, Math.round(spot.top), height);
                 }
             }
             return changed;
+        }
+
+        /**
+         * The rest of how TikTok's name is written: its letter spacing, the shadow it keeps over
+         * a see-through bar, its font padding and how faded it is. Says whether anything changed.
+         */
+        private boolean copyLetters(TextView title) {
+            boolean changed = false;
+            if (name.getLetterSpacing() != title.getLetterSpacing()) {
+                name.setLetterSpacing(title.getLetterSpacing());
+                changed = true;
+            }
+            if (name.getShadowRadius() != title.getShadowRadius() || name.getShadowDx() != title.getShadowDx()
+                    || name.getShadowDy() != title.getShadowDy() || name.getShadowColor() != title.getShadowColor()) {
+                name.setShadowLayer(title.getShadowRadius(), title.getShadowDx(), title.getShadowDy(),
+                        title.getShadowColor());
+                changed = true;
+            }
+            if (name.getIncludeFontPadding() != title.getIncludeFontPadding()) {
+                name.setIncludeFontPadding(title.getIncludeFontPadding());
+                changed = true;
+            }
+            if (name.getAlpha() != title.getAlpha()) {
+                name.setAlpha(title.getAlpha());
+                changed = true;
+            }
+            return changed;
+        }
+
+        /**
+         * Where the name's top goes so its baseline is TikTok's: their baseline where their name is
+         * drawn, less our own baseline's depth once the name has been laid out at its new size.
+         * Their top until then, which the next frame corrects.
+         */
+        private int nameTop(TextView title, float scale) {
+            int theirs = title.getBaseline();
+            int ours = name.getLayout() != null ? name.getBaseline() : -1;
+            if (theirs < 0 || ours < 0) return Math.round(spot.top);
+            return Math.round(spot.top + theirs * scale) - ours;
         }
 
         /** Puts {@code view} at {@code top} from the cell's top, across its middle. */
@@ -282,7 +341,17 @@ public final class SearchBottomTab {
             View fallback = null;
             for (int i = 0; i < bar.getChildCount(); i++) {
                 View tab = bar.getChildAt(i);
-                if (tab == this || tab.getVisibility() != View.VISIBLE || !readable(tab)) continue;
+                // One taken off the bar has no width, and nothing in it to go by.
+                if (tab == this || tab.getVisibility() != View.VISIBLE || !readable(tab)
+                        || (tab.getWidth() == 0 && bar.getWidth() > 0)) continue;
+                // TikTok's Create is the same kind of view with no name of its own (#855). With
+                // Friends taken off it was the first unselected tab, and copying it left the name
+                // in the plain text view's dark grey, at its own size and down at the cell's foot.
+                // A name that's hidden still counts: it says this one hides too.
+                TextView title = textOf(tab);
+                if (title == null || title.getVisibility() == View.VISIBLE && TextUtils.isEmpty(title.getText())) {
+                    continue;
+                }
                 if (!tab.isSelected()) return tab;
                 if (fallback == null) fallback = tab;
             }
@@ -318,22 +387,10 @@ public final class SearchBottomTab {
             try {
                 Object value = getter.invoke(tab);
                 return value instanceof View ? (View) value : null;
-            } catch (ReflectiveOperationException unreadable) {
+            } catch (ReflectiveOperationException | IllegalArgumentException unreadable) {
+                // A getter read off one kind of tab and asked of another answers nothing.
                 return null;
             }
-        }
-
-        /** Where {@code child} sits from {@code ancestor}'s top, or -1 when it isn't inside it. */
-        private static int topIn(View child, View ancestor) {
-            int top = 0;
-            View at = child;
-            for (int step = 0; step < 8 && at != null; step++) {
-                if (at == ancestor) return top;
-                top += at.getTop();
-                ViewParent parent = at.getParent();
-                at = parent instanceof View ? (View) parent : null;
-            }
-            return -1;
         }
     }
 

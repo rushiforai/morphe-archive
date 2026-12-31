@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -163,6 +164,7 @@ public final class MaterialYouColorEngine {
     private static final WeakHashMap<View, Long> FRAGMENT_COMPOSE_LAST_CONTENT_INVAL_MS = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> FRAGMENT_COMPOSE_AUTO_CONTENT_TRIGGERED = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> KNOWN_FRAGMENT_COMPOSE_HOSTS = new WeakHashMap<>();
+    private static final WeakHashMap<View, Boolean> SHEET_COMPOSE_HOSTS = new WeakHashMap<>();
     private static final WeakHashMap<Drawable.ConstantState, Integer> VECTOR_CLASS_CACHE = new WeakHashMap<>();
     private static final int[] BG_DRAW_DIAG_SEEN = new int[8];
     private static volatile boolean lifecycleRegistered;
@@ -407,11 +409,53 @@ public final class MaterialYouColorEngine {
         return best;
     }
 
+    private static volatile boolean highFrameRateChecked;
+    private static volatile Method setRequestedFrameRateMethod;
+    private static volatile float highFrameRateCategory;
+
+    /**
+     * Opts animated views into high refresh rate on Android 15+ (API 35) variable-rate displays.
+     * Ported from memehammad/CiderTidal (GPL-3.0).
+     */
+    public static void requestHighFrameRate(View view) {
+        if (view == null || Build.VERSION.SDK_INT < 35) {
+            return;
+        }
+        try {
+            if (!highFrameRateChecked) {
+                highFrameRateChecked = true;
+                Method m = View.class.getMethod("setRequestedFrameRate", float.class);
+                Field f = View.class.getField("REQUESTED_FRAME_RATE_CATEGORY_HIGH");
+                highFrameRateCategory = f.getFloat(null);
+                setRequestedFrameRateMethod = m;
+            }
+            Method m = setRequestedFrameRateMethod;
+            if (m != null) {
+                m.invoke(view, highFrameRateCategory);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * TIDAL's login page is drawn for a dark background only (fixed white logo and buttons).
+     * Ported from memehammad/CiderTidal (GPL-3.0).
+     */
+    private static boolean isLoginScreen(Context ctx) {
+        for (int i = 0; i < 8 && ctx != null; i++) {
+            if (ctx instanceof Activity) {
+                return "com.aspiro.wamp.LoginFragmentActivity".equals(ctx.getClass().getName());
+            }
+            ctx = ctx instanceof ContextWrapper ? ((ContextWrapper) ctx).getBaseContext() : null;
+        }
+        return false;
+    }
+
     /**
      * Resolves the effective Light/Dark theme state from configuration + current context.
      */
     public static boolean isLightMode() {
-        if (!MaterialYouConfig.isSystemThemeModeEnabled()) {
+        if (!MaterialYouConfig.isSystemThemeModeEnabled() || isLoginScreen(resolvePreferredContext())) {
             return false;
         }
         int mode = MaterialYouConfig.getThemeMode();
@@ -438,7 +482,8 @@ public final class MaterialYouColorEngine {
             } catch (Throwable ignored) {
             }
         }
-        if (!MaterialYouConfig.isSystemThemeModeEnabled()) {
+        if (!MaterialYouConfig.isSystemThemeModeEnabled()
+                || isLoginScreen(ctx instanceof Activity ? ctx : resolvePreferredContext())) {
             return false;
         }
         int mode = MaterialYouConfig.getThemeMode();
@@ -464,6 +509,9 @@ public final class MaterialYouColorEngine {
     public static boolean resolveEffectiveDarkTheme(boolean systemIsDark) {
         if (!MaterialYouConfig.isSystemThemeModeEnabled()) {
             return systemIsDark;
+        }
+        if (isLoginScreen(resolvePreferredContext())) {
+            return true;
         }
         int mode = MaterialYouConfig.getThemeMode();
         if (mode == MaterialYouConfig.THEME_MODE_LIGHT) {
@@ -2951,7 +2999,7 @@ public final class MaterialYouColorEngine {
     }
 
     private static void ensureViewSolidBg(View view, int bg) {
-        if (view == null) {
+        if (view == null || Boolean.TRUE.equals(view.getTag(TAG_EXPRESSIVE_STYLED))) {
             return;
         }
         disableForceDark(view);
@@ -3050,6 +3098,96 @@ public final class MaterialYouColorEngine {
      * child {@code AndroidComposeView} never flash or settle with a black background or stale
      * hardware {@code RenderNode} layers.
      */
+    public static void prepareFragmentComposeSheetView(View view) {
+        if (view == null || !MaterialYouConfig.isMaterialYouEnabled()) {
+            return;
+        }
+        synchronized (SHEET_COMPOSE_HOSTS) {
+            SHEET_COMPOSE_HOSTS.put(view, Boolean.TRUE);
+        }
+        View existingAcv = findAndroidComposeChild(view);
+        if (existingAcv != null) {
+            synchronized (SHEET_COMPOSE_HOSTS) {
+                SHEET_COMPOSE_HOSTS.put(existingAcv, Boolean.TRUE);
+            }
+        }
+        prepareFragmentComposeView(view);
+        int bg = resolveComposeHostBg(view);
+        ensureViewSolidBg(view, bg);
+        if (existingAcv != null) {
+            ensureViewSolidBg(existingAcv, bg);
+        }
+    }
+
+    private static boolean isInsideBottomSheet(View v) {
+        if (v == null) {
+            return false;
+        }
+        try {
+            Context ctx = v.getContext();
+            if (ctx == null) {
+                return false;
+            }
+            int bsId = ctx.getResources().getIdentifier("design_bottom_sheet", "id", ctx.getPackageName());
+            if (bsId == 0) {
+                return false;
+            }
+            View cur = v;
+            for (int i = 0; i < 12 && cur != null; i++) {
+                if (cur.getId() == bsId) {
+                    return true;
+                }
+                ViewParent p = cur.getParent();
+                cur = (p instanceof View) ? (View) p : null;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static boolean isSettingsBottomSheetFragment(Object fragment) {
+        if (fragment == null) {
+            return false;
+        }
+        if (!(fragment instanceof Fragment)) {
+            return false;
+        }
+        try {
+            Bundle args = ((Fragment) fragment).getArguments();
+            return args != null && args.getBoolean("is_in_bottom_sheet", false);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static int resolveComposeHostBg(View view) {
+        if (MaterialYouConfig.isExpressiveSheetsEnabled()) {
+            boolean isSheet;
+            synchronized (SHEET_COMPOSE_HOSTS) {
+                isSheet = Boolean.TRUE.equals(SHEET_COMPOSE_HOSTS.get(view));
+                if (!isSheet && view != null) {
+                    ViewParent parent = view.getParent();
+                    if (parent instanceof View
+                            && Boolean.TRUE.equals(SHEET_COMPOSE_HOSTS.get((View) parent))) {
+                        isSheet = true;
+                        SHEET_COMPOSE_HOSTS.put(view, Boolean.TRUE);
+                    }
+                }
+            }
+            if (!isSheet && isInsideBottomSheet(view)) {
+                isSheet = true;
+                synchronized (SHEET_COMPOSE_HOSTS) {
+                    SHEET_COMPOSE_HOSTS.put(view, Boolean.TRUE);
+                }
+            }
+            if (isSheet) {
+                return dev.materialtidal.extension.tidal.sheets.ExpressiveSheetsBridge
+                        .resolveSheetBackgroundColor(isLightMode());
+            }
+        }
+        return getSurfaceBase();
+    }
+
     public static void prepareFragmentComposeView(View view) {
         if (view == null || !MaterialYouConfig.isMaterialYouEnabled()) {
             return;
@@ -3065,7 +3203,7 @@ public final class MaterialYouColorEngine {
                 return;
             }
             ensureResourceIdsResolved(view.getContext());
-            int bg = getSurfaceBase();
+            int bg = resolveComposeHostBg(view);
             ensureViewSolidBg(view, bg);
 
             View existingAcv = findAndroidComposeChild(view);
@@ -3079,7 +3217,16 @@ public final class MaterialYouColorEngine {
                     public void onChildViewAdded(View parent, View child) {
                         try {
                             if (child != null && "androidx.compose.ui.platform.AndroidComposeView".equals(child.getClass().getName())) {
-                                registerPreparedAndroidComposeView(child, getSurfaceBase(), "childAdded");
+                                boolean parentIsSheet;
+                                synchronized (SHEET_COMPOSE_HOSTS) {
+                                    parentIsSheet = Boolean.TRUE.equals(SHEET_COMPOSE_HOSTS.get(parent));
+                                }
+                                if (parentIsSheet || isInsideBottomSheet(child)) {
+                                    synchronized (SHEET_COMPOSE_HOSTS) {
+                                        SHEET_COMPOSE_HOSTS.put(child, Boolean.TRUE);
+                                    }
+                                }
+                                registerPreparedAndroidComposeView(child, resolveComposeHostBg(child), "childAdded");
                             }
                         } catch (Throwable ignored) {
                         }
@@ -3099,14 +3246,28 @@ public final class MaterialYouColorEngine {
                             return;
                         }
                         ensureResourceIdsResolved(v.getContext());
-                        int liveBg = getSurfaceBase();
+                        int liveBg = resolveComposeHostBg(v);
+                        boolean isSheet;
+                        synchronized (SHEET_COMPOSE_HOSTS) {
+                            isSheet = Boolean.TRUE.equals(SHEET_COMPOSE_HOSTS.get(v));
+                        }
                         ensureViewSolidBg(v, liveBg);
                         ViewParent p = v.getParent();
                         if (p instanceof View) {
+                            if (isSheet) {
+                                synchronized (SHEET_COMPOSE_HOSTS) {
+                                    SHEET_COMPOSE_HOSTS.put((View) p, Boolean.TRUE);
+                                }
+                            }
                             ensureViewSolidBg((View) p, liveBg);
                         }
                         View acv = findAndroidComposeChild(v);
                         if (acv != null) {
+                            if (isSheet) {
+                                synchronized (SHEET_COMPOSE_HOSTS) {
+                                    SHEET_COMPOSE_HOSTS.put(acv, Boolean.TRUE);
+                                }
+                            }
                             registerPreparedAndroidComposeView(acv, liveBg, "viewAttached");
                         }
                     } catch (Throwable ignored) {
@@ -3223,7 +3384,7 @@ public final class MaterialYouColorEngine {
         }
         try {
             ensureResourceIdsResolved(fragmentRootView.getContext());
-            int bg = getSurfaceBase();
+            int bg = resolveComposeHostBg(fragmentRootView);
             ensureViewSolidBg(fragmentRootView, bg);
             ViewParent p = fragmentRootView.getParent();
             if (p instanceof View) {
@@ -3300,7 +3461,7 @@ public final class MaterialYouColorEngine {
                     || (currentActive != composeView && composeView.isAttachedToWindow() && !hasActiveViewAnimation(composeView))) {
                 activeFragmentComposeViewRef = new WeakReference<>(composeView);
             }
-            int bg = getSurfaceBase();
+            int bg = resolveComposeHostBg(composeView);
             ensureViewSolidBg(composeView, bg);
             ViewParent parent = composeView.getParent();
             if (parent instanceof View) {
@@ -3352,7 +3513,7 @@ public final class MaterialYouColorEngine {
                 }
                 FRAGMENT_COMPOSE_LAST_CONTENT_INVAL_MS.put(composeView, now);
             }
-            int bg = getSurfaceBase();
+            int bg = resolveComposeHostBg(composeView);
             ensureViewSolidBg(composeView, bg);
             ViewParent parent = composeView.getParent();
             if (parent instanceof View) {
@@ -3406,6 +3567,7 @@ public final class MaterialYouColorEngine {
             }
         };
         composeView.post(trigger);
+        composeView.postDelayed(trigger, 32L);
         composeView.postDelayed(trigger, 80L);
         composeView.postDelayed(trigger, 220L);
     }
@@ -4004,6 +4166,38 @@ public final class MaterialYouColorEngine {
         }
     }
 
+    private static boolean hasBottomSheetInHierarchy(Class<?> cls) {
+        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+            if (c.getName().contains("BottomSheet")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isBottomSheetDialog(Fragment fragment, Dialog dialog) {
+        if (fragment != null && hasBottomSheetInHierarchy(fragment.getClass())) {
+            return true;
+        }
+        if (dialog == null) {
+            return false;
+        }
+        if (hasBottomSheetInHierarchy(dialog.getClass())) {
+            return true;
+        }
+        try {
+            Context ctx = dialog.getContext();
+            if (ctx != null) {
+                int bsId = ctx.getResources().getIdentifier("design_bottom_sheet", "id", ctx.getPackageName());
+                if (bsId != 0 && dialog.findViewById(bsId) != null) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     private static void ensureFragmentCallbacksRegistered(Activity activity) {
         if (!(activity instanceof FragmentActivity)) {
             return;
@@ -4025,10 +4219,12 @@ public final class MaterialYouColorEngine {
                         Bundle savedInstanceState
                 ) {
                     try {
-                        if (v != null
-                                && !(fragment instanceof DialogFragment)
-                                && (isSettingsComposeFragment(fragment) || isComposeRootView(v))) {
-                            prepareFragmentComposeView(v);
+                        if (v != null && (isSettingsComposeFragment(fragment) || isComposeRootView(v))) {
+                            if (isSettingsBottomSheetFragment(fragment) || isInsideBottomSheet(v)) {
+                                prepareFragmentComposeSheetView(v);
+                            } else {
+                                prepareFragmentComposeView(v);
+                            }
                         }
                         ExpressiveSubpageStyler.onFragmentViewCreated(fragment, v);
                     } catch (Throwable ignored) {
@@ -4047,7 +4243,7 @@ public final class MaterialYouColorEngine {
                             }
                             Dialog d = ((DialogFragment) fragment).getDialog();
                             if (d != null && d.getWindow() != null
-                                    && !d.getClass().getName().contains("BottomSheet")
+                                    && !isBottomSheetDialog(fragment, d)
                                     && !(d instanceof android.app.AlertDialog)) {
                                 applyDialogWindowTheme(d.getWindow());
                             }
@@ -4059,9 +4255,14 @@ public final class MaterialYouColorEngine {
                 @Override
                 public void onFragmentResumed(FragmentManager manager, Fragment fragment) {
                     try {
-                        if (fragment != null && !(fragment instanceof DialogFragment)) {
+                        if (fragment != null) {
                             View v = fragment.getView();
                             if (v != null && (isSettingsComposeFragment(fragment) || isComposeRootView(v))) {
+                                if (isSettingsBottomSheetFragment(fragment) || isInsideBottomSheet(v)) {
+                                    synchronized (SHEET_COMPOSE_HOSTS) {
+                                        SHEET_COMPOSE_HOSTS.put(v, Boolean.TRUE);
+                                    }
+                                }
                                 onFragmentComposeResume(v);
                             }
                         }

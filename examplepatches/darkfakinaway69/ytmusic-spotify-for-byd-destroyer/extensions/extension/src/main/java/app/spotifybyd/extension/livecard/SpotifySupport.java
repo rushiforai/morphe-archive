@@ -98,6 +98,11 @@ public final class SpotifySupport {
         return (isMaps(name) || connectAs().equals(name)) && uidIsMaps(uid);
     }
 
+    /** Injection point (Spotify 8.9): the same, asked after Spotify's caller check said no. */
+    public static boolean trustedCaller(String name, int uid) {
+        return trusted(uid, name);
+    }
+
     private static Context context() {
         try {
             Object app = Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);

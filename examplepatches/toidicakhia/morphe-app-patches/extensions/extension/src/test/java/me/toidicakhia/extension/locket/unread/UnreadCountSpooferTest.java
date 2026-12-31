@@ -1,6 +1,11 @@
 package me.toidicakhia.extension.locket.unread;
 
+import android.content.SharedPreferences;
+import java.lang.reflect.Field;
 import java.util.Properties;
+import me.toidicakhia.extension.locket.InMemorySharedPreferences;
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
@@ -41,6 +46,39 @@ public class UnreadCountSpooferTest {
                 new int[] {UnreadCountSpoofer.clamp(Integer.MIN_VALUE), UnreadCountSpoofer.clamp(-10),
                         UnreadCountSpoofer.clamp(1), UnreadCountSpoofer.clamp(100001),
                         UnreadCountSpoofer.clamp(Integer.MAX_VALUE)});
+    }
+
+    @Test
+    public void hookPreservesStockForInvalidStoredCounts() throws Exception {
+        Field cachedPrefs = LocketPreferences.class.getDeclaredField("cachedPreferences");
+        cachedPrefs.setAccessible(true);
+        Object originalPrefs = cachedPrefs.get(null);
+        Field pausedOverride = LocketSettings.class.getDeclaredField("pausedOverrideForTest");
+        pausedOverride.setAccessible(true);
+        Object originalPause = pausedOverride.get(null);
+        String feature = LocketUnreadSettings.UNREAD_COUNT_SPOOF.featureId();
+        boolean wasApplied = LocketSettings.isApplied(feature);
+        SharedPreferences prefs = new InMemorySharedPreferences();
+        try {
+            cachedPrefs.set(null, prefs);
+            pausedOverride.set(null, false);
+            prefs.edit().putBoolean(LocketUnreadSettings.UNREAD_COUNT_SPOOF.key(), true).apply();
+            String count = LocketUnreadSettings.UNREAD_COUNT.key();
+            for (int invalid : new int[] {Integer.MIN_VALUE, -1, UnreadCountSpoofer.MAX_COUNT + 1, Integer.MAX_VALUE}) {
+                prefs.edit().putInt(count, invalid).apply();
+                assertEquals(42, LocketUnreadSettings.spoofCount(42), "stored count: " + invalid);
+            }
+            for (int valid : new int[] {0, 1, UnreadCountSpoofer.MAX_COUNT}) {
+                prefs.edit().putInt(count, valid).apply();
+                assertEquals(valid, LocketUnreadSettings.spoofCount(42));
+            }
+            prefs.edit().putBoolean(LocketUnreadSettings.UNREAD_COUNT_SPOOF.key(), false).apply();
+            assertEquals(42, LocketUnreadSettings.spoofCount(42));
+        } finally {
+            cachedPrefs.set(null, originalPrefs);
+            pausedOverride.set(null, originalPause);
+            if (!wasApplied) LocketSettings.unmarkApplied(feature);
+        }
     }
 
     @Test

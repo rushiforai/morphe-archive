@@ -377,20 +377,25 @@ public final class GboardAmoledBlackRuntime {
         }
         int rootWidth = view.getWidth();
         int rootHeight = view.getHeight();
-        applyToHierarchyInternal(view, rootWidth, rootHeight, false, state);
+        applyToHierarchyInternal(view, rootWidth, rootHeight, false, false, state);
     }
 
     private static void applyToHierarchyInternal(
-            View view, int rootWidth, int rootHeight, boolean insideSoftKey, State state) {
+            View view, int rootWidth, int rootHeight,
+            boolean insideSoftKey, boolean insideScrollList, State state) {
         if (view == null) {
             return;
         }
         String className = view.getClass().getName();
         boolean isSoftKey = insideSoftKey || className.contains("SoftKeyView");
+        boolean isScrollList = insideScrollList
+                || className.contains("RecyclerView")
+                || view instanceof android.widget.AbsListView
+                || view instanceof android.widget.GridView;
         boolean handledAsSurface = false;
         if (view.getTag() instanceof String tag) {
             if (isAmoledSurfaceTag(tag)) {
-                applyBlackSurface(view, state);
+                applyBlackSurface(view, state, "tagged");
                 handledAsSurface = true;
                 if (tag.equals(".keyboard-base-area")
                         || tag.equals(".keyboard-base-area.keyboard-outline")) {
@@ -401,21 +406,22 @@ public final class GboardAmoledBlackRuntime {
             }
         }
         // Catch untagged / differently-tagged large keyboard & one-handed outer frame backdrops
-        // anywhere under the IME window, while skipping DecorView, keys, text views, and small
-        // side-panel circular buttons.
-        if (!handledAsSurface && !isSoftKey && view.getVisibility() == View.VISIBLE
+        // anywhere under the IME window, while skipping DecorView, keys, text views, scrollable
+        // list/grid items (e.g. recycled clipboard/emoji cards), and small circular buttons.
+        if (!handledAsSurface && !isSoftKey && !insideScrollList
+                && view.getVisibility() == View.VISIBLE
                 && !className.contains("DecorView")
                 && view.getId() != android.R.id.content
                 && !view.isClickable()
                 && !(view instanceof android.widget.TextView)
                 && hasVisibleBackground(view)
                 && isLargeKeyboardBackdrop(view, rootWidth, rootHeight)) {
-            applyBlackSurface(view, state);
+            applyBlackSurface(view, state, "backdrop");
         }
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 applyToHierarchyInternal(
-                        group.getChildAt(i), rootWidth, rootHeight, isSoftKey, state);
+                        group.getChildAt(i), rootWidth, rootHeight, isSoftKey, isScrollList, state);
             }
         }
     }
@@ -457,7 +463,7 @@ public final class GboardAmoledBlackRuntime {
                 break;
             }
             if (hasVisibleBackground(parent)) {
-                applyBlackSurface(parent, state);
+                applyBlackSurface(parent, state, "ancestor");
             }
             if ("com.google.android.libraries.inputmethod.inputview.InputView".equals(parentClass)
                     || parent.getId() == android.R.id.inputArea) {
@@ -488,14 +494,17 @@ public final class GboardAmoledBlackRuntime {
                 || (keyboardHeight > 0 && view.getHeight() >= Math.round(keyboardHeight * 0.50f));
         if (isLargeBackdrop) {
             if (hasVisibleBackground(view) && !isSmallActionControl(view, inputWidth, keyboardHeight)) {
-                applyBlackSurface(view, state);
+                applyBlackSurface(view, state, "oneHanded");
             }
             if (view instanceof android.widget.ImageView imageView
                     && view.getWidth() >= Math.round(inputWidth * 0.50f)
                     && keyboardHeight > 0
                     && view.getHeight() >= Math.round(keyboardHeight * 0.50f)) {
-                Drawable drawable = unwrapDrawable(imageView.getDrawable());
-                if (drawable != null && drawable.getAlpha() > 0) {
+                Drawable rawDrawable = imageView.getDrawable();
+                Drawable drawable = unwrapDrawable(rawDrawable);
+                if (drawable != null
+                        && drawable.getAlpha() > 0
+                        && !isProtectedAnimatedOrVoiceSurface(imageView, rawDrawable)) {
                     applyBlackDrawableTint(drawable, state);
                 }
             }
@@ -578,7 +587,7 @@ public final class GboardAmoledBlackRuntime {
                 || tag.startsWith(".space_bar.");
     }
 
-    private static void applyBlackSurface(View view, State state) {
+    private static void applyBlackSurface(View view, State state, String reason) {
         if (view == null) {
             return;
         }
@@ -597,8 +606,125 @@ public final class GboardAmoledBlackRuntime {
                     "AMOLED", "preserved GboardKeyEffectsBackgroundDrawable on surface");
             return;
         }
+        if (isProtectedAnimatedOrVoiceSurface(view, current)) {
+            return;
+        }
+        if ("backdrop".equals(reason)
+                && view.getTag() == null
+                && !isStandardBackdropDrawable(current)) {
+            return;
+        }
+        if (dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.isEnabled()
+                && !state.loggedSurfaceViews.containsKey(view)) {
+            state.loggedSurfaceViews.put(view, Boolean.TRUE);
+            Drawable unwrapped = unwrapDrawable(current);
+            String bgName = current == null ? "null" : current.getClass().getName();
+            String unwrappedName = (unwrapped == null || unwrapped == current)
+                    ? "-" : unwrapped.getClass().getName();
+            Object tag = view.getTag();
+            String idHex = id == View.NO_ID ? "NO_ID" : "0x" + Integer.toHexString(id);
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
+                    "AMOLED",
+                    "paint[" + reason + "] view=" + view.getClass().getName()
+                            + " id=" + idHex
+                            + " tag=" + (tag instanceof String ? tag : "none")
+                            + " size=" + view.getWidth() + "x" + view.getHeight()
+                            + " bg=" + bgName
+                            + " unwrapped=" + unwrappedName);
+        }
         state.originalSurfaceBackgrounds.put(view, current);
         view.setBackground(new AmoledBlackDrawable());
+    }
+
+    static boolean isStandardBackdropDrawable(Drawable drawable) {
+        Drawable target = unwrapDrawable(drawable);
+        if (target == null) {
+            return false;
+        }
+        String name = target.getClass().getName();
+        return name.startsWith("android.graphics.drawable.")
+                || name.startsWith("androidx.")
+                || name.startsWith("com.google.android.material.");
+    }
+
+    static boolean isProtectedAnimatedOrVoiceSurface(View view, Drawable drawable) {
+        if (isAnimatedOrGlowDrawable(drawable, 0)) {
+            return true;
+        }
+        if (view == null) {
+            return false;
+        }
+        if (matchesVoiceOrAnimationToken(view.getClass().getName())) {
+            return true;
+        }
+        if (view.getTag() instanceof String tag && matchesVoiceOrAnimationToken(tag)) {
+            return true;
+        }
+        int id = view.getId();
+        if (id != View.NO_ID && id != 0) {
+            try {
+                String entryName = view.getResources().getResourceEntryName(id);
+                if (matchesVoiceOrAnimationToken(entryName)) {
+                    return true;
+                }
+            } catch (Throwable ignored) {
+                // Synthetic or unknown resource IDs have no entry name.
+            }
+        }
+        return false;
+    }
+
+    private static boolean isAnimatedOrGlowDrawable(Drawable drawable, int depth) {
+        if (drawable == null || depth > 4) {
+            return false;
+        }
+        if (drawable instanceof android.graphics.drawable.Animatable) {
+            return true;
+        }
+        if (matchesVoiceOrAnimationToken(drawable.getClass().getName())) {
+            return true;
+        }
+        Drawable unwrapped = unwrapDrawable(drawable);
+        if (unwrapped != null && unwrapped != drawable) {
+            if (isAnimatedOrGlowDrawable(unwrapped, depth + 1)) {
+                return true;
+            }
+        }
+        if (drawable instanceof android.graphics.drawable.LayerDrawable layerDrawable) {
+            int count = Math.min(layerDrawable.getNumberOfLayers(), 8);
+            for (int i = 0; i < count; i++) {
+                if (isAnimatedOrGlowDrawable(layerDrawable.getDrawable(i), depth + 1)) {
+                    return true;
+                }
+            }
+        }
+        Drawable current = drawable.getCurrent();
+        if (current != null && current != drawable && current != unwrapped) {
+            return isAnimatedOrGlowDrawable(current, depth + 1);
+        }
+        return false;
+    }
+
+    private static boolean matchesVoiceOrAnimationToken(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return false;
+        }
+        String lower = raw.toLowerCase(java.util.Locale.ROOT);
+        return lower.contains("voice")
+                || lower.contains("dictation")
+                || lower.contains("nga")
+                || lower.contains("glow")
+                || lower.contains("lottie")
+                || lower.contains("rambler")
+                || lower.contains("listening")
+                || lower.contains("assistant")
+                || lower.contains("aurora")
+                || lower.contains("spark")
+                || lower.contains("waveform")
+                || lower.contains("soundlevel")
+                || lower.contains("speech")
+                || lower.contains("halo")
+                || lower.contains("rainbow");
     }
 
     private static void applyCharcoalKey(View view, State state) {
@@ -778,6 +904,7 @@ public final class GboardAmoledBlackRuntime {
 
     static final class State {
         final Map<View, Drawable> originalSurfaceBackgrounds = new WeakHashMap<>();
+        final Map<View, Boolean> loggedSurfaceViews = new WeakHashMap<>();
         final Map<Drawable, Boolean> tintedKeyDrawables = new IdentityHashMap<>();
         View observedDecor;
         View.OnLayoutChangeListener layoutListener;

@@ -9,7 +9,10 @@ import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewParent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,8 +51,17 @@ public final class ExpressiveNavbarView extends View {
     private static final float BOTTOM_PAD_DP = 5f;
     private static final float TOTAL_HEIGHT_DP = TOP_PAD_DP + CAPSULE_HEIGHT_DP + BOTTOM_PAD_DP;
     private static final float SEARCH_GAP_DP = ExpressiveDockGlass.GAP_DP;
+    private static final float COMPACT_BAR_HEIGHT_DP = 56f;
+    private static final float COMPACT_GAP_DP = 8f;
+    private static final float COMPACT_SWIPE_TRIGGER_DP = 44f;
     private static final float INNER_PILL_INSET_DP = 6f;
     private static final float EXTRA_ACTIVE_WEIGHT = 0.85f;
+
+    private static final int COMPACT_HIT_NONE = 0;
+    private static final int COMPACT_HIT_MENU = 1;
+    private static final int COMPACT_HIT_SEARCH = 2;
+    private static final int COMPACT_HIT_MINI_BODY = 3;
+    private static final int COMPACT_HIT_MINI_PLAY = 4;
 
     private static final class TabItem {
         final String tabType;
@@ -62,6 +74,7 @@ public final class ExpressiveNavbarView extends View {
     }
 
     private final float density;
+    private final float touchSlop;
     private final List<TabItem> leftTabs = new ArrayList<>(4);
     private final ExpressiveDockGlass.DockPillShaderCache capsuleGlass =
             new ExpressiveDockGlass.DockPillShaderCache();
@@ -141,12 +154,48 @@ public final class ExpressiveNavbarView extends View {
     private final RectF searchRect = new RectF();
     private final RectF innerPillRect = new RectF();
     private final RectF tempRect = new RectF();
+    private final Path clipPath = new Path();
+    private final RectF compactHomeRect = new RectF();
+    private final RectF compactMiniRect = new RectF();
+    private final RectF compactSearchRect = new RectF();
+    private final RectF compactPlayRect = new RectF();
+    private final RectF compactMiniDrawRect = new RectF();
     private final float[] slotLeftX = new float[4];
     private final float[] slotRightX = new float[4];
 
+    // Compact-mode interactive springs & gesture state
+    private float compactHomePressScale = 1f;
+    private float compactHomePressVel = 0f;
+    private float compactPlayPressScale = 1f;
+    private float compactPlayPressVel = 0f;
+    private float compactMiniPressScale = 1f;
+    private float compactMiniPressVel = 0f;
+    private float compactDragOffsetX = 0f;
+    private float compactDragVelX = 0f;
+    private float compactSwipePulse = 0f;
+    private float compactSwipePulseVel = 0f;
+
+    private int compactHitTarget = COMPACT_HIT_NONE;
+    private float compactDownRawX;
+    private float compactDownRawY;
+    private float compactVertDragStartRawY;
+    private float compactLastMoveRawY;
+    private long compactLastMoveTimeMs;
+    private float compactSmoothVelY;
+    private float compactPeakDragUp;
+    private long compactPeakDragTimeMs;
+    private boolean compactIsHorizSwiping;
+    private boolean compactIsVertPulling;
+    private boolean compactIsOverlayDragging;
+    private boolean compactSwipeThresholdCrossed;
+    private boolean compactPullThresholdCrossed;
+    private VelocityTracker compactVelocityTracker;
+
     public ExpressiveNavbarView(Context context) {
         super(context);
+        MaterialYouColorEngine.requestHighFrameRate(this);
         this.density = context.getResources().getDisplayMetrics().density;
+        this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         setWillNotDraw(false);
         setForceDarkAllowed(false);
         setClickable(true);
@@ -217,7 +266,16 @@ public final class ExpressiveNavbarView extends View {
         rebuildTabList();
         computeNormalizedTargetPillBounds(getActiveVisualTab());
         resetSpringsImmediate();
+        resetPullUpTransform();
         invalidate();
+    }
+
+    void resetPullUpTransform() {
+        pullUpOffsetY = 0f;
+        setTranslationY(0f);
+        setScaleX(1f);
+        setScaleY(1f);
+        setAlpha(CompactDockController.isMorphOverlayActive() ? 0f : 1f);
     }
 
     void onMiniPlayerPresenceChanged(boolean visible) {
@@ -508,6 +566,64 @@ public final class ExpressiveNavbarView extends View {
             settled = false;
         }
 
+        // 8. Compact-mode press, swipe & pulse springs
+        float targetCompactMenu = compactHitTarget == COMPACT_HIT_MENU ? 0.90f : 1f;
+        float[] chRes = stepSpring(compactHomePressScale, compactHomePressVel, targetCompactMenu, 660f, 0.66f, dt);
+        compactHomePressScale = Math.max(0.84f, Math.min(1.06f, chRes[0]));
+        compactHomePressVel = chRes[1];
+        if (!isSettled(compactHomePressScale, compactHomePressVel, targetCompactMenu)) {
+            settled = false;
+        } else {
+            compactHomePressScale = targetCompactMenu;
+            compactHomePressVel = 0f;
+        }
+
+        float targetCompactPlay = compactHitTarget == COMPACT_HIT_MINI_PLAY ? 0.87f : 1f;
+        float[] cpRes = stepSpring(compactPlayPressScale, compactPlayPressVel, targetCompactPlay, 540f, 0.68f, dt);
+        compactPlayPressScale = Math.max(0.80f, Math.min(1.08f, cpRes[0]));
+        compactPlayPressVel = cpRes[1];
+        if (!isSettled(compactPlayPressScale, compactPlayPressVel, targetCompactPlay)) {
+            settled = false;
+        } else {
+            compactPlayPressScale = targetCompactPlay;
+            compactPlayPressVel = 0f;
+        }
+
+        float targetCompactMini = (compactHitTarget == COMPACT_HIT_MINI_BODY
+                && !compactIsHorizSwiping && !compactIsVertPulling) ? 0.97f : 1f;
+        float[] cmmRes = stepSpring(compactMiniPressScale, compactMiniPressVel, targetCompactMini, 520f, 0.78f, dt);
+        compactMiniPressScale = Math.max(0.92f, Math.min(1.04f, cmmRes[0]));
+        compactMiniPressVel = cmmRes[1];
+        if (!isSettled(compactMiniPressScale, compactMiniPressVel, targetCompactMini)) {
+            settled = false;
+        } else {
+            compactMiniPressScale = targetCompactMini;
+            compactMiniPressVel = 0f;
+        }
+
+        float targetCompactPulse = (compactIsHorizSwiping && compactSwipeThresholdCrossed) ? 1f : 0f;
+        if (Math.abs(compactSwipePulse - targetCompactPulse) > 0.005f || Math.abs(compactSwipePulseVel) > 0.01f) {
+            float[] cspRes = stepSpring(compactSwipePulse, compactSwipePulseVel, targetCompactPulse, 520f, 0.58f, dt);
+            compactSwipePulse = Math.max(-0.08f, Math.min(1.25f, cspRes[0]));
+            compactSwipePulseVel = cspRes[1];
+            if (isSettled(compactSwipePulse, compactSwipePulseVel, targetCompactPulse)) {
+                compactSwipePulse = targetCompactPulse;
+                compactSwipePulseVel = 0f;
+            } else {
+                settled = false;
+            }
+        }
+
+        if (!compactIsHorizSwiping && (Math.abs(compactDragOffsetX) > 0.2f || Math.abs(compactDragVelX) > 0.5f)) {
+            float[] cdRes = stepSpring(compactDragOffsetX, compactDragVelX, 0f, 380f, 0.72f, dt);
+            compactDragOffsetX = cdRes[0];
+            compactDragVelX = cdRes[1];
+            settled = false;
+        } else if (!compactIsHorizSwiping) {
+            compactDragOffsetX = 0f;
+            compactDragVelX = 0f;
+        }
+
         invalidate();
 
         if (!settled) {
@@ -541,10 +657,19 @@ public final class ExpressiveNavbarView extends View {
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (!ExpressiveMiniPlayerExpandOverlayView.isOverlayActive()) {
+            resetPullUpTransform();
+        }
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         removeCallbacks(frameTick);
         isAnimating = false;
+        recycleCompactVelocityTracker();
     }
 
     @Override
@@ -556,6 +681,54 @@ public final class ExpressiveNavbarView extends View {
         setMeasuredDimension(desiredWidth, desiredHeight);
     }
 
+    void getExpandedCapsuleRect(RectF out) {
+        int w = getWidth();
+        float horizPad = HORIZ_PAD_DP * density;
+        float top = TOP_PAD_DP * density;
+        float capH = CAPSULE_HEIGHT_DP * density;
+        float bottom = top + capH;
+        float gap = SEARCH_GAP_DP * density;
+        float usableBarW = Math.max(capH, w - 2f * horizPad);
+        float searchDia = Math.min(capH, usableBarW * 0.20f);
+        float leftCapsuleRight = Math.max(horizPad + capH, w - horizPad - searchDia - gap);
+        out.set(horizPad, top, leftCapsuleRight, bottom);
+    }
+
+    void getExpandedSearchRect(RectF out) {
+        int w = getWidth();
+        float horizPad = HORIZ_PAD_DP * density;
+        float top = TOP_PAD_DP * density;
+        float capH = CAPSULE_HEIGHT_DP * density;
+        float bottom = top + capH;
+        float usableBarW = Math.max(capH, w - 2f * horizPad);
+        float searchDia = Math.min(capH, usableBarW * 0.20f);
+        out.set(w - horizPad - searchDia, top, w - horizPad, bottom);
+    }
+
+    void computeCompactRowRects(
+            float width,
+            float expandedTop,
+            float expandedBottom,
+            RectF outHome,
+            RectF outMini,
+            RectF outSearch
+    ) {
+        float compactBarH = COMPACT_BAR_HEIGHT_DP * density;
+        float compactTop = expandedTop + 6f * density;
+        float compactBottom = compactTop + compactBarH;
+        float horizPad = HORIZ_PAD_DP * density;
+        float usableW = Math.max(compactBarH, width - 2f * horizPad);
+        float gap = COMPACT_GAP_DP * density;
+        float circleDia = Math.min(compactBarH, usableW * 0.165f);
+        float maxCircleTotal = Math.max(88f * density, usableW - 2f * gap - compactBarH * 2.2f);
+        circleDia = Math.min(circleDia, maxCircleTotal * 0.5f);
+        circleDia = Math.max(44f * density, circleDia);
+
+        outHome.set(horizPad, compactTop, horizPad + circleDia, compactBottom);
+        outSearch.set(width - horizPad - circleDia, compactTop, width - horizPad, compactBottom);
+        outMini.set(outHome.right + gap, compactTop, Math.max(outHome.right + gap + 48f * density, outSearch.left - gap), compactBottom);
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
@@ -563,6 +736,18 @@ public final class ExpressiveNavbarView extends View {
         int h = getHeight();
         if (w <= 0 || h <= 0) {
             return;
+        }
+
+        if (CompactDockController.isMorphOverlayActive()) {
+            return;
+        }
+
+        if (CompactDockController.isSettledCompact()) {
+            ExpressiveMiniPlayerView mp = ExpressiveScaffoldBridge.getActiveMiniPlayerView();
+            if (mp != null && mp.hasActiveMedia()) {
+                drawSettledCompactDock(canvas, w, mp);
+                return;
+            }
         }
 
         float horizPad = HORIZ_PAD_DP * density;
@@ -585,6 +770,68 @@ public final class ExpressiveNavbarView extends View {
                 w - horizPad + capsuleMomentumX * 0.18f,
                 bottom);
 
+        drawLeftPillAt(canvas, capsuleRect, 0f, 1f);
+        drawSearchCircleAt(canvas, searchRect, 0f, searchPressScale, searchTiltDeg);
+    }
+
+    private void drawSettledCompactDock(Canvas canvas, int w, ExpressiveMiniPlayerView mp) {
+        float expandedTop = TOP_PAD_DP * density + dockNudgeY + pullUpOffsetY;
+        float expandedBottom = expandedTop + CAPSULE_HEIGHT_DP * density;
+        computeCompactRowRects(w, expandedTop, expandedBottom, compactHomeRect, compactMiniRect, compactSearchRect);
+        capsuleRect.set(compactHomeRect);
+        searchRect.set(compactSearchRect);
+
+        // Clip mini-player horizontal swipe cleanly to the center slot so it never collides with Home/Search.
+        float slotLeft = compactHomeRect.right + 2f * density;
+        float slotRight = compactSearchRect.left - 2f * density;
+        canvas.save();
+        canvas.clipRect(slotLeft, 0f, Math.max(slotLeft + 1f, slotRight), getHeight());
+
+        if (compactDragOffsetX < -2f * density && mp.canSkipToNext()) {
+            mp.drawExternalSwipePreviewPill(
+                    canvas, false, compactMiniRect.left, compactMiniRect.right,
+                    compactMiniRect.top, compactMiniRect.bottom,
+                    compactDragOffsetX, compactSwipePulse);
+        } else if (compactDragOffsetX > 2f * density) {
+            mp.drawExternalSwipePreviewPill(
+                    canvas, true, compactMiniRect.left, compactMiniRect.right,
+                    compactMiniRect.top, compactMiniRect.bottom,
+                    compactDragOffsetX, compactSwipePulse);
+        }
+
+        compactMiniDrawRect.set(compactMiniRect);
+        compactMiniDrawRect.offset(compactDragOffsetX, 0f);
+        float swipeStretch = 1f - 0.014f * Math.min(1f, Math.abs(compactDragOffsetX) / (50f * density));
+        float totalScale = compactMiniPressScale * swipeStretch;
+        float tiltDeg = (compactDragOffsetX / (80f * density)) * 1.1f;
+
+        canvas.save();
+        if (Math.abs(tiltDeg) > 0.02f) {
+            canvas.rotate(tiltDeg, compactMiniDrawRect.centerX(), compactMiniDrawRect.centerY());
+        }
+        if (Math.abs(totalScale - 1f) > 0.001f) {
+            canvas.scale(totalScale, totalScale, compactMiniDrawRect.centerX(), compactMiniDrawRect.centerY());
+        }
+        mp.drawMiniPlayerPillAt(
+                canvas, compactMiniDrawRect, 1f, compactPlayPressScale, 1f, 0f, compactPlayRect, null);
+        canvas.restore();
+        canvas.restore();
+
+        drawLeftPillAt(canvas, compactHomeRect, 1f, compactHomePressScale);
+        drawSearchCircleAt(canvas, compactSearchRect, 1f, searchPressScale, searchTiltDeg);
+    }
+
+    void drawLeftPillAt(Canvas canvas, RectF rect, float compactFrac, float homePressScaleOverride) {
+        if (rect == null || rect.width() <= 0f || rect.height() <= 0f) {
+            return;
+        }
+        float rawCt = compactFrac;
+        float ct = Math.max(0f, Math.min(1f, rawCt));
+        float menuOvershoot = Math.max(0f, rawCt - 1f);
+        float capH = rect.height();
+        float top = rect.top;
+        float bottom = rect.bottom;
+
         int capsuleColor = MaterialYouColorEngine.getNavbarCapsuleColor();
         int borderColor = MaterialYouColorEngine.getNavbarCapsuleBorderColor();
         int activePillColor = MaterialYouColorEngine.getNavbarActivePillColor();
@@ -593,10 +840,17 @@ public final class ExpressiveNavbarView extends View {
         int shadowBase = MaterialYouColorEngine.getNavbarShadowColor();
         boolean frostedNav = ExpressiveDockGlass.isFrostedDockEnabled();
 
-        // 1. Left Main Pill Capsule (shared ExpressiveDockGlass lighting & directional specular rim)
+        // Match the unselected Search button's exact frosted capsule surface when collapsed into the Menu circle.
+        canvas.save();
+        float outerScale = ct > 0.01f ? homePressScaleOverride : 1f;
+        if (Math.abs(outerScale - 1f) > 0.001f) {
+            canvas.scale(outerScale, outerScale, rect.centerX(), rect.centerY());
+        }
+
+        // 1. Left Main Pill Capsule (morphs seamlessly into neutral frosted Menu circle matching Search)
         ExpressiveDockGlass.drawGlassPill(
                 canvas,
-                capsuleRect,
+                rect,
                 capH * 0.5f,
                 density,
                 capsuleColor,
@@ -607,11 +861,13 @@ public final class ExpressiveNavbarView extends View {
                 0f,
                 capsuleGlass);
 
-        // 2. Liquid Inner Active Pill with velocity squash-and-stretch + delicate specular top rim
-        float inset = INNER_PILL_INSET_DP * density;
-        float usableLeft = capsuleRect.left + inset;
-        float usableWidth = Math.max(1f, capsuleRect.width() - inset * 2f);
-        if (leftPillAlpha > 0.01f) {
+        // 2. Liquid Inner Active Pill (fades cleanly out as capsule shrinks to Home circle)
+        float inset = INNER_PILL_INSET_DP * density * (1f - ct * 0.45f);
+        float usableLeft = rect.left + inset;
+        float usableWidth = Math.max(1f, rect.width() - inset * 2f);
+        float innerPillCompactFade = Math.max(0f, Math.min(1f, 1f - ct * 2.15f));
+        float effectiveLeftPillAlpha = leftPillAlpha * innerPillCompactFade;
+        if (effectiveLeftPillAlpha > 0.01f) {
             float pLeft = usableLeft + Math.max(0f, pillLeftPos) * usableWidth;
             float pRight = usableLeft + Math.min(1f, pillRightPos) * usableWidth;
             float innerH = capH - inset * 2f;
@@ -628,7 +884,7 @@ public final class ExpressiveNavbarView extends View {
                     pRight,
                     bottom - inset - squashPx * 0.5f);
             float innerRadius = Math.max(1f, innerPillRect.height() * 0.5f);
-            int alphaByte = Math.round(255f * Math.max(0f, Math.min(1f, leftPillAlpha)));
+            int alphaByte = Math.round(255f * Math.max(0f, Math.min(1f, effectiveLeftPillAlpha)));
 
             fillPaint.setStyle(Paint.Style.FILL);
             fillPaint.setColor(MaterialYouColorEngine.withAlpha(activePillColor, alphaByte));
@@ -641,7 +897,7 @@ public final class ExpressiveNavbarView extends View {
                 strokePaint.setStrokeWidth(0.85f * density);
                 int sheenAlpha = MaterialYouColorEngine.isLightMode() ? 0x38 : 0x28;
                 strokePaint.setColor(MaterialYouColorEngine.withAlpha(
-                        0xFFFFFFFF, Math.round(sheenAlpha * Math.max(0f, Math.min(1f, leftPillAlpha)))));
+                        0xFFFFFFFF, Math.round(sheenAlpha * Math.max(0f, Math.min(1f, effectiveLeftPillAlpha)))));
                 canvas.drawRoundRect(
                         tempRect,
                         Math.max(1f, innerRadius - rimHalf),
@@ -650,25 +906,45 @@ public final class ExpressiveNavbarView extends View {
             }
         }
 
-        // 3. Compute current slot frames and draw each tab inside the left capsule
+        // 3. Clip content inside the morphing capsule so fading tabs tuck cleanly inside
+        canvas.save();
+        if (ct > 0.005f) {
+            clipPath.reset();
+            clipPath.addRoundRect(rect, capH * 0.5f, capH * 0.5f, Path.Direction.CW);
+            canvas.clipPath(clipPath);
+        }
+
         int count = leftTabs.size();
         float totalW = 0f;
         for (int i = 0; i < count; i++) {
             totalW += 1f + EXTRA_ACTIVE_WEIGHT * Math.max(0f, slotFrac[i]);
         }
         float cursorX = usableLeft;
-        float centerY = capsuleRect.centerY();
+        float centerY = rect.centerY();
+        boolean updateHitSlots = (ct < 0.01f);
+
+        float nonHomeAlpha = Math.max(0f, Math.min(1f, 1f - ct * 2.8f));
+        float homeLabelFade = Math.max(0f, Math.min(1f, 1f - ct * 3.1f));
 
         for (int i = 0; i < count; i++) {
             TabItem item = leftTabs.get(i);
             float weight = 1f + EXTRA_ACTIVE_WEIGHT * Math.max(0f, slotFrac[i]);
             float slotW = usableWidth * (weight / Math.max(0.01f, totalW));
-            slotLeftX[i] = cursorX;
-            slotRightX[i] = cursorX + slotW;
+            float sLeft = cursorX;
+            float sRight = cursorX + slotW;
+            if (updateHitSlots) {
+                slotLeftX[i] = sLeft;
+                slotRightX[i] = sRight;
+            }
             cursorX += slotW;
 
+            boolean isHome = TAB_HOME.equals(item.tabType);
+            if (!isHome && nonHomeAlpha <= 0.01f) {
+                continue;
+            }
+
             float f = Math.max(0f, Math.min(1f, slotFrac[i]));
-            float pressScale = slotPressScale[i];
+            float pressScale = ct > 0.01f ? 1f : slotPressScale[i];
             float popBump = item.tabType.equals(poppingTab) && popProgress < 1f
                     ? 1f + 0.14f * (float) Math.sin(Math.PI * Math.min(1f, popProgress * 1.25f))
                     : 1f;
@@ -676,29 +952,113 @@ public final class ExpressiveNavbarView extends View {
             int contentColor = MaterialYouColorEngine.blendRgb(
                     inactiveContentColor, activeContentColor, contentColorF);
 
-            drawCapsuleTabContent(
-                    canvas,
-                    item,
-                    slotLeftX[i],
-                    slotRightX[i],
-                    centerY,
-                    f,
-                    pressScale,
-                    popBump,
-                    contentColor,
-                    activePillColor
-            );
+            if (isHome && ct > 0.005f) {
+                float slotWidth = sRight - sLeft;
+                float iconR0 = 10.5f * density;
+                float gapIT = 7f * density;
+                textPaint.setTextSize(leftTabs.size() > 3 ? 13.5f * density : 15f * density);
+                float lblW = textPaint.measureText(item.label);
+                float maxLblW = Math.max(0f, slotWidth - iconR0 * 2f - gapIT - 18f * density);
+                if (lblW > maxLblW && lblW > 1f) {
+                    float shrink = Math.max(0.82f, maxLblW / lblW);
+                    textPaint.setTextSize(textPaint.getTextSize() * shrink);
+                    lblW = textPaint.measureText(item.label);
+                }
+                float lblReveal0 = Math.max(0f, Math.min(1f, (f - 0.22f) / 0.78f));
+                float grpW0 = iconR0 * 2f + lblReveal0 * (gapIT + lblW);
+                float expandedIconX = (sLeft + sRight) * 0.5f - grpW0 * 0.5f + iconR0;
+
+                float iconX = expandedIconX + (rect.centerX() - expandedIconX) * Math.min(1f, ct * 1.4f);
+                if (homeLabelFade > 0.04f) {
+                    drawCapsuleTabContent(
+                            canvas, item, sLeft, sRight, centerY, f,
+                            pressScale, popBump,
+                            MaterialYouColorEngine.withAlpha(contentColor, Math.round(255f * homeLabelFade)),
+                            activePillColor,
+                            true);
+                }
+                // Cross-morph outgoing Home icon -> incoming 3-bar Menu icon with subtle rotation & scale.
+                float homeOutT = Math.max(0f, Math.min(1f, ct / 0.48f));
+                float homeOutAlpha = (1f - homeOutT) * (1f - homeOutT);
+                if (homeOutAlpha > 0.02f) {
+                    float homeOutScale = popBump * (1f - 0.36f * homeOutT);
+                    float homeOutRot = -14f * homeOutT;
+                    int drawHomeCol = MaterialYouColorEngine.withAlpha(
+                            contentColor, Math.round(255f * homeOutAlpha));
+                    canvas.save();
+                    canvas.translate(iconX, centerY);
+                    canvas.rotate(homeOutRot);
+                    canvas.scale(homeOutScale, homeOutScale);
+                    drawHomeIcon(canvas, 0f, 0f, iconR0, drawHomeCol, f);
+                    canvas.restore();
+                }
+            } else {
+                int drawColor = isHome
+                        ? contentColor
+                        : MaterialYouColorEngine.withAlpha(contentColor, Math.round(255f * nonHomeAlpha));
+                canvas.save();
+                if (!isHome && ct > 0.005f) {
+                    float tuckScale = 1f - 0.18f * ct;
+                    canvas.translate(-12f * density * ct, 0f);
+                    canvas.scale(tuckScale, tuckScale, (sLeft + sRight) * 0.5f, centerY);
+                }
+                drawCapsuleTabContent(
+                        canvas, item, sLeft, sRight, centerY, f, pressScale, popBump,
+                        drawColor, activePillColor, false);
+                canvas.restore();
+            }
         }
 
-        // 4. Detached Circular Search Button
+        // Incoming 3-bar Menu icon centered inside the collapsed left circle (matches Search icon color).
+        if (ct > 0.28f) {
+            float rawMenuT = Math.max(0f, Math.min(1f, (ct - 0.28f) / 0.72f));
+            // Expressive easeOutBack curve so the Menu icon pops briskly into place with tactile overshoot.
+            float xm1 = rawMenuT - 1f;
+            float back = 1f + 2.70158f * xm1 * xm1 * xm1 + 1.70158f * xm1 * xm1;
+            float inv = 1f - rawMenuT;
+            float menuEase = Math.max(0f, Math.min(1f, 1f - inv * inv * inv));
+            float menuScale = (0.50f + 0.50f * back) * (1f + menuOvershoot * 0.45f);
+            float menuRot = 24f * (1f - back);
+            float menuR = 9.8f * density;
+            canvas.save();
+            canvas.translate(rect.centerX(), centerY);
+            canvas.rotate(menuRot);
+            canvas.scale(menuScale, menuScale);
+            drawMenuIcon(canvas, 0f, 0f, menuR, inactiveContentColor, menuEase);
+            canvas.restore();
+        }
+
+        canvas.restore();
+        canvas.restore();
+    }
+
+    void drawSearchCircleAt(
+            Canvas canvas,
+            RectF rect,
+            float compactFrac,
+            float pressScaleOverride,
+            float tiltDegOverride
+    ) {
+        if (rect == null || rect.width() <= 0f || rect.height() <= 0f) {
+            return;
+        }
+        float ct = Math.max(0f, Math.min(1f, compactFrac));
+        int capsuleColor = MaterialYouColorEngine.getNavbarCapsuleColor();
+        int borderColor = MaterialYouColorEngine.getNavbarCapsuleBorderColor();
+        int activePillColor = MaterialYouColorEngine.getNavbarActivePillColor();
+        int activeContentColor = MaterialYouColorEngine.getNavbarActiveContentColor();
+        int inactiveContentColor = MaterialYouColorEngine.getNavbarInactiveContentColor();
+        int shadowBase = MaterialYouColorEngine.getNavbarShadowColor();
+        boolean frostedNav = ExpressiveDockGlass.isFrostedDockEnabled();
+
         float sf = Math.max(0f, Math.min(1f, searchActiveFrac));
         float searchPop = TAB_SEARCH.equals(poppingTab) && popProgress < 1f
                 ? 1f + 0.10f * (float) Math.sin(Math.PI * popProgress)
                 : 1f;
-        float searchScale = (1f + 0.03f * sf) * searchPressScale * searchPop;
+        float searchScale = (1f + 0.03f * sf) * pressScaleOverride * searchPop;
 
         canvas.save();
-        canvas.scale(searchScale, searchScale, searchRect.centerX(), searchRect.centerY());
+        canvas.scale(searchScale, searchScale, rect.centerX(), rect.centerY());
 
         int searchRgb = MaterialYouColorEngine.blendRgb(capsuleColor, activePillColor, sf);
         int searchFill = frostedNav
@@ -708,8 +1068,8 @@ public final class ExpressiveNavbarView extends View {
                 borderColor, Math.round((1f - 0.55f * sf) * ((borderColor >>> 24) & 0xFF)));
         ExpressiveDockGlass.drawGlassPill(
                 canvas,
-                searchRect,
-                searchRect.height() * 0.5f,
+                rect,
+                rect.height() * 0.5f,
                 density,
                 searchFill,
                 searchBorder,
@@ -721,9 +1081,10 @@ public final class ExpressiveNavbarView extends View {
 
         int searchIconColor = MaterialYouColorEngine.blendRgb(
                 inactiveContentColor, activeContentColor, sf);
+        float iconR = (10.5f - 0.8f * ct) * density;
         canvas.save();
-        canvas.rotate(searchTiltDeg, searchRect.centerX(), searchRect.centerY());
-        drawSearchIcon(canvas, searchRect.centerX(), searchRect.centerY(), 10.5f * density, searchIconColor);
+        canvas.rotate(tiltDegOverride, rect.centerX(), rect.centerY());
+        drawSearchIcon(canvas, rect.centerX(), rect.centerY(), iconR, searchIconColor);
         canvas.restore();
 
         canvas.restore();
@@ -739,7 +1100,8 @@ public final class ExpressiveNavbarView extends View {
             float pressScale,
             float popBump,
             int contentColor,
-            int accentDotColor
+            int accentDotColor,
+            boolean skipIcon
     ) {
         float slotCenter = (left + right) * 0.5f;
         float slotWidth = right - left;
@@ -763,26 +1125,28 @@ public final class ExpressiveNavbarView extends View {
         canvas.save();
         canvas.scale(pressScale, pressScale, slotCenter, centerY);
 
-        canvas.save();
-        canvas.scale(popBump, popBump, iconCenterX, centerY);
-        switch (item.tabType) {
-            case TAB_HOME:
-                drawHomeIcon(canvas, iconCenterX, centerY, iconRadius, contentColor, f);
-                break;
-            case TAB_FEED:
-                drawFeedDiscIcon(
-                        canvas, iconCenterX, centerY, iconRadius, contentColor, f > 0.45f, accentDotColor);
-                break;
-            case TAB_UPLOADS:
-                drawUploadsIcon(canvas, iconCenterX, centerY, iconRadius, contentColor);
-                break;
-            case TAB_COLLECTION:
-                drawLibraryIcon(canvas, iconCenterX, centerY, iconRadius, contentColor);
-                break;
-            default:
-                break;
+        if (!skipIcon) {
+            canvas.save();
+            canvas.scale(popBump, popBump, iconCenterX, centerY);
+            switch (item.tabType) {
+                case TAB_HOME:
+                    drawHomeIcon(canvas, iconCenterX, centerY, iconRadius, contentColor, f);
+                    break;
+                case TAB_FEED:
+                    drawFeedDiscIcon(
+                            canvas, iconCenterX, centerY, iconRadius, contentColor, f > 0.45f, accentDotColor);
+                    break;
+                case TAB_UPLOADS:
+                    drawUploadsIcon(canvas, iconCenterX, centerY, iconRadius, contentColor);
+                    break;
+                case TAB_COLLECTION:
+                    drawLibraryIcon(canvas, iconCenterX, centerY, iconRadius, contentColor);
+                    break;
+                default:
+                    break;
+            }
+            canvas.restore();
         }
-        canvas.restore();
 
         if (labelReveal > 0.04f) {
             textPaint.setColor(MaterialYouColorEngine.withAlpha(
@@ -944,6 +1308,26 @@ public final class ExpressiveNavbarView extends View {
         canvas.drawPath(iconPath, strokePaint);
     }
 
+    private void drawMenuIcon(Canvas canvas, float cx, float cy, float r, int color, float revealFrac) {
+        float halfW = r * 0.80f;
+        float gapY = r * 0.50f;
+        strokePaint.setStrokeWidth(2.15f * density);
+        float baseAlpha = ((color >>> 24) & 0xFF) / 255f;
+        for (int i = 0; i < 3; i++) {
+            float start = i * 0.12f;
+            float span = 0.76f;
+            float bt = Math.max(0f, Math.min(1f, (revealFrac - start) / span));
+            if (bt <= 0.02f) {
+                continue;
+            }
+            float ease = 1f - (1f - bt) * (1f - bt);
+            float bw = halfW * (0.34f + 0.66f * ease);
+            float by = cy + (i - 1) * gapY;
+            strokePaint.setColor(MaterialYouColorEngine.withAlpha(color, Math.round(255f * baseAlpha * ease)));
+            canvas.drawLine(cx - bw, by, cx + bw, by, strokePaint);
+        }
+    }
+
     private void drawSearchIcon(Canvas canvas, float cx, float cy, float r, int color) {
         float lensCx = cx - r * 0.14f;
         float lensCy = cy - r * 0.14f;
@@ -983,8 +1367,326 @@ public final class ExpressiveNavbarView extends View {
         return null;
     }
 
+    private void recycleCompactVelocityTracker() {
+        if (compactVelocityTracker != null) {
+            compactVelocityTracker.recycle();
+            compactVelocityTracker = null;
+        }
+    }
+
+    private void requestDisallowInterceptOnAncestors() {
+        ViewParent p = getParent();
+        while (p != null) {
+            p.requestDisallowInterceptTouchEvent(true);
+            p = p.getParent();
+        }
+    }
+
+    private float computeCompactRubberBandX(float rawDx) {
+        float triggerPx = COMPACT_SWIPE_TRIGGER_DP * density;
+        float tracked = rawDx * 0.80f;
+        float abs = Math.abs(tracked);
+        if (abs <= triggerPx) {
+            return tracked;
+        }
+        float sign = tracked < 0f ? -1f : 1f;
+        float excess = abs - triggerPx;
+        float maxExcess = 40f * density;
+        float dampedExcess = (excess * maxExcess) / (excess + maxExcess * 1.15f);
+        return sign * (triggerPx + dampedExcess);
+    }
+
+    private int hitTestCompact(float x, float y) {
+        float yPad = 6f * density;
+        if (y < compactHomeRect.top - yPad || y > compactHomeRect.bottom + yPad) {
+            return COMPACT_HIT_NONE;
+        }
+        if (x >= compactHomeRect.left - 4f * density && x <= compactHomeRect.right + 4f * density) {
+            return COMPACT_HIT_MENU;
+        }
+        if (x >= compactSearchRect.left - 4f * density && x <= compactSearchRect.right + 4f * density) {
+            return COMPACT_HIT_SEARCH;
+        }
+        if (x >= compactMiniRect.left && x <= compactMiniRect.right) {
+            float playSlop = 6f * density;
+            if (!compactPlayRect.isEmpty()
+                    && x >= compactPlayRect.left - playSlop
+                    && x <= compactPlayRect.right + playSlop) {
+                return COMPACT_HIT_MINI_PLAY;
+            }
+            return COMPACT_HIT_MINI_BODY;
+        }
+        return COMPACT_HIT_NONE;
+    }
+
+    private boolean handleCompactTouchEvent(MotionEvent event, ExpressiveMiniPlayerView mp) {
+        float x = event.getX();
+        float y = event.getY();
+        float rawX = event.getRawX();
+        float rawY = event.getRawY();
+
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: {
+                int hit = hitTestCompact(x, y);
+                if (hit == COMPACT_HIT_NONE) {
+                    return false;
+                }
+                compactHitTarget = hit;
+                if (hit == COMPACT_HIT_SEARCH) {
+                    pressedTab = TAB_SEARCH;
+                } else {
+                    pressedTab = null;
+                }
+                compactDownRawX = rawX;
+                compactDownRawY = rawY;
+                compactVertDragStartRawY = rawY;
+                compactLastMoveRawY = rawY;
+                compactLastMoveTimeMs = event.getEventTime();
+                compactSmoothVelY = 0f;
+                compactPeakDragUp = 0f;
+                compactPeakDragTimeMs = 0L;
+                compactIsHorizSwiping = false;
+                compactIsVertPulling = false;
+                compactIsOverlayDragging = false;
+                compactSwipeThresholdCrossed = false;
+                compactPullThresholdCrossed = false;
+
+                if (hit == COMPACT_HIT_MINI_BODY || hit == COMPACT_HIT_MINI_PLAY) {
+                    String cid = mp.getTrackCoverId();
+                    if (cid != null && !cid.isEmpty()) {
+                        dev.materialtidal.extension.tidal.player.ExpressivePlayerView.prewarmArtwork(cid);
+                    }
+                    recycleCompactVelocityTracker();
+                    compactVelocityTracker = VelocityTracker.obtain();
+                    MotionEvent rawEv = MotionEvent.obtain(
+                            event.getDownTime(), event.getEventTime(), event.getAction(), rawX, rawY, 0);
+                    compactVelocityTracker.addMovement(rawEv);
+                    rawEv.recycle();
+                }
+                startAnimationLoop();
+                return true;
+            }
+            case MotionEvent.ACTION_MOVE: {
+                if (compactHitTarget == COMPACT_HIT_MINI_BODY || compactHitTarget == COMPACT_HIT_MINI_PLAY
+                        || compactIsHorizSwiping || compactIsVertPulling) {
+                    long evTime = event.getEventTime();
+                    long dtMs = evTime - compactLastMoveTimeMs;
+                    if (dtMs >= 1L && dtMs <= 80L) {
+                        float instVelY = ((rawY - compactLastMoveRawY) * 1000f) / dtMs;
+                        compactSmoothVelY = compactSmoothVelY == 0f
+                                ? instVelY
+                                : (compactSmoothVelY * 0.55f + instVelY * 0.45f);
+                    } else if (dtMs > 80L) {
+                        compactSmoothVelY = 0f;
+                    }
+                    compactLastMoveRawY = rawY;
+                    compactLastMoveTimeMs = evTime;
+
+                    if (compactVelocityTracker != null) {
+                        MotionEvent rawEv = MotionEvent.obtain(
+                                event.getDownTime(), evTime, event.getAction(), rawX, rawY, 0);
+                        compactVelocityTracker.addMovement(rawEv);
+                        rawEv.recycle();
+                    }
+
+                    float dx = rawX - compactDownRawX;
+                    float dy = rawY - compactDownRawY;
+                    if (!compactIsHorizSwiping
+                            && !compactIsVertPulling
+                            && MaterialYouConfig.isMiniPlayerSwipeEnabled()
+                            && Math.abs(dx) > touchSlop
+                            && Math.abs(dx) > Math.abs(dy) * 1.12f) {
+                        compactIsHorizSwiping = true;
+                        compactHitTarget = COMPACT_HIT_NONE;
+                        requestDisallowInterceptOnAncestors();
+                    } else if (!compactIsHorizSwiping
+                            && !compactIsVertPulling
+                            && dy < -touchSlop
+                            && -dy > Math.abs(dx) * 1.12f) {
+                        compactIsVertPulling = true;
+                        compactHitTarget = COMPACT_HIT_NONE;
+                        compactVertDragStartRawY = rawY;
+                        compactPeakDragUp = 0f;
+                        compactPeakDragTimeMs = evTime;
+                        requestDisallowInterceptOnAncestors();
+                        compactIsOverlayDragging = ExpressiveMiniPlayerExpandOverlayView.beginInteractiveDragFromRect(
+                                mp, this, compactMiniRect, ExpressiveMiniPlayerView.COMPACT_ART_SIZE_DP * density);
+                    }
+
+                    if (compactIsHorizSwiping) {
+                        compactDragOffsetX = computeCompactRubberBandX(dx);
+                        float triggerPx = COMPACT_SWIPE_TRIGGER_DP * density;
+                        boolean crossedLeft = compactDragOffsetX <= -triggerPx && mp.canSkipToNext();
+                        boolean crossedRight = compactDragOffsetX >= triggerPx;
+                        boolean crossed = crossedLeft || crossedRight;
+                        if (crossed && !compactSwipeThresholdCrossed) {
+                            compactSwipeThresholdCrossed = true;
+                            compactSwipePulseVel = 4.2f;
+                            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                            startAnimationLoop();
+                        } else if (!crossed && compactSwipeThresholdCrossed) {
+                            compactSwipeThresholdCrossed = false;
+                            startAnimationLoop();
+                        }
+                        invalidate();
+                        return true;
+                    } else if (compactIsVertPulling && compactIsOverlayDragging) {
+                        float dragUpPx = -(rawY - compactVertDragStartRawY);
+                        if (dragUpPx >= compactPeakDragUp || (evTime - compactPeakDragTimeMs) > 55L) {
+                            compactPeakDragUp = dragUpPx;
+                            compactPeakDragTimeMs = evTime;
+                        }
+                        ExpressiveMiniPlayerExpandOverlayView.updateInteractiveDrag(dragUpPx);
+                        boolean crossed = dragUpPx >= 72f * density;
+                        if (crossed && !compactPullThresholdCrossed) {
+                            compactPullThresholdCrossed = true;
+                            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                        } else if (!crossed) {
+                            compactPullThresholdCrossed = false;
+                        }
+                        return true;
+                    }
+                    return true;
+                }
+                int hit = hitTestCompact(x, y);
+                if (hit != compactHitTarget) {
+                    compactHitTarget = hit;
+                    pressedTab = (hit == COMPACT_HIT_SEARCH) ? TAB_SEARCH : null;
+                    startAnimationLoop();
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_UP: {
+                float vx = 0f;
+                float vy = 0f;
+                if (compactVelocityTracker != null) {
+                    compactVelocityTracker.computeCurrentVelocity(1000);
+                    vx = compactVelocityTracker.getXVelocity();
+                    vy = compactVelocityTracker.getYVelocity();
+                    recycleCompactVelocityTracker();
+                }
+
+                int downTarget = compactHitTarget;
+                boolean wasSwiping = compactIsHorizSwiping;
+                boolean wasPulling = compactIsVertPulling;
+                boolean wasOverlay = compactIsOverlayDragging;
+                float finalDragX = compactDragOffsetX;
+
+                compactHitTarget = COMPACT_HIT_NONE;
+                pressedTab = null;
+                compactIsHorizSwiping = false;
+                compactIsVertPulling = false;
+                compactIsOverlayDragging = false;
+                compactSwipeThresholdCrossed = false;
+
+                if (wasSwiping) {
+                    float triggerPx = COMPACT_SWIPE_TRIGGER_DP * density;
+                    float minFlingOffsetPx = 20f * density;
+                    float minFlingVelPx = 560f * density;
+                    boolean commitNext = mp.canSkipToNext() && (finalDragX <= -triggerPx
+                            || (finalDragX <= -minFlingOffsetPx && vx < -minFlingVelPx));
+                    boolean commitPrev = !commitNext && (finalDragX >= triggerPx
+                            || (finalDragX >= minFlingOffsetPx && vx > minFlingVelPx));
+                    if (commitNext) {
+                        performHapticFeedback(HapticFeedbackConstants.CONFIRM);
+                        mp.triggerExternalTrackSlide(-1);
+                        ExpressiveScaffoldBridge.dispatchMiniPlayerNext();
+                    } else if (commitPrev) {
+                        performHapticFeedback(HapticFeedbackConstants.CONFIRM);
+                        mp.triggerExternalTrackSlide(1);
+                        ExpressiveScaffoldBridge.dispatchMiniPlayerPrevious();
+                    }
+                    compactDragVelX = -finalDragX * 6f;
+                    startAnimationLoop();
+                    return true;
+                }
+
+                if (wasPulling) {
+                    if (wasOverlay) {
+                        long upTime = event.getEventTime();
+                        float rawDragUp = -(rawY - compactVertDragStartRawY);
+                        float effectiveDragUp = rawDragUp;
+                        if ((upTime - compactPeakDragTimeMs) <= 55L
+                                && rawDragUp < compactPeakDragUp
+                                && compactSmoothVelY <= 180f * density) {
+                            effectiveDragUp = compactPeakDragUp;
+                        }
+                        float effectiveVy = vy;
+                        if ((upTime - compactLastMoveTimeMs) < 70L
+                                && compactSmoothVelY < -200f * density
+                                && vy > -200f * density) {
+                            effectiveVy = compactSmoothVelY;
+                        }
+                        ExpressiveMiniPlayerExpandOverlayView.endInteractiveDrag(effectiveDragUp, effectiveVy);
+                    }
+                    startAnimationLoop();
+                    return true;
+                }
+
+                int upTarget = hitTestCompact(x, y);
+                startAnimationLoop();
+                if (upTarget == downTarget) {
+                    switch (upTarget) {
+                        case COMPACT_HIT_MENU: {
+                            boolean didHaptic = CompactDockController.onMenuButtonPressed(this);
+                            if (!didHaptic) {
+                                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                            }
+                            break;
+                        }
+                        case COMPACT_HIT_SEARCH:
+                            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                            CompactDockController.onSearchButtonPressed(this);
+                            if (!TAB_SEARCH.equals(selectedTab)) {
+                                updateState(TAB_SEARCH, showUploadTab, showFeedBadge);
+                            }
+                            ExpressiveScaffoldBridge.dispatchTabSelected(TAB_SEARCH);
+                            break;
+                        case COMPACT_HIT_MINI_PLAY:
+                            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                            ExpressiveScaffoldBridge.dispatchMiniPlayerPlayPause();
+                            break;
+                        case COMPACT_HIT_MINI_BODY:
+                            ExpressiveScaffoldBridge.dispatchMiniPlayerOpenFull();
+                            break;
+                        default:
+                            break;
+                    }
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_CANCEL: {
+                recycleCompactVelocityTracker();
+                compactHitTarget = COMPACT_HIT_NONE;
+                pressedTab = null;
+                compactIsHorizSwiping = false;
+                compactSwipeThresholdCrossed = false;
+                if (compactIsVertPulling) {
+                    compactIsVertPulling = false;
+                    if (compactIsOverlayDragging) {
+                        compactIsOverlayDragging = false;
+                        ExpressiveMiniPlayerExpandOverlayView.cancelInteractiveDrag();
+                    }
+                }
+                startAnimationLoop();
+                return true;
+            }
+            default:
+                return super.onTouchEvent(event);
+        }
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (CompactDockController.isMorphOverlayActive()) {
+            return false;
+        }
+        if (CompactDockController.isSettledCompact()) {
+            ExpressiveMiniPlayerView mp = ExpressiveScaffoldBridge.getActiveMiniPlayerView();
+            if (mp != null && mp.hasActiveMedia()) {
+                return handleCompactTouchEvent(event, mp);
+            }
+        }
         float x = event.getX();
         float y = event.getY();
         switch (event.getActionMasked()) {
@@ -1046,7 +1748,13 @@ public final class ExpressiveNavbarView extends View {
                 pressedTab = null;
 
                 if (releasedTab != null) {
-                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    boolean didHomeHaptic = false;
+                    if (TAB_HOME.equals(releasedTab)) {
+                        didHomeHaptic = CompactDockController.onHomeButtonPressed(this);
+                    }
+                    if (!didHomeHaptic) {
+                        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    }
                     if (!releasedTab.equals(selectedTab)) {
                         updateState(releasedTab, showUploadTab, showFeedBadge);
                     } else {

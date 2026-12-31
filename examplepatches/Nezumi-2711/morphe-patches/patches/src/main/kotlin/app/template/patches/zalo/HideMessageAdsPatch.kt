@@ -27,6 +27,8 @@ val hideMessageAdsPatch = patch(
     description = "Hides Z Instant Ads rows in Zalo's Messages page.",
     default = true,
 ) {
+    category("Ads & clutter")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

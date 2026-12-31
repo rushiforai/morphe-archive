@@ -1,3 +1,15 @@
+## [1.42.0](https://github.com/ahmedyarub/morphe-patches/compare/v1.41.0...v1.42.0) (2026-12-30)
+
+### ✨ New Features
+
+* **X:** Support 12.54.4 ([ce3759a](https://github.com/ahmedyarub/morphe-patches/commit/ce3759a5bb803043c4ad6e9d232b4a5b3d3dd6f0))
+
+## [1.42.0-dev.1](https://github.com/ahmedyarub/morphe-patches/compare/v1.41.0...v1.42.0-dev.1) (2026-12-30)
+
+### ✨ New Features
+
+* **X:** Support 12.54.4 ([ce3759a](https://github.com/ahmedyarub/morphe-patches/commit/ce3759a5bb803043c4ad6e9d232b4a5b3d3dd6f0))
+
 ## [1.41.0](https://github.com/ahmedyarub/morphe-patches/compare/v1.40.0...v1.41.0) (2026-12-25)
 
 ### ✨ New Features

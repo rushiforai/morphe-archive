@@ -145,12 +145,18 @@ private fun Method.readsColumn(column: MessageColumn): Boolean {
         }
 }
 
+// 593 changed the result schema. Match an entire layout on one implementation.
+private val MESSAGE_COLUMNS_593 = MESSAGE_COLUMNS.zip(listOf(61, 18, 13, 31, 63, 59, 69, 70)) { col, index ->
+    MessageColumn(index, col.reader, col.returns)
+}
+
 internal fun resolveUnsentMessageGetters(classes: Iterable<ClassDef>): UnsentMessageGetters? {
     val rows = classes.asSequence()
-        .filter { cls -> cls.methods.any { it.readsColumn(TEXT_COLUMN) } }
+        .filter { cls -> cls.methods.any { it.readsColumn(TEXT_COLUMN) || it.readsColumn(MESSAGE_COLUMNS_593.first()) } }
         .mapNotNull { cls ->
             if (cls.interfaces.size != 1) return@mapNotNull null
-            val names = MESSAGE_COLUMNS.map { column ->
+            val columns = if (cls.methods.any { it.readsColumn(TEXT_COLUMN) }) MESSAGE_COLUMNS else MESSAGE_COLUMNS_593
+            val names = columns.map { column ->
                 cls.methods.filter { it.readsColumn(column) }.map { it.name }.singleOrNull() ?: return@mapNotNull null
             }
             cls.interfaces.single().toString() to names
@@ -214,7 +220,7 @@ internal fun Method.isKeepUnsentHandler(tables: Map<String, Map<Int, String>>): 
         returnType != "V" ||
         parameterTypes.map(CharSequence::toString) != KEEP_UNSENT_PARAMETERS
     ) return false
-    return "ACTION_REVOKE_MESSAGE" in stringRefs() ||
+    return stringRefs().any { it == "ACTION_REVOKE_MESSAGE" || it == "com.facebook.stella.ipc.messenger.ACTION_REVOKE_MESSAGE" } ||
         tableStrings(tables).any { "ACTION_REVOKE_MESSAGE" in it }
 }
 
@@ -287,6 +293,19 @@ internal fun MutableMethod.validateUnsentIndicator(getters: UnsentMessageGetters
         return true
     }
     val code = implementation!!.instructions.toList()
+    // 593 outlines the column read into a shared static getter. v1 is p0 here.
+    if (name == getters.text && implementation!!.registerCount == 3 &&
+        !AccessFlags.STATIC.isSet(accessFlags) &&
+        code.map { it.opcode } == listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT)
+    ) {
+        val args = code[0] as FiveRegisterInstruction
+        val ref = (code[0] as ReferenceInstruction).reference as MethodReference
+        if (args.registerCount == 2 && args.registerC == 1 && args.registerD == 2 &&
+            ref.parameterTypes.size == 2 && ref.parameterTypes[0].startsWith("L") &&
+            ref.parameterTypes[1].toString() == "I" && ref.returnType == returnType &&
+            code.drop(1).all { (it as OneRegisterInstruction).registerA == 0 }
+        ) return true
+    }
     val listShape = listOf(
         Opcode.IGET_OBJECT,
         Opcode.INVOKE_INTERFACE,
@@ -321,16 +340,12 @@ internal fun MutableMethod.injectUnsentIndicator(getters: UnsentMessageGetters) 
     val code = implementation!!.instructions.toList()
     val returnIndex = code.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
     if (isCql) {
-        addInstructionsWithLabels(
+        addInstructions(
             returnIndex,
             """
-                invoke-static {}, $MESSENGER_KEEP_UNSENT->watchesUnsentRows()Z
-                move-result v1
-                if-eqz v1, :keep_text
                 invoke-static {p0, v0, p1}, $definingClass->$UNSENT_ROW_HELPER(${definingClass}Ljava/lang/String;I)Ljava/lang/String;
                 move-result-object v0
             """.trimIndent(),
-            ExternalLabel("keep_text", getInstruction(returnIndex)),
         )
         return
     }
@@ -362,6 +377,11 @@ internal fun buildUnsentRowHelper(row: String, getters: UnsentMessageGetters): M
         addInstructions(
             0,
             """
+                invoke-static {}, $MESSENGER_KEEP_UNSENT->watchesUnsentRows()Z
+                move-result v0
+                if-nez v0, :watch_rows
+                return-object p1
+                :watch_rows
                 move-object v0, p1
                 invoke-virtual {p0, p2}, $row->${getters.messageId}(I)Ljava/lang/String;
                 move-result-object v1

@@ -102,6 +102,40 @@ import java.util.concurrent.atomic.AtomicBoolean;
         GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_PERIOD, "?");
         assertEquals(0, deletes.get());
     }
+    @Test public void smartTrimRejectsSpaceWhenCursorOrTextChangedAfterSpacePress() {
+        EditText editText = new EditText(app); editText.setText("hello"); editText.setSelection(5);
+        java.util.concurrent.atomic.AtomicInteger deletes = new java.util.concurrent.atomic.AtomicInteger();
+        InputConnection spyIc = new BaseInputConnection(editText, true) {
+            @Override public Editable getEditable() { return editText.getText(); }
+            @Override public boolean deleteSurroundingText(int beforeLength, int afterLength) { deletes.incrementAndGet(); return super.deleteSurroundingText(beforeLength, afterLength); }
+        };
+        EditorInfo normalInfo = new EditorInfo(); normalInfo.inputType = InputType.TYPE_CLASS_TEXT; InputMethodService ims = fakeIme(app, spyIc, normalInfo);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_SPACE, " ");
+        // Simulate glide/voice/cursor move landing after a different word with an auto-space.
+        editText.setText("something "); editText.setSelection(10);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_PERIOD, ".");
+        assertEquals("Stale space anchor must not delete after a different word", "something ", editText.getText().toString());
+        assertEquals(0, deletes.get());
+    }
+    @Test public void smartTrimHandlesRealGboardPreSpaceSequenceAndAutoCapI() {
+        EditText editText = new EditText(app); editText.setText("hello"); editText.setSelection(5);
+        InputConnection ic = new BaseInputConnection(editText, true) {
+            @Override public Editable getEditable() { return editText.getText(); }
+        };
+        EditorInfo normalInfo = new EditorInfo(); normalInfo.inputType = InputType.TYPE_CLASS_TEXT; InputMethodService ims = fakeIme(app, ic, normalInfo);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_SPACE, " ");
+        editText.getText().append(' '); editText.setSelection(6);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_PERIOD, ".");
+        assertEquals("hello", editText.getText().toString());
+
+        GboardSwiftKeySettings.writeAutoCapIEnabled(app, true);
+        GboardSwiftKeyRuntime.invalidateCache();
+        editText.setText("i"); editText.setSelection(1);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_SPACE, " ");
+        editText.getText().append(' '); editText.setSelection(2);
+        GboardSwiftKeyRuntime.onSoftKeyEvent(ims, "PRESS", KeyEvent.KEYCODE_PERIOD, ".");
+        assertEquals("I", editText.getText().toString());
+    }
     @Test public void punctuationDoesNotTouchInputConnectionWhenAssistiveTogglesAreOff() {
         GboardSwiftKeySettings.writePunctTrimEnabled(app, false); GboardSwiftKeySettings.writeAutoCapIEnabled(app, false);
         java.util.concurrent.atomic.AtomicInteger icCalls = new java.util.concurrent.atomic.AtomicInteger();

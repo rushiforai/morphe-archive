@@ -20,6 +20,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -126,6 +128,158 @@ class HideAdsFixtureTest {
     }
 
     /**
+     * #187: with Telegram's sponsored message answered as none, Plus Messenger filled the slot at a
+     * channel's end with an ad of its own from Google's ad SDK. On Plus every ad it loads itself now
+     * asks the extension first: the banner loader gives its space back the way an empty banner does,
+     * the native ad loaders start nothing, and the settings pages that keep a strip for a banner skip
+     * it. The ad a user asks to watch for Plus's reward, and every other method of the classes read
+     * here, Plus's ad-free check included, stay exactly as they were. Telegram's builds carry no ad
+     * SDK, and the same run changes nothing in them.
+     */
+    @Test
+    fun `Plus Messenger's own ads ask the extension first, and Telegram's builds have none to change`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val where = build.name
+            val adClasses = FixtureDex.classesWhere(build, { true }) {
+                it.buildsAdRequest() || it.loadsPlusUnit() || it.tellsABannerFailed() || it.mightStartABanner()
+            }.distinctBy { it.type }
+            val adMethods = adClasses.flatMap { it.methods }
+            val loaders = adMethods.filter { it.buildsAdRequest() }
+            val videoClass = FixtureDex.classes(build, setOf(videoAds)).values
+            val context = PatchContexts.of(ExtensionDex.classes() + videoClass + adClasses.filter { it.type != videoAds })
+            val warnings = PatchLogCapture.warnings { hideAdsPatch.execute(context) }
+            assertEquals("$where: nothing about Plus's ads to warn about", emptyList<String>(), warnings.filter { "Plus" in it })
+            fun patched(method: Method) = context.tgMutableClassDefBy(method.definingClass).methods.single { it.sameSignatureAs(method) }
+
+            if (!where.startsWith("plus-")) {
+                assertEquals("$where: Telegram builds no ad request", emptyList<String>(), loaders.map(::describe))
+                assertEquals("$where: nor names Plus's ad units", emptyList<String>(), adMethods.filter { it.loadsPlusUnit() }.map(::describe))
+                for (method in adMethods.filter { it.implementation != null }) {
+                    assertEquals("$where: ${describe(method)} is left alone", method.kinds(), patched(method).kinds())
+                }
+                continue
+            }
+
+            val getters = adMethods.filter { it.loadsPlusUnit() && it.returnType == "Ljava/lang/String;" && it.parameterTypes.map(CharSequence::toString) == listOf("I") }
+                .map(::describe).toSet()
+            val own = loaders.filter { loader ->
+                loader.instructions().none { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH } &&
+                    (loader.loadsPlusUnit() || loader.instructions().any { it.opcode == Opcode.INVOKE_STATIC && it.origRef()?.let(getters::contains) == true })
+            }
+            fun params(method: Method) = method.parameterTypes.map(CharSequence::toString)
+            val banner = own.single { it.returnType == "V" && params(it) == listOf("Ljava/lang/String;") }
+            val native = own.single { it.returnType == "Z" && params(it).size == 3 && params(it).take(2) == listOf("Landroid/content/Context;", "Z") }
+            val chatList = own.single { it.returnType == "V" && params(it).isEmpty() }
+            val rewarded = loaders.filter { it.loadsPlusUnit() && it !in own }
+            assertTrue("$where: the ad a user asks to watch for the reward is Plus's too", rewarded.isNotEmpty())
+
+            assertBannerSkipped(where, banner, patched(banner), adMethods)
+            assertHooked("$where: Plus's native ad loader", native, patched(native), "$ads->skipPlusNativeAd()Z", listOf(Opcode.CONST_4, Opcode.RETURN))
+            assertHooked("$where: Plus's chat list ad loader", chatList, patched(chatList), "$ads->skipPlusNativeAd()Z", listOf(Opcode.RETURN_VOID))
+
+            val setup = adMethods.single { it.definingClass == banner.definingClass && "Landroid/widget/FrameLayout;" in params(it) &&
+                it.instructions().any { call -> call.origRef() == describe(banner) } }
+            val pages = adMethods.filter { it.name == "createView" && it.instructions().any { call -> call.origRef() == describe(setup) } }
+            assertTrue("$where: Plus's settings pages start a banner", pages.isNotEmpty())
+            pages.forEach { assertBannerSpaceSkipped("$where: ${it.definingClass}", it, patched(it), describe(setup)) }
+
+            val hooked = (listOf(banner, native, chatList) + pages).map(::describe).toSet()
+            for (method in adMethods.filter { it.implementation != null && describe(it) !in hooked }) {
+                assertEquals("$where: ${describe(method)} is left alone", method.kinds(), patched(method).kinds())
+            }
+        }
+    }
+
+    /**
+     * [patched], Plus's banner loader, first asks the extension. On true, before any ad view exists
+     * or a retry is queued, it hides the loader's box and calls the screen listener's failure
+     * method, the same field and call Plus's own failure listener makes after it hides the box, and
+     * returns. On false it falls into every instruction [original] had.
+     */
+    private fun assertBannerSkipped(where: String, original: Method, patched: Method, adMethods: List<Method>) {
+        val after = patched.instructions().filter { it.opcode != Opcode.NOP }
+        val head = 11
+        assertEquals("$where: the banner loader asks first", "$ads->skipPlusBanner()Z", after[0].origRef())
+        assertEquals(
+            "$where: the skip",
+            listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.CONST_16, Opcode.INVOKE_VIRTUAL,
+                Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.INVOKE_INTERFACE, Opcode.RETURN_VOID),
+            after.subList(1, head).map { it.opcode },
+        )
+        val box = after[3].origRef()!!
+        assertTrue("$where: the box is the loader's own", box.startsWith("${original.definingClass}->") && box.endsWith(":Landroid/widget/FrameLayout;"))
+        assertTrue("$where: the loader fills that box", original.instructions().any { it.origRef() == box })
+        assertEquals("$where: hidden", 8, (after[5] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("Landroid/view/View;->setVisibility(I)V", after[6].origRef())
+        val failure = adMethods.single { it.tellsABannerFailed() && it.instructions().any { read -> read.origRef() == box } }.instructions()
+        val listener = after[7].origRef()
+        val failed = after[9].origRef()
+        assertTrue(
+            "$where: the same listener and call as Plus's failure listener",
+            failure.indices.any { i -> failure[i].origRef() == listener && failure.drop(i + 1).take(2).any { it.origRef() == failed } },
+        )
+        val self = patched.implementation!!.registerCount - 2
+        assertEquals("$where: the box is read from the loader itself", self, (after[3] as TwoRegisterInstruction).registerB)
+        assertEquals("$where: so is the listener", self, (after[7] as TwoRegisterInstruction).registerB)
+        val targets = branchTargets(patched)
+        val at = patched.instructions().withIndex().filter { it.value.opcode != Opcode.NOP }.map { it.index }
+        assertEquals("$where: false runs the loader", at[head], targets.getValue(at[2]))
+        assertEquals("$where: no box, nothing to hide", at[7], targets.getValue(at[4]))
+        assertEquals("$where: no listener, nothing to tell", at[10], targets.getValue(at[8]))
+        assertEquals("$where: nothing else moved", original.kinds(), patched.kinds().drop(head))
+    }
+
+    /**
+     * [patched], a Plus settings page's `createView`, asks the extension right before the test that
+     * decides whether to keep a strip for the banner and start it, and on true clears the register
+     * the test reads, so the page takes the way it takes with no banner. Every branch that led to
+     * the test leads to the question, and nothing else moved.
+     */
+    private fun assertBannerSpaceSkipped(where: String, original: Method, patched: Method, setup: String) {
+        val before = original.instructions()
+        val after = patched.instructions()
+        val hook = after.indexOfFirst { it.origRef() == "$ads->skipPlusBanner()Z" }
+        assertTrue("$where: asks the extension", hook > 0)
+        assertEquals(listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_16, Opcode.IF_EQZ), after.subList(hook + 1, hook + 5).map { it.opcode })
+        val answer = (after[hook + 1] as OneRegisterInstruction).registerA
+        assertEquals("$where: tests its own answer", answer, (after[hook + 2] as OneRegisterInstruction).registerA)
+        val tested = (after[hook + 4] as OneRegisterInstruction).registerA
+        assertTrue("$where: the answer's register is free", answer != tested)
+        assertEquals("$where: true clears what the page's test reads", tested, (after[hook + 3] as OneRegisterInstruction).registerA)
+        assertEquals(0, (after[hook + 3] as NarrowLiteralInstruction).narrowLiteral)
+        val targets = branchTargets(patched)
+        assertEquals("$where: false goes on to the page's own test", hook + 4, targets.getValue(hook + 2))
+        val start = after.indexOfFirst { it.origRef() == setup }
+        assertTrue("$where: the page's test skips the banner", targets.getValue(hook + 4) > start)
+        assertTrue("$where: the test is on a switch the page reads", (maxOf(0, hook - 4) until hook).any { i ->
+            before[i].opcode in setOf(Opcode.IGET_BOOLEAN, Opcode.SGET_BOOLEAN) && (before[i] as OneRegisterInstruction).registerA == tested
+        })
+        assertEquals("$where: the branches that led to the test lead to the question",
+            branchTargets(original).values.count { it == hook }, targets.values.count { it == hook })
+        assertEquals("$where: only the question's false reaches the test", listOf(hook + 2), targets.filterValues { it == hook + 4 }.keys.toList())
+        assertEquals("$where: nothing else moved", original.kinds(), (after.subList(0, hook) + after.subList(hook + 4, after.size)).kinds())
+    }
+
+    private fun describe(method: Method) =
+        "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+
+    /** Opcodes as they run: payload padding left out, a goto the same whatever reach it grew to. */
+    private fun List<Instruction>.kinds() = filter { it.opcode != Opcode.NOP }.map { if (it.opcode in GOTOS) Opcode.GOTO else it.opcode }
+    private fun Method.kinds() = instructions().kinds()
+
+    private fun Method.buildsAdRequest() = instructions().any { it.opcode == Opcode.NEW_INSTANCE && it.origRef() == AD_REQUEST }
+    private fun Method.loadsPlusUnit() = instructions().any {
+        (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
+            ((it as ReferenceInstruction).reference as StringReference).string.startsWith(PLUS_AD_UNITS)
+    }
+    private fun Method.tellsABannerFailed() = instructions().any {
+        it.opcode == Opcode.CONST_STRING && ((it as ReferenceInstruction).reference as StringReference).string == PLUS_BANNER_FAILED
+    }
+    private fun Method.mightStartABanner() = name == "createView" && instructions().any {
+        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.parameterTypes?.any { type -> type.toString() == "Landroid/widget/FrameLayout;" } == true
+    }
+
+    /**
      * [patched]'s text for a screen reader goes through the extension with the account the row's
      * `setAd` stored, right before the row hands it over, and nothing else moved.
      */
@@ -223,5 +377,6 @@ class HideAdsFixtureTest {
     private companion object {
         const val DESCRIBE = "onInitializeAccessibilityNodeInfo"
         const val LOCALE_CONTROLLER = "Lorg/telegram/messenger/LocaleController;"
+        val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
     }
 }

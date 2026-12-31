@@ -32,6 +32,8 @@ val hideMediaBoxPatch = patch(
     description = "Hides the Media Box row in Messages.",
     default = true,
 ) {
+    category("Ads & clutter")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

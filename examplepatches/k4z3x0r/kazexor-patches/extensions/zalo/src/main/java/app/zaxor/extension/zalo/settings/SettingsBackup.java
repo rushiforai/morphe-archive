@@ -342,6 +342,7 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.HIDDEN_NEXTGEN_CODECS,
             ZaxorPrefs.SLASH_SNIPPETS_ENABLED,
             ZaxorPrefs.CUSTOM_LOCATION_PICKER,
+            ZaxorPrefs.CUSTOM_SYSTEM_MESSAGE_PILL,
             ZaxorPrefs.GROUP_NOTIFS_BY_CONVERSATION,
             ZaxorPrefs.INBOX_TYPING_INDICATOR,
             ZaxorPrefs.CALL_AUDIO_ROUTE_GUARD,

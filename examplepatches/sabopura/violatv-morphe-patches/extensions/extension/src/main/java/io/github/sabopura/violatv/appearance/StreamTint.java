@@ -44,6 +44,7 @@ import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
 import io.github.sabopura.violatv.core.Trace;
+import io.github.sabopura.violatv.layout.Amoled;
 import io.github.sabopura.violatv.layout.ScreenWatch;
 import io.github.sabopura.violatv.playback.Tools;
 
@@ -133,6 +134,13 @@ public final class StreamTint {
                 now = null;
             }
             View stage = on() ? stage(decor) : null;
+            if (now != null && now.black != (now.night && amoled())) {
+                // Let AMOLED see the original drawables even before the first video frame.
+                carried = stage == null ? null : now.stream;
+                now.end();
+                now = null;
+                Amoled.paint(activity, decor);
+            }
             if (stage == null) {
                 if (now != null) now.leave();
                 return;
@@ -140,7 +148,7 @@ public final class StreamTint {
             if (now == null) {
                 now = new Session(activity, decor);
                 session = now;
-                // A turn of the phone made the screen anew: its colour carries over, so the new one starts tinted.
+                // Keep the stream's colour across rotation and changes to the black background.
                 double[] carry = carried;
                 carried = null;
                 if (carry != null) now.retarget(carry, strength(), SystemClock.uptimeMillis(), true);
@@ -332,6 +340,7 @@ public final class StreamTint {
     static final class Session {
         private final WeakReference<View> decor;
         final boolean night;
+        final boolean black;
         final float density;
         final Map<Integer, Entry> entries = new HashMap<>();
         /** The screen's own colour, which the surfaces that are not opaque show over. */
@@ -356,10 +365,9 @@ public final class StreamTint {
         /** How many backgrounds were tinted when the log last said, and the longest read so far (ms). */
         private int noted;
         long slowest;
-        /** The stream's colour as last read (null until one is), and the strength and black state the colours were worked out for. */
+        /** The stream's colour as last read (null until one is), and the strength the colours were worked out for. */
         double[] stream;
         double strength;
-        boolean black;
         /** The glow's colour (its alpha the opacity at its brightest) as it moves, and the video's bottom in the window. */
         int glowFrom;
         int glowTo;
@@ -377,6 +385,7 @@ public final class StreamTint {
             this.decor = new WeakReference<>(decor);
             Resources resources = context.getResources();
             night = (resources.getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+            black = night && amoled();
             density = resources.getDisplayMetrics().density;
             texts = colors(context, TEXTS);
             overlays = ids(context, OVERLAYS);
@@ -475,8 +484,7 @@ public final class StreamTint {
                 noted = tinted;
                 Trace.note(FEATURE, surfaces.size() + " backgrounds and " + painted.size() + " shapes of " + entries.size() + " named colours");
             }
-            // Back on the stream while its colours were leaving, or a new strength or AMOLED state: they move again.
-            if (stream != null && (back || strength != this.strength || (night && amoled()) != black)) retarget(stream, strength, SystemClock.uptimeMillis(), false);
+            if (stream != null && (back || strength != this.strength)) retarget(stream, strength, SystemClock.uptimeMillis(), false);
             resume();
         }
 
@@ -627,14 +635,13 @@ public final class StreamTint {
         void retarget(double[] next, double strength, long now, boolean atOnce) {
             stream = next;
             this.strength = strength;
-            black = night && amoled();
             List<Integer> bases = new ArrayList<>();
             List<Integer> tinted = new ArrayList<>();
             int tintedScreen = screen;
             for (Entry entry : entries.values()) {
                 entry.from = entry.shown;
                 if (black && entry.role == TintColor.SCREEN) {
-                    entry.to = entry.base;
+                    entry.to = entry.base & 0xFF000000;
                 } else {
                     double safe = TintColor.safe(entry.base, entry.role, next, strength, night, entry.reading, screen);
                     entry.to = TintColor.tint(entry.base, entry.role, next, safe, night);

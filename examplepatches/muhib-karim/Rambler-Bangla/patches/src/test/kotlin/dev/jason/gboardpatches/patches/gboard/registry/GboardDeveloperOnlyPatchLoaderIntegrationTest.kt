@@ -77,7 +77,7 @@ class GboardDeveloperOnlyPatchLoaderIntegrationTest {
                         File actualBundle = new File(bindings.getProtectionDomain().getCodeSource().getLocation().toURI()).getCanonicalFile();
                         if (!expectedBundle.equals(actualBundle)) throw new AssertionError("Bindings loaded from " + actualBundle + " instead of " + expectedBundle);
                         Set<?> patches = (Set<?>) Class.forName("app.morphe.patcher.patch.PatchKt").getMethod("loadPatchesFromJar", Set.class).invoke(null, Collections.singleton(new File(args[0])));
-                        Set<String> ramblerNames = Set.of("AMOLED Dark Keyboard", "Clipboard Drag-to-Reorder", "Hidden Flags Override", "At-Mention & Email Strip Suggestions", "Row Swipe Undo & Redo", "Unlimited Undo History", "Unlimited Translate", "Inline Spell Checker Chips", "TalkBack Features Menu Fix");
+                        Set<String> ramblerNames = Set.of("AMOLED Dark Keyboard", "Clipboard Drag-to-Reorder", "Hidden Flags Override", "At-Mention & Email Strip Suggestions", "Row Swipe Undo & Redo", "Unlimited Undo History", "Unlimited Translate", "Inline Spell Checker Chips", "TalkBack Features Menu Fix", "Spoof Version");
                         TreeSet<String> names = new TreeSet<>();
                         Object developerOptions = null;
                         for (Object patch : patches) {

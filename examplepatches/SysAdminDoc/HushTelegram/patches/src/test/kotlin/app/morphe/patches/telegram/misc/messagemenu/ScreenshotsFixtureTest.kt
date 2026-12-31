@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -151,6 +152,23 @@ class ScreenshotsFixtureTest {
             assertEquals("${build.name}: stock code stays", before, stock(after.drop(4)))
         }
     }
+
+    @Test fun `a protected video Telegram plays in another quality meets the same checks, since none of them reads the quality`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = FixtureDex.classesWhere(build, { true }) { it.isScreenshotSlice() || it.readsVideoQualities() }
+            val plan = PatchContexts.of(ExtensionDex.classes() + classes).resolveScreenshots()
+            assertEquals("${build.name}: ${plan.missing}", null, plan.missing)
+            // PhotoViewer and the preloader pick a quality from these; the checks decide from the message and its chat alone.
+            val readers = classes.flatMap { it.methods }.filter { it.readsVideoQualities() }
+            assertTrue("${build.name}: Telegram reads a video's other qualities", readers.isNotEmpty())
+            assertEquals(build.name, emptyList<String>(), plan.targets.filter { it.first.readsVideoQualities() }.map { it.first.toString() })
+            assertEquals(build.name, emptyList<String>(), readers.filter { it.isScreenshotSlice() }.map { it.toString() })
+        }
+    }
+
+    private fun Method.readsVideoQualities() = implementation?.instructions?.any {
+        (it as? ReferenceInstruction)?.reference?.toString() == "Lorg/telegram/tgnet/TLRPC\$MessageMedia;->alt_documents:Ljava/util/ArrayList;"
+    } == true
 
     @Test fun `a build without the timed viewer's window says so and changes nothing`() {
         val build = Fixtures.declaredBuilds().first()

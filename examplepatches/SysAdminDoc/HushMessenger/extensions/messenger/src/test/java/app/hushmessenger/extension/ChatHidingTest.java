@@ -266,7 +266,7 @@ public class ChatHidingTest {
     @Test public void everyRowOfOursInTheChatMenuHasAnIdOfItsOwn() {
         int[][] rows = {
             {ChatHiding.ROW_ID}, {SpecialContacts.ROW_ID}, {MessageLogButton.CHAT_ROW_ID}, {PreviewTaps.ROW_ID},
-            {ScheduledMessages.ROW_ID}, {ChatExport.ROW_ID}, {ChatLock.ROW_ID}, {RemoveContact.ROW_ID}, {ChatFolders.ROW_ID}};
+            {ScheduledMessages.ROW_ID}, {ChatExport.ROW_ID}, {ChatLock.ROW_ID}, {RemoveContact.ROW_ID}, {ChatFolders.ROW_ID}, {CallRecordingLists.ROW_ID}, {ChatTags.ROW_ID}};
         java.util.Set<Integer> seen = new java.util.HashSet<>();
         for (int[] row : rows) assertTrue("id 0x" + Integer.toHexString(row[0]) + " is taken twice", seen.add(row[0]));
     }

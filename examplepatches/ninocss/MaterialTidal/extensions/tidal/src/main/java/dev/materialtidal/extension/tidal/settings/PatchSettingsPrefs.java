@@ -137,7 +137,11 @@ public final class PatchSettingsPrefs {
     public static final int OPT_SMART_DJ_STEM_MODE = 94;
     public static final int OPT_SMART_DJ_STEM_URL = 95;
 
-    public static final int OPT_COUNT = 96;
+    public static final int OPT_COMPACT_DOCK_ENABLED = 96;
+    public static final int OPT_COMPACT_DOCK_HAPTICS = 97;
+    public static final int OPT_COMPACT_DOCK_SENSITIVITY = 98;
+
+    public static final int OPT_COUNT = 99;
 
     private static final int TYPE_NONE = 0;
     private static final int TYPE_BOOL = 1;
@@ -243,6 +247,9 @@ public final class PatchSettingsPrefs {
             "smart_dj_tempo_sync",
             "smart_dj_stem_mode",
             "smart_dj_stem_url",
+            "compact_dock_enabled",
+            "compact_dock_haptics",
+            "compact_dock_sensitivity",
     };
 
     private static final int[] KEY_TYPES = new int[]{
@@ -342,6 +349,9 @@ public final class PatchSettingsPrefs {
             TYPE_BOOL,   // 93 smart_dj_tempo_sync
             TYPE_INT,    // 94 smart_dj_stem_mode
             TYPE_STRING, // 95 smart_dj_stem_url
+            TYPE_BOOL,   // 96 compact_dock_enabled
+            TYPE_BOOL,   // 97 compact_dock_haptics
+            TYPE_INT,    // 98 compact_dock_sensitivity
     };
 
     private static final class OverrideSnapshot {
@@ -560,6 +570,11 @@ public final class PatchSettingsPrefs {
             if (MaterialYouConfig.isHideUploadTab() != MaterialYouConfig.defaultHideUploadTab()) count++;
             if (MaterialYouConfig.isMiniPlayerSwipeEnabled() != MaterialYouConfig.defaultMiniPlayerSwipeEnabled()) count++;
             if (MaterialYouConfig.isNavbarProgressiveBlurEnabled() != MaterialYouConfig.defaultNavbarProgressiveBlurEnabled()) count++;
+        }
+        if (MaterialYouConfig.isCompactDockPatchInstalled()) {
+            if (MaterialYouConfig.isCompactDockEnabled() != MaterialYouConfig.defaultCompactDockEnabled()) count++;
+            if (MaterialYouConfig.isCompactDockHapticsEnabled() != MaterialYouConfig.defaultCompactDockHapticsEnabled()) count++;
+            if (MaterialYouConfig.getCompactDockSensitivity() != MaterialYouConfig.defaultCompactDockSensitivity()) count++;
         }
         if (MaterialYouConfig.isExpressivePlayerPatchInstalled()) {
             if (MaterialYouConfig.getPlayerColorStyle() != MaterialYouConfig.defaultPlayerColorStyle()) count++;

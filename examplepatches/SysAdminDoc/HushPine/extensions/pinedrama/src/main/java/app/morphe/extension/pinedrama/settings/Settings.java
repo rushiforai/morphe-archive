@@ -135,6 +135,14 @@ public class Settings extends BaseSettings {
     // UI scale: the percent PineDrama's density factor is scaled by. 100 changes nothing.
     public static final IntegerSetting UI_SCALE_PERCENT =
             new IntegerSetting("ui_scale_percent", 100, true).withRange(50, 100);
+    /** Three stops below the smallest size on PineDrama's own Text size slider (Hushfeed #476). */
+    public static final BooleanSetting SMALLER_TEXT_SIZES = new BooleanSetting("smaller_text_sizes", FALSE, true);
+    /**
+     * Which of those stops the slider was last confirmed on: 0 for none of them, 1 to 3 from the
+     * one next to PineDrama's smallest down. No row: the slider writes it (SmallerTextSizes).
+     */
+    public static final IntegerSetting SMALLER_TEXT_SIZE_LEVEL =
+            new IntegerSetting("smaller_text_size_level", 0).withRange(0, 3);
     // Off by default, so AMOLED dark theme can be one of Morphe's default picks without turning
     // every dark mode black. Off keeps PineDrama's own dark grays. Read once per process.
     public static final BooleanSetting AMOLED_DARK_MODE = new BooleanSetting("amoled_dark_mode", FALSE, true);
@@ -495,6 +503,9 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting NO_VIDEO_AUTO_TRANSLATE = new BooleanSetting("no_video_auto_translate", FALSE, true);
     /** The one language PineDrama translates into instead of its own choice, empty for PineDrama's (TranslateInto). */
     public static final StringSetting TRANSLATE_INTO = new StringSetting("translate_into", "");
+    /** The languages Translate under a comment asks for, comma separated; empty keeps it off (CommentLanguages). */
+    public static final StringSetting COMMENT_TRANSLATION_LANGUAGES =
+            new StringSetting("comment_translation_languages", "");
     /**
      * TikTok's own translate button in the comment header (#85). No restart: the header asks its
      * gates each time a comment sheet opens.
@@ -806,11 +817,19 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting FEED_MUTED = new BooleanSetting("feed_muted", FALSE, false, false);
     public static final BooleanSetting FEED_MUTE_BUTTON = new BooleanSetting("feed_mute_button", FALSE);
+    /** Translate beside the play icon while a video is paused. */
+    public static final BooleanSetting PAUSED_TRANSLATE = new BooleanSetting("paused_translate", FALSE);
     /** Native description and creator name, independently of spoken subtitles. Zero keeps PineDrama's size. */
     public static final IntegerSetting FEED_DESCRIPTION_TEXT_SIZE =
             new IntegerSetting("feed_description_text_size", 0).withRange(0, 48);
     public static final IntegerSetting FEED_AUTHOR_TEXT_SIZE =
             new IntegerSetting("feed_author_text_size", 0).withRange(0, 48);
+    /** The caption words PineDrama marks with a dotted line and opens a search for, back to plain text. */
+    public static final BooleanSetting HIDE_CAPTION_SEARCH_WORDS = new BooleanSetting("hide_caption_search_words", FALSE);
+    /** Leaves the hashtags out of a caption's text before PineDrama measures it. */
+    public static final BooleanSetting HIDE_CAPTION_HASHTAGS = new BooleanSetting("hide_caption_hashtags", FALSE);
+    /** Keeps See translation, Translating and See original from showing under a caption. */
+    public static final BooleanSetting HIDE_CAPTION_TRANSLATE_LINK = new BooleanSetting("hide_caption_translate_link", FALSE);
     /** Only the black strip TikTok keeps for the bar goes; the bar stays over the stream (#137). */
     public static final BooleanSetting HIDE_SENSITIVE_WARNINGS = new BooleanSetting("hide_sensitive_warnings", FALSE);
     /** The Check sources banner on a video PineDrama flags as unverified, and the share warnings that read it. */
@@ -867,6 +886,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_INBOX_GROUP_CHAT_BANNER =
             new BooleanSetting("hide_inbox_group_chat_banner", FALSE);
     public static final BooleanSetting EXPAND_ACTIVITY_LIST = new BooleanSetting("expand_activity_list", FALSE);
+    /** Shows the Activity page as comments on top and likes below. Read when the page opens. */
+    public static final BooleanSetting SPLIT_ACTIVITY_LIST = new BooleanSetting("split_activity_list", FALSE);
+    /** Whether the split page's lower list was closed with its button; kept until it's brought back. */
+    public static final BooleanSetting SPLIT_ACTIVITY_BOTTOM_HIDDEN = new BooleanSetting("split_activity_bottom_hidden", FALSE);
+    /** Whether the split page shows likes above comments; flipped with its swap button. */
+    public static final BooleanSetting SPLIT_ACTIVITY_LIKES_FIRST = new BooleanSetting("split_activity_likes_first", FALSE);
+    /** Folds the Likes list's rows into one row per liked comment or video. Read per loaded page. */
+    public static final BooleanSetting BUNDLE_ACTIVITY_LIKES = new BooleanSetting("bundle_activity_likes", FALSE);
     /** Chat screen clutter. Each is off by default and read live when a chat opens. */
     public static final BooleanSetting HIDE_CHAT_CALL_BUTTONS =
             new BooleanSetting("hide_chat_call_buttons", FALSE);
@@ -990,6 +1017,9 @@ public class Settings extends BaseSettings {
     // on each start and return, so no restart. The minutes, as text, before a return locks again.
     public static final BooleanSetting APP_LOCK = new BooleanSetting("app_lock", FALSE);
     public static final StringSetting APP_LOCK_TIMEOUT = new StringSetting("app_lock_timeout", "0", false, Setting.parent(APP_LOCK));
+    // The date range Account cleanup's removals take: empty for everything, else the mode and its
+    // days (see CleanupRange). Read as each countdown starts, so no restart.
+    public static final StringSetting ACCOUNT_CLEANUP_RANGE = new StringSetting("account_cleanup_range", "");
     // On once the patch is picked, which is the opt-in. A restart, because PineDrama works its
     // signature hash out once and keeps it.
     public static final BooleanSetting STORE_IDENTITY = new BooleanSetting("store_identity", TRUE, true);
@@ -1042,6 +1072,9 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_FEED_TAB_STRIP = new BooleanSetting("hide_feed_tab_strip", FALSE);
     public static final BooleanSetting HIDE_FEED_SEARCH_BUTTON =
             new BooleanSetting("hide_feed_search_button", FALSE, true);
+    /** The camera button at the bottom of a hashtag page. Read each time the page resumes. */
+    public static final BooleanSetting HIDE_HASHTAG_BUTTON =
+            new BooleanSetting("hide_hashtag_button", FALSE);
     /** Search on Home and Discover for an account PineDrama's server took it away from (#16). */
     public static final BooleanSetting KEEP_SEARCH_BUTTON =
             new BooleanSetting("keep_search_button", FALSE, true);
@@ -1085,6 +1118,9 @@ public class Settings extends BaseSettings {
     /** Each commenter's name in a color of its own, the same for that account every time. Read on each bind. */
     public static final BooleanSetting COLOR_COMMENTER_NAMES = new BooleanSetting("color_commenter_names", FALSE);
     public static final BooleanSetting HIDE_COMMENT_EGGS = new BooleanSetting("hide_comment_eggs", FALSE);
+    /** TikTok's own sets in the sticker panel of comments and chats, the ones it doesn't let you remove. */
+    public static final BooleanSetting HIDE_TIKTOK_STICKER_SETS =
+            new BooleanSetting("hide_tiktok_sticker_sets", FALSE);
     public static final BooleanSetting COMMENT_SORT_CONTROLS = new BooleanSetting("comment_sort_controls", FALSE);
     public static final BooleanSetting COMMENTS_FULL_HEIGHT = new BooleanSetting("comments_full_height", FALSE);
     // Profile shortcuts (#49): the pills under a profile's bio. Names typed to hide, comma separated;

@@ -419,6 +419,8 @@ val customGalleryPickerPatch = patch(
     description = "Lets the chat picker's gallery button open any installed gallery or file app instead of Google Photos. Long-press the button to change the app.",
     default = true,
 ) {
+    category("Media & files")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

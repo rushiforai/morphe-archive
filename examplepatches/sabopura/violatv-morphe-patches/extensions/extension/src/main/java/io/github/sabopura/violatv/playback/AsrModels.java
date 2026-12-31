@@ -11,12 +11,16 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
@@ -89,13 +93,13 @@ public final class AsrModels {
     static LongSupplier clock = SystemClock::elapsedRealtime;
     static Predicate<Context> online = Retry::online;
 
-    private static volatile boolean downloading;
+    private static volatile Spec downloading;
     private static volatile long downloadedBytes;
     private static volatile long totalBytes;
     private static volatile boolean verifying;
     private static volatile String lastError = "";
-    private static final AtomicBoolean cancelFlag = new AtomicBoolean(false);
-    static final AtomicBoolean vadBusy = new AtomicBoolean(false);
+    private static final Download foreground = new Download();
+    static volatile Download vadDownload;
     static volatile int vadFailures;
     static volatile long vadRetryAt;
 
@@ -125,17 +129,25 @@ public final class AsrModels {
         return f.isFile() && f.length() == spec.sizeBytes;
     }
 
-    public static File resolveActive(Context context, String preferredId) {
+    static Spec available(Context context, String preferredId) {
         if (context == null) return null;
         Spec first = spec(preferredId);
-        if (isInstalled(context, first)) return modelFile(context, first);
+        if (isInstalled(context, first)) return first;
         Spec other = first == Q4 ? Q8 : Q4;
-        if (isInstalled(context, other)) return modelFile(context, other);
-        return null;
+        return isInstalled(context, other) ? other : null;
+    }
+
+    public static File resolveActive(Context context, String preferredId) {
+        Spec selected = available(context, preferredId);
+        return selected == null ? null : modelFile(context, selected);
+    }
+
+    static boolean downloadingVad() {
+        return downloading == VAD || vadDownload == foreground || (downloading == null && vadDownload != null);
     }
 
     public static boolean isDownloading() {
-        return downloading;
+        return downloading != null;
     }
 
     public static boolean isVerifying() {
@@ -179,16 +191,51 @@ public final class AsrModels {
         });
     }
 
-    public static void cancelDownload() {
-        cancelFlag.set(true);
+    /** A speech model and a background VAD request can run together. Each owns only its connection. */
+    static final class Download {
+        volatile boolean cancelled;
+        final AtomicReference<HttpURLConnection> connection = new AtomicReference<>();
+
+        void cancel() {
+            cancelled = true;
+            HttpURLConnection conn = connection.getAndSet(null);
+            if (conn == null) return;
+            // Android may wait for the socket while disconnecting. Keep it off the UI thread.
+            Thread closer = new Thread(() -> {
+                try {
+                    conn.disconnect();
+                } catch (RuntimeException ignored) {
+                    // The worker also checks cancelled before it writes or installs anything.
+                }
+            }, "ViolaTV asr-cancel");
+            closer.setDaemon(true);
+            closer.start();
+        }
+
+        void close(HttpURLConnection conn) {
+            if (connection.compareAndSet(conn, null)) conn.disconnect();
+        }
     }
 
-    public static boolean deleteModel(Context context, Spec spec) {
+    static boolean cancelling() {
+        return foreground.cancelled;
+    }
+
+    public static synchronized void cancelDownload() {
+        if (downloading == null || foreground.cancelled) return;
+        foreground.cancel();
+        notifyListeners();
+    }
+
+    public static synchronized boolean deleteModel(Context context, Spec spec) {
         if (context == null || spec == null) return false;
+        if (downloading == spec) foreground.cancel();
         File f = modelFile(context, spec);
         File part = new File(f.getParentFile(), spec.fileName + ".part");
         boolean ok = (!f.exists() || f.delete()) & (!part.exists() || part.delete());
-        if ((spec == Q4 || spec == Q8) && !isInstalled(context, Q4) && !isInstalled(context, Q8)) {
+        if (spec == VAD || ((spec == Q4 || spec == Q8) && !hasSpeechModel(context))) {
+            if (vadDownload != null) vadDownload.cancel();
+            if (downloading == VAD) foreground.cancel();
             File vf = modelFile(context, VAD);
             File vpart = new File(vf.getParentFile(), VAD.fileName + ".part");
             if (vf.exists()) vf.delete();
@@ -201,16 +248,20 @@ public final class AsrModels {
         return ok;
     }
 
+    private static boolean hasSpeechModel(Context app) {
+        return isInstalled(app, Q4) || isInstalled(app, Q8);
+    }
+
     public static void startDownload(Context context, Spec spec) {
         if (context == null || spec == null) return;
         synchronized (AsrModels.class) {
-            if (downloading) return;
-            downloading = true;
+            if (isDownloading() || (spec == VAD && vadDownload != null)) return;
+            downloading = spec;
             downloadedBytes = 0L;
             totalBytes = spec.sizeBytes;
             verifying = false;
             lastError = "";
-            cancelFlag.set(false);
+            foreground.cancelled = false;
         }
         notifyListeners();
         final Context app = context.getApplicationContext();
@@ -223,56 +274,76 @@ public final class AsrModels {
      * Transparently downloads and SHA-256-verifies Silero VAD v6.2 in the background when a user who
      * already installed Q4/Q8 in an earlier version starts local captions.
      */
-    public static void ensureVadAsync(Context context) {
-        if (context == null || isInstalled(context, VAD)) return;
+    public static synchronized void ensureVadAsync(Context context) {
+        if (context == null || isDownloading() || vadDownload != null || isInstalled(context, VAD)) return;
         if (clock.getAsLong() < vadRetryAt || !online.test(context)) return;
-        if (!vadBusy.compareAndSet(false, true)) return;
+        if (!hasSpeechModel(context)) return;
+        vadDownload = new Download();
         final Context app = context.getApplicationContext();
-        Thread t = new Thread(() -> {
-            try {
-                if (!isInstalled(app, VAD) && !download(app, VAD, false)) {
-                    int idx = Math.min(vadFailures, VAD_BACKOFF_MS.length - 1);
-                    vadRetryAt = clock.getAsLong() + VAD_BACKOFF_MS[idx];
-                    vadFailures++;
-                }
-            } finally {
-                vadBusy.set(false);
-            }
-        }, "ViolaTV vad-download");
+        Thread t = new Thread(() -> downloadVad(app), "ViolaTV vad-download");
         t.setDaemon(true);
         t.start();
     }
 
-    static void runDownload(Context app, Spec spec) {
-        cancelFlag.set(false);
+    private static void downloadVad(Context app) {
+        boolean ok = false;
         try {
-            boolean ok = download(app, spec, true);
-            if (ok && (spec == Q4 || spec == Q8) && !cancelFlag.get() && !isInstalled(app, VAD)
-                    && vadBusy.compareAndSet(false, true)) {
-                try {
-                    download(app, VAD, false);
-                } finally {
-                    vadBusy.set(false);
-                }
-            }
+            notifyListeners();
+            ok = download(app, VAD, false);
         } finally {
-            downloading = false;
-            verifying = false;
+            synchronized (AsrModels.class) {
+                if (!ok && !vadDownload.cancelled) {
+                    int idx = Math.min(vadFailures, VAD_BACKOFF_MS.length - 1);
+                    vadRetryAt = clock.getAsLong() + VAD_BACKOFF_MS[idx];
+                    vadFailures++;
+                }
+                vadDownload = null;
+            }
+            if (!isDownloading()) notifyListeners();
+        }
+    }
+
+    static void runDownload(Context app, Spec spec) {
+        try {
+            if (!download(app, spec, true) || (spec != Q4 && spec != Q8)) return;
+            synchronized (AsrModels.class) {
+                if (foreground.cancelled || vadDownload != null || isInstalled(app, VAD)) return;
+                vadDownload = foreground;
+            }
+            downloadVad(app);
+        } finally {
+            synchronized (AsrModels.class) {
+                foreground.cancelled = false;
+                verifying = false;
+                downloading = null;
+            }
             notifyListeners();
         }
     }
 
-    static boolean download(Context app, Spec spec, boolean trackUi) {
+    private static final class DownloadError extends IOException {
+        DownloadError(String message) {
+            super(message);
+        }
+    }
+
+    private static boolean download(Context app, Spec spec, boolean trackUi) {
+        Download job = trackUi ? foreground : vadDownload;
         File dest = modelFile(app, spec);
         File part = new File(dest.getParentFile(), spec.fileName + ".part");
         boolean completed = false;
-        String failure = "";
         try {
-            HttpURLConnection conn = openFollowingRedirects(spec.url);
+            if (job.cancelled) return false;
+            Files.deleteIfExists(part.toPath());
+            if (dest.getParentFile().getUsableSpace() < spec.sizeBytes) {
+                throw new DownloadError(Notice.text("Not enough storage", "空き容量が不足しています"));
+            }
+            long deadline = clock.getAsLong() + (spec == VAD ? TimeUnit.MINUTES.toMillis(5) : TimeUnit.HOURS.toMillis(2));
+            HttpURLConnection conn = openFollowingRedirects(spec.url, job);
             try {
                 long len = conn.getContentLengthLong();
-                if (trackUi) {
-                    totalBytes = len > 0 ? len : spec.sizeBytes;
+                if (len >= 0 && len != spec.sizeBytes) {
+                    throw new DownloadError(Notice.text("Unexpected model size", "モデルのサイズが一致しません"));
                 }
                 MessageDigest sha = MessageDigest.getInstance("SHA-256");
                 byte[] buf = new byte[64 * 1024];
@@ -280,12 +351,17 @@ public final class AsrModels {
                 long lastNotify = 0L;
                 try (InputStream in = new BufferedInputStream(conn.getInputStream());
                      FileOutputStream out = new FileOutputStream(part)) {
-                    int n;
-                    while ((n = in.read(buf)) >= 0) {
-                        if (trackUi && cancelFlag.get()) {
-                            throw new IOException("cancelled");
+                    while (true) {
+                        int n = in.read(buf);
+                        if (job.cancelled) return false;
+                        if (clock.getAsLong() >= deadline) {
+                            throw new DownloadError(Notice.text("Download timed out", "ダウンロードがタイムアウトしました"));
                         }
+                        if (n < 0) break;
                         if (n == 0) continue;
+                        if (n > spec.sizeBytes - got) {
+                            throw new DownloadError(Notice.text("Model is too large", "モデルが予定のサイズを超えました"));
+                        }
                         out.write(buf, 0, n);
                         sha.update(buf, 0, n);
                         got += n;
@@ -298,6 +374,9 @@ public final class AsrModels {
                             }
                         }
                     }
+                    if (got != spec.sizeBytes) {
+                        throw new DownloadError(Notice.text("Incomplete model", "モデルの取得が途中で終了しました"));
+                    }
                     out.getFD().sync();
                 }
                 if (trackUi) {
@@ -306,35 +385,37 @@ public final class AsrModels {
                 }
                 String actual = toHex(sha.digest());
                 if (!spec.sha256.equalsIgnoreCase(actual)) {
-                    throw new IOException("SHA-256 mismatch");
+                    throw new DownloadError(Notice.text("SHA-256 mismatch", "SHA-256 が一致しません"));
                 }
-                if (dest.exists()) dest.delete();
-                if (!part.renameTo(dest)) {
-                    throw new IOException("Could not move model into place");
-                }
-                completed = true;
-                vadFailures = 0;
-                vadRetryAt = 0L;
-                if (trackUi) {
-                    lastError = "";
+                synchronized (AsrModels.class) {
+                    if (job.cancelled) return false;
+                    try {
+                        Files.move(part.toPath(), dest.toPath(), StandardCopyOption.ATOMIC_MOVE);
+                    } catch (IOException error) {
+                        throw new DownloadError(Notice.text("Could not move model into place", "モデルを保存できませんでした"));
+                    }
+                    completed = true;
+                    vadFailures = 0;
+                    vadRetryAt = 0L;
+                    if (trackUi) lastError = "";
                 }
             } finally {
-                conn.disconnect();
+                job.close(conn);
             }
         } catch (Throwable error) {
-            failure = error.getMessage() != null ? error.getMessage() : error.getClass().getSimpleName();
+            if (!completed) reportFailure(spec, trackUi, job, error);
         } finally {
-            if (!completed) {
-                part.delete();
-                if (!"cancelled".equals(failure) && !failure.isEmpty()) {
-                    if (trackUi) {
-                        lastError = failure;
-                    }
-                    Log.w(Guard.TAG, "ASR model download failed (" + spec.id + "): " + failure);
-                }
-            }
+            if (!completed) part.delete();
         }
         return completed;
+    }
+
+    // Serialize the cancellation check and error update with deleteModel, which clears the error.
+    private static synchronized void reportFailure(Spec spec, boolean trackUi, Download job, Throwable error) {
+        if (job.cancelled) return;
+        String failure = error instanceof DownloadError ? error.getMessage() : error.getClass().getSimpleName();
+        if (trackUi) lastError = failure;
+        Log.w(Guard.TAG, "ASR model download failed (" + spec.id + "): " + failure);
     }
 
     interface Opener {
@@ -351,33 +432,39 @@ public final class AsrModels {
         return conn;
     }
 
-    static HttpURLConnection openFollowingRedirects(String initialUrl) throws IOException {
-        String current = initialUrl;
+    static HttpURLConnection openFollowingRedirects(String initialUrl, Download job) throws IOException {
+        URL url = new URL(initialUrl);
         for (int hops = 0; hops <= MAX_REDIRECTS; hops++) {
-            URL url = new URL(current);
-            if (!"https".equalsIgnoreCase(url.getProtocol())) {
-                throw new IOException("Refused non-HTTPS redirect");
+            String host = url.getHost().toLowerCase(Locale.ROOT);
+            if (!"https".equals(url.getProtocol()) || !url.getHost().equals(url.getAuthority())
+                    || !("huggingface.co".equals(host) || "us.aws.cdn.hf.co".equals(host))) {
+                throw new DownloadError(Notice.text("Untrusted HTTPS destination", "許可のない HTTPS 接続先です"));
             }
             HttpURLConnection conn = opener.open(url);
-            conn.setRequestProperty("User-Agent", "ViolaTV");
-            int code = conn.getResponseCode();
-            if (code == HttpURLConnection.HTTP_MOVED_PERM
-                    || code == HttpURLConnection.HTTP_MOVED_TEMP
-                    || code == HttpURLConnection.HTTP_SEE_OTHER
-                    || code == 307 || code == 308) {
+            boolean accepted = false;
+            job.connection.set(conn);
+            try {
+                if (job.cancelled) throw new InterruptedIOException();
+                conn.setRequestProperty("User-Agent", "ViolaTV");
+                int code = conn.getResponseCode();
+                if (job.cancelled) throw new InterruptedIOException();
+                if (code == HttpURLConnection.HTTP_OK) {
+                    accepted = true;
+                    return conn;
+                }
+                if (code != 301 && code != 302 && code != 303 && code != 307 && code != 308) {
+                    throw new DownloadError("HTTP " + code);
+                }
                 String loc = conn.getHeaderField("Location");
-                conn.disconnect();
-                if (loc == null || loc.isEmpty()) throw new IOException("Redirect without Location");
-                current = new URL(url, loc).toString();
-                continue;
+                if (loc == null || loc.isEmpty()) {
+                    throw new DownloadError(Notice.text("Redirect without Location", "転送先の Location がありません"));
+                }
+                url = new URL(url, loc);
+            } finally {
+                if (!accepted) job.close(conn);
             }
-            if (code < 200 || code >= 300) {
-                conn.disconnect();
-                throw new IOException("HTTP " + code);
-            }
-            return conn;
         }
-        throw new IOException("Too many redirects");
+        throw new DownloadError(Notice.text("Too many redirects", "転送回数が上限を超えました"));
     }
 
     static String toHex(byte[] bytes) {

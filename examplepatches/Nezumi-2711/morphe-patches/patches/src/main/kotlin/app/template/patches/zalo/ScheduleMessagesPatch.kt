@@ -168,6 +168,8 @@ val scheduleMessagesPatch = patch(
         "files are in the composer's more menu; for photos and videos, hold the Send button. The phone must be on and online.",
     default = true,
 ) {
+    category("Chat")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

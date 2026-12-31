@@ -20,13 +20,15 @@
 // the flagged entries ahead as automatic reminders.
 //
 // With the switch for it on, the reply before a message holds the message's block in its place, for a
-// send, a reroll, and an autoPlay alike, and the chat plugin takes it out at the same time.
+// send, a reroll, and an autoPlay alike, and the chat plugin takes it out at the same time. When no
+// reply comes before the message, or that has no space for the block, the message holds what it would with
+// the switch off.
 //
 // Sending reads only what is in memory and waits on nothing. Taking the block out can fail or come
 // late: a refused edit, or a reply written while the player is away, leaves the reminder in the
 // stored message for a while, and the player is told when the edit fails.
 import type { Composer } from '../compose/composer.ts';
-import { isListed, LIST_ID, PROBLEMS, render } from '../compose/preview.ts';
+import { isListed, isSpeech, LIST_ID, PROBLEMS, render, SPEECH_ID } from '../compose/preview.ts';
 import type { Chip, Preview } from '../compose/preview.ts';
 import type { Turn } from '../compose/recall.ts';
 import { labelOf, reasonOf } from '../store/delivery.ts';
@@ -124,27 +126,36 @@ const UNSENT: Partial<Record<Chip['status'], NonNullable<ChatChip['unsent']>>> =
   repeat: { label: '중복', note: '앞의 기억과 같은 문장이라 한 번만 붙습니다.' },
 };
 
-/** The chips as the player sees them: one for all the lines of the standing list, after the others. */
-function grouped(chips: ReadonlyArray<Chip>): Array<Chip> {
-  const lines = chips.filter(isListed);
-  const others = chips.filter((chip) => !isListed(chip));
-  return lines.length
-    ? others.concat({
-        nodeId: LIST_ID,
-        revision: 0,
-        title: `늘 붙는 기억 ${lines.length}개`,
-        origin: 'auto',
-        why: { by: 'standing' },
-        statement: lines.map((chip) => chip.statement).join('\n'),
-        status: 'in',
-      })
-    : others;
-}
+const GROUPS = [
+  { is: isSpeech, by: 'speech', nodeId: SPEECH_ID, name: '호칭·말투' },
+  { is: isListed, by: 'standing', nodeId: LIST_ID, name: '늘 붙는 기억' },
+] as const;
+/** The chips as the player sees them: after the others, one for how the characters speak and one for all the lines of the standing list. What is left out stays by itself. */
+const grouped = (chips: ReadonlyArray<Chip>): Array<Chip> => [
+  ...chips.filter((chip) => chip.status === 'in' && !GROUPS.some(({ is }) => is(chip))),
+  ...GROUPS.flatMap(({ is, by, nodeId, name }): Array<Chip> => {
+    const lines = chips.filter((chip) => chip.status === 'in' && is(chip));
+    return lines.length
+      ? [
+          {
+            nodeId,
+            revision: 0,
+            title: `${name} ${lines.length}개`,
+            origin: 'auto',
+            why: { by },
+            statement: lines.map((chip) => chip.statement).join('\n'),
+            status: 'in',
+          },
+        ]
+      : [];
+  }),
+  ...chips.filter((chip) => chip.status !== 'in'),
+];
 
 const CLEANUP_FAILED =
   '기억을 메시지에서 지우지 못했습니다 — 보낸 메시지에 [OOC 기억]이 남아 있습니다. 메시지를 수정해 지울 수 있습니다.';
 const CLEANUP_FAILED_IN_REPLY =
-  '기억을 답변에서 지우지 못했습니다 — AI 답변에 [OOC 기억]이 남아 있습니다. 답변을 수정해 지울 수 있습니다.';
+  '기억을 지우지 못했습니다 — AI 답변이나 보낸 메시지에 [OOC 기억]이 남아 있습니다. 수정해 지울 수 있습니다.';
 const PICKS_LEFT_OUT = '고른 기억을 붙이지 못했습니다 — 메시지는 쓴 그대로 보냈습니다.';
 const REROLL_UNREMINDED = '기억을 메시지에 붙이지 못했습니다 — 기억 없이 다시 생성합니다.';
 const UNREMINDED = '기억을 붙이지 못했습니다 — 이번 답변은 기억 없이 생성합니다.';
@@ -188,9 +199,10 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
   });
   const blockText = (chips: ReadonlyArray<Chip>) =>
     render(
-      chips.filter((chip) => !isListed(chip)).map((chip) => chip.statement),
+      chips.filter((chip) => !isListed(chip) && !isSpeech(chip)).map((chip) => chip.statement),
       deps.note(),
       chips.filter(isListed).map((chip) => chip.statement),
+      chips.filter(isSpeech).map((chip) => chip.statement),
     ).trimStart();
 
   /** Crack stored the message with the block of `chips`, or took the reroll the block was written for. */
@@ -205,22 +217,34 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
         deps.warn(`Cannot record what message ${messageId} was sent with: ${errorMessage(error)}`),
       );
   }
-  const block = (chatId: string, chips: ReadonlyArray<Chip>): Block => ({
+  const block = (
+    chatId: string,
+    chips: ReadonlyArray<Chip>,
+    left?: ReadonlyArray<Chip>,
+  ): Block => ({
     text: blockText(chips),
+    left: left?.map((chip) => toChatChip(chatId, chip)),
     chips: grouped(chips).map((chip) => toChatChip(chatId, chip)),
     stored: (receipt) => arrived(chatId, chips, receipt),
   });
   /** The picks, and as many of the automatic reminders as there is room for. One that does not fit is left out and the ones after it are still tried, as in the preview. */
   const fitOf =
-    (chatId: string, included: ReadonlyArray<Chip>) =>
+    (chatId: string, chips: ReadonlyArray<Chip>) =>
     (maxLength: number): Block | null => {
+      const included = chips.filter((chip) => chip.status === 'in');
       const chosen = included.filter((chip) => chip.origin === 'manual');
       for (const chip of included) {
         if (chip.origin === 'auto' && blockText([...chosen, chip]).length <= maxLength) {
           chosen.push(chip);
         }
       }
-      return chosen.length && blockText(chosen).length <= maxLength ? block(chatId, chosen) : null;
+      if (!chosen.length || blockText(chosen).length > maxLength) {
+        return null;
+      }
+      const left = chips
+        .filter((chip) => !chosen.includes(chip))
+        .map((chip): Chip => (chip.status === 'in' ? { ...chip, status: 'over' } : chip));
+      return block(chatId, chosen, left);
     };
   function keep(
     chatId: string,
@@ -249,14 +273,15 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
     if (!preview.chips.length) {
       return null;
     }
-    const included = preview.chips.filter((chip) => chip.status === 'in');
-    const picks = included.filter((chip) => chip.origin === 'manual');
+    const picks = preview.chips.filter((chip) => chip.status === 'in' && chip.origin === 'manual');
+    const { inMessage } = preview;
     return {
       chips: grouped(preview.chips).map((chip) => toChatChip(chatId, chip)),
       current: () => deps.consented(chatId),
       cleanup: 'firstChunk',
       minimum: picks.length ? block(chatId, picks) : undefined,
-      fit: fitOf(chatId, included),
+      fit: fitOf(chatId, preview.chips),
+      inMessage: inMessage && (() => offered(chatId, inMessage())),
     };
   }
 
@@ -268,11 +293,13 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
     if (!deps.consented(chatId)) {
       return null;
     }
+    let inMessage: Preview['inMessage'];
     return {
       chips: [],
       current: () => deps.consented(chatId),
       cleanup: 'firstChunk',
       wait: REROLL_WAIT_MS,
+      inMessage: () => (inMessage ? offered(chatId, inMessage()) : null),
       async prepare() {
         const recent = await deps.recent(chatId);
         const index = recent.findIndex((turn) => turn.id === draft.messageId);
@@ -299,10 +326,8 @@ export function createDelivery(deps: DeliveryDeps): Delivery {
           deps.alert(PICKS_LEFT_OUT);
           return () => null;
         }
-        return fitOf(
-          chatId,
-          preview.chips.filter((chip) => chip.status === 'in'),
-        );
+        ({ inMessage } = preview);
+        return fitOf(chatId, preview.chips);
       },
     };
   }

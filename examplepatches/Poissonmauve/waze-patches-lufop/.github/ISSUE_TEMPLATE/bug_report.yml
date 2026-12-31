@@ -1,0 +1,40 @@
+name: 🐞 Something is wrong / Quelque chose ne va pas
+description: A camera, an alert, the map, the installation
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Problems with other patches (theme, ads, audio...) belong to [Forsigh](https://github.com/Forsigh/waze-patches/issues).
+        *Les autres patchs (thème, publicités, audio...) se signalent chez Forsigh.*
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect? / Que se passe-t-il, et qu'attendais-tu ?
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Which source? / Quelle source ?
+      description: The alert card and a tap on the sign say it. / La carte d'alerte et un appui sur le panneau le disent.
+      options: ["Blitzer.de", "Radarbot", "Lufop", "Several / Plusieurs", "I do not know / Je ne sais pas"]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "Waze → Settings → Forsigh Patches → About → Version"
+      placeholder: "1.0.31 · Forsigh 0.30.80 · Waze 5.29.5.0"
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version, Android Auto or not / Téléphone, version d'Android, Android Auto ou non
+  - type: textarea
+    id: log
+    attributes:
+      label: Log / Journal
+      description: "Forsigh Patches → About → Logs → Save to Downloads, then drop the file here. Positions are masked. / Les positions y sont masquées."

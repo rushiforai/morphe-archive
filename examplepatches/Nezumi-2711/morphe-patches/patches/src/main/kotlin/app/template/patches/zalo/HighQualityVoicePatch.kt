@@ -61,6 +61,8 @@ val highQualityVoicePatch = patch(
     description = "Adds a setting to record voice messages at 44.1 kHz and 128 kbps. Off by default.",
     default = true,
 ) {
+    category("Media & files")
+
     compatibleWith(Compatibility(
         name = "Zalo",
         packageName = "com.zing.zalo",

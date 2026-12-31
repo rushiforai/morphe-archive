@@ -28,9 +28,14 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.hushtelegram.extension.shared.Logger;
@@ -51,6 +56,11 @@ import app.hushtelegram.extension.shared.Utils;
  * young. Android 11 and newer say why it died, and only a crash, a native crash or a hang counts;
  * being swiped away or force-stopped does not. Older Android counts the crashes that reached the
  * Java uncaught-exception handler.
+ *
+ * <p>The Pause switch asks for Telegram's passcode while a lock stands behind it; the marker file and
+ * safe mode can't, so those locks keep holding through them ({@link #pausedWithoutPasscode()}). The
+ * handler also writes down which HushTelegram classes each crash went through, so a lock whose own
+ * code is what keeps crashing can step aside without keeping the loop going.
  */
 public final class HushTelegramPause {
     /** Why this process runs paused. */
@@ -59,13 +69,21 @@ public final class HushTelegramPause {
     public static final String MARKER_FILE_NAME = "hushtelegram-safe-mode";
     static final String START_RECORD_NAME = "hushtelegram-start";
     static final String CRASH_STREAK_NAME = "hushtelegram-start-crashes";
+    static final String CRASH_TRAIL_NAME = "hushtelegram-last-crash";
+    static final String LOCKS_CRASHED_NAME = "hushtelegram-locks-crashed";
     static final long START_WINDOW_MS = 60_000L;
     static final int CRASHES_TO_SAFE_MODE = 3;
     private static final String CRASHED = "crashed";
+    /** Added to the start record of a start that held the passcode locks through a pause. */
+    private static final String KEPT = "kept";
+    private static final String OWN_PACKAGE = "app.hushtelegram.extension.";
+    private static final int MAX_TRAIL = 2048;
 
     private static final AtomicBoolean STARTED = new AtomicBoolean();
     private static final AtomicBoolean CRASH_MARKED = new AtomicBoolean();
     private static volatile Reason reason = Reason.NONE;
+    private static volatile Set<String> lastCrash = Collections.emptySet();
+    private static volatile boolean locksCrashed;
     private static volatile long startElapsed;
     @Nullable private static volatile File filesDir;
     @Nullable private static volatile Context appContext;
@@ -89,9 +107,14 @@ public final class HushTelegramPause {
         startElapsed = SystemClock.elapsedRealtime();
         Context application = context.getApplicationContext();
         appContext = application != null ? application : context;
+        boolean main = false;
         try {
-            filesDir = context.getFilesDir();
-            if (Utils.isMainProcess()) countLastStart(context);
+            File dir = context.getFilesDir();
+            filesDir = dir;
+            main = Utils.isMainProcess();
+            if (main) countLastStart(context);
+            lastCrash = readTrail(new File(dir, CRASH_TRAIL_NAME));
+            locksCrashed = new File(dir, LOCKS_CRASHED_NAME).exists();
         } catch (RuntimeException failure) {
             // Never let the safety net be what stops Telegram from starting.
             Logger.printException(() -> "HushTelegram pause: could not read the last start", failure);
@@ -103,10 +126,101 @@ public final class HushTelegramPause {
         if (reason != Reason.NONE) {
             Logger.printInfo(() -> "HushTelegram is paused for this start: " + reason);
         }
+        if (main && pausedWithoutPasscode()) markKept();
+    }
+
+    /** Notes on this start's record that it holds the passcode locks, for the next start to judge. */
+    private static void markKept() {
+        File dir = filesDir;
+        if (dir == null) return;
+        File record = new File(dir, START_RECORD_NAME);
+        String current = read(record);
+        if (current != null && !current.contains(KEPT)) write(record, current.trim() + " " + KEPT);
     }
 
     public static Reason reason() {
         return reason;
+    }
+
+    /**
+     * Whether this process runs paused without anyone giving a passcode: from the marker file, which
+     * anyone with the unlocked phone and a cable can make, or from crash-loop safe mode. A lock that
+     * only Telegram's passcode may lift holds through these, where the Pause switch asks for it.
+     */
+    public static boolean pausedWithoutPasscode() {
+        Reason why = reason;
+        return why == Reason.MARKER_FILE || why == Reason.CRASH_LOOP;
+    }
+
+    /**
+     * Whether a start that ran paused without a passcode, and so held those locks, crashed in its
+     * first minute. Until HushTelegram is turned back on, the locks then let go the way each can, so
+     * they never keep a crash loop going.
+     */
+    public static boolean locksCrashedWhilePaused() {
+        return locksCrashed;
+    }
+
+    /**
+     * Whether the last crash went through any of [classes], HushTelegram's own classes by simple
+     * name (a nested class counts as the one around it). A start that ran unpaused for a minute, or
+     * turning HushTelegram back on, forgets it.
+     */
+    public static boolean lastCrashWentThrough(String... classes) {
+        Set<String> trail = lastCrash;
+        for (String name : classes) {
+            if (trail.contains(name)) return true;
+        }
+        return false;
+    }
+
+    /** Writes down HushTelegram's classes [crash] went through, causes included, for the next start. */
+    static void recordCrash(Throwable crash) {
+        File dir = filesDir;
+        if (dir == null) return;
+        Set<String> names = new LinkedHashSet<>();
+        Throwable at = crash;
+        for (int depth = 0; at != null && depth < 8; depth++, at = at.getCause()) {
+            StackTraceElement[] frames = at.getStackTrace();
+            for (int i = 0; i < frames.length && i < 256; i++) {
+                String type = frames[i].getClassName();
+                if (!type.startsWith(OWN_PACKAGE)) continue;
+                String simple = type.substring(type.lastIndexOf('.') + 1);
+                int nested = simple.indexOf('$');
+                names.add(nested < 0 ? simple : simple.substring(0, nested));
+            }
+        }
+        StringBuilder text = new StringBuilder();
+        for (String name : names) {
+            if (text.length() + name.length() + 1 > MAX_TRAIL) break;
+            text.append(name).append('\n');
+        }
+        write(new File(dir, CRASH_TRAIL_NAME), text.toString());
+    }
+
+    private static Set<String> readTrail(File file) {
+        if (!file.exists()) return Collections.emptySet();
+        byte[] buffer = new byte[MAX_TRAIL];
+        try (FileInputStream in = new FileInputStream(file)) {
+            int length = 0;
+            int read;
+            while (length < buffer.length && (read = in.read(buffer, length, buffer.length - length)) > 0) length += read;
+            Set<String> names = new HashSet<>();
+            for (String name : new String(buffer, 0, length, StandardCharsets.US_ASCII).split("\n")) {
+                if (!name.trim().isEmpty()) names.add(name.trim());
+            }
+            return Collections.unmodifiableSet(names);
+        } catch (IOException | RuntimeException unreadable) {
+            return Collections.emptySet();
+        }
+    }
+
+    /** Forgets the last crash and that the locks let go, once nothing calls for them any more. */
+    private static void forgetCrashes(File dir) {
+        //noinspection ResultOfMethodCallIgnored
+        new File(dir, CRASH_TRAIL_NAME).delete();
+        //noinspection ResultOfMethodCallIgnored
+        new File(dir, LOCKS_CRASHED_NAME).delete();
     }
 
     /** The same answer every setting gives: this process runs paused. */
@@ -132,6 +246,7 @@ public final class HushTelegramPause {
                 Setting.saveAll(on);
                 File dir = filesDir != null ? filesDir : context.getFilesDir();
                 write(new File(dir, CRASH_STREAK_NAME), "0");
+                forgetCrashes(dir);
             } catch (IOException | RuntimeException failure) {
                 Logger.printException(() -> "HushTelegram pause: could not turn back on", failure);
             }
@@ -170,7 +285,12 @@ public final class HushTelegramPause {
         File streakFile = new File(dir, CRASH_STREAK_NAME);
         String last = read(record);
         if (last != null) {
-            int streak = diedYoungFromACrash(context, last) ? parseCount(read(streakFile)) + 1 : 0;
+            boolean crashedYoung = diedYoungFromACrash(context, last);
+            if (crashedYoung && Arrays.asList(last.trim().split(" ")).contains(KEPT)) {
+                write(new File(dir, LOCKS_CRASHED_NAME), "1");
+                Logger.printInfo(() -> "HushTelegram pause: the last start held the locks and crashed young");
+            }
+            int streak = crashedYoung ? parseCount(read(streakFile)) + 1 : 0;
             if (streak >= CRASHES_TO_SAFE_MODE) {
                 BaseSettings.SAFE_MODE.save(true);
                 streak = 0;
@@ -200,6 +320,8 @@ public final class HushTelegramPause {
         //noinspection ResultOfMethodCallIgnored
         new File(dir, START_RECORD_NAME).delete();
         write(new File(dir, CRASH_STREAK_NAME), "0");
+        // Paused, the locks may still be held back by the last crash; running whole for a minute, nothing is.
+        if (reason == Reason.NONE) forgetCrashes(dir);
     }
 
     private static boolean inErrorState() {
@@ -230,7 +352,7 @@ public final class HushTelegramPause {
         } catch (RuntimeException unreadable) {
             return false;
         }
-        boolean markedByHandler = parts.length > 2 && CRASHED.equals(parts[2]);
+        boolean markedByHandler = Arrays.asList(parts).subList(Math.min(2, parts.length), parts.length).contains(CRASHED);
         // Android 9 and 10 keep no exit reasons, so there only the handler's mark can say.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return markedByHandler;
         ApplicationExitInfo exit = firstExitSince(context, pid, started);
@@ -301,6 +423,11 @@ public final class HushTelegramPause {
             } catch (Throwable ignored) {
                 // The crash belongs to the handler after this one.
             }
+            try {
+                recordCrash(throwable);
+            } catch (Throwable ignored) {
+                // Same: losing the trail only means the next start can't tell where it crashed.
+            }
             if (delegate != null) delegate.uncaughtException(thread, throwable);
         }
     }
@@ -339,10 +466,17 @@ public final class HushTelegramPause {
         Setting.setPausedForProcess(why != Reason.NONE);
     }
 
+    static void crashForTests(boolean locks, String... classes) {
+        locksCrashed = locks;
+        lastCrash = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(classes)));
+    }
+
     static void resetForTests() {
         STARTED.set(false);
         CRASH_MARKED.set(false);
         reason = Reason.NONE;
+        lastCrash = Collections.emptySet();
+        locksCrashed = false;
         filesDir = null;
         appContext = null;
         crashState = HushTelegramPause::inErrorState;

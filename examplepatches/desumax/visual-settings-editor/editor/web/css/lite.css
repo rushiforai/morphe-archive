@@ -126,7 +126,8 @@ html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-high
   --g-card-edge: inset 0 0 0 1px var(--g-card-rim), inset 0 1px 0 rgba(255,255,255,calc(.95 * var(--g-k))), 0 1px 2px rgba(30,40,80,.16), 0 4px 14px rgba(30,40,80,.16);
   --g-ctl: rgba(20,30,60,.07);
   --g-lift: 0 1px 2px rgba(30,40,80,.12), 0 2px 6px rgba(30,40,80,.10); /* the permanent shading under every control */
-  --g-ctl-edge: inset 0 0 0 1px rgba(20,30,60,.12), inset 0 1px 0 rgba(255,255,255,calc(.7 * var(--g-k))), var(--g-lift);
+  --g-ctl-ring: rgba(20,30,60,.12); --g-ctl-top: rgba(255,255,255,calc(.7 * var(--g-k)));
+  --g-ctl-edge: inset 0 0 0 1px var(--g-ctl-ring), inset 0 1px 0 var(--g-ctl-top), var(--g-lift);
   --g-thumb-edge: inset 0 0 0 1px rgba(255,255,255,calc(.5 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.75 * var(--g-k))), 0 2px 4px rgba(30,40,80,.16), 0 4px 12px rgba(30,40,80,.20);
   --g-on: rgba(38,112,58,.9); --g-off: rgba(150,44,44,.9); --g-blue: rgba(28,95,192,.92);
   --g-def: rgba(80,86,100,.8); --g-white: rgba(255,255,255,.98);

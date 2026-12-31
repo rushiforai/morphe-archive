@@ -15,16 +15,22 @@ import static org.junit.Assert.fail;
 import app.hushtelegram.extension.telegram.misc.V2RayFakes.Fake;
 import app.hushtelegram.extension.telegram.misc.V2RayFakes.Heard;
 import app.hushtelegram.extension.telegram.misc.V2RayFakes.TestCert;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
+import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
 import org.junit.After;
 import org.junit.Before;
@@ -184,12 +190,37 @@ public class V2RayTunnelsTest {
     public void allowInsecureTakesAnyCertificateAsThePersonAsked() throws Exception {
         V2RayDialer.trusted = null;
         Fake fake = fake(V2RayLinks.TROJAN, PASSWORD, "", true, false);
-        V2RayTunnels.Tunnel tunnel = open("trojan://pass%20word@127.0.0.1:" + fake.port() + "?sni=other.test&allowInsecure=1",
-                V2RayTunnels.Target.domain("venus.web.telegram.org", 443), ascii("insecure"));
+        // Pasted, so the person's own link.
+        V2RayLinks.Server server = V2RayLinks.parse("trojan://pass%20word@127.0.0.1:" + fake.port() + "?sni=other.test&allowInsecure=1")
+                .servers.get(0);
+        V2RayTunnels.Tunnel tunnel = openServer(server, V2RayTunnels.Target.domain("venus.web.telegram.org", 443), ascii("insecure"));
         assertArrayEquals(ascii("insecure"), roundTrip(tunnel, 8, new byte[0]));
         Heard heard = fake.next();
         assertNull(String.valueOf(heard.failure), heard.failure);
         assertEquals("other.test", heard.sni);
+    }
+
+    @Test
+    public void aLinkFromAListCantTurnTheCertificateCheckOff() throws Exception {
+        V2RayDialer.trusted = null;
+        Fake fake = fake(V2RayLinks.TROJAN, PASSWORD, "", true, false);
+        String base = "trojan://pass%20word@127.0.0.1:" + fake.port() + "?sni=other.test&";
+        String json = "{\"v\":\"2\",\"ps\":\"J\",\"add\":\"127.0.0.1\",\"port\":\"" + fake.port() + "\",\"id\":\"" + ID
+                + "\",\"aid\":\"0\",\"net\":\"tcp\",\"tls\":\"tls\",\"sni\":\"other.test\",\"allowInsecure\":true}";
+        String[] links = {base + "allowInsecure=1", base + "insecure=1", base + "skip-cert-verify=true",
+                "vmess://" + Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8))};
+        for (String link : links) {
+            // One link on its own, as a list or a kept answer gives it: nobody pasted it here.
+            V2RayLinks.Server server = V2RayLinks.parseLink(link);
+            assertTrue(link, server.insecure);
+            assertDialFails(server);
+            assertNotNull(link, fake.next().failure);
+            V2RayLinks.Server listed = V2RayLinks.fromList(link).servers.get(0);
+            assertTrue(link, listed.insecure);
+            assertFalse(link, listed.skipsCertificateCheck());
+            assertDialFails(listed);
+            assertNotNull(link, fake.next().failure);
+        }
     }
 
     @Test
@@ -339,6 +370,56 @@ public class V2RayTunnelsTest {
         assertNotNull(fake.next().failure);
     }
 
+    @Test
+    public void vmessStopsSendingBeforeItsChunkCountWouldWrap() throws Exception {
+        ByteArrayOutputStream wire = new ByteArrayOutputStream();
+        V2RayTunnels.VmessOut out = new V2RayTunnels.VmessOut(wire, V2RayTunnels.VMESS_AES, false, payload(16, 21), payload(16, 22));
+        out.count = 0xFFFF;
+        out.write(ascii("last"));
+        int sent = wire.size();
+        assertEquals("the last chunk the count allows went out", 2 + 4 + V2RayCrypto.Aead.TAG, sent);
+        try {
+            out.write(ascii("wraps"));
+            fail("a chunk was sealed with the nonce of chunk 0");
+        } catch (IOException expected) {
+            assertEquals("VMess chunk nonce limit reached", expected.getMessage());
+        }
+        assertEquals("nothing of the refused chunk reached the wire", sent, wire.size());
+    }
+
+    @Test
+    public void vmessStopsReadingBeforeItsChunkCountWouldWrap() throws Exception {
+        byte[] key = payload(16, 23);
+        byte[] iv = payload(16, 24);
+        int check = 0x5a;
+        byte[] header = {(byte) check, 0, 0, 0};
+        ByteArrayOutputStream wire = new ByteArrayOutputStream();
+        byte[] lengthIv = Arrays.copyOf(V2RayCrypto.vmessKdf(iv, ascii("AEAD Resp Header Len IV")), 12);
+        wire.write(new V2RayCrypto.Aead(V2RayCrypto.Aead.AES_GCM, V2RayCrypto.vmessKdf16(key, ascii("AEAD Resp Header Len Key")))
+                .seal(lengthIv, new byte[]{0, (byte) header.length}, 0, 2, null));
+        byte[] headerIv = Arrays.copyOf(V2RayCrypto.vmessKdf(iv, ascii("AEAD Resp Header IV")), 12);
+        wire.write(new V2RayCrypto.Aead(V2RayCrypto.Aead.AES_GCM, V2RayCrypto.vmessKdf16(key, ascii("AEAD Resp Header Key")))
+                .seal(headerIv, header, 0, header.length, null));
+        V2RayCrypto.Shake128 masks = new V2RayCrypto.Shake128(iv);
+        V2RayCrypto.Aead body = new V2RayCrypto.Aead(V2RayCrypto.Aead.AES_GCM, key);
+        chunk(wire, masks, body.seal(V2RayTunnels.vmessNonce(iv, 0xFFFF), ascii("last"), 0, 4, null));
+        // A server that wraps its count seals the next chunk with chunk 0's nonce.
+        chunk(wire, masks, body.seal(V2RayTunnels.vmessNonce(iv, 0x10000), ascii("wrapped"), 0, 7, null));
+
+        V2RayTunnels.VmessIn in = new V2RayTunnels.VmessIn(new ByteArrayInputStream(wire.toByteArray()),
+                V2RayTunnels.VMESS_AES, false, key, iv, check);
+        in.count = 0xFFFF;
+        byte[] last = new byte[4];
+        V2RayTunnels.readFully(in, last, false);
+        assertArrayEquals(ascii("last"), last);
+        try {
+            int b = in.read();
+            fail("a chunk opened with the nonce of chunk 0 was read: " + b);
+        } catch (IOException expected) {
+            assertEquals("VMess chunk nonce limit reached", expected.getMessage());
+        }
+    }
+
     // ---- WebSocket refusals and ends ----------------------------------------------------------------
 
     @Test
@@ -356,6 +437,77 @@ public class V2RayTunnelsTest {
         IOException failure = assertDialFails(V2RayLinks.parseLink("vless://" + ID + "@127.0.0.1:" + fake.port() + "?type=ws&path=/nope"));
         assertEquals("the server didn't take the WebSocket", failure.getMessage());
         assertEquals("/nope", fake.next().path);
+    }
+
+    @Test
+    public void aWebSocketRefusedUnderTlsEndsTheTlsSessionToo() throws Exception {
+        ServerSocket listener = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"));
+        open.add(listener);
+        AtomicReference<Object> below = new AtomicReference<>();
+        Thread server = new Thread(() -> {
+            try (Socket raw = listener.accept()) {
+                raw.setSoTimeout(10_000);
+                SSLSocket tls = (SSLSocket) TestCert.get().server().getSocketFactory()
+                        .createSocket(raw, raw.getInetAddress().getHostAddress(), raw.getPort(), false);
+                tls.setUseClientMode(false);
+                tls.startHandshake();
+                InputStream in = tls.getInputStream();
+                for (int matched = 0; matched < 4; ) {
+                    int b = in.read();
+                    if (b < 0) throw new IOException("the upgrade request was cut short");
+                    matched = b == (matched % 2 == 0 ? '\r' : '\n') ? matched + 1 : b == '\r' ? 1 : 0;
+                }
+                tls.getOutputStream().write(ascii("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"));
+                tls.getOutputStream().flush();
+                // Under TLS: the client's close_notify record, or nothing at all before it hangs up.
+                InputStream wire = raw.getInputStream();
+                int count = 0;
+                try {
+                    while (wire.read() >= 0) count++;
+                } catch (IOException reset) {
+                    // A reset ends it the same way.
+                }
+                below.set(count);
+            } catch (Throwable failure) {
+                below.set(failure);
+            }
+        }, "tls-refusing-server");
+        server.setDaemon(true);
+        server.start();
+        IOException failure = assertDialFails(V2RayLinks.parseLink("vless://" + ID + "@127.0.0.1:" + listener.getLocalPort()
+                + "?type=ws&security=tls&sni=" + TestCert.NAME));
+        assertEquals("the server didn't take the WebSocket", failure.getMessage());
+        server.join(15_000);
+        Object counted = below.get();
+        if (counted instanceof Throwable) throw new AssertionError("the server failed", (Throwable) counted);
+        assertTrue("the client closed its TLS session (close_notify) before hanging up: " + counted, (Integer) counted > 0);
+    }
+
+    @Test
+    public void aWebSocketControlFrameMustBeShortAndWhole() throws Exception {
+        byte[][] refused = {
+                serverFrame(0x89, new byte[126]),
+                serverFrame(0x09, ascii("part")),
+                serverFrame(0x88, new byte[200]),
+                serverFrame(0x8A, new byte[126]),
+        };
+        for (byte[] frame : refused) {
+            ByteArrayOutputStream pongs = new ByteArrayOutputStream();
+            V2RayDialer.WsIn in = new V2RayDialer.WsIn(
+                    new ByteArrayInputStream(concat(frame, serverFrame(0x82, ascii("data")))), new V2RayDialer.WsOut(pongs));
+            try {
+                int b = in.read();
+                fail(String.format("control frame %02x of %d bytes was taken, then read %d", frame[0] & 0xff, frame.length, b));
+            } catch (IOException expected) {
+                // RFC 6455 5.5: at most 125 bytes, never fragmented.
+            }
+            assertEquals("nothing was answered", 0, pongs.size());
+        }
+        ByteArrayOutputStream pongs = new ByteArrayOutputStream();
+        V2RayDialer.WsIn in = new V2RayDialer.WsIn(new ByteArrayInputStream(
+                concat(serverFrame(0x89, new byte[125]), serverFrame(0x82, ascii("data")))), new V2RayDialer.WsOut(pongs));
+        assertEquals('d', in.read());
+        assertEquals("the longest ping allowed got its pong", 2 + 4 + 125, pongs.size());
     }
 
     @Test
@@ -447,7 +599,10 @@ public class V2RayTunnelsTest {
     }
 
     private V2RayTunnels.Tunnel open(String link, V2RayTunnels.Target target, byte[] early) throws Exception {
-        V2RayLinks.Server server = V2RayLinks.parseLink(link);
+        return openServer(V2RayLinks.parseLink(link), target, early);
+    }
+
+    private V2RayTunnels.Tunnel openServer(V2RayLinks.Server server, V2RayTunnels.Target target, byte[] early) throws Exception {
         V2RayTunnels.Wire wire;
         try {
             wire = V2RayDialer.dial(server);
@@ -514,6 +669,29 @@ public class V2RayTunnelsTest {
         } catch (IOException fine) {
             // A reset or a short answer is the same refusal.
         }
+    }
+
+    /** One VMess chunk as a server sends it: the masked size, then the sealed payload. */
+    private static void chunk(ByteArrayOutputStream wire, V2RayCrypto.Shake128 masks, byte[] sealed) {
+        int size = masks.nextShort() ^ sealed.length;
+        wire.write(size >> 8);
+        wire.write(size);
+        wire.write(sealed, 0, sealed.length);
+    }
+
+    /** A server's WebSocket frame, unmasked: [first] carries FIN and the opcode. */
+    private static byte[] serverFrame(int first, byte[] payload) {
+        ByteArrayOutputStream frame = new ByteArrayOutputStream(payload.length + 4);
+        frame.write(first);
+        if (payload.length < 126) {
+            frame.write(payload.length);
+        } else {
+            frame.write(126);
+            frame.write(payload.length >> 8);
+            frame.write(payload.length);
+        }
+        frame.write(payload, 0, payload.length);
+        return frame.toByteArray();
     }
 
     private static byte[] payload(int length, int seed) {

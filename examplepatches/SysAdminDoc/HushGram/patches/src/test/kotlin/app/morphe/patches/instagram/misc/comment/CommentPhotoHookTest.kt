@@ -285,8 +285,7 @@ class CommentPhotoHookTest {
         val screen = select.definingClass
         fun call(name: String) = ImmutableMethodReference(screen, name, emptyList(), "V")
         return GifReplyPlan(ImmutableMethodReference.of(select), 0, emptyList(), emptyList(), call("reply"),
-            ImmutableFieldReference(screen, "composer", OBJECT), call("target"), call("toHelper"), call("toInfo"), false,
-            call("send"), 0, 0)
+            ImmutableFieldReference(screen, "composer", OBJECT), call("target"), call("send"), 0, 0)
     }
 
     /**
@@ -347,11 +346,11 @@ class CommentPhotoHookTest {
                 assertEquals("media_type 1 is a photo", 1, plan.photo)
                 assertEquals(MEDIA, plan.kind.definingClass)
                 // A video is told apart by these when media_type is missing: each getter names its own field.
-                // 458 keeps both in Media's holder, so the patch writes a getter named for each.
+                // On 460 Media holds both (no getter loads their hashes), so the patch writes a getter named for each.
                 val media = patch.mutableClassDefBy(MEDIA)
                 for ((getter, field) in listOf(plan.videoVersions to "video_versions", plan.videoDuration to "video_duration")) {
                     val body = media.methods.single { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == getter.returnType }
-                    assertTrue("${bundle.name}: $field getter", (field in body.strings() || body.name == HELD_GETTER_PREFIX + field) &&
+                    assertTrue("${bundle.name}: $field getter", body.name == HELD_GETTER_PREFIX + field &&
                         body.code().any { it is NarrowLiteralInstruction && it.narrowLiteral == field.hashCode() })
                 }
                 assertEquals(listOf("Ljava/util/List;", "Ljava/lang/Double;"), listOf(plan.videoVersions, plan.videoDuration).map { it.returnType })
@@ -402,7 +401,7 @@ class CommentPhotoHookTest {
         assertEquals("declared build has no fixture", versions, checked)
     }
 
-    /** [media] is the build's Media, renamed on 458. */
+    /** [media] is the build's Media (LX/06xt; on 386614099). */
     private fun assertPhotoWiring(patch: BytecodePatchContext, plan: CommentPhotoPlan, media: String = MEDIA) {
         val surface = plan.surface
         val renderer = renderer(patch, surface).code()
@@ -580,16 +579,10 @@ class CommentPhotoHookTest {
         val info = read("info")
         assertEquals(listOf(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST), info.take(3).map { it.opcode })
         assertEquals(GIPHY, (info[0].reference() as TypeReference).type)
-        val toInfo = reply.toInfo
-        if (toInfo == null) {
-            // 457's send takes the GIF's interface itself: the bridge hands it over as it is.
-            assertEquals(null, reply.toHelper)
-            assertEquals(emptyList<String>(), info.mapNotNull { it.call()?.toString() })
-            assertEquals(GIPHY, reply.send.parameters()[1])
-        } else {
-            assertEquals(listOf(reply.toHelper, toInfo).map { it.toString() }, info.mapNotNull { it.call()?.toString() })
-            assertEquals(reply.send.parameters()[1], toInfo.returnType)
-        }
+        // The send takes the GIF's interface itself (CommentListViewModel;->Ffw on 386614099): the
+        // bridge hands it over as it is.
+        assertEquals(emptyList<String>(), info.mapNotNull { it.call()?.toString() })
+        assertEquals(listOf("Landroid/app/Activity;", GIPHY), reply.send.parameters())
         val send = read("send")
         assertEquals(listOf(Opcode.CHECK_CAST, Opcode.CHECK_CAST, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID),
             send.map { it.opcode })
@@ -664,7 +657,8 @@ class CommentPhotoHookTest {
             .map { it.returnType }.distinct().single()
         scan { info in it.interfaces }
         val infoModels = pool.values.filter { info in it.interfaces }.map { it.type }.toSet()
-        // 458 inlines the parsed model's constructor into its parser, which keeps only the allocation.
+        // 460 inlines the parsed model's constructor into its parser, which keeps only the allocation
+        // (LX/0Cou;->unsafeParseFromJson makes LX/0Cov; on 386614099).
         scan { type -> type.methods.any { method -> method.name == "unsafeParseFromJson" && method.code().any {
             it.opcode == Opcode.NEW_INSTANCE && (it.reference() as? TypeReference)?.type in infoModels } } }
         // Instagram's native actions beside Copy, and the pool their names come from.

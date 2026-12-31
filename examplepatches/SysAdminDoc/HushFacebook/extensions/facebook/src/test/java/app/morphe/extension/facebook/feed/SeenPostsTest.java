@@ -11,6 +11,11 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+
 import com.facebook.graphql.model.GraphQLMedia;
 import com.facebook.graphql.model.GraphQLStory;
 import com.facebook.graphservice.tree.TreeJNI;
@@ -21,6 +26,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
@@ -114,6 +120,43 @@ public class SeenPostsTest {
         attachment.with("media", video);
         story.with("attachments", List.of(attachment));
         return story;
+    }
+
+    /** #790: a post that went by too fast to count as seen can be put on the list from its menu. */
+    @Test
+    public void markAsReadInAPostsMenuHidesItOnTheNextLoad() {
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        Context context = RuntimeEnvironment.getApplication();
+        Story post = new Story("menu-cache");
+        post.with("id", "menu-post");
+        Menu menu = WhoSharedForTests.facebooksMenu(context);
+        SeenPosts.addMenuRow(menu, new View(context), post, WhoSharedForTests.ICON);
+        assertEquals(2, menu.size());
+        MenuItem row = menu.getItem(1);
+        assertEquals("Mark as read", row.getTitle().toString());
+        assertNull("never seen, so it shows", SeenPosts.hideReason(post));
+        assertTrue(menu.performIdentifierAction(row.getItemId(), 0));
+        assertEquals("hidden from the next load, no return even with come back once on",
+                SeenPosts.REASON, SeenPosts.hideReason(post));
+        assertTrue(statusLine(), statusLine().contains(SeenPosts.MARKED + " 1"));
+
+        Menu bare = WhoSharedForTests.facebooksMenu(context);
+        SeenPosts.addMenuRow(bare, new View(context), new Story(null), WhoSharedForTests.ICON);
+        assertEquals("a post with no id it can be remembered by gets no row", 1, bare.size());
+    }
+
+    /** Show seen posts until Facebook restarts lets a remembered post back while it's on, and keeps the list. */
+    @Test
+    public void showingSeenPostsForTheVisitLetsThemBackAndKeepsTheList() {
+        Story post = new Story("visit-cache");
+        String id = SeenPosts.idOf(post);
+        SeenPosts.remember(id, now.get());
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(post));
+        assertTrue(SeenPosts.toggleShowingThisVisit());
+        assertNull("shown for the visit", SeenPosts.hideReason(post));
+        assertEquals("the list kept it", 1, SeenPosts.size());
+        assertFalse(SeenPosts.toggleShowingThisVisit());
+        assertEquals("hidden again", SeenPosts.REASON, SeenPosts.hideReason(post));
     }
 
     /** #754: the row uses its own card models, never the GraphQLStory passed to the feed guard. */
@@ -344,6 +387,74 @@ public class SeenPostsTest {
         restart();
         assertEquals(SeenPosts.REASON, SeenPosts.hideReason(post));
         assertNull("a dwell isn't playback", SeenPosts.hideReason(video("other-post", "123456789")));
+    }
+
+    /** #783: only a full watch moved a returned reel on, so one swiped past came back every load. */
+    @Test
+    public void aReelBackForItsOneReturnStaysOutAfterAQuickLook() {
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        ResumePlaybackForTests.install();
+        RecentlyWatchedForTests.install();
+        Settings.RECENTLY_WATCHED.save(false);
+        try {
+            String video = "123456782";
+            SeenPosts.watched(video, SeenPosts.videoGeneration());
+            ArrayList<?> cards = new ArrayList<>(List.of(video));
+            assertSame("its one return", cards, SeenPosts.reelCards(cards, Object::toString));
+            Params params = new Params(video, 30_000);
+            params.reel = true;
+            Player player = new Player(params);
+            ResumePlayback.started(player, Trigger.BY_USER);
+            player.position = 600;
+            RecentlyWatchedForTests.runChecks();
+            assertTrue("then it stays out", SeenPosts.reelCards(cards, Object::toString).isEmpty());
+        } finally {
+            Settings.RECENTLY_WATCHED.resetToDefault();
+            RecentlyWatchedForTests.forget();
+            ResumePlaybackForTests.forget();
+        }
+    }
+
+    /** #790: the guard hid it by its cache id, so no dwell came to give it its story id. */
+    @Test
+    public void aPostSeenBeforeItsStoryIdCouldBeReadStaysHiddenUnderANewCacheId() {
+        Story post = new Story("earlier");
+        SeenPosts.seen(post);
+        post.with("id", "stable");
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(post));
+        Story copy = new Story("refreshed");
+        copy.with("id", "stable");
+        assertEquals("a later load under a new cache id", SeenPosts.REASON, SeenPosts.hideReason(copy));
+        assertEquals("one post, one entry", 1, SeenPosts.size());
+    }
+
+    @Test
+    public void beforeTheSettingsAreReadyAReadKeepsWhatTheLongestChoiceWould() throws IOException {
+        Settings.SEEN_POSTS_KEEP.save(SeenPosts.Keep.NINETY_DAYS);
+        Files.write(file.toPath(), ((now.get() - 45 * DAY) + " oldpost\n").getBytes(StandardCharsets.UTF_8));
+        restart();
+        SettingsContextRule.beforeThePauseIsDecided(() -> assertEquals("45 days old stays", 1, SeenPosts.size()));
+    }
+
+    @Test
+    public void anIdIsKeptAsTheFirstEightBytesOfItsSha256() {
+        assertEquals("ba7816bf8f01cfea", SeenPosts.hash("abc"));
+    }
+
+    /** #790, #783: the write waits 5 seconds, and Facebook can be gone before then. */
+    @Test
+    public void leavingFacebookWritesWhatTheDelayedWriteHadNotYet() {
+        SeenPosts.remember("post", now.get());
+        List<Runnable> writes = new ArrayList<>();
+        SeenPosts.backgroundForTests = writes::add;
+        SeenPosts.flush();
+        assertTrue("a close waits for it", SeenPosts.saving());
+        writes.forEach(Runnable::run);
+        assertFalse(SeenPosts.saving());
+        restart();
+        assertEquals(1, SeenPosts.size());
+        SeenPosts.flush();
+        assertFalse("nothing to write, nothing to wait for", SeenPosts.saving());
     }
 
     @Test
@@ -673,6 +784,34 @@ public class SeenPostsTest {
         restart();
         assertEquals(SeenPosts.CAP, SeenPosts.size());
         assertTrue(SeenPosts.playedReel(video("after", "5000001")));
+    }
+
+    /** #783: the report names the surface, Home's Reels row or the Reels pages, apart from the feed. */
+    @Test
+    public void eachVideoSurfaceCountsUnderItsOwnName() {
+        Settings.SEEN_POSTS_IN_REELS.save(true);
+        SeenPosts.watched("5200000", SeenPosts.videoGeneration());
+        assertTrue(SeenPosts.playedReel(video("pages", "5200000")));
+        ArrayList<?> cards = new ArrayList<>(List.of("5200000"));
+        assertTrue(SeenPosts.reelCards(cards, Object::toString).isEmpty());
+        SeenPosts.notWatched(SeenPosts.videoGeneration());
+        String line = statusLine();
+        assertTrue(line, line.contains(SeenPosts.WATCHED + " 1"));
+        assertTrue(line, line.contains(SeenPosts.PAGES_HIDDEN + " 1"));
+        assertTrue(line, line.contains(SeenPosts.ROW_HIDDEN + " 1"));
+        assertTrue(line, line.contains(SeenPosts.NOT_PLAYED_ON + " 1"));
+        assertFalse("the feed's count stays the feed's", line.contains(SeenPosts.HIDDEN));
+    }
+
+    /** #783: the video started last keeps its pass while it could still be playing, and no longer. */
+    @Test
+    public void theVideoStartedLastKeepsItsPassOnlyWhileItCouldStillBePlaying() {
+        Settings.SEEN_POSTS_IN_REELS.save(true);
+        SeenPosts.watched("5100000", SeenPosts.videoGeneration());
+        SeenPosts.playing("5100000");
+        assertFalse("a page pulled it from under you", SeenPosts.playedReel(video("now", "5100000")));
+        now.addAndGet(SeenPosts.PLAYING_KEEP_MS);
+        assertTrue("the last one watched came back", SeenPosts.playedReel(video("later", "5100000")));
     }
 
     @Test

@@ -25,7 +25,7 @@ Once a model is chosen, **"기억을 떠올리는 기준"** under it sets how cl
   | OpenAI text-embedding-3-small | 0.35 | 0.37 | 0.39 | 0.44 | 0.52 |
 
 - **What "기본" favors:** missing a memory is worse than recalling one that does not matter. On an on-device model it lets about 2.5 irrelevant memories through a draft in a room of 28, and more in a larger one, also for some everyday lines ([numbers](../../../../docs/hyperthymesia-testing.md#every-match-above-the-cutoff)).
-- **What follows it:** recall from the draft, from the message of a reroll, and from the AI's last replies, and the sentences "답변을 기억과 대조" pairs with memories.
+- **What follows it:** recall from the draft, from the message of a reroll, and from the AI's last replies, and the memories "답변을 기억과 대조" checks a reply against.
 - **What does not:** the ranking for "대화에서 배우기" and "기억에 대해 묻기", which has no cutoff, `@` search, the always-on list, and what the graph links to a recalled memory.
 - **When it applies:** at once. A draft on screen is searched again, and nothing recalled under the old step stays meanwhile. No memory is encoded again.
 
@@ -38,8 +38,8 @@ While a model is turned on, semantic search replaces word matching in automatic 
 - A draft or reroll message that cannot be encoded (because the model is paused, failed, or a cloud request failed) recalls nothing; the 의미 검색 row shows why.
 - `@` search stays by words.
 - Rerolls search their message the same way, including on a cloud model.
-- With **"AI 답변으로도 기억 찾기"** on, the two newest replies are searched by semantic search the same way (cloud model included), bringing every entry above the cutoff that the draft did not recall, with nothing linked, and nothing when they cannot be encoded.
-- **"답변을 기억과 대조"** pairs every sentence of a finished reply by semantic search the same way (cloud model included; see [Continuity check](continuity-check.md)).
+- With **"AI 답변으로도 기억 찾기"** on, the two newest replies are searched by semantic search the same way (cloud model included), bringing every entry above the cutoff that the draft did not recall, with nothing linked but [how the characters they find speak](recall.md#how-the-characters-of-the-scene-speak), and nothing when they cannot be encoded.
+- **"답변을 기억과 대조"** finds the memories to check by semantic search the same way (cloud model included), from each sentence of the finished reply, the message it answers, and with "AI 답변으로도 기억 찾기" on the two replies before that (see [Continuity check](continuity-check.md#finding-the-memories-to-check)).
 - **"대화에서 배우기"** in a chat that knows more than 120 rows ranks every entry that has a vector against the batch it reads, without the cutoff (cloud model included; see [Learning](learning.md#which-known-rows-a-request-holds)). It encodes only the batch's lines, never a memory.
 
 ## Indexing, caching, and status

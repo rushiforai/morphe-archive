@@ -82,6 +82,9 @@ public final class GboardKeyEffectsRuntime {
         }
     }
 
+    private static volatile boolean callbackInstallLogged;
+    private static volatile boolean touchErrorLogged;
+
     private static void installWindowCallbackIfNeeded(InputMethodService ims) {
         try {
             Dialog dialog = ims.getWindow();
@@ -91,7 +94,14 @@ public final class GboardKeyEffectsRuntime {
             Window.Callback existing = window.getCallback();
             if (existing == null || existing instanceof ObservingWindowCallback) return;
             window.setCallback(new ObservingWindowCallback(existing, ims));
-        } catch (Throwable ignored) {
+            if (!callbackInstallLogged) {
+                callbackInstallLogged = true;
+                dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
+                        "KeyEffects", "window callback installed");
+            }
+        } catch (Throwable t) {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.logError(
+                    "KeyEffects", "installWindowCallback failed", t);
         }
     }
 
@@ -117,8 +127,9 @@ public final class GboardKeyEffectsRuntime {
             }
             int[] hostLoc = new int[2];
             host.getLocationOnScreen(hostLoc);
-            float rawX = event.getRawX();
-            float rawY = event.getRawY();
+            int actionIndex = event.getActionIndex();
+            float rawX = getRawX(event, actionIndex);
+            float rawY = getRawY(event, actionIndex);
             if (rawX < hostLoc[0] || rawY < hostLoc[1]
                     || rawX > hostLoc[0] + host.getWidth()
                     || rawY > hostLoc[1] + host.getHeight()) {
@@ -135,7 +146,6 @@ public final class GboardKeyEffectsRuntime {
 
             // Issue #81: start synchronized repeat feedback poller when holding Delete/Backspace
             if (role == GboardKeySoundsEngine.ROLE_BACK && deleteHoldOn) {
-                int actionIndex = event.getActionIndex();
                 int pointerId = event.getPointerId(actionIndex);
                 startDeleteHoldFeedback(ims, host, pointerId);
             }
@@ -194,8 +204,27 @@ public final class GboardKeyEffectsRuntime {
                     }
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            if (!touchErrorLogged) {
+                touchErrorLogged = true;
+                dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.logError(
+                        "KeyEffects", "onTouchDown failed", t);
+            }
         }
+    }
+
+    private static float getRawX(MotionEvent event, int pointerIndex) {
+        if (pointerIndex > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return event.getRawX(pointerIndex);
+        }
+        return event.getRawX();
+    }
+
+    private static float getRawY(MotionEvent event, int pointerIndex) {
+        if (pointerIndex > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return event.getRawY(pointerIndex);
+        }
+        return event.getRawY();
     }
 
     private static View resolveKeyboardGridContainer(View hitKey, ViewGroup host) {
@@ -429,7 +458,8 @@ public final class GboardKeyEffectsRuntime {
 
     private static ViewGroup resolveKeyboardHost(InputMethodService ims) {
         ViewGroup cached = hostRef.get();
-        if (cached != null && cached.isAttachedToWindow() && cached.getWidth() > 0) {
+        if (cached != null && cached.isAttachedToWindow() && cached.isShown()
+                && cached.getWidth() > 0 && cached.getHeight() > 0) {
             return cached;
         }
         Dialog dialog = ims.getWindow();
@@ -437,6 +467,14 @@ public final class GboardKeyEffectsRuntime {
         View decor = dialog.getWindow().getDecorView();
         if (!(decor instanceof ViewGroup root)) return null;
         ViewGroup found = findKeyboardBaseArea(root);
+        if (found == null) {
+            View softKb = findVisibleSoftKeyboardView(root);
+            if (softKb instanceof ViewGroup vg) {
+                found = vg;
+            } else if (softKb != null && softKb.getParent() instanceof ViewGroup parentVg) {
+                found = parentVg;
+            }
+        }
         if (found != null) hostRef = new WeakReference<>(found);
         return found;
     }

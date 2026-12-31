@@ -143,6 +143,8 @@ public final class MusicGlassNavigationBar {
      * Room between the content (icon and label) of two buttons.
      */
     private static int buttonSpacing;
+    private static int bottomSpacing;
+    private static int miniplayerGap;
 
     /**
      * If the buttons share the width of the capsule, so the capsule is as wide as the miniplayer
@@ -160,6 +162,7 @@ public final class MusicGlassNavigationBar {
     }
 
     private static void readSettings() {
+        readSpacing();
         opacityScale = SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_OPACITY) / 50f;
         rimScale = SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_RIM) / 50f;
         blurRadius = Dim.dp(SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_GLASS_BLUR));
@@ -521,7 +524,7 @@ public final class MusicGlassNavigationBar {
      * @param tabView The view of the button.
      */
     public static void navigationTabCreated(View tabView) {
-        if (!ENABLED && !MusicGlassMiniplayer.ENABLED) return;
+        if (Settings.HIDE_NAVIGATION_BAR.get() && !MusicGlassMiniplayer.ENABLED) return;
 
         try {
             if (tabView.getParent() instanceof ViewGroup tabs
@@ -529,6 +532,8 @@ public final class MusicGlassNavigationBar {
                     && pivotBar.getId() == PIVOT_BAR) {
                 if (ENABLED) {
                     apply(pivotBar);
+                } else if (!Settings.HIDE_NAVIGATION_BAR.get()) {
+                    watchStandardBar(pivotBar);
                 }
                 MusicGlassMiniplayer.findMiniplayer(pivotBar);
             }
@@ -1083,6 +1088,44 @@ public final class MusicGlassNavigationBar {
         return Math.max(0, pivotBar.getRootView().getHeight() - bottom);
     }
 
+    private static void readSpacing() {
+        bottomSpacing = Dim.dp(SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_BOTTOM_SPACING));
+        miniplayerGap = Dim.dp(SeekBarPreference.clampToRange(Settings.NAVIGATION_BAR_MINIPLAYER_GAP));
+    }
+
+    // Grow the measured bar, not the player's translation. The native layout then moves the player,
+    // artwork, progress bar and hit targets together and retains ownership of the expansion animation.
+    private static void watchStandardBar(ViewGroup bar) {
+        if (bar == currentPivotBar.get()) return;
+        currentPivotBar = new WeakReference<>(bar);
+
+        var top = new MusicGlassNavigationBarGeometry.Padding();
+        var bottom = new MusicGlassNavigationBarGeometry.Padding();
+        bar.getViewTreeObserver().addOnWindowFocusChangeListener(focused -> {
+            if (!focused || currentPivotBar.get() != bar) return;
+            int previousBottom = bottomSpacing;
+            int previousGap = miniplayerGap;
+            readSpacing();
+            if (previousBottom != bottomSpacing || previousGap != miniplayerGap) bar.requestLayout();
+        });
+        bar.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            if (currentPivotBar.get() != bar) return;
+
+            int oldTop = bar.getPaddingTop();
+            int oldBottom = bar.getPaddingBottom();
+            int applied = top.applied(oldTop) + bottom.applied(oldBottom);
+            if (applied == 0 && bottomSpacing == 0 && miniplayerGap == 0) return;
+
+            boolean active = MusicGlassNavigationBarGeometry.isHorizontal(bar.getWidth(), bar.getHeight(), applied)
+                    && hasButtons(getTabs(bar));
+            int newTop = top.update(oldTop, active ? miniplayerGap : 0);
+            int newBottom = bottom.update(oldBottom, active ? bottomSpacing : 0);
+            if (oldTop != newTop || oldBottom != newBottom) {
+                bar.setPadding(bar.getPaddingLeft(), newTop, bar.getPaddingRight(), newBottom);
+            }
+        });
+    }
+
     private static void apply(ViewGroup pivotBar) {
         if (pivotBar == currentPivotBar.get()) return;
         currentPivotBar = new WeakReference<>(pivotBar);
@@ -1100,6 +1143,7 @@ public final class MusicGlassNavigationBar {
         int[] appTabsPadding = {-1, -1};
         boolean[] logged = {false, false};
         int[] skippedFrames = {0};
+        int[] extraPadding = {0};
         View[] lastSelected = {null};
         // The position of the bar and of the player in the last frame.
         float[] lastPositions = {Float.NaN, Float.NaN};
@@ -1130,7 +1174,8 @@ public final class MusicGlassNavigationBar {
 
                 Drawable background = pivotBar.getBackground();
                 ViewGroup tabs = getTabs(pivotBar);
-                if (GlassNavigationBarLayout.isHorizontalBottomBar(pivotBar) && hasButtons(tabs)) {
+                if (MusicGlassNavigationBarGeometry.isHorizontal(
+                        pivotBar.getWidth(), pivotBar.getHeight(), extraPadding[0]) && hasButtons(tabs)) {
                     if (background != glass) {
                         appBackground[0] = background;
                         pivotBar.setBackground(glass);
@@ -1217,7 +1262,9 @@ public final class MusicGlassNavigationBar {
                         final int capsuleHeight = GlassNavigationBarLayout.getCapsuleHeight(
                                 buttonsHeight, contentHeight, heightPercent);
                         final int capsuleTopInButtons = contentTop - (capsuleHeight - contentHeight) / 2;
-                        final int paddingTop = Math.max(0, TOP_ROOM - capsuleTopInButtons);
+                        final int baseTop = Math.max(0, TOP_ROOM - capsuleTopInButtons);
+                        final int paddingTop = MusicGlassNavigationBarGeometry.glassTopPadding(
+                                baseTop, miniplayerGap, MusicGlassMergedDock.isConfigured());
                         final int capsuleTop = paddingTop + capsuleTopInButtons;
                         final int capsuleBottom = capsuleTop + capsuleHeight;
 
@@ -1226,7 +1273,9 @@ public final class MusicGlassNavigationBar {
                                 getSystemBottomRoom(pivotBar) - MAX_SYSTEM_ROOM_OVERLAP);
                         final int roomBelowButtons = paddingTop + buttonsHeight - capsuleBottom;
                         final int roomBelowBar = getRoomBelow(pivotBar);
-                        final int paddingBottom = Math.max(0, neededRoom - roomBelowButtons - roomBelowBar);
+                        final int paddingBottom = MusicGlassNavigationBarGeometry.glassBottomPadding(
+                                neededRoom, roomBelowButtons, roomBelowBar, bottomSpacing);
+                        extraPadding[0] = paddingTop - baseTop + bottomSpacing;
 
                         capsuleHost.set(tabs.getLeft() + horizontalPadding, capsuleTop,
                                 tabs.getRight() - horizontalPadding, capsuleBottom);
@@ -1265,6 +1314,7 @@ public final class MusicGlassNavigationBar {
                     }
                 } else if (background == glass) {
                     glass.setAppBackground(null);
+                    extraPadding[0] = 0;
                     pivotBar.setBackground(appBackground[0]);
                     pivotBar.setPadding(pivotBar.getPaddingLeft(), appBarPadding[0],
                             pivotBar.getPaddingRight(), appBarPadding[1]);

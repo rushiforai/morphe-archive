@@ -28,10 +28,10 @@
 
 ---
 
-MaterialTidal is an open-source collection of **22 Morphe patches** for the Android **TIDAL** app (`com.aspiro.tidal`). It brings Material You Monet colors, Light & Dark theming, custom typography, GPU frosted-glass blur, floating M3 navigation, karaoke lyrics, waveform seekbar, Crossfade & Smart DJ transitions, swipe gestures, Jam Sessions, Last.fm & ListenBrainz scrobbling, M3 homescreen widgets, smart caching, and optional Linn OpenHome Wi-Fi streaming directly into stock TIDAL.
+MaterialTidal is an open-source collection of **23 Morphe patches** for the Android **TIDAL** app (`com.aspiro.tidal`). It brings Material You Monet colors, Light & Dark theming, custom typography, GPU frosted-glass blur, floating M3 navigation, karaoke lyrics, waveform seekbar, Crossfade & Smart DJ transitions, swipe gestures, Jam Sessions, Last.fm & ListenBrainz scrobbling, M3 homescreen widgets, smart caching, and optional Linn OpenHome Wi-Fi streaming directly into stock TIDAL.
 
 > [!IMPORTANT]
-> - **Current release:** **`v0.7.0`** — **22 patches** across 8 Morphe categories with **96 live settings**
+> - **Current release:** **`v0.7.1`** — **23 patches** across 8 Morphe categories with **99 live settings**
 > - **Supported target app:** TIDAL **`v2.222.0`** (recommended) and **`v2.220.1`** (`com.aspiro.tidal`)
 > - **Minimum Android version:** **Android 12L (API 32)** or newer
 > - **Patcher toolchain:** `app.morphe.patches` `2.1.1` / `morphe-patcher` `2.4.0`
@@ -42,7 +42,7 @@ MaterialTidal is an open-source collection of **22 Morphe patches** for the Andr
 
 - **Material You & M3 Expressive** — Wallpaper Monet colors with Expressive / Vibrant / Subtle palettes, pure-black AMOLED mode, automatic Light & Dark themes, rounder M3 shapes, frosted-glass blur, shape-morphing loading indicators, and a theme-aware Monet splash screen.
 - **Every screen redesigned** — Floating split-pill navigation dock & swipeable mini-player, full player with cover blur and tablet two-pane layout, expressive homepage presets, playlist/album/artist/library pages, search & explore, bottom sheets, menus, dialogs, and four scalable M3 homescreen widgets.
-- **Typography** — Replace TIDAL's bundled font with your system font, Roboto, Serif, Monospace, or any custom `.ttf`/`.otf` file while optionally preserving monospace for timers and technical labels.
+- **Typography** — Ships with **Google Sans Rounded** (variable font) as the default, or switch to your system font, Roboto, Serif, Monospace, or any custom `.ttf`/`.otf` file while optionally preserving monospace for timers and technical labels.
 - **Audio & playback** — Animated song waveform seekbar, word-by-word karaoke lyrics, dual-player Crossfade (classic) and optional Smart DJ (AutoMix) with Bass-Swap/filter/Echo-Out DSP, BPM/Key sync, and vocal stem blending.
 - **Jam Sessions** — Listen together in real time: zero-install browser guests via QR code or link, plus App-to-App shared queues over Wi-Fi discovery or an optional self-hostable WebSocket relay.
 - **Scrobbling** — Built-in Last.fm & ListenBrainz support with Now Playing updates, configurable thresholds, custom ListenBrainz servers, and an offline retry queue.
@@ -90,6 +90,7 @@ Download `MaterialTidal-patches-<version>.mpp` from [**GitHub Releases**](https:
 | [M3 bottom sheets & menus](docs/PATCHES.md#13-m3-bottom-sheets--menus) | Layout | On | Grouped context-menu cards, crisp vector icons, expressive menus, sheets & dialogs |
 | [M3 homescreen widgets](docs/PATCHES.md#14-m3-homescreen-widgets) | Layout | On | Four scalable M3 widgets with cover art, Monet colors & playback controls |
 | [M3 navbar & mini-player](docs/PATCHES.md#15-m3-navbar--mini-player) | Navigation | On | Floating split-pill dock, detached Search circle & swipeable mini-player |
+| [Compact scrolling dock (Apple Music style)](docs/PATCHES.md#compact-scrolling-dock-apple-music-style) | Navigation | On | Morphs the mini-player between Menu and Search on scroll with spring physics & haptics |
 | [Song waveform seekbar](docs/PATCHES.md#5-song-waveform-seekbar) | Audio | On | Animated audio waveform seekbar with scrub zoom & live beat pulse |
 | [Syllable-synced karaoke lyrics](docs/PATCHES.md#6-syllable-synced-karaoke-lyrics) | Audio | On | Word-by-word karaoke sweep, lift physics, depth blur & community lyric fallback |
 | [Seamless track transitions (Crossfade · Legacy)](docs/PATCHES.md#7-seamless-track-transitions-crossfade--legacy) | Audio | Off | Classic dual-player Crossfade (`0–12 s`), 4 fade curves & gapless albums |
@@ -99,19 +100,19 @@ Download `MaterialTidal-patches-<version>.mpp` from [**GitHub Releases**](https:
 | [Last.fm & ListenBrainz scrobbling](docs/PATCHES.md#18-lastfm--listenbrainz-scrobbling) | Integrations | On | Direct scrobbling with Now Playing updates & persistent offline queue |
 | [Linn Majik DSM Wi-Fi playback](docs/PATCHES.md#19-linn-majik-dsm-wi-fi-playback) | Integrations | Off | OpenHome Wi-Fi discovery & Lossless/Hi-Res FLAC streaming |
 | [Dynamic smart caching](docs/PATCHES.md#20-dynamic-smart-caching) | Performance | On | Memory-aware SWR caching, tab preservation, palette cache & lyrics disk cache |
-| [In-app patch settings](docs/PATCHES.md#21-in-app-patch-settings) | Settings | On | Live `MaterialTidal` settings menu inside TIDAL Settings with 96 options |
+| [In-app patch settings](docs/PATCHES.md#21-in-app-patch-settings) | Settings | On | Live `MaterialTidal` settings menu inside TIDAL Settings with 99 options |
 | [Developer flags & telemetry blocker](docs/PATCHES.md#22-developer-flags--telemetry-blocker) | Settings | On | 32-bit float audio, Debug Menu, log export & Datadog telemetry blocking |
 
 ---
 
-## What's New in v0.7.0
+## What's New in v0.7.1
 
-- **Jam Sessions (Shared Queue):** Host a Jam over local Wi-Fi with a QR code and zero-install dark M3 browser UI (guests don't need the app or a TIDAL account), or share queues App-to-App via nearby Wi-Fi discovery / 6-character room codes over an optional WebSocket relay. Hosts control guest playback, queue editing, and Play Next permissions.
-- **Last.fm & ListenBrainz scrobbling:** Connect accounts in **Settings → MaterialTidal → Scrobbling**, send Now Playing updates, choose a scrobble threshold (`50%` / `75%` / `90%`), and keep up to 500 scrobbles queued offline for automatic retry or manual sync.
-- **Smart DJ transitions (AutoMix):** Optional dual-player transition engine with Auto / Club Bass-Swap / Filter Sweep / Echo-Out styles, silence trimming, gapless album preservation, optional on-device BPM & Camelot Key analysis with ±6% tempo sync, and optional Mid/Side DSP or local HTDemucs vocal/stem blending.
-- **Custom & system fonts:** Swap TIDAL's bundled Nationale font for your device font, Roboto, Serif, Monospace, or a custom font file.
-- **Developer flags & telemetry blocker:** Unlock 32-bit float audio output, TIDAL's hidden Debug Menu, log export, and block Datadog telemetry out of the box.
-- **UI polish:** Theme-aware Monet splash screen, expanded morphing loading indicators, smoother Play Queue drag-and-drop, rounded swipe-to-remove slots, anchored M3 sort/show dropdowns, and organized Morphe Manager categories plus dedicated settings sub-pages.
+- **Compact scrolling dock (Apple Music style):** New patch in `Navigation` that morphs the mini-player between the Menu and Search buttons when scrolling down, expanding back on scroll-up or Menu tap with damped spring physics and haptic feedback. Adds 3 live options (`dock on scroll`, `haptics`, `scroll sensitivity`).
+- **Google Sans Rounded default font:** Bundles Google Sans Rounded (variable `.ttf`, SIL OFL 1.1) as the new default font across Compose and Android Views (still switchable in **Settings → MaterialTidal → Typography**).
+- **M3 Expressive settings, quality selector & switches:** Upgrades TIDAL's Compose Settings screen, Quality selector bottom sheet, and `WaveSwitch` toggles with grouped cards and checked thumb checkmarks.
+- **Pull-to-refresh & loading theming:** Square Market `MarketPullRefreshIndicator` and `CircularProgressIndicator` now use dynamic Monet `primaryContainer` / `onPrimaryContainer` colors.
+- **Track row durations & smoother motion:** Subtle theme-tinted track durations on phone media pages plus velocity-preserving analytic spring animations (`MotionSpring`) and pull-to-dismiss in the Play Queue.
+- **UI polish:** Refinements across navbar, mini-player, progressive blur, search, subpages, and `PatchSettingsBottomSheet` reload state handling.
 
 See the [**Changelog**](CHANGELOG.md) for the full release history and details.
 
@@ -119,7 +120,7 @@ See the [**Changelog**](CHANGELOG.md) for the full release history and details.
 
 ## In-App Settings
 
-With **In-app patch settings** enabled, open **Settings → MaterialTidal** inside TIDAL to adjust all **96 live options** without re-patching. Values chosen in Morphe Manager act as the initial defaults; changes in the app can be reset per page or all at once. Settings are organized into pages for **Theme & Monet**, **Navigation & Gestures**, **Audio & Playback**, **Jam Session**, **Scrobbling**, **Smart DJ**, **Typography**, **Performance & Caching**, and **Developer & Privacy**.
+With **In-app patch settings** enabled, open **Settings → MaterialTidal** inside TIDAL to adjust all **99 live options** without re-patching. Values chosen in Morphe Manager act as the initial defaults; changes in the app can be reset per page or all at once. Settings are organized into pages for **Theme & Monet**, **Navigation & Gestures**, **Audio & Playback**, **Jam Session**, **Scrobbling**, **Smart DJ**, **Typography**, **Performance & Caching**, and **Developer & Privacy**.
 
 ---
 

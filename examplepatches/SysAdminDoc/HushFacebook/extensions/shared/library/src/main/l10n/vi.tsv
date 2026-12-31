@@ -322,6 +322,8 @@ Only reels from accounts I follow	Chỉ reel từ tài khoản tôi theo dõi
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Tab Reels chỉ hiện reel của những người và Trang bạn theo dõi, bắt đầu từ đợt tiếp theo Facebook tải. Tab có thể lâu đầy hơn. Mặc định tắt.
 Filters ran out of reels, so these aren't filtered.	Bộ lọc hết reel, nên các reel này không được lọc.
 Home ends here. Suggested posts past it are hidden.	Trang chủ kết thúc ở đây. Bài gợi ý đã bị ẩn.
+Home ends here. Posts past it are ones you've seen.	Trang chủ kết thúc ở đây. Bạn đã xem các bài sau đó rồi.
+Home ends here. Suggested and seen posts past it are hidden.	Trang chủ kết thúc ở đây. Bài gợi ý và bài đã xem đã bị ẩn.
 Download quality	Chất lượng tải xuống
 Choose quality on each save	Chọn chất lượng mỗi lần lưu
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Nút Tải xuống của reel và mục Tải về điện thoại của video sẽ hiện các mức chất lượng trước, rồi lưu mức bạn chọn. Chất lượng tải xuống vẫn giữ nguyên.
@@ -498,6 +500,8 @@ Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your sea
 Default comment order	Thứ tự bình luận mặc định
 # context: summary of that switch; a link to a comment is one from a notification, say
 Use the order below. A choice made on a post lasts until restart. Links to comments keep Facebook's order.	Dùng thứ tự bên dưới. Lựa chọn trên một bài viết có hiệu lực đến khi khởi động lại. Liên kết đến bình luận vẫn theo thứ tự của Facebook.
+Comment order in post menus	Thứ tự bình luận trong menu bài viết
+Adds Comment order to a post's three-dot menu, for accounts whose comments show no order to pick. The order you pick there is how that post's comments open until restart.	Thêm Thứ tự bình luận vào menu ba chấm của bài viết, cho những tài khoản mà phần bình luận không có thứ tự để chọn. Thứ tự bạn chọn ở đó sẽ được dùng khi mở bình luận của bài viết đó đến khi khởi động lại.
 # context: switch title under Comments; Meta AI writes a short summary of what a post's comments say
 Hide Meta AI comment summaries	Ẩn tóm tắt bình luận của Meta AI
 # context: summary of that switch; the buttons are a post's Like, Comment and Share row
@@ -2810,6 +2814,8 @@ Block button on reaction lists	Nút chặn ở danh sách cảm xúc
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Trong danh sách những người đã bày tỏ cảm xúc với bài viết, nút ở mỗi dòng, như Thêm bạn bè hoặc Nhắn tin, trở thành Chặn. Chạm một lần sẽ mở màn hình chặn của Facebook.
 Hold a profile picture to see it bigger	Nhấn giữ ảnh đại diện để xem lớn hơn
 In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Trong danh sách những người đã bày tỏ cảm xúc về bài viết, nhấn giữ ảnh của một người để xem ảnh lớn. Chạm hoặc Quay lại để đóng, còn chạm thường vẫn mở trang cá nhân của họ. Khi bật tùy chọn này, danh sách tải ảnh lớn hơn.
+Open the picture with a tap	Chạm để mở ảnh
+With Hold a profile picture to see it bigger on, a single tap on a person's picture opens it big too. A tap on their name or anywhere else on the row still opens their profile.	Khi bật Nhấn giữ ảnh đại diện để xem lớn hơn, chạm một lần vào ảnh của một người cũng mở ảnh lớn. Chạm vào tên hoặc chỗ khác trên hàng vẫn mở trang cá nhân của họ.
 Couldn't open Block for this person.	Không mở được Chặn cho người này.
 this person	người này
 Most viewed on profile Reels	Xem nhiều nhất trong Reels của trang cá nhân
@@ -4142,3 +4148,14 @@ Reaction face size	Kích thước biểu tượng cảm xúc
 How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Độ lớn của các biểu tượng cảm xúc dưới bài viết, ở đầu phần bình luận và trên bình luận, tính bằng phần trăm kích thước của Facebook, từ %1$s đến %2$s. Để trống để dùng %3$s. Thay đổi sẽ hiện trên các bài viết được hiển thị sau đó.
 Reaction faces show at %1$s percent of Facebook's size.	Biểu tượng cảm xúc hiện ở %1$s phần trăm kích thước của Facebook.
 Full-screen videos and reels lose the count under their Like icon too.	Video toàn màn hình và reel cũng mất con số bên dưới biểu tượng Thích.
+Mark as read	Đánh dấu là đã đọc
+Marked as read. Home won't show it again.	Đã đánh dấu là đã đọc. Trang chủ sẽ không hiện lại bài này.
+Show seen posts until Facebook restarts	Hiện bài đã xem cho đến khi Facebook khởi động lại
+Seen posts are hidden again.	Bài đã xem lại bị ẩn.
+Seen posts show on Home until Facebook restarts. Pull Home down to load them.	Bài đã xem hiện trên Trang chủ cho đến khi Facebook khởi động lại. Kéo Trang chủ xuống để tải.
+Lets the posts you've seen back on Home for now. The switch and the list stay as they are.	Tạm đưa các bài bạn đã xem trở lại Trang chủ. Công tắc và danh sách vẫn giữ nguyên.
+Push notifications need %1$s	Thông báo đẩy cần %1$s
+This phone doesn't have it. Install it, then restart Facebook.	Điện thoại này không có. Hãy cài đặt, rồi khởi động lại Facebook.
+This phone has %1$s instead. Install the one named above, or patch Facebook again with %1$s picked under %2$s.	Điện thoại này có %1$s thay vào đó. Hãy cài bản nêu ở trên, hoặc vá lại Facebook với %1$s được chọn trong %2$s.
+Ambient mode behind reels	Chế độ ánh nền sau Reels
+The black bars around a reel or full-screen video that doesn't fill the screen show a soft, dimmed copy of its colors instead. The whole picture stays.	Các dải đen quanh Reels hoặc video toàn màn hình không lấp đầy màn hình sẽ hiện một bản màu mềm, tối hơn của chính video đó. Toàn bộ hình vẫn giữ nguyên.

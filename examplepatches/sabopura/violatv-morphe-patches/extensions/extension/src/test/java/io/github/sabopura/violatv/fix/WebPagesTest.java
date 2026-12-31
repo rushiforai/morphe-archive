@@ -13,38 +13,20 @@ import android.net.Uri;
 import android.net.http.SslError;
 import android.webkit.WebView;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
-import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /** Certificate errors: another site's leave the page open while on; the page's own still close it. */
-public class WebPagesTest {
+public class WebPagesTest extends Switches.TestCase {
     private static final String PAGE = "https://clips.twitch.tv/create";
-
-    @Before
-    @After
-    public void reset() throws ReflectiveOperationException {
-        Field failed = Guard.class.getDeclaredField("FAILED");
-        failed.setAccessible(true);
-        Arrays.fill((boolean[]) failed.get(null), false);
-        switches(Features.DEFAULT_ON.clone());
-    }
-
-    private static void switches(boolean[] values) throws ReflectiveOperationException {
-        Field enabled = Settings.class.getDeclaredField("enabled");
-        enabled.setAccessible(true);
-        enabled.set(null, values);
-    }
 
     private static SslError error(String url) {
         SslError error = mock(SslError.class);
@@ -83,12 +65,10 @@ public class WebPagesTest {
     }
 
     @Test
-    public void offOrAfterAFailureEveryErrorClosesThePage() throws ReflectiveOperationException {
-        boolean[] values = Features.DEFAULT_ON.clone();
-        values[Features.FIX_WEB_PAGE_ERRORS] = false;
-        switches(values);
+    public void offOrAfterAFailureEveryErrorClosesThePage() {
+        Switches.defaultsWithOff(Features.FIX_WEB_PAGE_ERRORS);
         assertEquals(Arrays.asList("https://sentry.io/api"), closing(PAGE, "https://sentry.io/api"));
-        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.FIX_WEB_PAGE_ERRORS));
+        Switches.truncateAt(Features.FIX_WEB_PAGE_ERRORS);
         assertEquals(Arrays.asList("https://sentry.io/api"), closing(PAGE, "https://sentry.io/api"));
         assertTrue(Guard.failed(Features.FIX_WEB_PAGE_ERRORS));
     }

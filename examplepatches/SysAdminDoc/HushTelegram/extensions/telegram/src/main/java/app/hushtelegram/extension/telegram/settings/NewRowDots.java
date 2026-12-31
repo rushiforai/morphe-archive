@@ -265,7 +265,8 @@ final class NewRowDots {
      * dot is a character of the title, so it follows the reading direction, wraps with the title at
      * a large text size and can't leave the row. A row's title spans the whole row up to its switch,
      * so a drawable at the title's end stood by the switch, far from a short title (S22, 2026-11-17).
-     * A category's tile and chip carry their name in a view with the same id, so they use it too.
+     * A category's tile and chip carry their name in a view with the same id, so they use it too. A
+     * switch's ? is the title's end drawable, at the row's far end, so it never takes the dot's place.
      */
     static void dot(View row, boolean fresh, int accent) {
         try {
@@ -276,21 +277,19 @@ final class NewRowDots {
                 if (TAG.equals(title.getTag())) {
                     if (text != title.getText()) title.setText(text);
                     title.setTag(null);
-                    title.setContentDescription(DescriptionInfo.markAt(text) < 0 ? null : name(text));
+                    title.setContentDescription(DescriptionInfo.marked(title) ? text.toString() : null);
                 }
                 return;
             }
             float density = row.getResources().getDisplayMetrics().density;
             SpannableStringBuilder marked = new SpannableStringBuilder(text);
-            // A switch's ? and the dot wrap together, so the dot never stands on a line of its own.
-            if (DescriptionInfo.markAt(text) >= 0) marked.append(JOINER);
             int at = marked.length();
             marked.append(HOLDER);
             marked.setSpan(new Dot(accent, Math.round(8 * density), Math.round(6 * density)), at, at + 1,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             title.setText(marked);
             title.setTag(TAG);
-            title.setContentDescription(spoken(name(text)));
+            title.setContentDescription(spoken(text.toString()));
         } catch (RuntimeException ignored) {
             // No dot.
         }
@@ -301,17 +300,8 @@ final class NewRowDots {
         return name + ", " + L10n.t("New");
     }
 
-    /** [text] without the ? after it and the space before that, which is a picture and not part of the name. */
-    private static CharSequence name(CharSequence text) {
-        int mark = DescriptionInfo.markAt(text);
-        return mark < 0 ? text : text.subSequence(0, Math.max(0, mark - 1)).toString();
-    }
-
-    /** The object replacement character, which the dot and a switch's ? draw over. */
+    /** The object replacement character, which the dot draws over. */
     static final char HOLDER = (char) 0xFFFC;
-
-    /** The word joiner: no width, and no line break on either side. */
-    private static final char JOINER = (char) 0x2060;
 
     /** [text] without the dot an earlier paint put after it. */
     static CharSequence plain(CharSequence text) {
@@ -321,7 +311,6 @@ final class NewRowDots {
         if (dots.length == 0) return text;
         int end = spanned.length();
         for (Dot each : dots) end = Math.min(end, spanned.getSpanStart(each));
-        if (end > 0 && spanned.charAt(end - 1) == JOINER) end--;
         return spanned.subSequence(0, end);
     }
 

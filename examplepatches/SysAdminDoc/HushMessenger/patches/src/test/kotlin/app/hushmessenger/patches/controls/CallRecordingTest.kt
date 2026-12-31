@@ -255,12 +255,17 @@ class CallRecordingTest {
 
     /**
      * #411: the capture service and its permission come with Record calls alone. Live captions on calls rides the same
-     * five hooks, and an APK patched with only that asks for no screen capture.
+     * five hooks, and an APK patched with only that asks for no screen capture. Record calls also patches the call sheet
+     * and the chat list (#443), so the APK carries those as well.
      */
     @Test fun onlyRecordCallsBringsTheScreenCaptureAlong(@TempDir temporary: Path) {
         val extension = lifecycleExtension()
         for ((name, patch) in listOf("record" to callRecordingPatch, "captions" to callCaptionsPatch)) {
-            val apk = lifecycleApk(temporary.resolve("input-$name"), lifecycleClasses() + callRecordingFixture())
+            // Hide chats' chat list walks its chats, so it replaces the lifecycle fixture's plain copy of that class.
+            val hidden = hiddenChatsFixture()
+            val classes = lifecycleClasses().filter { native -> hidden.none { it.type == native.type } } +
+                callRecordingFixture() + callLogSheetClass() + hidden
+            val apk = lifecycleApk(temporary.resolve("input-$name"), classes)
             withLifecycleExtension(extension) {
                 Patcher(PatcherConfig(apk, temporary.resolve("patcher-$name").toFile())).use { patcher ->
                     patcher += setOf(patch)

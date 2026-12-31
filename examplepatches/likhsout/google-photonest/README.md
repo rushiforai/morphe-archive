@@ -85,6 +85,9 @@ Google Photonest continues GPhotos Ultimate from its `v1.2.2`. Added here so far
 - "Decouple DCIM folders" now takes effect as soon as it is switched: items already indexed in DCIM subfolders are moved in or out of Camera and the library refreshes (checked on one real phone, Photos 8.3.0)
 - Toolkit: the "Select Albums" list has a search box (shown from 7 albums) and lists ticked albums first
 - Toolkit shortcut in albums: a Toolkit button in an album's top bar that opens the Toolkit with that album already ticked. **Off by default** — turn it on or off in Morphe Settings → Tools, AI & Diagnostics → "Toolkit shortcut in albums", then reopen the album. It is hidden while a single photo or video is open. Tried by the maintainer on a real device with Photos `8.0.0` and `8.4.0`; `8.1`–`8.3` not checked
+- MicroG provider option (added in `v1.7.0`): `gms-provider` on **MicroG support** lets you choose between legacy MicroG-RE / ReVanced (`app.revanced`, default) and Morphe MicroG 8.0+ (`app.morphe`)
+- Redesigned **About** section (added in `v1.10.0`): renamed from `About Morphe`, with a single-line version pill and tap-to-copy build summary, distinct icons, **Developer**, **GitHub Repository**, **Project Website**, **Report an Issue**, and a **Credits & License** dialog; **Export settings** and **Import settings** moved to **Advanced**
+- Patch consolidation (added in `v2.0.0`): reduced from **22 to 19 patches** — `Flag Snapshots & Diff` and `Comfort & Cleanup` folded into **Phenotype flag manager**, and `Storage Rescue Planner` folded into **Backup Health & Pipeline Ledger** (all three stay **OFF by default** in Morphe Settings). Patched and confirmed working on one real phone (HONOR `DNY-NX9`, Android 17, Photos `8.0.0`)
 
 Full history is in [CHANGELOG.md](CHANGELOG.md).
 

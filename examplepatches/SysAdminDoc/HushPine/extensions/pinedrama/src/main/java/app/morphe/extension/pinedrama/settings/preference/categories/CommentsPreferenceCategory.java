@@ -27,6 +27,7 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
     /** Whether this page has anything on it. The row into it asks the same question. */
     public static boolean isAvailable() {
         return SettingsStatus.commentTranslationEnabled
+                || SettingsStatus.commentLanguagesEnabled
                 || SettingsStatus.doNotAutoTranslateEnabled
                 || SettingsStatus.videoAutoTranslateEnabled
                 || SettingsStatus.translateIntoEnabled
@@ -36,6 +37,7 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
                 || SettingsStatus.hideCommentQuickReactionsEnabled
                 || SettingsStatus.copyCommentsWithoutUsernameEnabled
                 || SettingsStatus.hideCommentEggsEnabled
+                || SettingsStatus.hideTikTokStickerSetsEnabled
                 || SettingsStatus.commentSortControlsEnabled
                 || SettingsStatus.commentsFullHeightEnabled
                 || SettingsStatus.voiceCommentsEnabled
@@ -53,6 +55,7 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
     @Override
     public void addPreferences(Context context) {
         boolean reading = SettingsStatus.commentTranslationEnabled
+                || SettingsStatus.commentLanguagesEnabled
                 || SettingsStatus.doNotAutoTranslateEnabled
                 || SettingsStatus.videoAutoTranslateEnabled
                 || SettingsStatus.translateIntoEnabled
@@ -74,6 +77,16 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
                     "Translate comments as they load, using PineDrama's own translator.",
                     Settings.COMMENT_BATCH_TRANSLATION
             ));
+        }
+        if (SettingsStatus.commentLanguagesEnabled) {
+            addPreference(new InputTextPreference(
+                    context,
+                    "Comment translation languages",
+                    "Enter codes like es, en. Tap Translate under a comment or reply to see each language. "
+                            + "Leave blank to turn it off.",
+                    Settings.COMMENT_TRANSLATION_LANGUAGES)
+                    .withCheck(app.morphe.extension.pinedrama.translation.CommentLanguages::problem)
+                    .withNameKeyboard());
         }
         if (SettingsStatus.doNotAutoTranslateEnabled) {
             addPreference(new InputTextPreference(
@@ -211,6 +224,7 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
 
         boolean hiding = SettingsStatus.hideCommentQuickReactionsEnabled
                 || SettingsStatus.hideCommentEggsEnabled
+                || SettingsStatus.hideTikTokStickerSetsEnabled
                 || SettingsStatus.commentToolsEnabled;
         if (hiding) {
             addPreference(new SectionHeadingPreference(context, "Hiding"));
@@ -278,6 +292,14 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
                     "Hide comment popup ads",
                     "Stop the brand animation that plays over the comments when what someone typed matches an advertiser's trigger.",
                     Settings.HIDE_COMMENT_EGGS
+            ));
+        }
+        if (SettingsStatus.hideTikTokStickerSetsEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide TikTok's sticker sets",
+                    "TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.",
+                    Settings.HIDE_TIKTOK_STICKER_SETS
             ));
         }
         if (SettingsStatus.voiceCommentsEnabled
