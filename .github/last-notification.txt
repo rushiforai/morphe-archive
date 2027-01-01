@@ -1,14 +1,18 @@
-# Repos reported by the last notification (13)
-EggY0lk/morphe-patches-ytm-connect
-GPLCodeHub/Morphe-Browser-Patches
-IntelCoreI6/premium-patches
-JibrilFr/truequeue
-KoenHHH/Morphe-Patches
-Poissonmauve/waze-patches-lufop
-Taunzzz/Cdiscount-AMOLED
-cxlmkidzz/gtasa-documents-provider-patch
-ilker-binzet/hma-premium-patches
-jaydabnknt/chatreplay-morphe
-jxjoel/delens
-kvmy666/gboardplus-patches
-xvoid-nullptr/morphe-patches
+# Repos reported by the last notification (17)
+AAK1767/ultron-patches
+Dabrogost/InfinityPlus-Patches
+KillaKev/plex-subtitle-fix
+MCPEngu/morphe-patches
+NeKoOuO/netflix-dual-subs-patches
+PilaScat/pilascat-morphe-patches
+Rov3r/morphe-patches
+akastem23-cmyk/morphe-patches
+annalhq/prism-morphe-patches
+cxlmkidzz/gtavc-documents-provider-patch
+dhananjaipai/morphe-patches
+farm911-tech/farm911tech-Patches
+kartikbillimoria/gdiscover-lawnchair-morphe
+mmukhil/reddit-feed-patches
+mrdarksidetm/Gboard-patches
+om-mapari/Gboard-Clink
+vaas1k/morphe-patches
